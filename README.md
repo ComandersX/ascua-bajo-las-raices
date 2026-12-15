@@ -14,7 +14,25 @@ En cualquiera de las tres partes, abre la pausa y elige **Jugador 2: unirse**. E
 - Las **decisiones se toman entre las dos**. Si no coincidís, decide el azar.
 - Si las dos se apagan, volvéis juntas al último farol.
 
-En el móvil, el segundo jugador necesita un mando.
+En el móvil, el segundo jugador necesita un mando… o jugar en línea desde su propio móvil.
+
+### En línea, cada uno en su dispositivo
+
+1. Quien tiene la partida abre la pausa y elige **Abrir partida en línea**. Aparece un código de 4 cifras.
+2. En el otro dispositivo (PC, móvil o tableta, con la misma parte del juego), elige **Unirse en línea** en el menú principal y escribe el código.
+3. El invitado juega como la segunda llama con sus propios controles, también los táctiles. Si se corta, puede volver a entrar con el mismo código.
+
+### Dificultad a dos
+
+Con dos llamas el juego es **×2 más difícil** por defecto, y desde la pausa se puede subir a **×3** o **×4**:
+
+- **×2:** enemigos y guardianes aguantan el doble.
+- **×3:** aguantan el triple y cada golpe quita dos llamas.
+- **×4:** aguantan el cuádruple, cada golpe quita dos llamas, todo va más deprisa y el rescoldo se enfría antes.
+
+## Logros
+
+Cada parte tiene su lista de logros (en el menú principal y en la pausa): completar la historia, cada fase, cada guardián, objetos raros, épicos y legendarios, cofres, brasas escondidas, cada final y todos los finales, y los propios del juego a dos llamas, como terminar en ×2, ×3 o ×4.
 
 ## La trilogía
 

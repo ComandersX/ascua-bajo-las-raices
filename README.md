@@ -2,6 +2,16 @@
 
 Un metroidvania de llamas, cera y raíces. La Gran Hoguera de Raízhonda se apaga, una campana en pena vacía a todo el que la oye y tú eres la última ascua.
 
+## Tus decisiones cambian la historia
+
+No hay un solo camino. En cada parte te toca decidir con quién hablas, a quién perdonas y qué haces con lo que encuentras, y algunas cosas tienen plazo: si llegas tarde, alguien se queda hueco y la historia lo recuerda. Cada partida reparte esos sucesos al azar y cada parte tiene varios finales.
+
+## La trilogía
+
+- **Ascua: la víspera** (precuela): https://comandersx.github.io/ascua-bajo-las-raices/precuela/ · 5 finales
+- **Ascua bajo las raíces** (primera parte): https://comandersx.github.io/ascua-bajo-las-raices/ · 3 finales
+- **Ascua II: la marcha de las brasas** (secuela): https://comandersx.github.io/ascua-bajo-las-raices/secuela/ · 4 finales
+
 ## Jugar en Android, iPhone o iPad
 
 Abre **https://comandersx.github.io/ascua-bajo-las-raices/** en el móvil o la tableta e instálalo como app:

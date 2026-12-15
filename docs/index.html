@@ -450,7 +450,9 @@ const kn=a=>lastInput==='touch'&&TOUCH_LBL[a]?TOUCH_LBL[a]:lastInput==='pad'&&pa
 addEventListener('keydown',e=>{if(optOpen&&optOpen.cap){e.preventDefault();captureKey(e.code);return}const k=KM[e.code];if(!k)return;e.preventDefault();au();if(!down[k])hit[k]=true;down[k]=true});
 addEventListener('keyup',e=>{const k=KM[e.code];if(k)down[k]=false});
 addEventListener('blur',()=>{for(const k in down)down[k]=false});
-cv.addEventListener('pointerdown',()=>{au();cv.focus();if(state!=='play')hit.e=true});
+cv.addEventListener('pointerdown',e=>{au();cv.focus();if(state!=='play')hit.e=true;
+  else if(paused&&!optOpen&&!wardOpen&&!cronOpen&&window._pauseHit){const r=cv.getBoundingClientRect(),y=(e.clientY-r.top)/r.height*VH,x=(e.clientX-r.left)/r.width*VW,h=window._pauseHit,i=Math.round((y-h.y0+7)/h.st);
+    if(i>=0&&i<h.n&&Math.abs(x-VW/2)<220){pauseSel=i;hit.e=true}}});
 const muteBtn=document.getElementById('mute'),volIn=document.getElementById('vol');
 function syncAudioUI(){muteBtn.textContent=A.muted?'Sonido silenciado':'Sonido activado';muteBtn.setAttribute('aria-pressed',A.muted?'true':'false');volIn.value=Math.round(A.vol*100)}
 function toggleMute(){au();A.muted=!A.muted;setVolume()}
@@ -1031,8 +1033,14 @@ function step(dt){
   if(state==='play'&&!paused&&hit.m)toggleMap();
   else if(mapOpen&&(hit.m||hit.p)){toggleMap();return}
   if(mapOpen)return;
-  if(hit.p&&state==='play')paused=!paused;
-  if(paused){if(hit.h){saveGame();paused=false;boss=null;state='title';hasSave=anySave();menuSel=0;snd('rest');return}if(hit.o){openOpts('pausa');return}if(hit.l)changeDiff(-1);if(hit.r)changeDiff(1);if(hit.s)openWard('pausa');if(hit.b)openCron();return}
+  if(hit.p&&state==='play'){paused=!paused;pauseSel=0}
+  if(paused){const PI=pauseItems(),pn=PI.length;pauseSel=Math.min(pauseSel,pn-1);
+    if(hit.u){pauseSel=(pauseSel+pn-1)%pn;snd('blip',520)}if(hit.d){pauseSel=(pauseSel+1)%pn;snd('blip',520)}
+    if(hit.e||hit.j){const id=PI[pauseSel][0];
+      if(id==='seguir'){paused=false;snd('page');return}if(id==='mapa'){paused=false;toggleMap();return}if(id==='armario'){openWard('pausa');return}
+      if(id==='cronica'){openCron();return}if(id==='opciones'){openOpts('pausa');return}if(id==='dif'){changeDiff(1);return}
+      if(id==='menu'||id==='salir'){aTitulo();if(id==='salir')salirJuego();return}}
+    if(hit.h){aTitulo();return}if(hit.o){openOpts('pausa');return}if(hit.l)changeDiff(-1);if(hit.r)changeDiff(1);if(hit.s)openWard('pausa');if(hit.b)openCron();return}
   if(state==='dead'){deadT-=dt;updateParts(dt);if(deadT<=0)respawn();return}
   if(hitstop>0){hitstop-=dt;return}
   playT+=dt;
@@ -2053,6 +2061,9 @@ const GUIA_N=['Automática (sólo en Brasa tranquila)','Activada','Desactivada']
 let optOpen=null,guideMode=0;try{const v=localStorage.getItem('ascua-guia');if(v!==null)guideMode=+v||0}catch(e){}
 const ES_APP=/Electron/.test(navigator.userAgent)||matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches||navigator.standalone===true;
 function titleItems(){const it=hasSave?['Continuar','Partidas','Opciones']:['Comenzar','Opciones'];if(ES_APP)it.push('Salir');return it}
+let pauseSel=0;
+function pauseItems(){const it=[['seguir','Continuar'],['mapa','Mapa'],['armario','Armario'],['cronica','Crónica'],['opciones','Opciones'],['dif',`Dificultad: ‹ ${D().n} ›`],['menu','Volver al menú principal']];if(ES_APP)it.push(['salir','Salir del juego']);return it}
+function aTitulo(){saveGame();paused=false;boss=null;mapOpen=false;state='title';hasSave=anySave();menuSel=0;snd('rest')}
 function salirJuego(){snd('page');try{window.close()}catch(e){}
   setTimeout(()=>{if(!document.hidden)quitNote={t:performance.now(),m:MOVIL?'Para cerrar, desliza la app fuera desde las apps recientes. Tu partida ya está guardada.':'Cierra esta ventana para salir. Tu partida ya está guardada.'}},400)}
 let quitNote=null;
@@ -2406,7 +2417,7 @@ function drawRelics(){
 function drawSigns(){
   if(state==='title'||state==='setup')return;
   ctx.font='17px "Alegreya Sans",sans-serif';ctx.textAlign='center';ctx.fillStyle='rgba(205,218,232,.55)';
-  for(const [s,x,y] of SIGNS)ctx.fillText(typeof s==='function'?s():s,x*T,y*T);
+  if(!paused)for(const [s,x,y] of SIGNS)ctx.fillText(typeof s==='function'?s():s,x*T,y*T);
 }
 function drawSeal(){
   if(get(152,10)!==5)return;const x=152*T,y=4*T,h=14*T;light(x+16,11*T,220,.7,'#e8d8ff');
@@ -2796,7 +2807,15 @@ function overlays(){
     centerText(`Tiempo ${m}:${s}   ·   Caídas ${deaths}   ·   Ascuas ${p.maxHp}   ·   Inscripciones ${TABS.filter(t=>t.read).length}/${TABS.length}   ·   Lágrimas ${tearsN()}/8`,VH/2+12,21,'#e0a868','"Alegreya Sans",sans-serif');
     centerText('Enter para seguir explorando',VH/2+56,18,'#cdd6e2','"Alegreya Sans",sans-serif');
   }
-  if(paused&&state==='play'){ctx.fillStyle='rgba(4,6,10,.6)';ctx.fillRect(0,0,VW,VH);centerText('Pausa',VH/2,54,'#f3e4cc',null,'rgba(255,150,60,.5)');{const ab=[has.dash&&`Embestida (${kn('s')})`,has.double&&'Doble salto',has.wall&&'Garra de Cera',has.dive&&`Zambullida (${kn('d')} ${kn('s')})`,has.spark&&`Chispa Errante (${kn('f')})`,has.faro&&'Llama del Farero'].filter(Boolean);if(ab.length)centerText(ab.join('   ·   '),VH/2-96,15,'rgba(205,214,226,.75)','"Alegreya Sans",sans-serif')}centerText(`Guardianes ${Object.keys(beaten).length}/6   ·   Lágrimas ${tearsN()}/8   ·   Mejoras ${upg}/4   ·   Inscripciones ${TABS.filter(t=>t.read).length}/${TABS.length}`,VH/2-70,16,'rgba(224,168,104,.9)','"Alegreya Sans",sans-serif');hint2(lastInput==='pad'?`${pb(9)} o ${pb(1)} continuar   ·   ${pb(8)} mapa   ·   ${pb(2)} armario   ·   ${pb(5)} crónica   ·   ${pb(3)} opciones   ·   ${pb(4)} guardar y salir`:`${lastInput==='touch'?'«❚❚»':'Esc'} continuar   ·   ${kn('m')} mapa   ·   ${kn('s')} armario   ·   ${kn('b')} crónica   ·   ${kn('o')} opciones   ·   ${kn('h')} guardar y salir`,VH/2+38,18,'#cdd6e2','"Alegreya Sans",sans-serif');centerText(`Ranura ${slot+1}   ·   Tu viaje se guarda al descansar en un farol (si sales, vuelves al último farol)`,VH/2+78,15,'rgba(205,214,226,.6)','"Alegreya Sans",sans-serif');diffRow(VH/2+120);centerText('← → para cambiarla en cualquier momento',VH/2+164,14,'rgba(205,214,226,.45)','"Alegreya Sans",sans-serif')}
+  if(paused&&state==='play'){ctx.fillStyle='rgba(4,6,10,.85)';ctx.fillRect(0,0,VW,VH);centerText('Pausa',70,46,'#f3e4cc',null,'rgba(255,150,60,.5)');
+    {const ab=[has.dash&&`Embestida (${kn('s')})`,has.double&&'Doble salto',has.wall&&'Garra de Cera',has.dive&&`Zambullida (${kn('d')} ${kn('s')})`,has.spark&&`Chispa Errante (${kn('f')})`,has.faro&&'Llama del Farero'].filter(Boolean);if(ab.length)centerText(ab.join('   ·   '),100,14,'rgba(205,214,226,.7)','"Alegreya Sans",sans-serif')}
+    centerText(`Guardianes ${Object.keys(beaten).length}/6   ·   Lágrimas ${tearsN()}/8   ·   Mejoras ${upg}/4   ·   Inscripciones ${TABS.filter(t=>t.read).length}/${TABS.length}`,124,15,'rgba(224,168,104,.9)','"Alegreya Sans",sans-serif');
+    const PI=pauseItems(),st=PI.length>7?31:34,y0=168;window._pauseHit={y0,st,n:PI.length};
+    PI.forEach(([id,t],i)=>{const y=y0+i*st,on=i===pauseSel,sal=id==='menu'||id==='salir';centerText(t,y,on?24:20,on?'#ffd59a':sal?'rgba(240,190,150,.78)':'rgba(205,214,226,.75)',null,on?'rgba(255,140,40,.7)':null);
+      if(on){const w=ctx.measureText(t).width;flame(ctx,VW/2-w/2-22,y-3,.42,1);flame(ctx,VW/2+w/2+22,y-3,.42,1)}});
+    const sid=PI[pauseSel][0],yd=VH-64;
+    centerText(sid==='dif'?D().d:sid==='menu'?'Guarda tu viaje y vuelve a la pantalla de inicio. Al continuar, despiertas en el último farol.':sid==='salir'?'Guarda tu viaje y cierra el juego. Al volver, despiertas en el último farol.':`Ranura ${slot+1}   ·   Tu viaje se guarda al descansar en un farol`,yd,14,'rgba(224,168,104,.75)','"Alegreya Sans",sans-serif');
+    centerText(`↑ ↓ elegir   ·   Enter confirmar   ·   ← → dificultad   ·   ${lastInput==='pad'?pb(9):'Esc'} continuar`,VH-30,14,'rgba(205,214,226,.5)','"Alegreya Sans",sans-serif')}
   if(state==='setup'&&!wardOpen)drawSetup();
   if(mapOpen&&state==='play')drawMap();
   if(saveT>0&&state==='play'&&!mapOpen){const a=Math.min(1,saveT,(2.4-saveT)*4);ctx.globalAlpha=a;ctx.globalCompositeOperation='lighter';glow(VW-46,VH-40,26,'#ffb45a',.4);ctx.globalCompositeOperation='source-over';

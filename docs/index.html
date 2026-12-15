@@ -42,6 +42,7 @@ body.movil #touch{display:block;position:absolute;inset:0;pointer-events:none}
 #stick .base{position:absolute;width:24vmin;height:24vmin;margin:-12vmin 0 0 -12vmin;border-radius:50%;border:1.5px solid rgba(255,235,210,.25);background:rgba(18,22,32,.28);left:16vmin;top:calc(100% - 18vmin);transition:opacity .2s;opacity:.55}
 #stick .knob{position:absolute;left:50%;top:50%;width:10vmin;height:10vmin;margin:-5vmin 0 0 -5vmin;border-radius:50%;background:rgba(255,200,140,.45);border:1.5px solid rgba(255,220,180,.6)}
 #stick.act .base{opacity:1}
+#touch.menu button{opacity:.35}#touch.menu button[data-k=j],#touch.menu button[data-k=p]{opacity:.8}
 @media (orientation:portrait){body.movil #rotar{display:flex;position:fixed;inset:0;z-index:9;background:#05080d;color:#f3e4cc;align-items:center;justify-content:center;flex-direction:column;gap:14px;font:22px 'Alegreya Sans',sans-serif;text-align:center;padding:30px}}
 #rotar b{font:400 34px 'IM Fell English SC',Georgia,serif;color:#ffb45a}
 footer{color:#5d6a7c;font-size:14px;margin-top:18px}
@@ -84,7 +85,7 @@ footer{color:#5d6a7c;font-size:14px;margin-top:18px}
 {
 const cv=document.getElementById('c'),ctx=cv.getContext('2d');
 const VW=960,VH=540,T=32,W=300,H=60;
-const MOVIL=matchMedia('(pointer:coarse)').matches||('ontouchstart' in window&&navigator.maxTouchPoints>0);
+const MOVIL=matchMedia('(pointer:coarse)').matches;
 if(MOVIL)document.body.classList.add('movil');
 let RS=1,hiRes=true;try{if(localStorage.getItem('ascua-nitidez')==='0')hiRes=false}catch(e){}
 function fitCanvas(){const r=cv.getBoundingClientRect();let k=hiRes?Math.round(Math.min(MOVIL?1.5:2,Math.max(1,r.width*(devicePixelRatio||1)/VW))*4)/4:1;
@@ -2008,8 +2009,16 @@ function drawSlots(){const u=slotUI;ctx.fillStyle='rgba(3,4,8,.95)';ctx.fillRect
       centerText(lastInput==='pad'?`${pb(0)} borrar   ·   ${pb(1)} cancelar`:'Enter borrar   ·   Esc cancelar',y+70,15,'rgba(230,214,200,.8)','"Alegreya Sans",sans-serif')}}
   centerText(lastInput==='pad'?`↑ ↓ elegir   ·   ${pb(0)} jugar   ·   ${pb(2)} borrar   ·   ${pb(1)} volver`:`↑ ↓ elegir   ·   Enter jugar   ·   ${kn('s')} borrar   ·   Esc volver`,VH-18,14,'rgba(205,214,226,.55)','"Alegreya Sans",sans-serif');
 }
+/* ayudas: Enter/Esc según el control que se use */
+{const ft=CanvasRenderingContext2D.prototype.fillText;
+ CanvasRenderingContext2D.prototype.fillText=function(t,x,y,m){
+  if(lastInput!=='kb'&&typeof t==='string'&&t.length<220&&(t.includes('Enter')||t.includes('Esc'))&&!t.includes('tecla')&&!t.startsWith('Fijas')){
+    const ok=lastInput==='touch'?'«Saltar»':pb(0),bk=lastInput==='touch'?'«❚❚»':pb(1);
+    t=t.replace(/Enter o Z/g,ok).replace(/\bEnter\b/g,ok).replace(/\bEsc\b/g,bk).replace(new RegExp(ok.replace(/[^\w]/g,'\$&')+' o '+ok.replace(/[^\w]/g,'\$&'),'g'),ok)}
+  return m===undefined?ft.call(this,t,x,y):ft.call(this,t,x,y,m)}}
 /* ---------- controles táctiles ---------- */
 const TOUCH_LBL={j:'«Saltar»',a:'«Golpe»',s:'«Embestir»',f:'«Chispa»',h:'«Sanar»',m:'«Mapa»',b:'«Crónica»',p:'«❚❚»',o:'«⚙»',u:'↑',d:'↓',l:'←',r:'→'};
+if(MOVIL)lastInput='touch';
 let stickHeld=new Set(),stickRep={};
 function goFull(){if(!MOVIL||document.fullscreenElement||matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches)return;
   try{const r=document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen({navigationUI:'hide'});if(r&&r.then)r.then(()=>{try{screen.orientation.lock('landscape').catch(()=>{})}catch(e){}}).catch(()=>{})}catch(e){}}
@@ -2030,7 +2039,11 @@ for(const b of document.querySelectorAll('#touch button[data-k]')){
   const end=e=>{if(e.pointerId!==id)return;id=null;st.classList.remove('act');knob.style.transform='';base.style.left='';base.style.top='';setDirs(new Set());
     if(moved<12&&performance.now()-t0<350&&state!=='play'||moved<12&&performance.now()-t0<350&&inMenu())hit.e=true};
   for(const ev of['pointerup','pointercancel'])st.addEventListener(ev,end);}
-function pollTouch(){if(!stickHeld.size||!inMenu())return;for(const k of['u','d','l','r'])if(stickHeld.has(k)){stickRep[k]-=1/60;if(stickRep[k]<=0){hit[k]=true;stickRep[k]=.12}}}
+function autoPause(){if(state==='play'&&!paused&&!inMenu()){paused=true}for(const k in down)down[k]=false;stickHeld=new Set();
+  document.querySelectorAll('#touch button.on').forEach(b=>b.classList.remove('on'))}
+document.addEventListener('visibilitychange',()=>{if(document.hidden){autoPause();try{ac&&ac.suspend()}catch(e){}}else{try{ac&&ac.resume()}catch(e){}}});
+if(MOVIL){const pm=matchMedia('(orientation:portrait)');const f=()=>{if(pm.matches)autoPause()};pm.addEventListener?pm.addEventListener('change',f):pm.addListener(f)}
+function pollTouch(){const tc=document.getElementById('touch');if(tc){const m=inMenu()&&!(state==='play'&&talk);if(tc._m!==m){tc._m=m;tc.classList.toggle('menu',m)}}if(!stickHeld.size||!inMenu())return;for(const k of['u','d','l','r'])if(stickHeld.has(k)){stickRep[k]-=1/60;if(stickRep[k]<=0){hit[k]=true;stickRep[k]=.12}}}
 /* ---------- opciones ---------- */
 const ACTS=[['l','Izquierda'],['r','Derecha'],['u','Arriba · hablar · descansar'],['d','Abajo'],['j','Saltar'],['a','Golpear'],['s','Embestir · armario en pausa'],
   ['h','Sanar (mantener)'],['f','Chispa Errante'],['m','Mapa'],['b','Crónica'],['o','Opciones'],['p','Pausa']];
@@ -2055,7 +2068,7 @@ function captureKey(code){
 }
 function updateOpts(){
   const o=optOpen;o.flash=Math.max(0,o.flash-1/60);
-  if(o.cap)return;
+  if(o.cap){if(hit.p&&lastInput!=='kb'){o.cap=false;snd('blip',300)}return}
   if(o.view==='mando'){if(o.pcap){if(hit.p){o.pcap=false;snd('blip',300)}return}const n=PACTS.length+1;
     if(hit.p){o.view='menu';snd('page');return}
     if(hit.u){o.prow=(o.prow+n-1)%n;snd('blip',520)}if(hit.d){o.prow=(o.prow+1)%n;snd('blip',520)}
@@ -2066,7 +2079,7 @@ function updateOpts(){
     if(hit.p){o.view='menu';snd('page');return}
     if(hit.u){o.row=(o.row+n-1)%n;snd('blip',520)}if(hit.d){o.row=(o.row+1)%n;snd('blip',520)}
     if(o.row<ACTS.length&&(hit.l||hit.r)){o.slot=1-o.slot;snd('blip',600)}
-    if(hit.e){if(o.row===ACTS.length){BIND=JSON.parse(JSON.stringify(BIND_DEF));buildKM();saveBind();o.err='';snd('chime')}else{o.cap=true;snd('page')}}
+    if(hit.e){if(o.row===ACTS.length){BIND=JSON.parse(JSON.stringify(BIND_DEF));buildKM();saveBind();o.err='';snd('chime')}else if(lastInput==='touch'){o.err='Conecta un teclado para cambiar las teclas';o.flash=2.5;snd('hurt')}else{o.cap=true;snd('page')}}
     return}
   const n=optRows().length;
   if(hit.u){o.sel=(o.sel+n-1)%n;snd('blip',520)}if(hit.d){o.sel=(o.sel+1)%n;snd('blip',520)}
@@ -2154,6 +2167,7 @@ function updateGuide(dt){
   if(boss&&boss.alive){const k=boss.kind,gen=`Aprende su ritmo: cada ataque se anuncia un instante antes. Golpea justo después de que ataque, no a la vez. Si te queda poca vida, aléjate y cúrate con ${kn('h')}.`;
     gtip('boss_'+k,k==='nevisca'?'Cuando el suelo se llene de estacas de hielo, busca el hueco que dejan libre. Y no te quedes debajo de ella cuando graniza.':k==='tizon'?'Cuando Tizón salte, salta tú también: al caer levanta ondas por el suelo.':gen);return}
   guideCd-=dt;if(guideCd>0||msgQ.length)return;
+  if(gtip('inicio',`La guía está activada. ${MOVIL?'A la izquierda':'Arriba a la derecha'} verás tu objetivo y una flecha te señala adónde ir. Puedes quitarla en Opciones › Guía.`))return;
   const px=p.x+p.w/2,py=p.y+p.h/2,dist=(x,y)=>Math.hypot(x-px,y-py);
   if(playT>1.5&&gtip('mover',`Muévete con ${kn('l')} ${kn('r')} y salta con ${kn('j')}. Arriba a la derecha verás tu objetivo, y una flecha te indica hacia dónde queda.`))return;
   if(deaths>0&&gtip('muerte','No pasa nada: vuelves al último farol donde descansaste y conservas todo lo que habías encontrado.'))return;
@@ -2171,10 +2185,11 @@ function updateGuide(dt){
 }
 function drawGuide(){
   if(!guideOn()||boss&&boss.alive)return;const ob=objective();if(!ob)return;const [txt,tx,ty]=ob;
-  ctx.font='14px "Alegreya Sans",sans-serif';const L=wrapText(txt,280).slice(0,2),w=310,h=30+L.length*18,x=VW-w-16,y=16;
-  ctx.fillStyle='rgba(6,8,12,.72)';ctx.strokeStyle='rgba(255,180,90,.35)';ctx.lineWidth=1;ctx.beginPath();ctx.roundRect(x,y,w,h,8);ctx.fill();ctx.stroke();
-  ctx.textAlign='left';ctx.font='bold 11px "Alegreya Sans",sans-serif';ctx.fillStyle='#e0a868';ctx.fillText('OBJETIVO',x+14,y+18);
-  ctx.font='14px "Alegreya Sans",sans-serif';ctx.fillStyle='#eef0f4';L.forEach((l,i)=>ctx.fillText(l,x+14,y+36+i*18));
+  ctx.font='16px "Alegreya Sans",sans-serif';const L=wrapText(txt,300).slice(0,2),w=332,h=34+L.length*20,x=MOVIL?14:VW-w-16,y=MOVIL?96:16;
+  const pu=.55+.25*Math.sin(time*3);
+  ctx.fillStyle='rgba(6,8,12,.82)';ctx.strokeStyle=`rgba(255,180,90,${pu})`;ctx.lineWidth=1.5;ctx.beginPath();ctx.roundRect(x,y,w,h,8);ctx.fill();ctx.stroke();
+  ctx.textAlign='left';ctx.font='bold 12px "Alegreya Sans",sans-serif';ctx.fillStyle='#ffb45a';ctx.fillText('▸ OBJETIVO',x+14,y+19);
+  ctx.font='16px "Alegreya Sans",sans-serif';ctx.fillStyle='#f4f1ea';L.forEach((l,i)=>ctx.fillText(l,x+14,y+40+i*20));
   const wx=tx*T+T/2-cam.x,wy=ty*T-cam.y,m=46;
   if(wx>m&&wx<VW-m&&wy>m+60&&wy<VH-m){const b=Math.sin(time*4)*5;ctx.globalCompositeOperation='lighter';glow(wx,wy-40+b,26,'#ffb45a',.5);ctx.globalCompositeOperation='source-over';
     ctx.fillStyle='#ffcf8a';ctx.beginPath();ctx.moveTo(wx,wy-28+b);ctx.lineTo(wx-8,wy-42+b);ctx.lineTo(wx+8,wy-42+b);ctx.closePath();ctx.fill();return}

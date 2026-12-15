@@ -6,6 +6,16 @@ Un metroidvania de llamas, cera y raíces. La Gran Hoguera de Raízhonda se apag
 
 No hay un solo camino. En cada parte te toca decidir con quién hablas, a quién perdonas y qué haces con lo que encuentras, y algunas cosas tienen plazo: si llegas tarde, alguien se queda hueco y la historia lo recuerda. Cada partida reparte esos sucesos al azar y cada parte tiene varios finales.
 
+## Cooperativo: dos llamas en la misma pantalla
+
+En cualquiera de las tres partes, abre la pausa y elige **Jugador 2: unirse**. El segundo jugador entra pulsando un botón de su mando (o la tecla **U** si comparte teclado: **J L I K** para moverse, **U** saltar, **O** golpear, **Y** embestir, **H** sanar, **N** chispa).
+
+- Si una llama se apaga, queda un **rescoldo**: la otra tiene unos segundos para ponerse a su lado y reavivarla. Si llega tarde, el rescoldo se enfría hasta el próximo farol.
+- Las **decisiones se toman entre las dos**. Si no coincidís, decide el azar.
+- Si las dos se apagan, volvéis juntas al último farol.
+
+En el móvil, el segundo jugador necesita un mando.
+
 ## La trilogía
 
 - **Ascua: la víspera** (precuela): https://comandersx.github.io/ascua-bajo-las-raices/precuela/ · 5 finales

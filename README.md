@@ -2,7 +2,16 @@
 
 Un metroidvania de llamas, cera y raíces. La Gran Hoguera de Raízhonda se apaga, una campana en pena vacía a todo el que la oye y tú eres la última ascua.
 
-## Descargar
+## Jugar en Android, iPhone o iPad
+
+Abre **https://comandersx.github.io/ascua-bajo-las-raices/** en el móvil o la tableta e instálalo como app:
+
+- **Android (Chrome):** menú **⋮** › **Instalar aplicación** (o **Añadir a pantalla de inicio**).
+- **iPhone / iPad (Safari):** botón **Compartir** › **Añadir a pantalla de inicio**.
+
+Se abre a pantalla completa y en horizontal, con joystick y botones táctiles, y también admite mando. Tras abrirlo una vez con conexión, funciona sin internet. Las partidas se guardan en el dispositivo.
+
+## Descargar para Windows
 
 1. Ve a **[Releases](../../releases/latest)** y descarga `Ascua-bajo-las-raices-Windows.zip`.
 2. Descomprime el archivo entero en cualquier carpeta.

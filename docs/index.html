@@ -1077,6 +1077,7 @@ function updateAmb(dt){
 function step(dt){
   if(codigoAbierto())return;
   if(logrosOpen){updateLogros();return}
+  if(triOpen){updateTri();return}
   if(red&&red.rol!=='anfitrion'){if(redInv())pasoInvitado(dt);else{time+=dt;updateAmb(dt)}return}
   time+=dt;fade=Math.max(0,fade-dt*1.6);shake=Math.max(0,shake-dt*40);dmgFlash=Math.max(0,dmgFlash-dt*2.5);flash=Math.max(0,flash-dt*2);
   updateAmb(dt);
@@ -1092,7 +1093,7 @@ function step(dt){
     if(hit.u){menuSel=(menuSel+nn-1)%nn;snd('blip',520)}if(hit.d){menuSel=(menuSel+1)%nn;snd('blip',520)}
     if(hit.o){openOpts('title');return}
     if(hit.e||hit.j||hit.a){const it=TM[menuSel];if(it==='Opciones'){openOpts('title');return}
-      if(it==='Logros'){abrirLogros();return}if(it==='Unirse en línea'){abrirCodigo();return}if(it==='Salir'){salirJuego();return}
+      if(it==='Trilogía'){abrirTrilogia();return}if(it==='Logros'){abrirLogros();return}if(it==='Unirse en línea'){abrirCodigo();return}if(it==='Salir'){salirJuego();return}
       if(it==='Partidas'){slotUI={sel:slot,del:false};snd('page');return}
       if(it==='Continuar'){if(!readSave(slot)){let best=-1,bt=-1;for(let i=0;i<NSLOT;i++){const d=readSave(i);if(d&&(d.t||0)>bt){bt=d.t||0;best=i}}if(best>=0)slot=best}
         if(loadGame()){snd('rest');say('Recuperas tu llama',`Ranura ${slot+1}: despiertas junto al último farol donde descansaste`,4);return}}
@@ -2135,7 +2136,7 @@ const ACTS=[['l','Izquierda'],['r','Derecha'],['u','Arriba · hablar · descansa
 const GUIA_N=['Automática (sólo en Brasa tranquila)','Activada','Desactivada'];
 let optOpen=null,guideMode=0;try{const v=localStorage.getItem('ascua-guia');if(v!==null)guideMode=+v||0}catch(e){}
 const ES_APP=CAP?CAP_OS==='android':/Electron/.test(navigator.userAgent)||matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches||navigator.standalone===true;
-function titleItems(){const it=hasSave?['Continuar','Partidas','Opciones']:['Comenzar','Opciones'];it.splice(it.indexOf('Opciones'),0,'Unirse en línea','Logros');if(ES_APP)it.push('Salir');return it}
+function titleItems(){const it=hasSave?['Continuar','Partidas','Opciones']:['Comenzar','Opciones'];it.splice(it.indexOf('Opciones'),0,'Unirse en línea','Logros',...(hayTrilogia()?['Trilogía']:[]));if(ES_APP)it.push('Salir');return it}
 let pauseSel=0;
 function pauseItems(){const it=[['seguir','Continuar'],['mapa','Mapa'],['armario','Armario'],['cronica','Crónica'],['logros','Logros'],['opciones','Opciones'],['dif',`Dificultad: ‹ ${D().n} ›`],...(coop?[['cmult',`Dificultad a dos: ‹ ×${coop.mult} ›`]]:[]),['red',redAnf()?`Cerrar partida en línea (sala ${red.code})`:'Abrir partida en línea'],['coop',coop?'Jugador 2: retirarse':coopJoin?'Jugador 2: esperando…':'Jugador 2: unirse (cooperativo)'],['menu','Volver al menú principal']];if(ES_APP)it.push(['salir','Salir del juego']);return it}
 function aTitulo(){saveGame();paused=false;boss=null;mapOpen=false;state='title';hasSave=anySave();menuSel=0;snd('rest')}
@@ -2877,10 +2878,11 @@ function overlays(){
   if(state==='dead'){ctx.fillStyle=`rgba(0,0,0,${Math.min(1,(1.8-deadT)/1.2)})`;ctx.fillRect(0,0,VW,VH);centerText('La ascua se apaga…',VH/2,40,'#d8c3a5',null,'rgba(255,120,40,.4)')}
   if(state==='title'){
     const g=ctx.createRadialGradient(VW/2,VH/2,60,VW/2,VH/2,VW*.7);g.addColorStop(0,'rgba(4,6,10,.45)');g.addColorStop(1,'rgba(2,3,6,.9)');ctx.fillStyle=g;ctx.fillRect(0,0,VW,VH);
+    const _ti=titleItems(),_n=_ti.length,_st=_n>6?25:_n>4?27:_n>3?28:34,_y1=VH/2+(_n>3?110:128),_y0=Math.min(_y1,VH-72-(_n-1)*_st);ctx.save();ctx.translate(0,_y0-_y1-(_n>4?12:0));
     ctx.globalCompositeOperation='lighter';glow(VW/2,VH/2-120,180,'#ff8a30',.3);ctx.globalCompositeOperation='source-over';
     flame(ctx,VW/2,VH/2-92,1.6,1.3);
     centerText('Ascua',VH/2+10,104,'#f6e8d2',null,'rgba(255,140,40,.8)');ornament(VH/2+36,190);centerText('bajo las raíces',VH/2+76,32,'#e0a868');
-    {const _ti=titleItems(),_st=_ti.length>3?28:34;_ti.forEach((t,i)=>{const y=VH/2+(_ti.length>3?110:128)+i*_st,on=i===menuSel;centerText(t,y,on?26:21,on?'#ffd59a':'rgba(205,214,226,.7)',null,on?'rgba(255,140,40,.7)':null);
+    ctx.restore();{_ti.forEach((t,i)=>{const y=_y0+i*_st,on=i===menuSel;centerText(t,y,on?26:21,on?'#ffd59a':'rgba(205,214,226,.7)',null,on?'rgba(255,140,40,.7)':null);
         if(on){flame(ctx,VW/2-ctx.measureText(t).width/2-22,y-2,.45,1);flame(ctx,VW/2+ctx.measureText(t).width/2+22,y-2,.45,1)}});
       centerText(lastInput==='pad'?`↑ ↓ elegir   ·   ${pb(0)} confirmar   ·   ${pb(3)} opciones`:`↑ ↓ elegir   ·   Enter confirmar   ·   ${kn('o')} opciones`,VH-14,14,'rgba(205,214,226,.5)','"Alegreya Sans",sans-serif')}
     if(quitNote&&performance.now()-quitNote.t<6000)centerText(quitNote.m,VH-46,15,'#ffcf8a','"Alegreya Sans",sans-serif');
@@ -2896,7 +2898,7 @@ function overlays(){
   if(paused&&state==='play'){ctx.fillStyle='rgba(4,6,10,.85)';ctx.fillRect(0,0,VW,VH);centerText('Pausa',70,46,'#f3e4cc',null,'rgba(255,150,60,.5)');
     {const ab=[has.dash&&`Embestida (${kn('s')})`,has.double&&'Doble salto',has.wall&&'Garra de Cera',has.dive&&`Zambullida (${kn('d')} ${kn('s')})`,has.spark&&`Chispa Errante (${kn('f')})`,has.faro&&'Llama del Farero'].filter(Boolean);if(ab.length)centerText(ab.join('   ·   '),100,14,'rgba(205,214,226,.7)','"Alegreya Sans",sans-serif')}
     centerText(`Guardianes ${Object.keys(beaten).length}/6   ·   Lágrimas ${tearsN()}/8   ·   Mejoras ${upg}/4   ·   Inscripciones ${TABS.filter(t=>t.read).length}/${TABS.length}`,124,15,'rgba(224,168,104,.9)','"Alegreya Sans",sans-serif');
-    const PI=pauseItems(),st=PI.length>7?31:34,y0=168;window._pauseHit={y0,st,n:PI.length};
+    const PI=pauseItems(),y0=168,st=Math.min(PI.length>7?31:34,Math.floor((VH-98-y0)/Math.max(1,PI.length-1)));window._pauseHit={y0,st,n:PI.length};
     PI.forEach(([id,t],i)=>{const y=y0+i*st,on=i===pauseSel,sal=id==='menu'||id==='salir';centerText(t,y,on?24:20,on?'#ffd59a':sal?'rgba(240,190,150,.78)':'rgba(205,214,226,.75)',null,on?'rgba(255,140,40,.7)':null);
       if(on){const w=ctx.measureText(t).width;flame(ctx,VW/2-w/2-22,y-3,.42,1);flame(ctx,VW/2+w/2+22,y-3,.42,1)}});
     const sid=PI[pauseSel][0],yd=VH-64;
@@ -2933,7 +2935,7 @@ function draw(){
   if(dmgFlash>0){const d=ctx.createRadialGradient(VW/2,VH/2,VH*.25,VW/2,VH/2,VH);d.addColorStop(0,'rgba(120,0,0,0)');d.addColorStop(1,`rgba(160,10,10,${dmgFlash*.55})`);ctx.fillStyle=d;ctx.fillRect(0,0,VW,VH)}
   if(flash>0){ctx.fillStyle=`rgba(255,236,200,${flash*.35})`;ctx.fillRect(0,0,VW,VH)}
   if(state!=='title'&&state!=='setup'&&state!=='chapter'){hud();if(state==='play'){hudDestino();hudJ2()}}
-  overlays();hudRed();drawLogros();
+  overlays();hudRed();drawLogros();drawTri();
 }
 
 /* ---------- cooperativo: dos llamas en la misma pantalla ----------
@@ -3103,7 +3105,8 @@ function updateDestino(dt){
 }
 function merito(k){const v=p.hp/p.maxHp;dest.f['v_'+k]=v>=.75?'limpia':v>.34?'dura':'al_limite';dest.f['h_'+k]=p.hp}
 function hudDestino(){
-  let y=96;ctx.textAlign='right';
+  /* bajo el nombre de la zona mientras se muestra, para no pisarlo */
+  let y=zoneT>0?150:96;ctx.textAlign='right';
   for(const id in dest.plazos){const q=dest.plazos[id];if(q.hecho)continue;const s=Math.max(0,q.fin-dest.reloj),m=Math.floor(s/60),ss=String(Math.floor(s%60)).padStart(2,'0'),urg=s<30;
     ctx.font='17px "Alegreya Sans",sans-serif';ctx.fillStyle=urg&&Math.sin(time*10)>0?'#ff8a6a':'rgba(255,214,160,.92)';ctx.shadowColor='#000';ctx.shadowBlur=6;
     ctx.fillText(`⏳ ${q.txt}  ${m}:${ss}`,VW-24,y);ctx.shadowBlur=0;y+=24}
@@ -3255,50 +3258,102 @@ function listaLogros(){
   for(const m of[2,3,4])G('Dos llamas','coopx'+m,`Terminar a dos llamas ×${m}`,`Completa la historia en cooperativo con dificultad ×${m} o más`,()=>ganado&&!!dest.f.coop&&(dest.f.coopMax||0)>=m);
   return L;
 }
+/* ---- logros compartidos entre las tres partes ----
+   Las tres partes viven en la misma app (y en la misma web), así que comparten el almacenamiento:
+   cada parte deja su lista y sus logros, y la pantalla de logros muestra las tres y los de la trilogía. */
+const PARTES_L=[['precuela','ascua0-partida','Ascua: la víspera'],['principal','ascua-partida','Ascua bajo las raíces'],['secuela','ascua2-partida','Ascua II: la marcha de las brasas']];
+const TRI_KEY='ascua-trilogia-logros';
+const leerJ=(k,d)=>{try{return JSON.parse(localStorage.getItem(k)||'null')||d}catch(e){return d}};
+const hechosDe=parte=>{const P=PARTES_L.find(x=>x[0]===parte);return parte===PARTE_ACTUAL?logrosHechos:leerJ(P[1]+'-logros',{})};
+const enLasTres=id=>PARTES_L.every(P=>hechosDe(P[0])[id]);
+const TRI_LOGROS=[
+  ['tri-fin','La trilogía completa','Completa la precuela, la historia principal y la secuela',()=>enLasTres('fin')],
+  ['tri-finales','Todos los caminos','Descubre todos los finales de las tres partes',()=>enLasTres('finales')],
+  ['tri-jefes','Ni un guardián en pie','Vence a todos los guardianes de las tres partes',()=>enLasTres('jefes')],
+  ['tri-leyenda','Tres leyendas','Consigue un objeto legendario en cada parte',()=>enLasTres('legendaria')],
+  ['tri-coop','Dos llamas, tres historias','Termina las tres partes a dos llamas',()=>enLasTres('coopx2')],
+  ['tri-coop4','Al rojo vivo','Termina las tres partes a dos llamas en ×4',()=>enLasTres('coopx4')],
+];
+let triHechos=leerJ(TRI_KEY,{}),listaGuardada=false;
+function guardarLista(){
+  if(listaGuardada)return;listaGuardada=true;
+  try{localStorage.setItem(LOGROS_KEY+'-lista',JSON.stringify(listaLogros().map(l=>[l.g,l.id,l.n,l.d])))}catch(e){}
+}
+function revisarTri(){
+  if(!hayTrilogia())return;
+  triHechos=leerJ(TRI_KEY,{});let nuevo=false;
+  for(const [id,n,d,ok] of TRI_LOGROS){if(triHechos[id])continue;let v=false;try{v=ok()}catch(e){}
+    if(v){triHechos[id]=Date.now();logrosAvisos.push({n:n+'  ·  trilogía'});nuevo=true}}
+  if(nuevo)try{localStorage.setItem(TRI_KEY,JSON.stringify(triHechos))}catch(e){}
+}
+/* las pestañas de la pantalla de logros: esta parte, las otras dos y la trilogía */
+function pestanasLogros(){
+  if(!hayTrilogia())return[{t:nombreJuego(),L:listaLogros().map(l=>({...l,hecho:!!logrosHechos[l.id]}))}];
+  const T=PARTES_L.map(([parte,clave,nombre])=>{
+    if(parte===PARTE_ACTUAL)return{t:nombre,L:listaLogros().map(l=>({...l,hecho:!!logrosHechos[l.id]}))};
+    const lista=leerJ(clave+'-logros-lista',null),h=leerJ(clave+'-logros',{});
+    return{t:nombre,L:lista?lista.map(([g,id,n,d])=>({g,id,n,d,hecho:!!h[id]})):[],vacia:!lista}});
+  T.push({t:'La trilogía',L:TRI_LOGROS.map(([id,n,d])=>({g:'Las tres partes',id,n,d,hecho:!!triHechos[id]}))});
+  return T;
+}
 function revisarLogros(){
+  guardarLista();
   if(state==='title'||state==='setup'||!relics)return;
   if(coop)dest.f.coopMax=Math.max(dest.f.coopMax||0,coop.mult||2);
   let nuevo=false;
   for(const l of listaLogros()){if(logrosHechos[l.id])continue;let ok=false;try{ok=l.ok()}catch(e){}
     if(ok){logrosHechos[l.id]=Date.now();logrosAvisos.push(l);nuevo=true}}
   if(nuevo)try{localStorage.setItem(LOGROS_KEY,JSON.stringify(logrosHechos))}catch(e){}
+  revisarTri();
 }
 function tickLogros(){
   if(state==='win')logrosFin=true;else if(state==='title')logrosFin=false;
   if(++logrosT%30===0)revisarLogros();
-  if(logrosAvisos.length){const a=logrosAvisos[0];if(a.t==null){a.t=4;snd('chime')}a.t-=1/60;if(a.t<=0)logrosAvisos.shift()}
+  /* el aviso espera a que la pantalla esté despejada: sin nombres de zona, mensajes, pausa, mapa ni otras capas */
+  if(logrosAvisos.length){const a=logrosAvisos[0];
+    if(!avisoLibre())return;
+    if(a.t==null){a.t=4;snd('chime')}
+    a.t-=1/60;if(a.t<=0)logrosAvisos.shift()}
 }
-function abrirLogros(){logrosOpen={y:0};snd('page')}
+const avisoLibre=()=>(state==='play'||state==='win')&&!msg&&zoneT<=0&&!paused&&!mapOpen&&!talk&&!logrosOpen&&!triOpen&&!optOpen&&!wardOpen&&!cronOpen;
+function abrirLogros(){guardarLista();triHechos=leerJ(TRI_KEY,{});const T=pestanasLogros();logrosOpen={y:0,tab:Math.max(0,T.findIndex(t=>t.t===nombreJuego()||PARTES_L.some(P=>P[0]===PARTE_ACTUAL&&P[2]===t.t)))};snd('page')}
 function updateLogros(){
-  const L=listaLogros(),max=Math.max(0,L.length*30+Object.keys(groupBy(L)).length*40-VH+190);
+  const T=pestanasLogros(),n=T.length;logrosOpen.tab=Math.min(logrosOpen.tab,n-1);
+  if(n>1&&(hit.l||hit.r)){logrosOpen.tab=(logrosOpen.tab+(hit.r?1:n-1))%n;logrosOpen.y=0;snd('blip',520)}
+  const L=T[logrosOpen.tab].L,max=Math.max(0,L.length*30+Object.keys(groupBy(L)).length*40-VH+190);
   if(down.d)logrosOpen.y=Math.min(max,logrosOpen.y+9);if(down.u)logrosOpen.y=Math.max(0,logrosOpen.y-9);
   if(hit.p||hit.e||hit.a||hit.s||hit.j){logrosOpen=null;snd('page')}
 }
 function groupBy(L){const g={};for(const l of L)(g[l.g]=g[l.g]||[]).push(l);return g}
 function drawLogros(){
   const a=logrosAvisos[0];
-  if(a&&a.t!=null){const k=Math.min(1,a.t*2,(4-a.t)*3);ctx.globalAlpha=k;const w=380,x=VW/2-w/2,y=42;
-    ctx.fillStyle='rgba(8,10,16,.92)';ctx.beginPath();ctx.roundRect(x,y,w,52,8);ctx.fill();ctx.strokeStyle='#ffc24a';ctx.lineWidth=1.5;ctx.stroke();
-    ctx.textAlign='left';ctx.fillStyle='#ffc24a';ctx.font='22px "IM Fell English SC",serif';ctx.fillText('◆',x+16,y+34);
-    ctx.font='13px "Alegreya Sans",sans-serif';ctx.fillStyle='rgba(255,210,140,.8)';ctx.fillText('Logro conseguido',x+46,y+20);
-    ctx.font='18px "Alegreya Sans",sans-serif';ctx.fillStyle='#ffe2b0';ctx.fillText(a.n,x+46,y+40);ctx.globalAlpha=1}
+  if(a&&a.t!=null&&avisoLibre()){const k=Math.min(1,a.t*2,(4-a.t)*3);ctx.globalAlpha=k;const w=360,x=VW/2-w/2,y=36;
+    ctx.fillStyle='rgba(8,10,16,.92)';ctx.beginPath();ctx.roundRect(x,y,w,46,8);ctx.fill();ctx.strokeStyle='#ffc24a';ctx.lineWidth=1.5;ctx.stroke();
+    ctx.textAlign='left';ctx.fillStyle='#ffc24a';ctx.font='22px "IM Fell English SC",serif';ctx.fillText('◆',x+16,y+31);
+    ctx.font='13px "Alegreya Sans",sans-serif';ctx.fillStyle='rgba(255,210,140,.8)';ctx.fillText('Logro conseguido',x+46,y+18);
+    ctx.font='18px "Alegreya Sans",sans-serif';ctx.fillStyle='#ffe2b0';ctx.fillText(a.n,x+46,y+37);ctx.globalAlpha=1}
   if(!logrosOpen)return;
-  const L=listaLogros(),G=groupBy(L),hechos=L.filter(l=>logrosHechos[l.id]).length;
-  ctx.fillStyle='rgba(3,4,8,.96)';ctx.fillRect(0,0,VW,VH);
+  const T=pestanasLogros(),tab=T[Math.min(logrosOpen.tab,T.length-1)],L=tab.L,G=groupBy(L),hechos=L.filter(l=>l.hecho).length;
+  ctx.fillStyle='#030408';ctx.fillRect(0,0,VW,VH);
   centerText('Logros',58,38,'#ffdca8',null,'rgba(255,140,40,.5)');
-  centerText(`${nombreJuego()} · ${hechos} de ${L.length}`,90,17,'#cdd6e2','"Alegreya Sans",sans-serif');
+  if(T.length>1){const tot=T.reduce((a,t)=>a+t.L.filter(l=>l.hecho).length,0),all=T.reduce((a,t)=>a+t.L.length,0);
+    centerText(`‹  ${tab.t}  ›`,90,19,'#ffd59a','"Alegreya Sans",sans-serif');
+    ctx.font='14px "Alegreya Sans",sans-serif';ctx.textAlign='right';ctx.fillStyle='rgba(205,214,226,.6)';ctx.fillText(tab.vacia?'':`${hechos} de ${L.length}`,VW-120,90);
+    ctx.textAlign='left';ctx.fillText(`Trilogía: ${tot} de ${all}`,120,90)}
+  else centerText(`${tab.t} · ${hechos} de ${L.length}`,90,17,'#cdd6e2','"Alegreya Sans",sans-serif');
+  if(tab.vacia)centerText('Todavía no has jugado esta parte. Ábrela desde «Trilogía» en el menú principal.',VH/2,17,'rgba(205,214,226,.7)','"Alegreya Sans",sans-serif');
   ctx.save();ctx.beginPath();ctx.rect(0,110,VW,VH-150);ctx.clip();
   let y=140-logrosOpen.y;
   for(const g in G){
     ctx.textAlign='left';ctx.font='20px "IM Fell English SC",serif';ctx.fillStyle='#ffc77a';ctx.fillText(g,120,y);y+=30;
-    for(const l of G[g]){const ok=!!logrosHechos[l.id];
+    for(const l of G[g]){const ok=l.hecho;
       ctx.font='18px "Alegreya Sans",sans-serif';ctx.fillStyle=ok?'#ffc24a':'rgba(160,170,185,.45)';ctx.fillText(ok?'◆':'◇',130,y);
       ctx.fillStyle=ok?'#f2eadc':'rgba(205,214,226,.55)';ctx.fillText(l.n,158,y);
       ctx.font='14px "Alegreya Sans",sans-serif';ctx.fillStyle=ok?'rgba(255,214,160,.7)':'rgba(160,170,185,.45)';ctx.textAlign='right';ctx.fillText(l.d,VW-120,y);ctx.textAlign='left';
       y+=30}
     y+=10}
   ctx.restore();
-  centerText('↑ ↓ para mirar · cualquier botón para volver',VH-22,14,'rgba(205,214,226,.6)','"Alegreya Sans",sans-serif');
+  centerText(T.length>1?'← → otra parte · ↑ ↓ para mirar · cualquier botón para volver':'↑ ↓ para mirar · cualquier botón para volver',VH-22,14,'rgba(205,214,226,.6)','"Alegreya Sans",sans-serif');
 }
 /* ---------- en línea: cada jugador en su dispositivo ----------
    El anfitrión juega su partida y abre una sala desde la pausa; recibe un código de 4 cifras.
@@ -3488,7 +3543,39 @@ function abrirCodigo(){
 }
 const codigoAbierto=()=>!!document.getElementById('codigoSala');
 /* para pruebas automáticas desde fuera de la página */
-window._dbg={get red(){return red},get coop(){return coop},get dest(){return dest},get state(){return state},P1,P2,get,set,multV,dmgV,nailDmg,abrirSala,unirseSala,salirInvitado,cerrarRed,get logros(){return logrosHechos},listaLogros,abrirLogros,get etapas(){return etapas},get beaten(){return beaten}};
+window._dbg={get red(){return red},get coop(){return coop},get dest(){return dest},get state(){return state},P1,P2,get,set,multV,dmgV,nailDmg,abrirSala,unirseSala,salirInvitado,cerrarRed,get logros(){return logrosHechos},listaLogros,abrirLogros,get etapas(){return etapas},get beaten(){return beaten},aviso:n=>logrosAvisos.push({n}),cerrarCapas:()=>{logrosOpen=null;triOpen=null}};
+/* ---------- la trilogía: saltar entre la precuela, la historia principal y la secuela ----------
+   Sólo donde las tres partes viajan juntas (la app de escritorio y la web): la principal en la raíz,
+   las otras dos en precuela/ y secuela/. Cada parte guarda sus partidas y sus logros por separado. */
+const TRILOGIA=[['precuela','Ascua: la víspera','La precuela'],['principal','Ascua bajo las raíces','La historia principal'],['secuela','Ascua II: la marcha de las brasas','La secuela']];
+const PARTE_ACTUAL=/\/precuela\//.test(location.pathname)?'precuela':/\/secuela\//.test(location.pathname)?'secuela':'principal';
+const hayTrilogia=()=>!CAP&&(/Electron/.test(navigator.userAgent)||/(^|\.)github\.io$/.test(location.hostname));
+let triOpen=null;
+function abrirTrilogia(){triOpen={sel:Math.max(0,TRILOGIA.findIndex(t=>t[0]===PARTE_ACTUAL))};snd('page')}
+function irAParte(id){
+  if(id===PARTE_ACTUAL){triOpen=null;return}
+  const base=PARTE_ACTUAL==='principal'?'':'../';
+  triOpen.yendo=true;snd('rest');setTimeout(()=>{location.href=base+(id==='principal'?'index.html':id+'/index.html')},350);
+}
+function updateTri(){
+  if(triOpen.yendo)return;
+  const n=TRILOGIA.length;
+  if(hit.u){triOpen.sel=(triOpen.sel+n-1)%n;snd('blip',520)}if(hit.d){triOpen.sel=(triOpen.sel+1)%n;snd('blip',520)}
+  if(hit.e||hit.j||hit.a){irAParte(TRILOGIA[triOpen.sel][0]);return}
+  if(hit.p||hit.s||hit.o){triOpen=null;snd('page')}
+}
+function drawTri(){
+  if(!triOpen)return;
+  ctx.fillStyle='#030408';ctx.fillRect(0,0,VW,VH);
+  centerText('La trilogía',96,40,'#ffdca8',null,'rgba(255,140,40,.5)');ornament(116,170);
+  centerText('Cada parte guarda sus partidas y sus logros',150,16,'rgba(205,214,226,.65)','"Alegreya Sans",sans-serif');
+  TRILOGIA.forEach((t,i)=>{const y=226+i*78,on=i===triOpen.sel,aqui=t[0]===PARTE_ACTUAL;
+    if(on){ctx.fillStyle='rgba(255,170,80,.08)';ctx.beginPath();ctx.roundRect(VW/2-260,y-38,520,66,8);ctx.fill();ctx.strokeStyle='rgba(255,190,110,.45)';ctx.lineWidth=1;ctx.stroke()}
+    centerText(t[1],y,on?27:23,on?'#ffd59a':'rgba(225,230,238,.75)',null,on?'rgba(255,140,40,.6)':null);
+    centerText(t[2]+(aqui?'   ·   estás aquí':''),y+22,14,aqui?'rgba(255,200,130,.75)':'rgba(205,214,226,.5)','"Alegreya Sans",sans-serif');
+    if(on){ctx.font=`27px "IM Fell English SC",serif`;const w=ctx.measureText(t[1]).width;flame(ctx,VW/2-w/2-24,y-4,.45,1);flame(ctx,VW/2+w/2+24,y-4,.45,1)}});
+  centerText(triOpen.yendo?'Cambiando de parte…':lastInput==='pad'?`↑ ↓ elegir   ·   ${pb(0)} jugar esta parte   ·   ${pb(1)} volver`:'↑ ↓ elegir   ·   Enter jugar esta parte   ·   Esc volver',VH-24,14,'rgba(205,214,226,.6)','"Alegreya Sans",sans-serif');
+}
 /* ---------- decisiones y finales de la primera parte ---------- */
 const LOOTK={},LOOTR={};
 const HUECAS={

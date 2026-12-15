@@ -30,9 +30,15 @@ Con dos llamas el juego es **×2 más difícil** por defecto, y desde la pausa s
 - **×3:** aguantan el triple y cada golpe quita dos llamas.
 - **×4:** aguantan el cuádruple, cada golpe quita dos llamas, todo va más deprisa y el rescoldo se enfría antes.
 
+## Las tres partes, en un solo juego
+
+En Windows y en la web, la precuela, la historia principal y la secuela van juntas: desde **Trilogía** en el menú principal se pasa de una a otra. Cada parte guarda sus propias partidas.
+
 ## Logros
 
 Cada parte tiene su lista de logros (en el menú principal y en la pausa): completar la historia, cada fase, cada guardián, objetos raros, épicos y legendarios, cofres, brasas escondidas, cada final y todos los finales, y los propios del juego a dos llamas, como terminar en ×2, ×3 o ×4.
+
+Los logros de las tres partes se ven juntos (← → para cambiar de parte), y hay una pestaña **La trilogía** con logros por completar las tres: la trilogía completa, todos los finales, todos los guardianes, un legendario en cada parte y las tres a dos llamas.
 
 ## La trilogía
 

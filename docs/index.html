@@ -131,8 +131,9 @@ function buildMap(){
   map=new Uint8Array(W*H).fill(1);
   rect(2,38,38,14,0);plat(15,48,5);plat(23,45,6);
   rect(40,44,34,8,0);rect(52,52,4,2,0);rect(52,53,4,1,2);
-  rect(74,8,12,44,0);
-  [[74,48,4],[81,45,5],[76,42,4],[80,39,5],[74,36,4],[79,33,5],[75,30,4],[81,27,5],[75,24,4],[80,21,5],[74,18,5],[79,15,5],[74,12,5],[82,12,4]].forEach(a=>plat(...a));
+  rect(74,8,12,44,0);plat(78,50,3);plat(10,50,3);
+  // escalera del Pozo: plataformas alternas que se solapan en la columna 79, saltos de 3 bloques
+  [[74,48,6],[79,45,7],[74,42,6],[79,39,7],[74,36,6],[79,33,7],[74,30,6],[79,27,7],[74,24,6],[79,21,7],[74,18,6],[79,15,7],[74,12,8],[82,12,4]].forEach(a=>plat(...a));
   rect(52,8,22,5,0);rect(86,8,8,4,0);
   rect(86,30,44,7,0);rect(96,37,8,3,0);rect(96,39,8,1,2);rect(112,37,8,3,0);rect(112,39,8,1,2);
   rect(130,24,14,13,0);
@@ -182,7 +183,7 @@ const zoneAt=(tx,ty)=>ZONES.find(([,x,y,w,h])=>tx>=x&&tx<x+w&&ty>=y&&ty<y+h);
 const SIGNS=[
   [()=>`${kn('l')} ${kn('r')}  moverse     ${kn('j')}  saltar`,17,47.7],[()=>`${kn('a')}  golpear     ${kn('u')} ${kn('a')} / ${kn('d')} ${kn('a')}  golpe vertical`,27,42],
   [()=>`Mantén ${kn('h')} para sanar con brillo`,34,47],['Un abismo demasiado ancho…',90,33],['La torre se pierde en lo alto',139,30],
-  ['Algo tañe allá arriba',148,10],['Hace calor allá abajo…',149,35],['Una chimenea sin asideros',163.8,52],['Huele a savia y a brea…',170,39.6],['Un calor amable llega de arriba',24,40.2],['Escarcha… aquí abajo',241,52.6],['Arriba sopla un viento helado',257,45.6]];
+  ['Algo tañe allá arriba',148,10],['Hace calor allá abajo…',149,35],['Una chimenea sin asideros',163.8,52],['Huele a savia y a brea…',170,39.6],['Un calor amable llega de arriba',24,40.2],['El camino sigue hacia el este  →',41,47.6],['↑  Sube por las plataformas',80,46.6],['Escarcha… aquí abajo',241,52.6],['Arriba sopla un viento helado',257,45.6]];
 const ENEM=[['c',46,51],['c',64,51],['c',60,12],['f',79,40],['f',78,26],['f',80,16],['c',90,36],['f',100,32],['c',108,36],['f',116,32],['c',124,36],['c',137,36],['f',138,28],
   ['j',128,54],['j',143,54],['c',152,54],['f',138,48],['f',178,24],['f',196,25],['j',178,30],['j',196,30],['c',201,30],
   ['s',188,54],['s',201,54],['c',178,54],['f',186,48],['f',197,47],['j',191,54],['s',122,36],['s',158,54],
@@ -229,12 +230,13 @@ function npcLines(id){
     if(beaten.cirio)return['¿Bajaste al taller? ¿La viste?','…¿Que no me hizo cirio? Ya. Ya lo sabía. Lo comprobé una vez, de pequeña. Me pasé la noche buscándome entre miles.','No pasa nada. Cuando eres de cera, aprendes a hacerte las cosas tú sola.'];
     if(talked.vela)return has.double?['Mírate, saltando dos veces. A mí me cuesta subir un escalón sin dejarme un trozo de rodilla.','Bajo la torre están las Cererías. Mi madre trabaja allí. Trabajaba. Trabaja. No sé cómo se dice eso.']
       :has.dash?['Hollín te ha dado el Ímpetu, ¿no? Se te nota en cómo frenas: fatal. Él frenaba igual.','Los cascarones del paso eran mis vecinos. El que va y viene sin parar es Cobre. Hacía un pan horrible. Lo echo de menos.']
-      :['Sube por el Pozo y descansa en los faroles. Aún guardan un poco de calor, si no les pides mucho.','Encima del Umbral hay un refugio. Brasero siempre tiene el fuego encendido y siempre te pregunta si has comido. Eres fuego. No comes. Él pregunta igual.','Y no les pegues muy fuerte a los cascarones, ¿vale? Ya sé que hay que hacerlo. Pero no tan fuerte.'];
+      :['Ve hacia el este, pasado el puente de los cascarones, hasta el Pozo de los Ecos. Sube por él saltando de plataforma en plataforma: arriba te espera Hollín.','Descansa en los faroles. Aún guardan un poco de calor, si no les pides mucho.','Encima del Umbral hay un refugio. Brasero siempre tiene el fuego encendido y siempre te pregunta si has comido. Eres fuego. No comes. Él pregunta igual.','Y no les pegues muy fuerte a los cascarones, ¿vale? Ya sé que hay que hacerlo. Pero no tan fuerte.'];
     return['¡Ay! Perdona, me has asustado y se me ha corrido la cara. Dame un segundo.','…Ya. ¿Una ascua nueva? ¿De dónde sales tú? Si la Hoguera lleva cuatrocientas noches sin dar ni una.',
       'Me llamo Vela. Hacía cirios para los faroles. Ahora me derrito despacito, que es lo que hacemos las velas cuando no hay nada que hacer.',
       '¿Oyes la campana? Antes era para volver a casa. Ahora, si la oyes mucho rato, te quedas hueca.',
       'Yo aguanto porque la cera no se apaga: se derrite. Es peor, pero dura más.',
-      'Si quieres hacer algo útil, sube al Campanario Hundido y que se calle. Por favor. Llevo cuatrocientas noches sin pegar ojo.'];
+      'Si quieres hacer algo útil, sube al Campanario Hundido y que se calle. Por favor. Llevo cuatrocientas noches sin pegar ojo.',
+      'Empieza por el este: cruza el paso de los cascarones hasta el Pozo de los Ecos y sube saltando de plataforma en plataforma. Arriba vive Hollín, el mensajero. Él sabe moverse por aquí mejor que nadie.'];
   }
   if(id==='hollin'){
     if(has.dash)return has.wall&&!beaten.raiz?['¡Eh, novata! ¿Sigues viva? Bien, bien.','Oye: en la Chimenea Muda, a media altura, hay un hueco que huele a savia y a brea. No preguntes cómo lo sé. Vale, pregunta: me perdí.']

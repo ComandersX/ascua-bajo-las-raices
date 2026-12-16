@@ -94,4 +94,5 @@ Las teclas y los botones del mando se pueden cambiar en **Opciones**.
 - Guardianes que se sienten: cuando preparan un ataque, el borde de la pantalla toma su color y cae polvo del techo; a media vida la sala se oscurece y llueve ceniza.
 - Desangrado y heridas: con poca vida golpeas más lento y más débil, y si un guardián te hiere de gravedad te desangras hasta que te cures.
 - Tres habilidades que se ganan venciendo guardianes: Golpe de Brasa (mantén el golpe y suelta), Estallido (lo mismo, en el aire) y Segundo aliento.
+- Animaciones e indicaciones: polvo al correr y saltar, criaturas que se aplastan al recibir un golpe y se deshacen al morir, anillos de impacto, barra de vida en las criaturas golpeadas, «!» cuando un guardián va a atacar, aviso del lado por el que te golpean y burbujas con la tecla para cada acción.
 - Tres ranuras de guardado. Los faroles son los puntos de guardado.

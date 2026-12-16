@@ -91,4 +91,7 @@ Las teclas y los botones del mando se pueden cambiar en **Opciones**.
 - Una historia contada por etapas y diecisiete páginas escondidas por el mundo.
 - Tres personajes y cosméticos que se ganan jugando.
 - Tres dificultades. En la más tranquila, una guía te indica adónde ir; en «Rescoldo final» cada golpe quita dos ascuas.
+- Guardianes que se sienten: cuando preparan un ataque, el borde de la pantalla toma su color y cae polvo del techo; a media vida la sala se oscurece y llueve ceniza.
+- Desangrado y heridas: con poca vida golpeas más lento y más débil, y si un guardián te hiere de gravedad te desangras hasta que te cures.
+- Tres habilidades que se ganan venciendo guardianes: Golpe de Brasa (mantén el golpe y suelta), Estallido (lo mismo, en el aire) y Segundo aliento.
 - Tres ranuras de guardado. Los faroles son los puntos de guardado.

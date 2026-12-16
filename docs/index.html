@@ -338,7 +338,7 @@ function newGame(){
 }
 function placePlayer(){
   Object.assign(p,{x:cp.x-p.w/2-20,y:cp.y-p.h,vx:0,vy:0,hp:p.maxHp,inv:0,dash:0,dcd:0,acd:0,atk:0,kb:0,kbv:0,land:0,
-    coy:0,buf:0,air:0,canDash:true,heal:0,drop:0,onG:false,anim:0,safe:null,hitSet:new Set(),pogo:false,stepT:0,dive:0,wall:0,wcoy:0,wdir:0});
+    coy:0,buf:0,air:0,canDash:true,alU:0,sang:0,cargaT:0,carga:0,heal:0,drop:0,onG:false,anim:0,safe:null,hitSet:new Set(),pogo:false,stepT:0,dive:0,wall:0,wcoy:0,wdir:0});
   sealHint=false;if(p===P1)colocarJ2();
 }
 
@@ -717,6 +717,8 @@ function hurt(sx){
     if(p.inv>0||state!=='play')return false;
     p.hp-=(D().dmg||1)*dmgV();rumble(180,.7);p.inv=D().inv;p.dash=0;p.heal=0;p.kb=.18;p.kbv=(p.x+p.w/2<sx?-1:1)*320;p.vy=-380;
     hitstop=.12;shake=12;dmgFlash=1;snd('hurt');burst(p.x+p.w/2,p.y+p.h/2,'#ff6a3a',18,280);
+    if(boss&&boss.alive)sangrar(p);
+    if(p.hp<=0&&segundoAliento(p))return true;
     if(p.hp<=0){if(coop&&apagarJ(p))return true;die()}
     return true;
   }finally{p=s}
@@ -728,9 +730,10 @@ function respawn(){
 }
 function rest(i){
   cp={x:LANT[i].x,y:LANT[i].y};curL=i;p.hp=p.maxHp;coopDescanso();if(i===5)p.ess=99;enemies=ENEM.map(mkEnemy);
-  burst(LANT[i].x,LANT[i].y-50,'#ffcf7a',36,170,-60);flash=.35;snd('rest');say('Descansas junto al farol','Tu llama se aviva y tu viaje queda guardado. Las criaturas despiertan de nuevo.',3);saveGame();
+  burst(LANT[i].x,LANT[i].y-50,'#ffcf7a',36,170,-60);flash=.35;for(const q of jugA()){q.alU=0;q.sang=0}snd('rest');say('Descansas junto al farol','Tu llama se aviva y tu viaje queda guardado. Las criaturas despiertan de nuevo.',3);saveGame();
 }
-function atkBox(){
+function atkBox(){const _b=atkBox1(),k=estadoAtq().r*(p.carga>=2?1.3:1);if(k===1)return _b;if(p.adir!=='u'&&p.adir!=='d'){const w=_b.w*k;return{x:p.face>0?_b.x:_b.x+_b.w-w,y:_b.y+_b.h*(1-k)/2,w,h:_b.h*k}}const h=_b.h*k;return{x:_b.x+_b.w*(1-k)/2,y:p.adir==='u'?_b.y+_b.h-h:_b.y,w:_b.w*k,h}}
+function atkBox1(){
   const cx=p.x+p.w/2,cy=p.y+p.h/2;
   if(p.adir==='u')return{x:cx-28,y:p.y-48,w:56,h:52};
   if(p.adir==='d')return{x:cx-28,y:p.y+p.h-6,w:56,h:50};
@@ -742,7 +745,7 @@ function strike(e,isBoss){
   const cx=e.x+e.w/2,cy=e.y+e.h/2,hb=atkBox();const hx=(Math.max(hb.x,e.x)+Math.min(hb.x+hb.w,e.x+e.w))/2,hy=(Math.max(hb.y,e.y)+Math.min(hb.y+hb.h,e.y+e.h))/2;
   burst(hx,hy,'#ffe2b0',14,300);snd('hit',isBoss);
   for(let i=0;i<5;i++)parts.push({x:hx,y:hy,vx:rnd(-1,1)*500,vy:rnd(-1,1)*500,life:.15,max:.15,col:'#fff',s:2,g:0,add:1,streak:1});
-  if(isBoss){e.hp-=nailDmg();if(e.hp<=0)killBoss()}
+  if(isBoss){e.hp-=nailDmg();if(p.carga>=2)herirJefe(e);if(e.hp<=0)killBoss()}
   else{
     e.hp-=nailDmg();const d=p.adir==='s'?p.face:Math.sign(cx-(p.x+p.w/2))||1;
     if(e.t==='f'){e.kb=.25;e.vx=d*320;e.vy=p.adir==='u'?-300:p.adir==='d'?300:-60}else{e.kb=.15;e.kbv=d*260}
@@ -786,8 +789,9 @@ function updatePlayer(dt){
     else if(hit.s&&has.dash&&p.dcd<=0&&p.canDash&&!healing){p.dash=.17;p.dcd=PJ().dcd;p.canDash=false;p.vy=0;p.kb=0;if(mx)p.face=mx;snd('dash')}
   }
   if(hit.a&&p.acd<=0&&!healing){
-    p.acd=.3;p.atk=.14;p.adir=down.u?'u':(down.d&&!p.onG?'d':'s');p.hitSet=new Set();p.pogo=false;snd('slash');
+    p.acd=.3*estadoAtq().cd;p.atk=.14;p.carga=0;p.adir=down.u?'u':(down.d&&!p.onG?'d':'s');p.hitSet=new Set();p.pogo=false;snd('slash');
   }
+  habCarga(dt,healing);
   if(hit.f&&!healing&&p.dive<=0)castSpark();
   const wasG=p.onG,vy0=p.vy;moveEnt(p,dt,p.drop>0);if(p.dive>0&&p.onG)diveImpact();
   if(!wasG&&p.onG){p.land=.12;snd(vy0>300?'land':'step');burst(p.x+p.w/2,p.y+p.h,'#8aa0b4',vy0>600?12:6,110,300,0)}
@@ -1077,7 +1081,7 @@ function step(dt){
   if(codigoAbierto())return;
   if(logrosOpen){updateLogros();return}
   if(triOpen){updateTri();return}
-  if(red&&red.rol!=='anfitrion'){if(redInv())pasoInvitado(dt);else{time+=dt;updateAmb(dt)}return}
+  if(red&&red.rol!=='anfitrion'){if(redInv()){pasoInvitado(dt);ambVis(dt)}else{time+=dt;updateAmb(dt)}return}
   time+=dt;fade=Math.max(0,fade-dt*1.6);shake=Math.max(0,shake-dt*40);dmgFlash=Math.max(0,dmgFlash-dt*2.5);flash=Math.max(0,flash-dt*2);
   updateAmb(dt);
   saveT=Math.max(0,saveT-dt);
@@ -1117,7 +1121,7 @@ function step(dt){
   if(state==='dead'){deadT-=dt;updateParts(dt);if(deadT<=0)respawn();return}
   if(hitstop>0){hitstop-=dt;return}
   playT+=dt;updateDestino(dt);
-  if(!P1.down)updatePlayer(dt);coopStep(dt);const ds=dt*D().spd*spdV();updateEnemies(ds);p=P1;if(boss)p=cercano(boss);try{updateBoss(ds)}finally{p=P1}updateProj2(ds);updateProjS(ds);updateProj(ds);updateShots(dt);updateParts(dt);interact(dt);updateLoot(dt);interact2();updatePages();updateEtapas();updateLife(dt);updateGuide(dt);updateCam(dt);
+  if(!P1.down)updatePlayer(dt);coopStep(dt);const ds=dt*D().spd*spdV();updateEnemies(ds);p=P1;if(boss)p=cercano(boss);try{updateBoss(ds)}finally{p=P1}updateProj2(ds);updateProjS(ds);updateProj(ds);updateShots(dt);updateParts(dt);interact(dt);updateLoot(dt);interact2();updatePages();updateEtapas();updateLife(dt);updateGuide(dt);tickAmbiente(dt);updateCam(dt);
   if(++revealN%6===0)reveal();
 }
 
@@ -1133,7 +1137,7 @@ const TEAR_HINTS=['el suelo del Umbral suena hueco, justo debajo de la subida al
   'en lo alto de la Torre Hueca, donde nadie sube.','en el foso de espinas del Archivo. Un golpe hacia abajo te ayudará.',
   'en el foso de espinas de la Galería Rota.','en un rincón alto de la Cúpula de Lúmina.'];
 const tearsN=()=>relics.filter(r=>r.k==='tear'&&r.got).length;
-const nailDmg=()=>nailDmg0()/multV(),nailDmg0=()=>(upg>=1?1.4:1)*PJ().dmg;
+const nailDmg=()=>nailDmg0()/multV()*estadoAtq().dmg*(p.carga||1),nailDmg0=()=>(upg>=1?1.4:1)*PJ().dmg;
 const healCost=()=>Math.max(11,D().heal-(upg>=2?8:0));
 const sparkCost=()=>upg>=4?22:33;
 function hurtEnemy(e,n,dir){n/=multV();
@@ -2839,7 +2843,7 @@ function hud(){
   if(ab.length)ctx.fillText(ab.join('  ·  '),100,84);
   if(boss&&boss.alive){
     const w=460,x=(VW-w)/2,y=VH-34;ctx.fillStyle='rgba(4,6,10,.8)';ctx.beginPath();ctx.roundRect(x-6,y-5,w+12,18,9);ctx.fill();
-    const bg2=ctx.createLinearGradient(x,0,x+w,0);bg2.addColorStop(0,'#7a1a2a');bg2.addColorStop(1,'#e04a5a');ctx.fillStyle=bg2;ctx.beginPath();ctx.roundRect(x,y,w*boss.hp/boss.max,8,4);ctx.fill();
+    const bg2=ctx.createLinearGradient(x,0,x+w,0);bg2.addColorStop(0,'#7a1a2a');bg2.addColorStop(1,'#e04a5a');{const lg=Math.max(boss.hp,boss.lag==null?boss.hp:boss.lag);if(lg>boss.hp){ctx.fillStyle='rgba(255,226,190,.8)';ctx.beginPath();ctx.roundRect(x,y,w*Math.max(0,lg)/boss.max,8,4);ctx.fill()}}ctx.fillStyle=bg2;ctx.beginPath();ctx.roundRect(x,y,w*boss.hp/boss.max,8,4);ctx.fill();
     ctx.strokeStyle='rgba(255,210,170,.5)';ctx.lineWidth=1;ctx.beginPath();ctx.roundRect(x-6,y-5,w+12,18,9);ctx.stroke();
     ctx.font='24px "IM Fell English SC",serif';ctx.textAlign='center';ctx.fillStyle='#f3e4cc';ctx.shadowColor='#000';ctx.shadowBlur=8;ctx.fillText(ARENA[boss.kind].name,VW/2,y-12);ctx.shadowBlur=0;
   }
@@ -2935,7 +2939,7 @@ function draw(){
   bg();
   const sx=shake?rnd(-shake,shake)*.5:0,sy=shake?rnd(-shake,shake)*.5:0,wt=[RS,0,0,RS,Math.round(-cam.x+sx)*RS,Math.round(-cam.y+sy)*RS];
   ctx.setTransform(...wt);
-  drawRefuge();drawAtalaya();drawTiles();drawRaices();drawEscarcha();drawRemains();drawTabs();drawLanterns();drawMirror();drawChests();drawEchoes();drawCritters();drawNPCs();drawRelics();drawPages();drawLoot();drawBarks();drawEnemies();drawBoss();drawProj();drawProjS();drawProj2();drawProj3();drawShots();drawPlayer();drawJ2();drawParts(false);drawSeal();
+  drawRefuge();drawAtalaya();drawTiles();drawRaices();drawEscarcha();drawRemains();drawTabs();drawLanterns();drawMirror();drawChests();drawEchoes();drawCritters();drawNPCs();drawRelics();drawPages();drawLoot();drawBarks();drawEnemies();drawBoss();drawProj();drawProjS();drawProj2();drawProj3();drawShots();drawPlayer();drawJ2();drawCarga();drawParts(false);drawSeal();
   ctx.setTransform(RS,0,0,RS,0,0);
   lighting();
   ctx.setTransform(...wt);
@@ -2945,12 +2949,123 @@ function draw(){
   ctx.setTransform(RS,0,0,RS,0,0);
   fg();post();
   const v=ctx.createRadialGradient(VW/2,VH/2,VH*.3,VW/2,VH/2,VH*.95);v.addColorStop(0,'rgba(0,0,0,0)');v.addColorStop(1,'rgba(0,0,0,.72)');ctx.fillStyle=v;ctx.fillRect(0,0,VW,VH);
+  drawAmbiente();
   if(dmgFlash>0){const d=ctx.createRadialGradient(VW/2,VH/2,VH*.25,VW/2,VH/2,VH);d.addColorStop(0,'rgba(120,0,0,0)');d.addColorStop(1,`rgba(160,10,10,${dmgFlash*.55})`);ctx.fillStyle=d;ctx.fillRect(0,0,VW,VH)}
   if(flash>0){ctx.fillStyle=`rgba(255,236,200,${flash*.35})`;ctx.fillRect(0,0,VW,VH)}
-  if(state!=='title'&&state!=='setup'&&state!=='chapter'){hud();if(state==='play'){hudDestino();hudJ2()}}
+  if(state!=='title'&&state!=='setup'&&state!=='chapter'){hud();if(state==='play'){hudDestino();hudJ2();hudEstado()}}
   overlays();hudRed();drawRevConf();drawLogros();drawTri();
 }
 
+/* ---------- el ambiente reacciona al guardián, desangrado, estados por poca vida y habilidades ---------- */
+const AMB_COL={bell:'#d8b070',cirio:'#f2d49c',reina:'#c8a8ff',raiz:'#8ad070',nevisca:'#9ad8ff',tizon:'#ff7a3a'};
+const AMB_CALMA=new Set(['idle','rec','hover','stun','rise','emerge','low','tolling','under','wait','intro']);
+let ambJ={st:null,kind:null,tel:0,ira:0,ira2:0,ph:0,col:'#ff8a4a',lat:0};
+const hexA=(h,a)=>{const n=parseInt(String(h).slice(1,7),16)||0xff8a4a;return`rgba(${n>>16&255},${n>>8&255},${n&255},${a})`};
+const colJefe=b=>b.col||AMB_COL[b.kind]||'#ff8a4a';
+const jugA=()=>coop&&!P2.down?[P1,P2]:[P1];
+const yoJ=()=>red&&red.rol!=='anfitrion'?P2:P1;
+function polvo(n){for(let i=0;i<n;i++)parts.push({x:cam.x+rnd(0,VW),y:cam.y+rnd(0,40),vx:rnd(-12,12),vy:rnd(90,220),life:1.6,max:1.6,col:'#b8a68a',s:rnd(1.5,2.6),g:120})}
+
+/* lo que se ve (también en el invitado en línea) */
+function ambVis(dt){
+  const b=boss&&boss.alive?boss:null;
+  ambJ.tel=Math.max(0,ambJ.tel-dt*1.5);
+  const yo=yoJ();
+  if(state==='play'&&estadoJ(yo)===2){ambJ.lat-=dt;if(ambJ.lat<=0){ambJ.lat=.85;sfx(58,.2,'sine',.11,38);setTimeout(()=>sfx(52,.16,'sine',.08,36),170)}}else ambJ.lat=0;
+  if(!b){ambJ.st=null;ambJ.kind=null;ambJ.ph=0;ambJ.ira=Math.max(0,ambJ.ira-dt*.8);ambJ.ira2=Math.max(0,ambJ.ira2-dt);return}
+  if(ambJ.kind!==b.kind){ambJ.kind=b.kind;ambJ.st=b.st;ambJ.ph=b.hp<=b.max/2?1:0;ambJ.col=colJefe(b)}
+  // cada ataque nuevo se anuncia: el borde de la pantalla toma su color y cae polvo del techo
+  if(b.st!==ambJ.st){if(AMB_CALMA.has(ambJ.st)&&!AMB_CALMA.has(b.st)){ambJ.tel=1;polvo(5);sfx(70,.25,'sine',.05,45)}ambJ.st=b.st}
+  // al pasar a la segunda fase la sala cambia: temblor, campanada, luz más baja y ceniza de su color
+  const ph=b.hp<=b.max/2?1:0;
+  if(ph&&!ambJ.ph){ambJ.ph=1;flash=Math.max(flash,.5);shake=Math.max(shake,20);snd('toll',36);polvo(22);burst(b.x+b.w/2,b.y+b.h/2,ambJ.col,40,380,-60,1)}
+  ambJ.ira+=(ambJ.ph-ambJ.ira)*Math.min(1,dt*1.5);
+  ambJ.ira2+=((b.hp<=b.max/4?1:0)-ambJ.ira2)*Math.min(1,dt*1.5);
+  if(ambJ.ira>.05&&Math.random()<dt*(12+26*ambJ.ira2))parts.push({x:cam.x+rnd(0,VW),y:cam.y-8,vx:rnd(-30,30),vy:rnd(40,120),life:3.2,max:3.2,col:ambJ.col,s:rnd(1.5,3),g:0,add:1});
+}
+
+/* la lógica (solo quien simula la partida) */
+function tickAmbiente(dt){
+  ambVis(dt);
+  const b=boss&&boss.alive?boss:null;
+  if(b){
+    if(b.lag==null||b.lag<b.hp)b.lag=b.hp;
+    if(b.hpPrev!=null&&b.hp<b.hpPrev-.4)b.lagT=0;b.hpPrev=b.hp;
+    if(b.lag>b.hp){b.lagT=(b.lagT||0)+dt;if(b.lagT>.45)b.lag=Math.max(b.hp,b.lag-b.max*.45*dt)}
+    if(b.bleed>0&&!b.hidden){const d=Math.min(b.bleed,b.bleedR*dt);b.bleed-=d;b.hp-=d;b.hpPrev=b.hp;
+      if(Math.random()<dt*20)parts.push({x:b.x+rnd(4,b.w-4),y:b.y+rnd(b.h*.3,b.h*.8),vx:rnd(-25,25),vy:rnd(0,60),life:1,max:1,col:ambJ.col,s:rnd(2,3.5),g:520});
+      if(b.hp<=0){b.bleed=0;killBoss()}}
+  }
+  // desangrado del jugador: si no te curas a tiempo, pierdes una ascua (nunca la última)
+  for(const q of jugA()){
+    if(!(q.sang>0))continue;
+    if(q.hp>q.sangHp||q.hp<=1||state!=='play'){q.sang=0;continue}
+    q.sang-=dt;
+    if(Math.random()<dt*10)parts.push({x:q.x+rnd(2,q.w-2),y:q.y+rnd(6,q.h-4),vx:rnd(-15,15),vy:rnd(0,40),life:.8,max:.8,col:'#ff5a3a',s:rnd(2,3),g:480});
+    if(q.sang<=0){q.hp=Math.max(1,q.hp-1);q.sang=0;snd('hurt');burst(q.x+q.w/2,q.y+q.h/2,'#ff4a2a',16,200);if(q===yoJ())dmgFlash=.7}
+  }
+  // habilidades nuevas: una por cada guardián vencido
+  const n=nHab();
+  if((has.hab||0)<n&&state==='play'&&!talk&&!(boss&&boss.alive)){const h=HAB[has.hab||0];has.hab=(has.hab||0)+1;snd('chime');say('Nueva habilidad: '+h[1],h[2](),5.5);saveGame()}
+}
+function sangrar(q){if(q.hp>1&&q.hp<=Math.ceil(q.maxHp/2)&&!(q.sang>0)){q.sang=6;q.sangHp=q.hp}}
+
+/* estados por poca vida: afectan al ataque */
+const ESTADOS=[{cd:1,dmg:1,r:1},{n:'Herida',d:'golpes más lentos',cd:1.2,dmg:1,r:.9,col:'#ffa060'},{n:'Llama vacilante',d:'golpes lentos y débiles',cd:1.45,dmg:.75,r:.8,col:'#ff5a4a'}];
+function estadoJ(q){if(!q||q.maxHp<=1||q.down)return 0;if(q.hp<=1)return 2;if(q.hp<=q.maxHp/2)return 1;return 0}
+const estadoAtq=()=>ESTADOS[estadoJ(p)];
+
+/* habilidades */
+const HAB=[
+  ['carga','Golpe de Brasa',()=>`Mantén ${kn('a')} y suelta: un golpe fuerte que deja sangrando a los guardianes`],
+  ['estallido','Estallido',()=>`Haz el Golpe de Brasa en el aire: una onda que hiere alrededor y apaga proyectiles. Gasta brillo`],
+  ['aliento','Segundo aliento',()=>'Una vez por farol, un golpe mortal te deja con una ascua']];
+function nHab(){let n=0;for(const k in beaten)if(beaten[k])n++;return Math.min(HAB.length,n)}
+const tieneHab=i=>(has.hab||0)>i;
+function habCarga(dt,healing){
+  if(p.atk<=0)p.carga=0;
+  if(!tieneHab(0)){p.cargaT=0;return}
+  if(down.a&&!healing&&p.dive<=0&&state==='play'){p.cargaT=(p.cargaT||0)+dt;if(p.cargaT>=.55&&!p.cargaL){p.cargaL=1;sfx(700,.15,'sine',.05,1100)}}
+  else{if(p.cargaT>=.55&&!healing)golpeBrasa();p.cargaT=0;p.cargaL=0}
+}
+function golpeBrasa(){
+  const cx=p.x+p.w/2,cy=p.y+p.h/2;p.hitSet=new Set();p.pogo=false;shake=Math.max(shake,9);snd('slash');sfx(150,.3,'sawtooth',.07,60);
+  if(!p.onG&&tieneHab(1)&&p.ess>=25){
+    p.ess-=25;p.carga=1.6;p.adir='s';p.atk=0;p.acd=.45;flash=Math.max(flash,.25);const R=125;
+    for(let i=0;i<36;i++){const a=i/36*TAU;parts.push({x:cx,y:cy,vx:Math.cos(a)*520,vy:Math.sin(a)*520,life:.25,max:.25,col:'#ffcf7a',s:3,g:0,add:1})}
+    for(const e of enemies)if(!e.dead&&Math.hypot(e.x+e.w/2-cx,e.y+e.h/2-cy)<R)strike(e,false);
+    if(boss&&boss.alive&&!boss.hidden&&Math.hypot(boss.x+boss.w/2-cx,boss.y+boss.h/2-cy)<R+Math.max(boss.w,boss.h)/2)strike(boss,true);
+    proj=proj.filter(o=>o.w>40||o.warn>0||Math.hypot(o.x+o.w/2-cx,o.y+o.h/2-cy)>R);
+    p.carga=0;return}
+  p.carga=2.2;p.atk=.2;p.acd=.45;p.adir=down.u?'u':(down.d&&!p.onG?'d':'s');
+  burst(cx+(p.adir==='s'?p.face*40:0),cy+(p.adir==='u'?-40:p.adir==='d'?40:0),'#ffb060',18,260,0,1);
+}
+function herirJefe(e){const base=nailDmg()/(p.carga||1);e.bleed=(e.bleed||0)+base*1.2;e.bleedR=Math.max(e.bleedR||0,e.bleed/3)}
+function segundoAliento(q){if(q.hp>0||!tieneHab(2)||q.alU)return false;q.alU=1;q.hp=1;q.inv=1.6;q.sang=0;flash=.6;snd('heal');
+  burst(q.x+q.w/2,q.y+q.h/2,'#ffe2a0',40,300,-80,1);say('Segundo aliento','Una ascua se niega a apagarse',3);return true}
+
+/* dibujo */
+function drawCarga(){
+  for(const q of jugA()){if(!(q.cargaT>.12))continue;const k=Math.min(1,q.cargaT/.55),x=q.x+q.w/2,y=q.y+q.h/2;
+    ctx.save();ctx.globalCompositeOperation='lighter';glow(x,y,30+k*30,k>=1?'#ffd070':'#ff8a3a',.15+.3*k+(k>=1?.12*Math.sin(time*20):0));ctx.restore()}
+}
+function drawAmbiente(){
+  if(state!=='play'&&state!=='dead')return;
+  if(ambJ.ira>.01){ctx.fillStyle=`rgba(0,0,0,${.14*ambJ.ira})`;ctx.fillRect(0,0,VW,VH)}
+  const a=ambJ.tel*.32+ambJ.ira*(.1+.07*Math.sin(time*(3+6*ambJ.ira2)));
+  if(a>.01){const g=ctx.createRadialGradient(VW/2,VH/2,VH*.32,VW/2,VH/2,VH*.95);g.addColorStop(0,hexA(ambJ.col,0));g.addColorStop(1,hexA(ambJ.col,Math.min(.6,a)));ctx.fillStyle=g;ctx.fillRect(0,0,VW,VH)}
+  const yo=yoJ(),e=estadoJ(yo);
+  if(e){const beat=e===2?Math.max(0,1-((ambJ.lat>0?.85-ambJ.lat:0)/.3)):0,al=e===2?.2+.18*beat:.1+.04*Math.sin(time*2.5);
+    if(e===2){ctx.save();ctx.globalCompositeOperation='saturation';ctx.fillStyle='rgba(128,128,128,.55)';ctx.fillRect(0,0,VW,VH);ctx.restore()}
+    const g=ctx.createRadialGradient(VW/2,VH/2,VH*.3,VW/2,VH/2,VH);g.addColorStop(0,'rgba(120,0,0,0)');g.addColorStop(1,`rgba(150,12,8,${al})`);ctx.fillStyle=g;ctx.fillRect(0,0,VW,VH)}
+}
+function hudEstado(){
+  const yo=yoJ(),e=estadoJ(yo),x=110+yo.maxHp*30+4;let y=56;ctx.textAlign='left';
+  if(e){const E=ESTADOS[e];ctx.font='bold 14px "Alegreya Sans",sans-serif';ctx.fillStyle=E.col;ctx.fillText(E.n,x,y);const w=ctx.measureText(E.n).width;
+    ctx.font='13px "Alegreya Sans",sans-serif';ctx.fillStyle='rgba(225,215,200,.75)';ctx.fillText('· '+E.d,x+w+6,y);y+=18}
+  if(yo.sang>0){ctx.font='bold 14px "Alegreya Sans",sans-serif';ctx.fillStyle='#ff5a3a';ctx.fillText(`Desangrándote · cúrate (${Math.ceil(yo.sang)})`,x,y)}
+  if(boss&&boss.alive&&boss.bleed>0){ctx.font='14px "Alegreya Sans",sans-serif';ctx.textAlign='left';ctx.fillStyle=hexA(ambJ.col,.9);ctx.fillText('se desangra',VW/2+246,VH-22)}
+}
 /* ---------- cooperativo: dos llamas en la misma pantalla ----------
    El jugador 2 se une desde la pausa con su mando (o con el teclado: J L I K, U, O, Y, H, N).
    Si una llama se apaga, queda un rescoldo: la otra tiene unos segundos para quedarse a su lado y reavivarla.

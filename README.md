@@ -90,5 +90,5 @@ Las teclas y los botones del mando se pueden cambiar en **Opciones**.
 - Veintitrés zonas y seis guardianes, con secretos, cofres y pasadizos ocultos.
 - Una historia contada por etapas y diecisiete páginas escondidas por el mundo.
 - Tres personajes y cosméticos que se ganan jugando.
-- Cuatro dificultades. En la más tranquila, una guía te indica adónde ir.
+- Tres dificultades. En la más tranquila, una guía te indica adónde ir; en «Rescoldo final» cada golpe quita dos ascuas.
 - Tres ranuras de guardado. Los faroles son los puntos de guardado.

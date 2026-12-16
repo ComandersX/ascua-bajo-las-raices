@@ -344,13 +344,12 @@ function placePlayer(){
 
 /* ---------- dificultad ---------- */
 const DIFF=[
-  {n:'Brasa tranquila',d:'Para disfrutar de la historia: guardianes más lentos y frágiles, curar cuesta menos y una guía te dice adónde ir.',bhp:.65,spd:.82,inv:2,heal:22,ehp:-1},
-  {n:'Llama firme',d:'El desafío pensado para el juego.',bhp:1,spd:1,inv:1.3,heal:33,ehp:0},
-  {n:'Fuego vivo',d:'Para quien domina el aguijón: guardianes más rápidos y duros, curar cuesta más.',bhp:1.35,spd:1.15,inv:1,heal:44,ehp:1},
-  {n:'Rescoldo final',d:'Para quien ya lo ha visto todo: cada golpe quita dos ascuas y los guardianes no perdonan.',bhp:1.6,spd:1.28,inv:.8,heal:55,ehp:2,dmg:2}];
-let diff=1;try{const v=+localStorage.getItem('ascua-diff');if(v>=0&&v<=3&&localStorage.getItem('ascua-diff')!==null)diff=v}catch(e){}
+  {n:'Brasa tranquila',d:'Para disfrutar de la historia, con una guía que te dice adónde ir.',bhp:.85,spd:.92,inv:1.6,heal:27,ehp:0},
+  {n:'Llama firme',d:'El desafío pensado para el juego: enemigos duros y guardianes rápidos.',bhp:1.2,spd:1.1,inv:1.1,heal:38,ehp:1},
+  {n:'Rescoldo final',d:'Cada golpe quita dos ascuas y los guardianes no perdonan.',bhp:1.5,spd:1.22,inv:.85,heal:50,ehp:2,dmg:2}];
+let diff=1;try{const v=+localStorage.getItem('ascua-diff');if(v>=0&&v<=3&&localStorage.getItem('ascua-diff')!==null)diff=Math.min(v,DIFF.length-1)}catch(e){}
 const D=()=>DIFF[diff];
-function changeDiff(d){diff=(diff+d+4)%4;try{localStorage.setItem('ascua-diff',diff)}catch(e){}snd('blip',420+diff*120);
+function changeDiff(d){diff=(diff+d+DIFF.length)%DIFF.length;try{localStorage.setItem('ascua-diff',diff)}catch(e){}snd('blip',420+diff*120);
   for(const e of enemies)if(!e.sum)e.hp=Math.min(e.hp,Math.max(1,(e.t==='f'?2:3)+D().ehp))}
 function diffRow(y){const t=`◀   Dificultad: ${D().n}   ▶`;centerText(t,y,19,'#e0a868','"Alegreya Sans",sans-serif');centerText(D().d,y+22,14,'rgba(205,214,226,.6)','"Alegreya Sans",sans-serif')}
 
@@ -368,7 +367,7 @@ function saveGame(){
 }
 function loadGame(){
   const d=readSave();if(!d)return false;chId=CHARS.some(c=>c.id===d.ch)?d.ch:'ascua';newGame();
-  if(d.diff>=0&&d.diff<=3)diff=d.diff;Object.assign(has,d.has);talked=d.talked||{};beaten=d.beaten||{};met=d.met||{};seals=d.seals||0;bellX=d.bellX;waxX=d.waxX;
+  if(d.diff>=0&&d.diff<=3)diff=Math.min(d.diff,DIFF.length-1);Object.assign(has,d.has);talked=d.talked||{};beaten=d.beaten||{};met=d.met||{};seals=d.seals||0;bellX=d.bellX;waxX=d.waxX;
   curL=Math.min(d.curL||0,LANT.length-1);deaths=d.deaths||0;playT=d.playT||0;bossDone=!!d.bossDone;p.maxHp=d.maxHp||5;
   (d.tabs||[]).forEach((v,i)=>{if(TABS[i])TABS[i].read=!!v});(d.relics||[]).forEach((v,i)=>{if(relics[i])relics[i].got=!!v});
   const ow=d.mw||250;if(ow===W)seen=unpackBits(d.seen,W*H);else{const o=unpackBits(d.seen,ow*H);seen=new Uint8Array(W*H);for(let y=0;y<H;y++)for(let x=0;x<ow;x++)seen[y*W+x]=o[y*ow+x]}
@@ -883,7 +882,7 @@ function finishBoss(b){
       {t:'Prometerle que no le dirás nada a Vela',id:'cirio',v:'callar'},
       {t:'Pedirle que termine el cirio de Vela, ahora',c:()=>vivo,id:'cirio',v:'cirio',l:['…¿Ahora? ¿Con estas manos? …La V ya la tenía empezada. Dame un momento.','(Tarda un rato larguísimo. Le sale torcido. Lo envuelve en un trapo como si fuera a romperse.)']},
       {t:'Decirle que Vela merece saberlo por ella',c:()=>vivo,id:'cirio',v:'contar',l:['(La Madre Cirio te mira mucho rato. Luego asiente, una sola vez, como quien firma algo.)']})],
-      ()=>{has.wall=true;seals++;flash=.4;say('Garra de Cera',`Las manos de la Madre Cirio. Pégate a una pared en el aire y pulsa ${kn('j')} para saltar desde ella`,6);sealCheck();saveGame()})}
+      ()=>{has.wall=true;seals++;flash=.4;say('Garra de Cera',`Pegada a una pared, ${kn('j')} para saltar`,4);sealCheck();saveGame()})}
   else if(k==='raiz'){startTalk('La Raíz Sedienta',RAIZ_OUT,()=>{has.spark=true;p.ess=99;flash=.5;
     say('Chispa Errante',`Pulsa ${kn('f')} para lanzarla: gasta brillo, atraviesa enemigos y rompe paredes agrietadas`,7);iceMelt();saveGame()})}
   else if(k==='nevisca'){startTalk('Nevisca',NEV_OUT,()=>{p.maxHp++;p.hp=p.maxHp;flash=.5;say('Corazón de Escarcha','El frío de Nevisca se funde en tu llama: una ascua más de vida',6);saveGame()})}
@@ -1027,9 +1026,9 @@ function interact(dt){
     if(l.near&&hit.u&&p.onG)rest(i)}
   for(const r of relics){if(r.got)continue;
     if(ov({x:r.x-16,y:r.y-16,w:32,h:32},p)){r.got=true;hitstop=.25;shake=6;flash=.4;burst(r.x,r.y,'#ffe0a0',50,320,-40);snd('chime');
-      if(r.k==='dash'){has.dash=true;say('Ímpetu de Ceniza',`El fuego de los antiguos mensajeros. Pulsa ${kn('s')} para embestir, también en el aire`,5)}
-      else if(r.k==='double'){has.double=true;p.air=1;say('Doble Latido',`Dos corazones laten en esta llama. Pulsa ${kn('j')} otra vez en el aire para saltar de nuevo`,5);plazosDoble()}
-      else if(r.k==='dive'){has.dive=true;say('Zambullida de Ceniza',`En el aire, mantén ${kn('d')} y pulsa ${kn('s')} para caer como una piedra. Rompe los suelos de raíz`,6)}
+      if(r.k==='dash'){has.dash=true;say('Ímpetu de Ceniza',`${kn('s')} embestir, también en el aire`,4)}
+      else if(r.k==='double'){has.double=true;p.air=1;say('Doble Latido',`${kn('j')} otra vez en el aire para saltar de nuevo`,4);plazosDoble()}
+      else if(r.k==='dive'){has.dive=true;say('Zambullida de Ceniza',`En el aire, ${kn('d')} + ${kn('s')}: caes y rompes suelos de raíz`,4.5)}
       else if(r.k==='tear'){say('Lágrima de Hoguera',`${tearsN()} de 8. Brasero, en el refugio, sabrá qué hacer con ellas`,4)}
       else{p.maxHp++;p.hp=p.maxHp;say('Fragmento de Ascua','Alguien la guardó para este día. Una ascua más de vida',4)}saveGame()}}
   if(state==='play'&&p.onG&&hit.u){
@@ -1082,6 +1081,7 @@ function step(dt){
   time+=dt;fade=Math.max(0,fade-dt*1.6);shake=Math.max(0,shake-dt*40);dmgFlash=Math.max(0,dmgFlash-dt*2.5);flash=Math.max(0,flash-dt*2);
   updateAmb(dt);
   saveT=Math.max(0,saveT-dt);
+  if(revConf){if(state!=='play'||boss)revConf=null;else{updateRevConf();return}}
   if(wardOpen){updateWard();return}
   if(cronOpen){updateCron();return}
   if(optOpen){updateOpts();return}
@@ -1530,8 +1530,21 @@ function interact2(){
   echoNear={};
   if(!boss)for(const k in ECHO){if(!beaten[k])continue;const[ex,ey]=ECHO[k],x=ex*T+T/2,y=(ey+1)*T;
     echoNear[k]=Math.abs(x-px)<36&&Math.abs(y-py)<14;
-    if(echoNear[k]&&hit.u&&p.onG){startBoss(k);boss.rematch=true;return}}
+    if(echoNear[k]&&hit.u&&p.onG){revConf={k,sel:1};snd('page');return}}
 }
+let revConf=null;
+function updateRevConf(){const r=revConf;
+  if(hit.l||hit.r||hit.u||hit.d){r.sel=1-r.sel;snd('blip',600)}
+  if(hit.p||hit.s||hit.o||((hit.e||hit.j||hit.a)&&r.sel===1)){revConf=null;snd('page');return}
+  if(hit.e||hit.j||hit.a){revConf=null;startBoss(r.k);boss.rematch=true}}
+function drawRevConf(){if(!revConf)return;const r=revConf,w=480,h=184,x=VW/2-w/2,y=VH/2-h/2-20;
+  ctx.fillStyle='rgba(0,0,0,.6)';ctx.fillRect(0,0,VW,VH);
+  ctx.fillStyle='rgba(10,8,6,.96)';ctx.strokeStyle='rgba(255,180,100,.6)';ctx.lineWidth=1.5;ctx.beginPath();ctx.roundRect(x,y,w,h,12);ctx.fill();ctx.stroke();
+  centerText('¿Pedir la revancha?',y+48,30,'#ffdca8',null,'rgba(255,140,40,.5)');
+  centerText(`El eco ${('de '+BOSSN[r.k]).replace(/^de el /,'del ')} volverá a luchar contigo.`,y+80,16,'#cdd6e2','"Alegreya Sans",sans-serif');
+  ['Sí, a luchar','No'].forEach((t,i)=>{const on=i===r.sel,bx=VW/2+(i?20:-200);panel(bx,y+104,180,44,on);
+    ctx.textAlign='center';ctx.font=`${on?22:19}px "IM Fell English SC",serif`;ctx.fillStyle=on?'#ffd59a':'rgba(220,210,190,.7)';ctx.fillText(t,bx+90,y+133)});
+  centerText(`← → elegir   ·   ${kn('j')} aceptar`,y+h+26,14,'rgba(205,214,226,.6)','"Alegreya Sans",sans-serif')}
 
 /* ---- armario y preparación ---- */
 let wardOpen=null,setup=null;
@@ -1550,7 +1563,7 @@ function startSetup(){setup={step:0};state='setup';snd('page')}
 function updateSetup(){
   const s=setup;
   if(s.step===0){
-    if(hit.u){diff=(diff+3)%4;snd('blip',420+diff*120)}if(hit.d){diff=(diff+1)%4;snd('blip',420+diff*120)}
+    if(hit.u){diff=(diff+DIFF.length-1)%DIFF.length;snd('blip',420+diff*120)}if(hit.d){diff=(diff+1)%DIFF.length;snd('blip',420+diff*120)}
     if(hit.e||hit.j){try{localStorage.setItem('ascua-diff',diff)}catch(e){}s.step=1;snd('page')}
     else if(hit.p||hit.a){state='title';setup=null;snd('page')}}
   else{const i=CHARS.findIndex(c=>c.id===chId);
@@ -1566,7 +1579,7 @@ function drawSetup(){
   const g=ctx.createRadialGradient(VW/2,VH/2,60,VW/2,VH/2,VW*.7);g.addColorStop(0,'rgba(4,6,10,.78)');g.addColorStop(1,'rgba(2,3,6,.96)');ctx.fillStyle=g;ctx.fillRect(0,0,VW,VH);
   if(setup.step===0){
     centerText('Elige la dificultad',70,40,'#f6e8d2',null,'rgba(255,150,60,.6)');ornament(92,170);
-    DIFF.forEach((d,i)=>{const y=118+i*88,on=i===diff,x=VW/2-330;panel(x,y,660,74,on);
+    DIFF.forEach((d,i)=>{const y=150+i*100,on=i===diff,x=VW/2-330;panel(x,y,660,74,on);
       flame(ctx,x+38,y+56,on?.75:.55,1.2,on?null:['#5a3a2a','#8a5a3a','#b08a6a']);
       ctx.textAlign='left';ctx.font=`${on?26:22}px "IM Fell English SC",serif`;ctx.fillStyle=on?'#ffd59a':'rgba(220,210,190,.75)';ctx.fillText(d.n,x+72,y+33);
       ctx.font='14px "Alegreya Sans",sans-serif';ctx.fillStyle=on?'rgba(225,230,238,.88)':'rgba(205,214,226,.5)';ctx.fillText(d.d,x+72,y+57);
@@ -2083,7 +2096,7 @@ function drawSlots(){const u=slotUI;ctx.fillStyle='rgba(3,4,8,.95)';ctx.fillRect
     if(!d){ctx.font='italic 17px "Alegreya Sans",sans-serif';ctx.fillStyle='rgba(205,214,226,.55)';ctx.fillText('Vacía · empieza aquí una partida nueva',x+24,y+68);continue}
     const ch=(CHARS.find(c=>c.id===d.ch)||CHARS[0]);
     if(typeof drawAvatarAt==='function'){try{ctx.save();drawAvatarAt(x+w-54,y+82,1.1,ch.id,null,-1);ctx.restore()}catch(e){ctx.restore()}}
-    ctx.font='17px "Alegreya Sans",sans-serif';ctx.fillStyle='#e8dcc8';ctx.fillText(`${d.zone||'Umbral de Brasa'}  ·  ${ch.n}  ·  ${(DIFF[d.diff]||DIFF[1]).n}`,x+180,y+34);
+    ctx.font='17px "Alegreya Sans",sans-serif';ctx.fillStyle='#e8dcc8';ctx.fillText(`${d.zone||'Umbral de Brasa'}  ·  ${ch.n}  ·  ${(DIFF[Math.min(d.diff,DIFF.length-1)]||DIFF[1]).n}`,x+180,y+34);
     ctx.font='15px "Alegreya Sans",sans-serif';ctx.fillStyle='rgba(224,168,104,.9)';
     ctx.fillText(`Guardianes ${Object.keys(d.beaten||{}).length}/6   ·   Etapas ${Object.keys(d.etapas||{}).length}/8   ·   Tiempo ${fmtT(d.playT)}`,x+180,y+60);
     if(d.t){ctx.fillStyle='rgba(205,214,226,.5)';ctx.font='13px "Alegreya Sans",sans-serif';ctx.fillText('Guardada el '+new Date(d.t).toLocaleString('es-ES',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'}),x+180,y+82)}
@@ -2254,29 +2267,29 @@ function objective(){
   if(!beaten.tizon)return['Sube por la Grieta del Deshielo hasta la Atalaya y enfréntate a Tizón',283,16];
   return null;
 }
-function gtip(id,t){if(gseen[id])return false;gseen[id]=1;try{localStorage.setItem('ascua-guia-vistos',JSON.stringify(gseen))}catch(e){}say('Guía',t,7);guideCd=5;return true}
+function gtip(id,t){if(gseen[id])return false;gseen[id]=1;try{localStorage.setItem('ascua-guia-vistos',JSON.stringify(gseen))}catch(e){}say('Guía',t,4.5);guideCd=6;return true}
 function nearTile(kind,rx,ry){const tx=Math.floor((p.x+p.w/2)/T),ty=Math.floor((p.y+p.h/2)/T);for(let y=ty-ry;y<=ty+ry;y++)for(let x=tx-rx;x<=tx+rx;x++)if(get(x,y)===kind)return true;return false}
 function updateGuide(dt){
   if(!guideOn()||state!=='play')return;
   zonesSeen.add(zone);
-  if(boss&&boss.alive){const k=boss.kind,gen=`Aprende su ritmo: cada ataque se anuncia un instante antes. Golpea justo después de que ataque, no a la vez. Si te queda poca vida, aléjate y cúrate con ${kn('h')}.`;
-    gtip('boss_'+k,k==='nevisca'?'Cuando el suelo se llene de estacas de hielo, busca el hueco que dejan libre. Y no te quedes debajo de ella cuando graniza.':k==='tizon'?'Cuando Tizón salte, salta tú también: al caer levanta ondas por el suelo.':gen);return}
+  if(boss&&boss.alive){const k=boss.kind,gen=`Golpea justo después de que ataque. Cúrate con ${kn('h')} si vas mal.`;
+    gtip('boss_'+k,k==='nevisca'?'Busca el hueco entre las estacas. No te quedes debajo cuando graniza.':k==='tizon'?'Cuando salte, salta tú también: al caer levanta ondas.':gen);return}
   guideCd-=dt;if(guideCd>0||msgQ.length)return;
-  if(gtip('inicio',`La guía está activada. ${MOVIL?'A la izquierda':'Arriba a la derecha'} verás tu objetivo y una flecha te señala adónde ir. Puedes quitarla en Opciones › Guía.`))return;
+  if(gtip('inicio','La flecha te lleva a tu objetivo. Se quita en Opciones.'))return;
   const px=p.x+p.w/2,py=p.y+p.h/2,dist=(x,y)=>Math.hypot(x-px,y-py);
-  if(playT>1.5&&gtip('mover',`Muévete con ${kn('l')} ${kn('r')} y salta con ${kn('j')}. ${MOVIL?'A la izquierda':'Arriba a la derecha'} verás tu objetivo, y una flecha te indica hacia dónde queda.`))return;
-  if(deaths>0&&gtip('muerte','No pasa nada: vuelves al último farol donde descansaste y conservas todo lo que habías encontrado.'))return;
-  if(p.hp===1&&p.maxHp>1&&gtip('vida',`Te queda una sola ascua. Aléjate del peligro y cúrate con ${kn('h')}, o vuelve al último farol.`))return;
-  if(p.ess>=healCost()&&p.hp<p.maxHp&&gtip('curar',`Ya tienes brillo suficiente: quédate quieta en el suelo y mantén ${kn('h')} para recuperar una ascua.`))return;
-  if(enemies.some(e=>!e.dead&&dist(e.x+e.w/2,e.y+e.h/2)<280)&&gtip('enemigo',`Golpea con ${kn('a')}. Cada golpe llena de brillo la vasija de arriba a la izquierda, y con ese brillo te curas.`))return;
-  if(LANT.some(l=>dist(l.x,l.y-20)<150)&&gtip('farol',`Esto es un farol. Pulsa ${kn('u')} para descansar: recuperas toda la vida y la partida se guarda.`))return;
-  if(NPCS.some(n=>n.x!=null&&dist(n.x,n.y-20)<140)&&gtip('vecino',`Pulsa ${kn('u')} junto a un vecino para hablar. Suelen darte pistas sobre adónde ir.`))return;
-  if(TABS.some(t=>!t.read&&dist(t.x,t.y-20)<90)&&gtip('leer',`Hay algo escrito aquí. Pulsa ${kn('u')} para leerlo.`))return;
-  if(nearTile(2,3,2)&&gtip('espinas',`Cuidado con las espinas. En el aire, mantén ${kn('d')} y pulsa ${kn('a')} para rebotar sobre ellas.`))return;
-  if(nearTile(6,3,2)&&gtip('grieta',`Esa pared está agrietada. Golpéala con ${kn('a')} para abrir un paso.`))return;
-  if(nearTile(7,3,3)&&gtip(has.dive?'raizsi':'raizno',has.dive?`Esa losa de madera de raíz se rompe cayendo encima con la Zambullida: en el aire, mantén ${kn('d')} y pulsa ${kn('s')}.`:'Esa losa de madera de raíz no se rompe a golpes. Necesitarás la Zambullida de Ceniza, que está en las Raíces Ahogadas.'))return;
-  if(zonesSeen.size>=3&&gtip('mapa',`Pulsa ${kn('m')} para abrir el mapa. El farol dorado es el último en el que descansaste.`))return;
-  if(has.dash&&gtip('embestir',`Con ${kn('s')} embistes. Sirve para cruzar huecos que no alcanzas saltando, también en el aire.`))return;
+  if(playT>1.5&&gtip('mover',`${kn('l')} ${kn('r')} moverte  ·  ${kn('j')} saltar`))return;
+  if(deaths>0&&gtip('muerte','Vuelves al último farol. No pierdes nada.'))return;
+  if(p.hp===1&&p.maxHp>1&&gtip('vida',`Última ascua: aléjate y cúrate con ${kn('h')}.`))return;
+  if(p.ess>=healCost()&&p.hp<p.maxHp&&gtip('curar',`Quieta en el suelo, mantén ${kn('h')} para curarte.`))return;
+  if(enemies.some(e=>!e.dead&&dist(e.x+e.w/2,e.y+e.h/2)<280)&&gtip('enemigo',`${kn('a')} golpear. Cada golpe te da brillo para curarte.`))return;
+  if(LANT.some(l=>dist(l.x,l.y-20)<150)&&gtip('farol',`${kn('u')} junto al farol: te curas y se guarda.`))return;
+  if(NPCS.some(n=>n.x!=null&&dist(n.x,n.y-20)<140)&&gtip('vecino',`${kn('u')} para hablar.`))return;
+  if(TABS.some(t=>!t.read&&dist(t.x,t.y-20)<90)&&gtip('leer',`${kn('u')} para leer.`))return;
+  if(nearTile(2,3,2)&&gtip('espinas',`En el aire, ${kn('d')} + ${kn('a')} para rebotar en las espinas.`))return;
+  if(nearTile(6,3,2)&&gtip('grieta',`Pared agrietada: rómpela con ${kn('a')}.`))return;
+  if(nearTile(7,3,3)&&gtip(has.dive?'raizsi':'raizno',has.dive?`Rómpela cayendo encima: en el aire, ${kn('d')} + ${kn('s')}.`:'Esta losa no se rompe a golpes. Vuelve con la Zambullida.'))return;
+  if(zonesSeen.size>=3&&gtip('mapa',`${kn('m')} abre el mapa.`))return;
+  if(has.dash&&gtip('embestir',`${kn('s')} embestir, también en el aire.`))return;
 }
 function drawGuide(){
   if(!guideOn()||boss&&boss.alive)return;const ob=objective();if(!ob)return;const [txt,tx,ty]=ob;
@@ -2935,7 +2948,7 @@ function draw(){
   if(dmgFlash>0){const d=ctx.createRadialGradient(VW/2,VH/2,VH*.25,VW/2,VH/2,VH);d.addColorStop(0,'rgba(120,0,0,0)');d.addColorStop(1,`rgba(160,10,10,${dmgFlash*.55})`);ctx.fillStyle=d;ctx.fillRect(0,0,VW,VH)}
   if(flash>0){ctx.fillStyle=`rgba(255,236,200,${flash*.35})`;ctx.fillRect(0,0,VW,VH)}
   if(state!=='title'&&state!=='setup'&&state!=='chapter'){hud();if(state==='play'){hudDestino();hudJ2()}}
-  overlays();hudRed();drawLogros();drawTri();
+  overlays();hudRed();drawRevConf();drawLogros();drawTri();
 }
 
 /* ---------- cooperativo: dos llamas en la misma pantalla ----------
@@ -3094,7 +3107,7 @@ function nuevoDestino(){return{f:{},dec:[],reloj:0,plazos:{},r:{a:Math.random(),
 let dest=nuevoDestino();
 function opcionesDe(L){return L.o.filter(o=>!o.c||o.c())}
 function pregunta(q,...o){return{q,o}}
-const RITMO=()=>[1.6,1.25,1,.85][diff]||1;
+const RITMO=()=>[1.5,1.1,.9][diff]||1;
 function abrirPlazo(id,seg,txt){if(!dest.plazos[id])dest.plazos[id]={fin:dest.reloj+seg*RITMO(),txt,hecho:0}}
 function quedan(id){const q=dest.plazos[id];return q&&!q.hecho?q.fin-dest.reloj:null}
 function cumplirPlazo(id){const q=dest.plazos[id];if(!q||q.hecho)return false;q.hecho=1;const ok=dest.reloj<=q.fin;dest.f[id]=ok?'a_tiempo':'tarde';return ok}
@@ -3249,8 +3262,8 @@ function listaLogros(){
   G('Destino','tiempo','A tiempo','Termina sin llegar tarde a ningún plazo',()=>ganado&&Object.keys(dest.plazos).length>0&&!Object.values(dest.f).includes('tarde'));
   G('Destino','tarde','Un segundo tarde','Deja que un plazo se te escape',()=>Object.values(dest.f).includes('tarde'));
   G('Destino','decisiones','Sin vuelta atrás','Toma cinco decisiones en una misma partida',()=>dest.dec.length>=5);
-  G('Dificultad','dif2',`Terminar en «${DIFF[2].n}»`,'Completa la historia en esa dificultad o más',()=>ganado&&diff>=2);
-  if(DIFF[3])G('Dificultad','dif3',`Terminar en «${DIFF[3].n}»`,'Completa la historia en la dificultad más alta',()=>ganado&&diff>=3);
+  G('Dificultad','dif1',`Terminar en «${DIFF[1].n}»`,'Completa la historia en esa dificultad o más',()=>ganado&&diff>=1);
+  G('Dificultad','dif3',`Terminar en «${DIFF[DIFF.length-1].n}»`,'Completa la historia en la dificultad más alta',()=>ganado&&diff>=DIFF.length-1);
   G('Dos llamas','coop','Dos llamas','Juega con una segunda llama',()=>!!coop);
   G('Dos llamas','reavivar','Vuelve a arder','Reaviva a la otra llama desde su rescoldo',()=>(dest.f.reavivadas||0)>0);
   G('Dos llamas','azar','Que decida el azar','Elegid cosas distintas en una decisión',()=>(dest.f.discrepancias||0)>0);

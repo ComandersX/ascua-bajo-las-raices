@@ -320,7 +320,7 @@ let broken=[],upg=0,pshots=[],braseroGifts=[];
 let talk=null,story=null,talked={},bellX=null,waxX=null,sealHint=false;
 
 function newGame(){
-  buildMap();mkRelics();mkChests();loot=[];etapas={};pagesGot=[];chapter=null;cronOpen=null;barks=[];crit=[];has={dash:true,double:false,wall:false,spark:false,dive:false,faro:false,glide:false};broken=[];upg=0;pshots=[];talked={};beaten={};met={};seals=0;bellX=null;waxX=null;msgQ=[];msg=null;
+  buildMap();mkRelics();mkChests();ocultosCrear();loot=[];etapas={};pagesGot=[];chapter=null;cronOpen=null;barks=[];crit=[];has={dash:true,double:false,wall:false,spark:false,dive:false,faro:false,glide:false};broken=[];upg=0;pshots=[];talked={};beaten={};met={};seals=0;bellX=null;waxX=null;msgQ=[];msg=null;
   for(const t of TABS)t.read=false;seen=new Uint8Array(W*H);mapDirty=true;mapOpen=false;dest=nuevoDestino();
   cp={x:LANT[0].x,y:LANT[0].y};curL=0;deaths=0;playT=0;bossDone=false;boss=null;proj=[];
   Object.assign(p,{maxHp:PJ().hp,ess:0,face:1});placePlayer();enemies=ENEM.map(mkEnemy);colocarS();
@@ -352,7 +352,7 @@ function anySave(){for(let i=0;i<NSLOT;i++)if(readSave(i))return true;return fal
 function readSave(n=slot){try{const d=JSON.parse(localStorage.getItem(slotKey(n))||'null');return d&&d.v===1?d:null}catch(e){return null}}
 function saveGame(){
   const d={v:1,diff,has,talked,beaten,met,seals,bellX,waxX,curL,deaths,playT,bossDone,maxHp:p.maxHp,
-    tabs:TABS.map(t=>t.read?1:0),relics:relics.map(r=>r.got?1:0),broken,upg,seen:packBits(seen),zone,ch:chId,chests:chests.map(c=>c.open?1:0),mw:W,etapas,pages:pagesGot,dest,t:Date.now()};
+    tabs:TABS.map(t=>t.read?1:0),relics:relics.map(r=>r.got?1:0),broken,upg,seen:packBits(seen),zone,ch:chId,chests:chests.map(c=>c.open?1:0),mw:W,etapas,pages:pagesGot,ocu:ocultos.map(o=>o.got?1:0),dest,t:Date.now()};
   try{localStorage.setItem(slotKey(slot),JSON.stringify(d));localStorage.setItem('ascua2-ranura',slot);hasSave=true;saveT=2.4}catch(e){}
 }
 function loadGame(){
@@ -363,7 +363,7 @@ function loadGame(){
   const ow=d.mw||250;if(ow===W)seen=unpackBits(d.seen,W*H);else{const o=unpackBits(d.seen,ow*H);seen=new Uint8Array(W*H);for(let y=0;y<H;y++)for(let x=0;x<ow;x++)seen[y*W+x]=o[y*ow+x]}
   mapDirty=true;upg=d.upg||0;broken=(d.broken||[]).map(i=>ow===W?i:Math.floor(i/ow)*W+i%ow);for(const i of broken.slice())set(i%W,Math.floor(i/W),0);
   if(beaten.savia)rect(170,32,4,3,0);if(bossDone)rect(20,2,2,14,0);
-  (d.chests||[]).forEach((v,i)=>{if(chests[i])chests[i].open=!!v});etapas=d.etapas||{};pagesGot=d.pages||[];dest=Object.assign(nuevoDestino(),d.dest||{});colocarS();
+  (d.chests||[]).forEach((v,i)=>{if(chests[i])chests[i].open=!!v});etapas=d.etapas||{};pagesGot=d.pages||[];ocuCargar(d.ocu);dest=Object.assign(nuevoDestino(),d.dest||{});colocarS();
   cp={x:LANT[curL].x,y:LANT[curL].y};placePlayer();enemies=ENEM.map(mkEnemy);
   cam.x=p.x-VW/2;cam.y=p.y-VH/2;clampCam();state='play';fade=1;
   const z=zoneAt((p.x+p.w/2)/T,(p.y+p.h/2)/T);if(z){zone=z[0];zoneKey=z[5];zoneT=3.2;const t=PR[zoneKey];for(const c in cur)cur[c]=t[c].slice()}
@@ -398,7 +398,7 @@ function buildMapImage(){
   if(bx0>bx1){bx0=0;by0=86;bx1=40;by1=104}
   mapInfo={zb,pct:Math.round(airSeen/air*100),bx0,by0,bx1,by1};mapDirty=false;
 }
-function toggleMap(){mapOpen=!mapOpen;if(mapOpen){reveal();if(mapDirty||!mapInfo)buildMapImage()}snd('page')}
+function toggleMap(){mapOpen=!mapOpen;if(mapOpen){reveal();mapaAbrir();if(mapDirty||!mapInfo)buildMapImage()}snd('page')}
 function drawMap(){
   if(!mapInfo)buildMapImage();
   ctx.fillStyle='rgba(2,3,6,.97)';ctx.fillRect(0,0,VW,VH);
@@ -406,7 +406,7 @@ function drawMap(){
   const pg=ctx.createLinearGradient(0,py0,0,py0+ph);pg.addColorStop(0,'#17120d');pg.addColorStop(1,'#0a0807');ctx.fillStyle=pg;ctx.beginPath();ctx.roundRect(px0,py0,pw,ph,8);ctx.fill();
   ctx.strokeStyle='rgba(200,150,90,.6)';ctx.lineWidth=1.5;ctx.stroke();ctx.strokeStyle='rgba(200,150,90,.18)';ctx.beginPath();ctx.roundRect(px0+6,py0+6,pw-12,ph-12,5);ctx.stroke();
   const m=mapInfo,M=4,bx=Math.max(0,m.bx0-M),by=Math.max(0,m.by0-M),bw=Math.min(W,m.bx1+M+1)-bx,bh=Math.min(H,m.by1+M+1)-by;
-  const s=Math.min((pw-40)/bw,(ph-40)/bh,10),ox=px0+pw/2-bw*s/2-bx*s,oy=py0+ph/2-bh*s/2-by*s,X=tx=>ox+tx*s,Y=ty=>oy+ty*s;
+  const s=Math.min((pw-40)/bw,(ph-40)/bh,10)*mapaZ.z,mcx=mapaZ.z>1?mapaZ.cx:bx+bw/2,mcy=mapaZ.z>1?mapaZ.cy:by+bh/2,ox=px0+pw/2-mcx*s,oy=py0+ph/2-mcy*s,X=tx=>ox+tx*s,Y=ty=>oy+ty*s;
   ctx.save();ctx.beginPath();ctx.rect(px0+8,py0+8,pw-16,ph-16);ctx.clip();
   ctx.imageSmoothingEnabled=false;
   ctx.globalAlpha=.35;ctx.filter='blur(3px)';ctx.drawImage(mapCv,ox,oy,W*s,H*s);ctx.filter='none';ctx.globalAlpha=1;
@@ -435,13 +435,14 @@ function drawMap(){
   // jugadora
   const ppx=X((p.x+p.w/2)/T),ppy=Y((p.y+p.h)/T);
   ctx.globalCompositeOperation='lighter';glow(ppx,ppy-6,30,'#ff9a3c',.5+.2*Math.sin(time*5));ctx.globalCompositeOperation='source-over';flame(ctx,ppx,ppy,.55,1);
+  mapaExtra(X,Y,s,seenAt);
   ctx.restore();
   // cabecera y leyenda
   centerText('El Fresno Antiguo',48,34,'#f6e8d2',null,'rgba(255,140,40,.6)');
   ctx.font='16px "Alegreya Sans",sans-serif';ctx.textAlign='left';ctx.fillStyle='#e0a868';ctx.fillText(zone,px0+4,52);
   ctx.textAlign='right';ctx.fillText(`Brasas ${tearsN()}/12   ·   Explorado ${m.pct}%`,px0+pw-4,52);
   ctx.textAlign='center';ctx.fillStyle='rgba(205,214,226,.8)';ctx.font='15px "Alegreya Sans",sans-serif';
-  ctx.fillText(`Farol (dorado: último descanso)   ·   ◆ Guardián   ·   ● Vecino   ·   ${kn('m')} o Esc para cerrar`,VW/2,VH-30);
+  mapaLeyenda();
 }
 /* ---------- entrada ---------- */
 let down={},hit={};
@@ -744,7 +745,7 @@ function atkBox1(){
 }
 function pogo(){p.vy=-JV*.86;p.air=has.double?1:0;p.canDash=true;p.pogo=true;sfx(520,.08,'square',.04,700)}
 function strike(e,isBoss){
-  p.hitSet.add(e);p.ess=Math.min(99,p.ess+(upg>=2?14:11));e.fl=.12;hitstop=.05;shake=Math.max(shake,4);
+  p.hitSet.add(e);p.ess=Math.min(99,p.ess+(upg>=2?14:11)*rescBrillo());e.fl=.12;hitstop=.05;shake=Math.max(shake,4);
   const cx=e.x+e.w/2,cy=e.y+e.h/2,hb=atkBox();const hx=(Math.max(hb.x,e.x)+Math.min(hb.x+hb.w,e.x+e.w))/2,hy=(Math.max(hb.y,e.y)+Math.min(hb.y+hb.h,e.y+e.h))/2;
   burst(hx,hy,'#ffe2b0',14,300);anillo(hx,hy,p.carga>=2?'#ffb060':'#ffe2b0',p.carga>=2?72:40,.22,p.carga>=2?5:3);snd('hit',isBoss);
   for(let i=0;i<5;i++)parts.push({x:hx,y:hy,vx:rnd(-1,1)*500,vy:rnd(-1,1)*500,life:.15,max:.15,col:'#fff',s:2,g:0,add:1,streak:1});
@@ -1107,7 +1108,7 @@ function step(dt){
   if(state==='play'&&!paused&&!mapOpen&&hit.b){openCron();return}
   if(state==='play'&&!paused&&hit.m)toggleMap();
   else if(mapOpen&&(hit.m||hit.p)){toggleMap();return}
-  if(mapOpen)return;
+  if(mapOpen){mapaInput(dt);return}
   if(hit.p&&state==='play'){paused=!paused;pauseSel=0}
   if(paused){const PI=pauseItems(),pn=PI.length;pauseSel=Math.min(pauseSel,pn-1);
     if(hit.u){pauseSel=(pauseSel+pn-1)%pn;snd('blip',520)}if(hit.d){pauseSel=(pauseSel+1)%pn;snd('blip',520)}
@@ -1137,7 +1138,7 @@ const TEAR_HINTS=['en la Puerta de la Atalaya, la pared de la derecha suena huec
   'en el rincón más alto del Hueco del Rayo.','en los Nidos Helados, detrás de la pared del oeste.','en mitad del vacío de la Rama Rota. Planeando se llega.',
   'en el Xilema, en un saliente alto junto a la pared del este.','sobre el foso de las Ramas Altas. Hay que planear despacito.','al final de las Ramas Altas, donde se acaba el árbol.'];
 const tearsN=()=>relics.filter(r=>r.k==='tear'&&r.got).length;
-const nailDmg=()=>nailDmg0()/multV()*estadoAtq().dmg*(p.carga||1),nailDmg0=()=>(upg>=1?1.4:1)*PJ().dmg;
+const nailDmg=()=>nailDmg0()/multV()*estadoAtq().dmg*(p.carga||1)*rescFuerza(),nailDmg0=()=>(upg>=1?1.4:1)*PJ().dmg;
 const healCost=()=>Math.max(11,D().heal-(upg>=2?8:0));
 const sparkCost=()=>upg>=4?22:33;
 function hurtEnemy(e,n,dir){n/=multV();
@@ -2874,7 +2875,7 @@ function draw(){
   bg();
   const sx=shake?rnd(-shake,shake)*.5:0,sy=shake?rnd(-shake,shake)*.5:0,wt=[RS,0,0,RS,Math.round(-cam.x+sx)*RS,Math.round(-cam.y+sy)*RS];
   ctx.setTransform(...wt);
-  drawRefuge();drawAtalaya();drawTiles();drawRaices();drawEscarcha();drawRemains();drawTabs();drawLanterns();drawMirror();drawChests();drawEchoes();drawCritters();drawNPCs();drawRelics();drawPages();drawLoot();drawBarks();drawEnemies();drawBoss();drawProj();drawProjS();drawGlide();drawProj2();drawProj3();drawShots();drawPlayer();drawJ2();drawCarga();drawParts(false);drawSeal();
+  drawRefuge();drawAtalaya();drawTiles();drawRaices();drawEscarcha();drawRemains();drawTabs();drawLanterns();drawMirror();drawChests();drawEchoes();drawCritters();drawNPCs();drawRelics();drawOcultos();drawPages();drawLoot();drawBarks();drawEnemies();drawBoss();drawProj();drawProjS();drawGlide();drawProj2();drawProj3();drawShots();drawPlayer();drawJ2();drawCarga();drawParts(false);drawSeal();
   ctx.setTransform(RS,0,0,RS,0,0);
   lighting();
   ctx.setTransform(...wt);
@@ -2922,7 +2923,7 @@ function ambVis(dt){
 
 /* la lógica (solo quien simula la partida) */
 function tickAmbiente(dt){
-  ambVis(dt);
+  ambVis(dt);ocuTick(dt);
   const b=boss&&boss.alive?boss:null;
   if(b){
     if(b.lag==null||b.lag<b.hp)b.lag=b.hp;
@@ -3003,7 +3004,7 @@ function hudEstado(){
     ctx.font='13px "Alegreya Sans",sans-serif';ctx.fillStyle='rgba(225,215,200,.75)';ctx.fillText('· '+E.d,x+w+6,y);y+=18}
   if(yo.sang>0){ctx.font='bold 14px "Alegreya Sans",sans-serif';ctx.fillStyle='#ff5a3a';ctx.fillText(`Desangrándote · cúrate (${Math.ceil(yo.sang)})`,x,y)}
   if(boss&&boss.alive&&boss.bleed>0){ctx.font='14px "Alegreya Sans",sans-serif';ctx.textAlign='left';ctx.fillStyle=hexA(ambJ.col,.9);ctx.fillText('se desangra',VW/2+246,VH-22)}
-  hudAnim();
+  hudAnim();drawMinimapa();
 }
 /* ---------- animaciones e indicaciones ---------- */
 let anims=[],promptA=new Map(),promptVis=new Set(),golpeT={t:0,dir:0},hpVisto=null;
@@ -3015,6 +3016,7 @@ function polvoPies(q,n,dir){for(let i=0;i<n;i++)parts.push({x:q.x+q.w/2+rnd(-8,8
 function animTick(dt){
   for(const a of anims)a.t+=dt;anims=anims.filter(a=>a.t<a.d);
   golpeT.t=Math.max(0,golpeT.t-dt);
+  miniTick(dt);
   // el personaje levanta polvo al correr, al girar en seco y al despegar
   for(const q of jugA()){if(q.down)continue;
     if(q.onG&&Math.abs(q.vx)>200&&!(q.dash>0)){q._dt=(q._dt||0)-dt;if(q._dt<=0){q._dt=.16;polvoPies(q,1,-Math.sign(q.vx))}}
@@ -3399,6 +3401,9 @@ function listaLogros(){
   G('Objetos','epica','Algo épico','Consigue un objeto épico',()=>tieneRareza('epica')||tieneRareza('legendaria'));
   G('Objetos','legendaria','Leyenda','Consigue un objeto legendario',()=>tieneRareza('legendaria'));
   G('Objetos','cofres','Todos los cofres','Abre todos los cofres de esta parte',()=>chests.length>0&&chests.every(c=>c.open));
+  G('Exploración','rescoldos','Nada se queda a oscuras','Encuentra todos los rescoldos escondidos',()=>rescTot()>0&&rescN()>=rescTot());
+  G('Exploración','escondites','Ojo de cartógrafa','Descubre todos los escondites de esta parte',()=>ocultos.length>0&&ocultos.every(o=>o.got));
+  G('Exploración','mapa90','Ni un rincón sin pisar','Explora el 90 % del mapa',()=>!!mapInfo&&mapInfo.pct>=90);
   G('Objetos','lagrimas','Ni una se queda atrás','Recoge todas las brasas escondidas',()=>todos('tear'));
   G('Destino','tiempo','A tiempo','Termina sin llegar tarde a ningún plazo',()=>ganado&&Object.keys(dest.plazos).length>0&&!Object.values(dest.f).includes('tarde'));
   G('Destino','tarde','Un segundo tarde','Deja que un plazo se te escape',()=>Object.values(dest.f).includes('tarde'));
@@ -3533,6 +3538,188 @@ function padUnir(list){
   const g=act||any;if(act&&padName!==act.id)padName=act.id;
   const buttons=[];for(let i=0;i<18;i++)buttons.push({pressed:!!b[i],value:b[i]?1:0});
   return{id:g.id,index:g.index,connected:true,mapping:'standard',buttons,axes:[ax,ay]}}
+/* ---------- escondites: pasadizos tallados en la roca, detrás de paredes agrietadas ----------
+   Se colocan solos, siempre en los mismos sitios para cada parte, junto a suelos por los que ya se puede andar.
+   Dentro hay rescoldos (mejoras al juntar varios), piedras del cartógrafo (revelan su zona en el mapa) y recuerdos. */
+let ocultos=[],grietasMapa=null,miniT=0;
+const RECUERDOS=[
+  '«Si encuentras esto, ya sabes buscar donde nadie mira. Sigue así.»',
+  '«Guardé aquí mi última chispa, por si algún día volvía con frío.»',
+  '«Las raíces se quedan lo que les das. También los secretos.»',
+  '«Una noche contamos las ascuas y sobraba una. Nunca supimos de dónde vino.»',
+  '«Aquí venía a esconderme cuando la campana sonaba demasiado. Huele a resina y a calma.»',
+  '«Al que tenga paciencia para golpear paredes: la roca también se cansa.»'];
+function ocuRng(seed){let a=seed>>>0;return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function ocultosCrear(){
+  ocultos=[];grietasMapa=null;
+  let seed=W*7919+H*104729;for(const l of LANT)seed=seed*31+(l.x|0)+(l.y|0)*7>>>0;
+  const R=ocuRng(seed),evitar=[];
+  for(const l of LANT)evitar.push([l.x/T,l.y/T]);
+  for(const n of NPCS)if(n.x!=null)evitar.push([n.x/T,n.y/T]);
+  for(const t of TABS)evitar.push([t.x/T,t.y/T]);
+  for(const r of relics)evitar.push([r.x/T,r.y/T]);
+  for(const c of chests)evitar.push([c.x/T,c.y/T]);
+  for(const k in ECHO)evitar.push(ECHO[k]);
+  if(typeof mirror!=='undefined'&&mirror)evitar.push([mirror.x/T,mirror.y/T]);
+  const enArena=(x,y)=>{for(const k in ARENA){const A=ARENA[k];if(x>=A.x0-4&&x<=A.x1+4&&y>=A.y0-4&&y<=A.y1+4)return true}return false};
+  const M=(x,y)=>x<0||y<0||x>=W||y>=H?-1:map[y*W+x];
+  // ¿cabe un escondite de tres casillas en la roca maciza a este lado?
+  const cabe=(x,y,d)=>{for(let i=1;i<=6;i++)for(let yy=y-3;yy<=y+1;yy++)if(M(x+d*i,yy)!==1)return false;return true};
+  const cand=[];
+  // suelo agrietado de seis casillas: debajo, un hueco de dos de alto (se rompe golpeando hacia abajo desde el aire)
+  const bajo=(x,y,a)=>{for(let xx=x-a-1;xx<=x+a+2;xx++)for(let yy=y+1;yy<=y+3;yy++)if(M(xx,yy)!==1)return false;
+    for(let xx=x-a;xx<=x+a+1;xx++)if(M(xx,y)!==0||M(xx,y-1)!==0||M(xx,y-2)===2)return false;return true};
+  for(let y=5;y<H-5;y++)for(let x=8;x<W-8;x++){
+    if(M(x,y)!==0||M(x,y-1)!==0||M(x,y+1)!==1||M(x-1,y+1)===2||M(x+1,y+1)===2||M(x,y-2)===2)continue;
+    if(!zoneAt(x,y)||enArena(x,y)||evitar.some(([a,b])=>Math.abs(a-x)<4&&Math.abs(b-y)<3))continue;
+    for(const d of[-1,1])if(cabe(x,y,d))cand.push([x,y,d,R()*.6,'p']);
+    if(bajo(x,y,2))cand.push([x,y,R()<.5?-1:1,R(),'s']);else if(bajo(x,y,1))cand.push([x,y,R()<.5?-1:1,.3+R(),'s1'])}
+  cand.sort((a,b)=>a[3]-b[3]);
+  const elegidos=[],porZona={};
+  for(const[pase,sep]of[[1,12],[2,12],[4,12],[4,8],[9,6]])for(const c of cand){if(elegidos.length>=14)break;const z=zoneAt(c[0],c[1])[0];
+    if((porZona[z]||0)>=pase||elegidos.includes(c))continue;
+    if(elegidos.some(e=>Math.hypot(e[0]-c[0],(e[1]-c[1])*1.5)<sep))continue;
+    elegidos.push(c);porZona[z]=(porZona[z]||0)+1}
+  const n=elegidos.length,np=n>=8?2:n>=3?1:0,nr=n>=10?2:n>=6?1:0,tipos=[];for(let i=0;i<n;i++)tipos.push(i<np?'piedra':i<np+nr?'recuerdo':'rescoldo');
+  for(let i=tipos.length-1;i>0;i--){const j=Math.floor(R()*(i+1));[tipos[i],tipos[j]]=[tipos[j],tipos[i]]}
+  const usados=new Set();
+  elegidos.forEach(([x,y,d,,forma],i)=>{
+    let tx,ty,wx,wy;
+    if(forma==='p'){set(x+d,y-1,6);set(x+d,y,6);for(let k=2;k<=4;k++)for(let yy=y-2;yy<=y;yy++)set(x+d*k,yy,0);tx=x+d*4;ty=y;wx=x+d;wy=y}
+    else{const a=forma==='s'?2:1;for(let xx=x-a;xx<=x+a+1;xx++){set(xx,y+1,6);set(xx,y+2,0)}tx=d<0?x-a:x+a+1;ty=y+2;wx=x;wy=y+1}
+    const k=tipos[i];let txt=null;
+    if(k==='recuerdo'){let j=Math.floor(R()*RECUERDOS.length);while(usados.has(j))j=(j+1)%RECUERDOS.length;usados.add(j);txt=RECUERDOS[j]}
+    ocultos.push({k,txt,forma,x:tx*T+T/2,y:(ty+1)*T-26,tx,ty,wx,wy,got:false,zona:zoneAt(x,y)[0]})});
+}
+function ocuCargar(a){(a||[]).forEach((v,i)=>{if(ocultos[i])ocultos[i].got=!!v})}
+const rescTot=()=>ocultos.filter(o=>o.k==='rescoldo').length;
+const rescN=()=>ocultos.filter(o=>o.k==='rescoldo'&&o.got).length;
+const rescUmbral=f=>Math.max(1,Math.ceil(rescTot()*f));
+const rescBrillo=()=>rescTot()&&rescN()>=rescUmbral(.3)?1.3:1;
+const rescFuerza=()=>rescTot()&&rescN()>=rescTot()?1.15:1;
+
+/* recoger (solo quien simula la partida) */
+function ocuTick(dt){
+  if(state!=='play')return;
+  for(const o of ocultos){if(o.got)continue;
+    // la grieta de un escondite sin descubrir suelta chispas cuando estás cerca
+    if(get(o.wx,o.wy)===6&&Math.abs(o.wx*T-p.x)<7*T&&Math.abs(o.wy*T-p.y)<5*T&&Math.random()<dt*1.6)
+      parts.push({x:o.wx*T+rnd(4,T-4),y:o.wy*T+rnd(-T+4,T-4),vx:rnd(-12,12),vy:rnd(-40,-15),life:.9,max:.9,col:'#ffb35a',s:2,g:-10,add:1});
+    if(o.forma!=='p'&&get(o.wx,o.wy)===6&&Math.abs(o.wx*T-p.x)<4*T&&Math.abs(o.wy*T-(p.y+p.h))<3*T&&guideOn())gtip('suelo',`Suelo agrietado: salta y golpea hacia abajo (${kn('d')} + ${kn('a')}).`);
+    for(const q of jugA())if(ov({x:o.x-16,y:o.y-20,w:32,h:40},q)){ocuCoger(o);break}}
+}
+function ocuCoger(o){
+  o.got=true;hitstop=.15;flash=.35;shake=Math.max(shake,5);snd('chime');
+  anillo(o.x,o.y,o.k==='piedra'?'#9fd3ff':'#ffd08a',120,.7,4);burst(o.x,o.y,o.k==='piedra'?'#bfe4ff':'#ffd08a',36,280,-50,1);
+  if(o.k==='rescoldo'){const n=rescN(),t=rescTot();let extra='';
+    if(n===rescUmbral(.3))extra=' · Brillo vivo: cada golpe te da más brillo';
+    else if(n===rescUmbral(.6)){p.maxHp++;p.hp=p.maxHp;extra=' · Una ascua más de vida'}
+    if(n===t)extra=' · Corazón de rescoldo: tus golpes son más fuertes';
+    say('Rescoldo escondido',`${n} de ${t}${extra}`,extra?5:3.5)}
+  else if(o.k==='piedra'){has.carto=true;revelarZona(o.zona);say('Piedra del cartógrafo','El mapa muestra esta zona entera y, desde ahora, dónde se esconden los tesoros',5)}
+  else say('Recuerdo',o.txt,6);
+  saveGame();
+}
+function revelarZona(nom){const z=ZONES.find(z=>z[0]===nom);if(!z)return;const[,x0,y0,w,h]=z;
+  for(let y=Math.max(0,y0-1);y<Math.min(H,y0+h+1);y++)for(let x=Math.max(0,x0-1);x<Math.min(W,x0+w+1);x++){const t=map[y*W+x];
+    if(!solid(t))seen[y*W+x]=1;else if([[1,0],[-1,0],[0,1],[0,-1]].some(([a,b])=>!solid(get(x+a,y+b))))seen[y*W+x]=1}
+  mapDirty=true}
+
+/* dibujo en el mundo */
+function drawOcultos(){
+  for(const o of ocultos){if(o.got||o.x+80<cam.x||o.x-80>cam.x+VW||o.y+80<cam.y||o.y-80>cam.y+VH)continue;
+    const b=Math.sin(time*2.4+o.tx)*4,x=o.x,y=o.y+b;
+    if(o.k==='rescoldo'){light(x,y,130,.9,'#ff9a40');
+      emis.push(()=>{ctx.globalCompositeOperation='lighter';glow(x,y,34,'#ff8a30',.55+.15*Math.sin(time*5));
+        for(let i=0;i<3;i++){const a=time*2+i*TAU/3;ctx.fillStyle='rgba(255,210,140,.8)';ctx.fillRect(x+Math.cos(a)*14-1,y+Math.sin(a)*7-1,2.5,2.5)}
+        ctx.globalCompositeOperation='source-over';flame(ctx,x,y+10,.42,1.1)})}
+    else if(o.k==='piedra'){light(x,y,140,.8,'#8fc8ff');
+      ctx.fillStyle='#2a3240';ctx.beginPath();ctx.moveTo(x-11,o.y+26);ctx.lineTo(x-9,o.y-6);ctx.quadraticCurveTo(x,o.y-16,x+9,o.y-6);ctx.lineTo(x+11,o.y+26);ctx.closePath();ctx.fill();
+      emis.push(()=>{ctx.globalCompositeOperation='lighter';glow(x,o.y+4,30,'#7ac0ff',.5+.2*Math.sin(time*3));ctx.globalCompositeOperation='source-over';
+        ctx.strokeStyle='#cfe8ff';ctx.lineWidth=2;ctx.shadowColor='#7ac0ff';ctx.shadowBlur=10;ctx.beginPath();ctx.moveTo(x,o.y-4);ctx.lineTo(x-5,o.y+6);ctx.lineTo(x,o.y+16);ctx.lineTo(x+5,o.y+6);ctx.closePath();ctx.moveTo(x,o.y-4);ctx.lineTo(x,o.y+16);ctx.stroke();ctx.shadowBlur=0})}
+    else{light(x,y,110,.7,'#ffe0b0');
+      emis.push(()=>{ctx.globalCompositeOperation='lighter';glow(x,y,26,'#ffe0b0',.4);ctx.globalCompositeOperation='source-over';
+        ctx.save();ctx.translate(x,y);ctx.rotate(Math.sin(time*1.3)*.12);ctx.fillStyle='#efe2c4';ctx.fillRect(-9,-7,18,14);ctx.fillStyle='#c8b48a';ctx.fillRect(-11,-8,3,16);ctx.fillRect(8,-8,3,16);
+        ctx.fillStyle='rgba(90,70,40,.7)';for(let i=0;i<3;i++)ctx.fillRect(-6,-4+i*4,12-i*3,1.4);ctx.restore()})}}
+}
+
+/* ---------- mapa: zoom, marcas y leyenda ---------- */
+const MAPA_Z=[1,2,3.5];let mapaZ={i:0,z:1,cx:0,cy:0};
+function mapaAbrir(){mapaZ.i=0;mapaZ.z=1;mapaZ.cx=(p.x+p.w/2)/T;mapaZ.cy=(p.y+p.h/2)/T;grietasMapa=null}
+function mapaInput(dt){
+  if(hit.j||hit.e){mapaZ.i=(mapaZ.i+1)%MAPA_Z.length;if(mapaZ.i===1){mapaZ.cx=(p.x+p.w/2)/T;mapaZ.cy=(p.y+p.h/2)/T}mapaZ.z=MAPA_Z[mapaZ.i];snd('blip',520+mapaZ.i*90)}
+  if((hit.a||hit.s)&&mapaZ.i>0){mapaZ.i--;mapaZ.z=MAPA_Z[mapaZ.i];snd('blip',480)}
+  if(mapaZ.z>1){const v=34/mapaZ.z*dt*(down.s?2:1);if(down.l)mapaZ.cx-=v;if(down.r)mapaZ.cx+=v;if(down.u)mapaZ.cy-=v;if(down.d)mapaZ.cy+=v;
+    const m=mapInfo;if(m){mapaZ.cx=Math.max(m.bx0,Math.min(m.bx1+1,mapaZ.cx));mapaZ.cy=Math.max(m.by0,Math.min(m.by1+1,mapaZ.cy))}}
+}
+function mapaExtra(X,Y,s,seenAt){
+  // cuadrícula de pergamino
+  ctx.strokeStyle='rgba(220,180,120,.06)';ctx.lineWidth=1;ctx.beginPath();
+  for(let x=0;x<=W;x+=10){ctx.moveTo(X(x),Y(0));ctx.lineTo(X(x),Y(H))}for(let y=0;y<=H;y+=10){ctx.moveTo(X(0),Y(y));ctx.lineTo(X(W),Y(y))}ctx.stroke();
+  const r=Math.max(3,Math.min(7,s*.7)),pu=.6+.4*Math.sin(time*4);
+  // paredes agrietadas vistas (o todas, con la piedra del cartógrafo)
+  if(!grietasMapa){grietasMapa=[];for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(map[y*W+x]===6&&map[(y-1)*W+x]!==6)grietasMapa.push([x,y])}
+  ctx.fillStyle=`rgba(255,170,90,${.45+.3*pu})`;
+  for(const[x,y]of grietasMapa)if(get(x,y)===6&&seenAt(x,y))ctx.fillRect(X(x+.5)-1.5,Y(y+.5)-1.5,3,3);
+  // cofres
+  for(const c of chests){const tx=c.x/T,ty=c.y/T-1;if(!seenAt(tx,ty)&&!has.carto)continue;const x=X(tx),y=Y(ty);
+    ctx.fillStyle=c.open?'rgba(150,140,125,.6)':'#e8b860';ctx.fillRect(x-r,y-r*.7,r*2,r*1.4);ctx.fillStyle='rgba(20,12,6,.8)';ctx.fillRect(x-r,y-r*.15,r*2,1.2)}
+  // reliquias aún por coger
+  for(const q of relics){if(q.got)continue;const tx=q.x/T,ty=q.y/T;if(!seenAt(tx,ty)&&!has.carto)continue;const x=X(tx),y=Y(ty);
+    ctx.globalCompositeOperation='lighter';glow(x,y,r*3,'#ffd890',.35*pu);ctx.globalCompositeOperation='source-over';
+    ctx.fillStyle='#fff0c8';ctx.font=`bold ${Math.round(r*2.2)}px "Alegreya Sans",sans-serif`;ctx.textAlign='center';ctx.fillText('?',x,y+r*.8)}
+  // escondites
+  for(const o of ocultos){const vis=o.got||seenAt(o.tx,o.ty)||has.carto;if(!vis)continue;const x=X(o.tx+.5),y=Y(o.ty+.3),c=o.k==='piedra'?'#9fd3ff':o.k==='recuerdo'?'#f0e0c0':'#ffa040';
+    if(o.got){ctx.fillStyle='rgba(160,150,140,.45)';ctx.beginPath();ctx.arc(x,y,r*.5,0,TAU);ctx.fill();continue}
+    ctx.globalCompositeOperation='lighter';glow(x,y,r*3.2,c,.45*pu);ctx.globalCompositeOperation='source-over';
+    ctx.fillStyle=c;ctx.beginPath();ctx.moveTo(x,y-r);ctx.lineTo(x+r*.7,y);ctx.lineTo(x,y+r);ctx.lineTo(x-r*.7,y);ctx.closePath();ctx.fill()}
+  // objetivo
+  if(guideOn()&&typeof objective==='function'){const ob=objective();if(ob){const x=X(ob[1]+.5),y=Y(ob[2]),k=r*1.6*(1+.15*Math.sin(time*5));
+    ctx.globalCompositeOperation='lighter';glow(x,y,k*3,'#ffb45a',.5);ctx.globalCompositeOperation='source-over';
+    ctx.fillStyle='#ffd28a';ctx.beginPath();for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,rr=i%2?k*.45:k;ctx.lineTo(x+Math.cos(a)*rr,y+Math.sin(a)*rr)}ctx.closePath();ctx.fill();
+    ctx.font='bold 12px "Alegreya Sans",sans-serif';ctx.textAlign='center';ctx.fillStyle='#ffd28a';ctx.shadowColor='#000';ctx.shadowBlur=5;ctx.fillText('Objetivo',x,y-k-5);ctx.shadowBlur=0}}
+  // escondites encontrados, en la esquina del pergamino
+  if(ocultos.length){const px0=36,py0=74,pw=VW-72,ph=VH-140;ctx.font='14px "Alegreya Sans",sans-serif';ctx.textAlign='right';ctx.fillStyle='rgba(255,190,120,.85)';ctx.shadowColor='#000';ctx.shadowBlur=6;
+    ctx.fillText(`Rescoldos ${rescN()}/${rescTot()}   ·   Escondites ${ocultos.filter(o=>o.got).length}/${ocultos.length}`,px0+pw-18,py0+ph-16);ctx.shadowBlur=0}
+  // segunda llama
+  if(coop&&!P2.down){const x=X((P2.x+P2.w/2)/T),y=Y((P2.y+P2.h)/T);ctx.globalCompositeOperation='lighter';glow(x,y-5,22,'#7ac8ff',.5);ctx.globalCompositeOperation='source-over';flame(ctx,x,y,.45,1,['#3a78c8','#7ac8ff','#dff2ff'])}
+  // hacia dónde mira la jugadora
+  {const x=X((p.x+p.w/2)/T)+p.face*12,y=Y((p.y+p.h)/T)-8;ctx.fillStyle='rgba(255,220,160,.9)';ctx.beginPath();ctx.moveTo(x+p.face*6,y);ctx.lineTo(x,y-4);ctx.lineTo(x,y+4);ctx.closePath();ctx.fill()}
+}
+function mapaLeyenda(){
+  const items=[['farol','Farol'],['jefe','Guardián'],['vecino','Vecino'],['cofre','Cofre'],['rel','Reliquia'],['ocu','Escondite'],['grieta','Pared agrietada']];
+  if(guideOn())items.push(['obj','Objetivo']);
+  ctx.font='14px "Alegreya Sans",sans-serif';const ws=items.map(([,t])=>ctx.measureText(t).width+30);const tot=ws.reduce((a,b)=>a+b,0);let x=VW/2-tot/2;const y=VH-40;
+  items.forEach(([k,t],i)=>{const cx=x+8,cy=y-5;
+    if(k==='farol'){ctx.fillStyle='#d89a50';ctx.fillRect(cx-3,cy-5,6,9)}
+    else if(k==='jefe'){ctx.fillStyle='#ff6a6a';ctx.beginPath();ctx.moveTo(cx,cy-6);ctx.lineTo(cx+5,cy);ctx.lineTo(cx,cy+6);ctx.lineTo(cx-5,cy);ctx.fill()}
+    else if(k==='vecino'){ctx.fillStyle='#bcd8ff';ctx.beginPath();ctx.arc(cx,cy,3.5,0,TAU);ctx.fill()}
+    else if(k==='cofre'){ctx.fillStyle='#e8b860';ctx.fillRect(cx-5,cy-4,10,8)}
+    else if(k==='rel'){ctx.fillStyle='#fff0c8';ctx.font='bold 14px "Alegreya Sans",sans-serif';ctx.textAlign='center';ctx.fillText('?',cx,cy+5);ctx.font='14px "Alegreya Sans",sans-serif'}
+    else if(k==='ocu'){ctx.fillStyle='#ffa040';ctx.beginPath();ctx.moveTo(cx,cy-6);ctx.lineTo(cx+4,cy);ctx.lineTo(cx,cy+6);ctx.lineTo(cx-4,cy);ctx.fill()}
+    else if(k==='grieta'){ctx.fillStyle='#ffaa5a';ctx.fillRect(cx-2,cy-2,4,4)}
+    else{ctx.fillStyle='#ffd28a';ctx.beginPath();for(let j=0;j<10;j++){const a=-Math.PI/2+j*Math.PI/5,rr=j%2?3:7;ctx.lineTo(cx+Math.cos(a)*rr,cy+Math.sin(a)*rr)}ctx.fill()}
+    ctx.textAlign='left';ctx.fillStyle='rgba(215,222,232,.82)';ctx.fillText(t,x+18,y);x+=ws[i]});
+  ctx.textAlign='center';ctx.font='13px "Alegreya Sans",sans-serif';ctx.fillStyle='rgba(205,214,226,.6)';
+  ctx.fillText(mapaZ.z>1?`${kn('j')} más cerca   ·   ${kn('a')} más lejos   ·   flechas para moverte por el mapa   ·   ${kn('m')} cerrar`:`${kn('j')} acercar   ·   ${kn('m')} o Esc cerrar`,VW/2,VH-16);
+}
+
+/* ---------- minimapa (escritorio) ---------- */
+function miniTick(dt){miniT-=dt;if(miniT<=0){miniT=1;if(mapDirty&&!MOVIL&&state==='play'&&!mapOpen)buildMapImage()}}
+function drawMinimapa(){
+  if(MOVIL||state!=='play'||paused||!mapCv||!mapInfo||boss&&boss.alive||talk||mapOpen)return;
+  let y=16;if(guideOn()&&typeof objective==='function'){const ob=objective();if(ob){ctx.font='16px "Alegreya Sans",sans-serif';y=16+34+wrapText(ob[0],300).slice(0,2).length*20+10}}
+  const w=176,h=100,x=VW-w-16,k=3,ptx=(p.x+p.w/2)/T,pty=(p.y+p.h/2)/T;
+  ctx.save();ctx.fillStyle='rgba(6,8,12,.72)';ctx.strokeStyle='rgba(255,180,90,.35)';ctx.lineWidth=1.2;ctx.beginPath();ctx.roundRect(x,y,w,h,8);ctx.fill();ctx.stroke();ctx.clip();
+  ctx.imageSmoothingEnabled=false;ctx.globalAlpha=.95;const sx=ptx-w/k/2,sy=pty-h/k/2;ctx.drawImage(mapCv,-sx*k+x,-sy*k+y,W*k,H*k);ctx.imageSmoothingEnabled=true;ctx.globalAlpha=1;
+  const MX=tx=>x+(tx-sx)*k,MY=ty=>y+(ty-sy)*k;
+  LANT.forEach((l,i)=>{const lx=MX(l.x/T),ly=MY(l.y/T-1);if(lx<x||lx>x+w||ly<y||ly>y+h||!seen[Math.floor(l.y/T-1)*W+Math.floor(l.x/T)])return;ctx.fillStyle=i===curL?'#ffe0a0':'#d89a50';ctx.fillRect(lx-2,ly-3,4,6)});
+  for(const o of ocultos){if(o.got||!(has.carto||seen[o.ty*W+o.tx]))continue;const ox=MX(o.tx+.5),oy=MY(o.ty);ctx.fillStyle=o.k==='piedra'?'#9fd3ff':'#ffa040';ctx.fillRect(ox-1.5,oy-1.5,3,3)}
+  const cx=x+w/2,cy=y+h/2;ctx.globalCompositeOperation='lighter';glow(cx,cy,12,'#ff9a3c',.6);ctx.globalCompositeOperation='source-over';
+  ctx.fillStyle='#ffe2b0';ctx.beginPath();ctx.arc(cx,cy,2.6,0,TAU);ctx.fill();
+  ctx.restore();
+  ctx.font='12px "Alegreya Sans",sans-serif';ctx.textAlign='right';ctx.fillStyle='rgba(225,210,190,.6)';ctx.fillText(`${kn('m')} mapa`,x+w-6,y+h+14);
+}
 /* ---------- en línea: cada jugador en su dispositivo ----------
    El anfitrión juega su partida y abre una sala desde la pausa; recibe un código de 4 cifras.
    El invitado elige «Unirse en línea» en el menú y escribe el código. El anfitrión simula el mundo

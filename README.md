@@ -97,10 +97,18 @@ Las teclas y los botones del mando se pueden cambiar en **Opciones**.
 - Animaciones e indicaciones: polvo al correr y saltar, criaturas que se aplastan al recibir un golpe y se deshacen al morir, anillos de impacto, barra de vida en las criaturas golpeadas, «!» cuando un guardián va a atacar, aviso del lado por el que te golpean y burbujas con la tecla para cada acción.
 - Escondites: paredes y suelos agrietados que esconden rescoldos (juntar varios da más brillo por golpe, una ascua más y golpes más fuertes), piedras del cartógrafo que revelan su zona y recuerdos de Raízhonda.
 - Mapa mejorado: zoom en tres niveles, cofres, reliquias, escondites, paredes agrietadas y el objetivo marcados, y un minimapa en la esquina (en escritorio).
-- Ámbar y tienda: cada golpe a un monstruo suelta ámbar, y más al vencerlo. En cualquier farol (zona segura) se abre la tienda con abajo: mejoras para siempre (Energía y Aguja) y objetos que se activan solos al empezar el siguiente combate contra un guardián (Escudo de brasa, Corazón de ascua, Aceite de aguja y Frasco de brillo).
+- Ámbar y tienda: cada golpe a un monstruo suelta ámbar, y más al vencerlo. En cualquier farol (zona segura) se abre la tienda con abajo: mejoras para siempre (Energía, Vida, Aguja y Temple; Vida y Temple piden un guardián vencido más por nivel) y objetos que se activan solos al empezar el siguiente combate contra un guardián (Escudo de brasa, Corazón de ascua, Aceite de aguja y Frasco de brillo).
 - En línea, el invitado también recoge ámbar y compra en la tienda: el ámbar, las mejoras y los objetos son de las dos llamas.
 - Enemigos con rango: curtidos y feroces, más frecuentes en las zonas avanzadas, y los faroles son zona segura.
 - Guardianes: más duros según avanzas, se mueven al respirar, preparar, golpear y morir, y el último tiene ataques propios y pega más fuerte en su segunda fase.
+- Cada guardián con su método y sus ataques: ninguno comparte tipo de ataque (badajo, manos de cera, madriguera de espinas, ventisca, alud, muro de escarcha, haz del faro, chispas que botan, cometas, astillas, piñas, burbujas, géiser, latigazo, mecha, corro de velas, bola de escoria, humo, esporas, minas, plumas, espiral, remolino, cerco de hielo…).
+- Segunda fase: el guardián se detiene, crece y cambia de forma (grietas, cuernos, corona de hielo, alas, halo…), la sala cambia de clima y la música se vuelve más pesada.
+- Aguante: cada ataque gasta la barra de aguante del guardián; si se vacía, se agota y va lento unos segundos. Avisos de ataque más largos para pensar.
+- Temple (parada): golpea los proyectiles para romperlos; en el nivel 3 los devuelves.
+- Enemigos de su zona: colores, adornos y un ataque propio de cada familia (hielo, cera, raíces, fuego, agua, tormenta, nidos, piedra).
+- Ningún proyectil atraviesa las plataformas.
+- Banda sonora propia de cada zona, con su motivo agudo y su línea grave.
+- Voces habladas en los diálogos (Opciones › Voces), poderes nuevos con ceremonia y su historia, el cartel de etapa ya no detiene el juego y las llamas de vida se apagan con humo.
 - Cámara al recibir daño, animación al curarte y aviso de última llama; voces sintetizadas para la heroína, los vecinos y los guardianes.
 - Textos que siempre caben en pantalla, e imagen estable: nitidez según tu pantalla, movimiento suave en monitores de alta frecuencia y calidad que se adapta al equipo.
 - Tres ranuras de guardado. Los faroles son los puntos de guardado.

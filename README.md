@@ -8,7 +8,16 @@ No hay un solo camino. En cada parte te toca decidir con quién hablas, a quién
 
 ## Misiones de los vecinos y el legado de la nación de las velas
 
-Los vecinos piden encargos aparte de la historia: siete en cada parte. Aparecen cuando se cumplen ciertas condiciones (guardianes vencidos, el arma que llevas, misiones anteriores, lo que decidiste con algún personaje) y algunos tienen tiempo límite. Cada encargo termina con una decisión que inclina tu legado hacia una de las tres facciones de la vieja nación de velas: **Cereros** (la memoria), **Faroleros** (el orden) o **Errantes** (el camino). Si mezclas dos facciones casi por igual, el legado es **El comienzo odiado**; si apenas ayudas a nadie, **Las ruinas callan**. El legado se suma al final de la historia, así que cada final se abre en cinco. Las misiones se consultan en **Pausa › Misiones**.
+Los vecinos piden encargos aparte de la historia: siete en cada parte. Aparecen cuando se cumplen ciertas condiciones (guardianes vencidos, el arma que llevas, misiones anteriores, lo que decidiste con algún personaje) y algunos tienen tiempo límite. Cada encargo termina con una decisión que inclina tu legado hacia una de las tres facciones de la vieja nación de velas: **Cereros** (la memoria), **Faroleros** (el orden) o **Errantes** (el camino). En la vieja nación, los hijos de padres de dos facciones distintas eran «comienzos odiados»: si los acoges en las misiones, el legado es **El comienzo odiado**. Si apenas ayudas a nadie, el legado es **Las ruinas callan**. El legado se suma al final de la historia, así que cada final se abre en cinco. Las misiones se consultan en **Pausa › Misiones**.
+
+## La víspera: Raízhonda todavía viva
+
+La precuela tiene ambiente propio: el pueblo antes de apagarse, con casas talladas en las raíces y las ventanas encendidas, guirnaldas de farolillos con los colores de las tres facciones y, en el horizonte, las ruinas de la nación de las velas. Cada zona tiene su paleta y sus partículas. Los vecinos llevan los rasgos de su linaje:
+- **Cereros:** tablilla de cera y goterones.
+- **Faroleros:** gola de latón y un broche-farol.
+- **Errantes:** capa de ceniza.
+
+Hay cuatro vecinos nuevos con sus misiones: **Lacre**, el cerero; **Tizna**, la errante; **Candil**, capitana de los Faroleros; y **Brizna**, su hija de dos fuegos, que tiene un ojo de cada color.
 
 ## Cooperativo: dos llamas en la misma pantalla
 

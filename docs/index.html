@@ -4534,7 +4534,8 @@ function misLista(){return typeof MISIONES!=='undefined'?MISIONES:[]}
 function misPaso(m){return m.pasos[misSt(m.id).p]}
 function misActivas(){return misLista().filter(m=>{const e=misSt(m.id).e;return e==='activa'||e==='lista'})}
 function hecha(id,v){const s=misSt(id);return s.e==='hecha'&&(v===undefined||s.v===v)}
-function misFacDos(){misDatos();return['cera','faro','ceniza'].filter(k=>dest.fac[k]>=2).length>=2}
+// los «comienzos odiados»: hijos e hijas de padres de dos facciones. Acogerlos suma a dest.mez
+function misMez(){misDatos();return dest.mez||0}
 function misNombre(id){const n=NPCS.find(n=>n.id===id);return n?n.name.split(',')[0]:id}
 function misFac(f){if(!f)return;misDatos();for(const k in f)dest.fac[k]=(dest.fac[k]||0)+f[k]}
 const misTxt=x=>typeof x==='function'?x():x;
@@ -4546,10 +4547,10 @@ function misAceptar(m){const s=misSt(m.id);s.e='activa';s.p=0;s.c=0;s.t=dest.rel
 function misAvanza(m){const s=misSt(m.id);s.p++;s.c=0;const q=misPaso(m);snd('chime');
   if(!q){s.e='lista';if(m.plazo)cumplirPlazo('m_'+m.id);say(m.t,`Hecho. Vuelve con ${misNombre(m.quien)}`,4.5)}
   else say(m.t,misTxt(q.txt),4.5)}
-function misCerrar(m,o){const s=misSt(m.id);s.e='hecha';s.v=o.v;s.vt=o.t;misFac(o.fac);
+function misCerrar(m,o){const s=misSt(m.id);s.e='hecha';s.v=o.v;s.vt=o.t;misFac(o.fac);if(o.mez)dest.mez=misMez()+o.mez;
   if(o.ambar)ambar+=o.ambar;if(m.pago)ambar=Math.max(0,ambar-m.pago);if(o.g)o.g();
   const F=FACC_(),k=o.fac?Object.keys(o.fac).sort((a,b)=>o.fac[b]-o.fac[a])[0]:null;
-  say('Misión cumplida: '+m.t,k?`Tu legado se inclina hacia los ${F[k].n}`+(o.ambar?` · +${o.ambar} de ámbar`:''):(o.ambar?`+${o.ambar} de ámbar`:''),5);snd('chime');saveGame()}
+  say('Misión cumplida: '+m.t,o.mez?'Has acogido a quien nadie quería: un comienzo odiado':k?`Tu legado se inclina hacia los ${F[k].n}`+(o.ambar?` · +${o.ambar} de ámbar`:''):(o.ambar?`+${o.ambar} de ámbar`:''),5);snd('chime');saveGame()}
 function misionesTick(dt){
   if(state!=='play'||!misLista().length)return;
   const act=misActivas();
@@ -4605,7 +4606,7 @@ function drawDiario(){
     if(s.e==='activa'&&m.plazo){const r=quedan('m_'+m.id);if(r!=null)para(`⏳ Quedan ${Math.floor(r/60)}:${String(Math.floor(r%60)).padStart(2,'0')}`,'#ffb08a')}
     if(s.e==='hecha'&&s.vt)para(`Elegiste: ${/^«/.test(s.vt)?s.vt:'«'+s.vt+'»'}`,'#ffd59a')}
   misDatos();const f=dest.fac;
-  centerText(`Legado de la nación de las velas   ·   ${F.cera.n} ${f.cera}   ·   ${F.faro.n} ${f.faro}   ·   ${F.ceniza.n} ${f.ceniza}`,VH-54,15,'#e0a868','"Alegreya Sans",sans-serif');
+  centerText(`Legado   ·   ${F.cera.n} ${f.cera}   ·   ${F.faro.n} ${f.faro}   ·   ${F.ceniza.n} ${f.ceniza}   ·   Hijos de dos fuegos acogidos ${misMez()}`,VH-54,15,'#e0a868','"Alegreya Sans",sans-serif');
   centerText('↑ ↓ elegir   ·   Esc volver',VH-22,14,'rgba(205,214,226,.5)','"Alegreya Sans",sans-serif');ctx.restore()}
 // la misión en curso, en pequeño bajo el ámbar
 function drawMisHud(){
@@ -4617,7 +4618,7 @@ function drawMisHud(){
   ctx.fillText(medir(ctx.font,()=>wrapText(t,300))[0]||'',22,MOVIL?186:148);ctx.restore()}
 /* ---------- el legado, al final de la historia ---------- */
 function legadoDe(){misDatos();const f=dest.fac,ks=['cera','faro','ceniza'].sort((a,b)=>f[b]-f[a]),tot=f.cera+f.faro+f.ceniza;
-  if(tot<3)return'olvido';if(f[ks[1]]>=2&&f[ks[0]]-f[ks[1]]<=1)return'mezcla';return ks[0]}
+  if(misMez()>=2)return'mezcla';if(tot<3)return'olvido';return ks[0]}
 function legadoFinal(S){
   const k=legadoDe(),L=LEGADOS_(),ks=Object.keys(L);dest.legado=k;
   const P=typeof PARTE_LEG!=='undefined'?PARTE_LEG:{};
@@ -4625,7 +4626,7 @@ function legadoFinal(S){
     cera:['Los Cereros, los que guardaban la memoria, escribían en tablillas de cera para que nada se apagara del todo.','Esta vez alguien se ha sentado a leerlas en voz alta. Los nombres viejos vuelven a sonar entre las raíces.'],
     faro:['Los Faroleros encendían cada luz a su hora y nadie se perdía, aunque nadie elegía el camino.','Esta vez los faros vuelven a hacerse caso unos a otros, de rama en rama. Hay orden. Y alguien vigila que no se apague ninguno, aunque no siempre pregunte.'],
     ceniza:['Los Errantes no dejaron casi nada: huellas de ceniza que van a todas partes y no vuelven.','Esta vez alguien las sigue. Nadie se queda donde nació. Duele un poco. Pero el mundo se hace más grande.'],
-    mezcla:['Hubo un tiempo en que mezclar facciones era lo peor que podía hacer una vela. A los mezclados los echaron de todas partes, y de su luz se dijo que era sucia.','Tú has hecho lo mismo: un poco de memoria, un poco de faro, un poco de camino. Habrá quien no te lo perdone.','Es un comienzo. De los odiados. De los que, a veces, son los únicos que empiezan algo.'],
+    mezcla:['En la nación de las velas, cuando una Cerera y un Errante, o un Farolero y una Cerera, tenían un hijo, nadie lo quería en su facción. Los llamaron comienzos odiados.','Tú los has acogido. Los has llevado junto al fuego, has dicho sus nombres, les has hecho sitio en la fila. Habrá quien no te lo perdone.','Pero las facciones se acabaron. Y los hijos de dos fuegos siguen aquí. A veces, los odiados son los únicos que empiezan algo.'],
     olvido:['Los vecinos tenían cosas que contar y pedir. Casi nadie les preguntó.','La historia de la nación de las velas sigue dispersa, esperando a otra llama que la lea.']};
   const add=['En el horizonte quedan los restos de una nación antigua: velas que pensaban, que lucharon entre eras y desaparecieron de la historia.',...G[k],...(P[k]||[]),...(P.extra?P.extra():[])];
   const fin=S.length&&S.fin?S.length-1:S.length;S.splice(Math.max(0,fin),0,...add);
@@ -5373,8 +5374,8 @@ const vecSpec=n=>n.id==='vela'&&/peque/.test(n.name)?VEC.velaP:VEC[n.id]||{e:'ce
 const OUT='#1a1210';
 function trazo(fill,lw){ctx.fillStyle=fill;ctx.fill();ctx.strokeStyle=OUT;ctx.lineWidth=lw||1.6;ctx.stroke()}
 function brillo(x,y,rx,ry,a){ctx.fillStyle=`rgba(255,255,255,${a||.55})`;ctx.beginPath();ctx.ellipse(x,y,rx,ry,-.5,0,TAU);ctx.fill()}
-function ojos(x,y,s,col,blink,mira){
-  for(const dx of[-5,4.4]){const ex=x+dx*s+mira*.8*s;
+function ojos(x,y,s,col0,blink,mira){
+  for(const [i,dx] of[-5,4.4].entries()){const ex=x+dx*s+mira*.8*s,col=Array.isArray(col0)?col0[i]:col0;
     if(blink){ctx.strokeStyle=OUT;ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(ex,y,2.6*s,.2,Math.PI-.2);ctx.stroke();continue}
     const g=ctx.createLinearGradient(0,y-4*s,0,y+4*s);g.addColorStop(0,'#120a06');g.addColorStop(.55,col);g.addColorStop(1,'#f0c890');
     ctx.fillStyle=g;ctx.beginPath();ctx.ellipse(ex,y,2.7*s,3.9*s,0,0,TAU);ctx.fill();
@@ -5382,16 +5383,34 @@ function ojos(x,y,s,col,blink,mira){
     ctx.fillStyle='#fff';ctx.beginPath();ctx.ellipse(ex-.9*s,y-1.5*s,1.15*s,1.5*s,0,0,TAU);ctx.fill();ctx.beginPath();ctx.arc(ex+1*s,y+1.7*s,.6*s,0,TAU);ctx.fill()}}
 function mejillas(x,y,s){ctx.fillStyle='rgba(255,110,100,.5)';for(const dx of[-8.5,7.5]){ctx.beginPath();ctx.ellipse(x+dx*s,y+4.5*s,2.6*s,1.5*s,0,0,TAU);ctx.fill()}}
 function parpadeo(n){const t=(time+hr(n.id.length*13)*5)%4.3;return t<.13}
+// rasgos de linaje de la vieja nación (sólo en la precuela los llevan los vecinos): c.fac es 'cera', 'faro', 'ceniza' o dos a la vez
+const vecF=(c,k)=>Array.isArray(c.fac)?c.fac.includes(k):c.fac===k;
+const FAC_COL={cera:'#fff0d0',faro:'#ffc050',ceniza:'#a8b8d0'};
+function vecCapa(pr){const o=Math.sin(time*3*pr)*2;ctx.beginPath();ctx.moveTo(-9,-27);ctx.quadraticCurveTo(-17,-14,-18+o,-2);
+  for(let i=0;i<6;i++){const x=-18+o+i*6.4;ctx.lineTo(x+3.2,-6+(i%2)*3);ctx.lineTo(x+6.4,-1)}ctx.quadraticCurveTo(14,-14,9,-27);ctx.closePath();const cg=ctx.createLinearGradient(-18,0,10,0);cg.addColorStop(0,'#b8bcc8');cg.addColorStop(1,'#70747e');trazo(cg,1.4);
+  ctx.fillStyle='rgba(200,210,225,.35)';for(let i=0;i<5;i++){ctx.beginPath();ctx.arc(-12+i*5,-8+hr(i)*4,1.1,0,TAU);ctx.fill()}}
+function vecLinaje(c){
+  if(vecF(c,'cera')){ctx.fillStyle='#fff6e4';for(const x of[-9,-3,4,10]){ctx.beginPath();ctx.moveTo(x-2,-5);ctx.lineTo(x+2,-5);ctx.lineTo(x+1.3,-1+hr(x+20)*3);ctx.arc(x,-1+hr(x+20)*3,1.3,0,Math.PI);ctx.closePath();ctx.fill()}
+    ctx.strokeStyle='#5a3a20';ctx.lineWidth=.9;ctx.beginPath();ctx.moveTo(-5,-25);ctx.lineTo(-3,-18);ctx.moveTo(3,-25);ctx.lineTo(1,-18);ctx.stroke();
+    ctx.beginPath();ctx.roundRect(-5,-19,8,9,1.5);trazo('#f4e2b8',1);ctx.strokeStyle='rgba(90,60,30,.7)';ctx.lineWidth=.7;ctx.beginPath();ctx.moveTo(-3.5,-16);ctx.lineTo(1.5,-16);ctx.moveTo(-3.5,-13.5);ctx.lineTo(.5,-13.5);ctx.stroke()}
+  if(vecF(c,'faro')){ctx.beginPath();ctx.moveTo(-10,-27);ctx.quadraticCurveTo(0,-21,10,-27);ctx.lineTo(9,-23);ctx.quadraticCurveTo(0,-17,-9,-23);ctx.closePath();trazo('#c8963c',1.2);
+    ctx.fillStyle='rgba(255,240,200,.6)';ctx.fillRect(-6,-25,4,1.2);const bx=vecF(c,'cera')?6:0;
+    ctx.beginPath();ctx.moveTo(bx,-17);ctx.lineTo(bx+3.5,-13);ctx.lineTo(bx,-9);ctx.lineTo(bx-3.5,-13);ctx.closePath();trazo('#ffd070',1);
+    ctx.globalCompositeOperation='lighter';glow(bx,-13,9,'#ffb040',.35+.1*Math.sin(time*3));ctx.globalCompositeOperation='source-over'}}
 // gente de cera: cuerpo de túnica, cabeza de cera con goterones, pabilo y llama encima
 function vecCera(n,c,face,mira){
   const pr=c.prisa?1.8:1,res=Math.sin(time*2.2*pr)*.022,bob=Math.sin(time*4*pr)*(c.prisa?1.2:.5);
   ctx.scale(1+res*.6,1-res);ctx.translate(0,-bob);
   // pies
   ctx.fillStyle='#2a1e18';for(const s of[-1,1]){ctx.beginPath();ctx.ellipse(s*5.5,-1.5,4.5,2.6,0,0,TAU);ctx.fill()}
+  if(vecF(c,'ceniza'))vecCapa(pr);
   // túnica
   const g=ctx.createLinearGradient(-13,0,13,0);g.addColorStop(0,c.ropa2);g.addColorStop(.35,c.ropa);g.addColorStop(.6,c.ropa);g.addColorStop(1,c.ropa2);
   ctx.beginPath();ctx.moveTo(-8,-25);ctx.quadraticCurveTo(-11,-14,-13,-4);ctx.quadraticCurveTo(0,0,13,-4);ctx.quadraticCurveTo(11,-14,8,-25);ctx.quadraticCurveTo(0,-28,-8,-25);trazo(g);
+  if(c.ropaB){ctx.save();ctx.beginPath();ctx.rect(0,-32,16,34);ctx.clip();const gb=ctx.createLinearGradient(-13,0,13,0);gb.addColorStop(0,c.ropaB2||c.ropa2);gb.addColorStop(.5,c.ropaB);gb.addColorStop(1,c.ropaB2||c.ropa2);
+    ctx.beginPath();ctx.moveTo(-8,-25);ctx.quadraticCurveTo(-11,-14,-13,-4);ctx.quadraticCurveTo(0,0,13,-4);ctx.quadraticCurveTo(11,-14,8,-25);ctx.quadraticCurveTo(0,-28,-8,-25);trazo(gb);ctx.restore()}
   ctx.strokeStyle='rgba(255,255,255,.18)';ctx.lineWidth=1.4;ctx.beginPath();ctx.moveTo(-5,-23);ctx.quadraticCurveTo(-8,-13,-9,-6);ctx.stroke();
+  if(c.fac)vecLinaje(c);
   if(c.extra==='delantal'){ctx.beginPath();ctx.moveTo(-6,-18);ctx.lineTo(6,-18);ctx.lineTo(8,-5);ctx.quadraticCurveTo(0,-3,-8,-5);ctx.closePath();trazo('#efe2c4',1.2)}
   ctx.fillStyle='rgba(0,0,0,.25)';ctx.fillRect(-10,-14,20,2.2);
   // brazos
@@ -5505,7 +5524,8 @@ function drawVecinos(){
     // placa con el nombre, como un cartelito a los pies
     if(d<340&&state==='play'){const nm=n.name.split(',')[0];ctx.font='bold 11px "Alegreya Sans",sans-serif';const w=ctx.measureText(nm).width+12;
       ctx.fillStyle='rgba(12,10,16,.78)';ctx.beginPath();ctx.roundRect(n.x-w/2,n.y+5,w,15,5);ctx.fill();ctx.strokeStyle='rgba(255,200,120,.5)';ctx.lineWidth=1;ctx.stroke();
-      ctx.fillStyle=gris?'#a0a0a8':'#ffe8c0';ctx.textAlign='center';ctx.fillText(nm,n.x,n.y+16)}
+      ctx.fillStyle=gris?'#a0a0a8':'#ffe8c0';ctx.textAlign='center';ctx.fillText(nm,n.x,n.y+16);
+      if(c.fac&&!gris){const fs=Array.isArray(c.fac)?c.fac:[c.fac];fs.forEach((k,i)=>{ctx.fillStyle=FAC_COL[k];ctx.strokeStyle=OUT;ctx.lineWidth=1;ctx.beginPath();ctx.arc(n.x-w/2-6-i*9,n.y+12.5,3.6,0,TAU);ctx.fill();ctx.stroke()})}}
     if(n.near&&state==='play')prompts.push([n.x,n.y-(c.e==='polilla'?118:c.e==='brasero'?104:96)*(c.esc||1),'↑  hablar']);
   }
 }
@@ -5659,12 +5679,13 @@ const MISIONES=[
   resumen:'Hollín ha visto tablillas de cera muy viejas en el Archivo de los Nombres. Nadie sabe leerlas.',
   oferta:['Oye, llamita. Tú que vas a todas partes.','En el Archivo hay unas tablillas de cera que no son de aquí. Son de antes. De ANTES antes.','Dicen que en el horizonte quedan ruinas de una nación entera de velas. Velas que pensaban. ¿Me traes lo que pone?'],
   pasos:[{txt:'Busca las tablillas en el Archivo de los Nombres',zona:'archivo'},
-    {txt:'Pregunta a Mirta qué dicen',hablar:'mirta',l:['¿Tablillas? ¿A mí? Déjame… uy. Esto es escritura cerera. Muy vieja.','Dice: «Éramos tres eras. La Cera guardaba, el Faro mandaba, la Ceniza se iba».','Y abajo, en pequeño: «Los que mezclaron las tres no tuvieron sitio en ninguna».','…Qué cosa más triste para escribirla en cera, que dura tanto.']}],
+    {txt:'Pregunta a Mirta qué dicen',hablar:'mirta',l:['¿Tablillas? ¿A mí? Déjame… uy. Esto es escritura cerera. Muy vieja.','Dice: «Éramos tres eras. La Cera guardaba, el Faro mandaba, la Ceniza se iba».','Y abajo, en pequeño: «Los hijos de padres de dos facciones no tuvieron sitio en ninguna. Les llamaron comienzos odiados».','…Qué cosa más triste para escribirla en cera, que dura tanto.']}],
   cierre:['¿Tres eras? ¿Y se pelearon entre ellas? Pues claro. Si es que no aprendemos.','Bueno. ¿Y qué hacemos con las tablillas? Pesan un montón, que conste.'],
   finQ:'Hollín sostiene las tablillas. ¿Qué hacéis con ellas?',
   fin:[{t:'Dejarlas en el Archivo, para que Mirta las copie',v:'archivo',fac:{cera:2},ambar:40},
     {t:'Colgarlas en el farol más alto, que se lean desde lejos',v:'farol',fac:{faro:2},ambar:40},
-    {t:'Repartirlas entre los mensajeros, que viajen',v:'reparto',fac:{ceniza:2},ambar:40}]},
+    {t:'Repartirlas entre los mensajeros, que viajen',v:'reparto',fac:{ceniza:2},ambar:40},
+    {t:'Leerlas en la plaza, también lo de los hijos de dos facciones',v:'leer',fac:{cera:1},mez:1,ambar:40}]},
 {id:'cera_invierno',quien:'vela',t:'Cera para el invierno',cond:()=>!huecaP('vela')&&nGuard()>=1,plazo:600,
   resumen:'Vela necesita cera templada en el frío del Paso Helado: la única que no se le derrite en las manos.',
   oferta:()=>['¡Ascua! Escucha. Tengo una idea, y es buenísima.','Si la cera se enfría en el hielo y luego se calienta despacito, ya no se derrite tan fácil. Lo decía mi madre.',...(dest.f.cirio==='contar'?['Bueno, me lo dijo ayer. Ahora me dice cosas.']:[]),'¿Me subes al Paso Helado y aguantas el frío con un pegote de cera? Pero rápido, que yo sigo derritiéndome.'],
@@ -5701,13 +5722,13 @@ const MISIONES=[
   fin:[{t:'Un farol nuevo cada tres zonas, a la misma hora',v:'red',fac:{faro:2},ambar:80},
     {t:'Nada de faroles: que cada cual traiga su luz',v:'oscuro',fac:{ceniza:2},ambar:80},
     {t:'Grabar en cada farol el nombre de quien lo enciende',v:'nombres',fac:{cera:1,faro:1},ambar:80}]},
-{id:'mezclada',quien:'hollin',t:'La vela mezclada',cond:()=>hecha('tablillas')&&misFacDos(),
-  resumen:'En la Galería Rota se esconde una vela mitad cera, mitad hollín. Los demás la persiguen por ser «de dos bandos».',
-  oferta:['Llamita. Te cuento algo, pero bajito.','En la Galería Rota vive una vela rara. Mitad cera, mitad hollín. Como las de las tablillas: de las mezcladas.','Los bichos la acosan y los vecinos no la quieren cerca. Dicen que su luz es sucia. …Mi luz también es sucia, ¿eh?'],
-  pasos:[{txt:'Busca a la vela mezclada en la Galería Rota',zona:'galeria'},{txt:'Espanta a las 4 criaturas que la acosan',matar:{fam:'piedra',n:4}}],
+{id:'mezclada',quien:'hollin',t:'La hija de dos fuegos',cond:()=>hecha('tablillas')&&nGuard()>=2,
+  resumen:'En la Galería Rota se esconde Brizna, hija de un Cerero y una Errante. Los demás la persiguen por ser de dos facciones.',
+  oferta:['Llamita. Te cuento algo, pero bajito.','En la Galería Rota vive una vela rara. Se llama Brizna. Su padre era Cerero y su madre Errante, de las que no se quedan. Tiene un ojo de cada color.','Como dicen las tablillas: un comienzo odiado.','Los bichos la acosan y los vecinos no la quieren cerca. Dicen que su luz es sucia. …Mi luz también es sucia, ¿eh?'],
+  pasos:[{txt:'Busca a la hija de dos fuegos en la Galería Rota',zona:'galeria'},{txt:'Espanta a las 4 criaturas que la acosan',matar:{fam:'piedra',n:4}}],
   cierre:['¿La has encontrado? ¿Y qué ha dicho? …Nada, claro. No habla mucho.'],
-  finQ:'La vela mezclada te sigue a distancia. ¿Adónde la llevas?',
-  fin:[{t:'A la plaza, con todos, aunque miren mal',v:'plaza',fac:{cera:1,faro:1,ceniza:1},ambar:60},
+  finQ:'La hija de dos fuegos te sigue a distancia. ¿Adónde la llevas?',
+  fin:[{t:'A la plaza, con todos, aunque miren mal',v:'plaza',fac:{cera:1,ceniza:1},mez:1,ambar:60},
     {t:'A un sitio escondido, donde nadie la moleste',v:'esconder',fac:{faro:1},ambar:30},
     {t:'Al camino de salida del árbol, a buscar a otros como ella',v:'salida',fac:{ceniza:2},ambar:30}]},
 {id:'refugio',quien:'brasero',t:'Ascuas para el Refugio',cond:()=>!!beaten.nevisca,
@@ -5724,10 +5745,10 @@ const PARTE_LEG={
   cera:['En Raízhonda, el Archivo de los Nombres se llena de tablillas copiadas a mano. Mirta ya no da abasto.'],
   faro:['En Raízhonda, los faroles se encienden todos a la vez, a la misma hora, y desde la torre se ven como un collar.'],
   ceniza:['De Raízhonda salen mensajeros hacia el horizonte, con tablillas en la cartera, sin billete de vuelta.'],
-  mezcla:['En la plaza de Raízhonda hay un banco donde se sientan juntos los que no se sentarían juntos.'],
+  mezcla:['En la plaza de Raízhonda juegan juntos hijos de Cereros, de Faroleros y de Errantes. Y algunos que son de dos a la vez. Nadie les pregunta de quién.'],
   olvido:['En Raízhonda todo sigue como estaba. Que no es poco. Pero tampoco es mucho.'],
-  extra:()=>[...(hecha('mezclada','plaza')?['La vela mezclada se sienta en la plaza. Algunos se cambian de banco. Otros, poco a poco, no.']:[]),
-    ...(hecha('mezclada','salida')?['La vela mezclada se va por el camino de salida del árbol. Dicen que, lejos, hay más como ella.']:[]),
+  extra:()=>[...(hecha('mezclada','plaza')?['La hija de dos fuegos se sienta en la plaza. Algunos se cambian de banco. Otros, poco a poco, no.']:[]),
+    ...(hecha('mezclada','salida')?['La hija de dos fuegos se va por el camino de salida del árbol. Dicen que, lejos, hay más como ella.']:[]),
     ...(hecha('cera_invierno')?['Vela tiene ya una cera que no se le derrite. La enseña a todo el mundo, aunque nadie se la pida.']:[])]};
 /* ---------- bucle ---------- */
 newGame();state='title';syncAudioUI();

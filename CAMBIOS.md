@@ -15,6 +15,14 @@ Las versiones para descargar están en [Releases](https://github.com/ComandersX/
 
 Cambios que ya se pueden probar en la web y que entrarán en la próxima versión para Windows y móvil.
 
+**Añadido**
+- **Cada llama tiene su arma de serie y su forma de atacar:**
+  - **Ascua**, la aguja de siempre: tajos equilibrados.
+  - **Pavesa**, dos *Dagas de chispa*: alcance corto pero muy rápidas; estoquea alternando una daga y otra, y cada estocada la empuja un poco hacia delante.
+  - **Tea**, un *Mazo de cera*: lento, golpea de arriba abajo y lanza lejos a lo que toca; si golpea hacia delante con los pies en el suelo, levanta una onda que alcanza a las criaturas que están un poco más allá.
+  - Cada una lleva su arma a la espalda (se ve al elegir personaje, en el armario y jugando). El *Hilo de pábilo* y la *Despabiladera* siguen ganándose igual y sirven a las tres; se cambian en la pausa.
+  - La mejora de la tienda «Aguja» pasa a llamarse «Filo» y sube el daño de cualquier arma.
+
 **Cambiado**
 - **La llama se mueve con más vida.** Se estira al despegar y se aplasta al caer, con un pequeño rebote que depende de la altura; se inclina hacia donde corre y hacia atrás al frenar; da un botecito en cada paso; se da la vuelta con un giro rápido en vez de cambiar de golpe; la capa se queda un poco atrás y vuela al caer; el golpe adelanta el cuerpo; al recibir un golpe se sacude, y de vez en cuando parpadea. Funciona igual para las cuatro llamas.
 - **Los golpes se notan más:** cada impacto deja un destello en el punto donde da.

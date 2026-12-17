@@ -854,7 +854,7 @@ function updatePlayer(dt){
   // golpe y embestida pulsados un poco antes de tiempo no se pierden: se hacen en cuanto se puede
   p.abuf=hit.a?.15:(p.abuf||0)-dt;
   if(p.abuf>0&&p.acd<=0&&!healing){p.abuf=0;
-    p.acd=.3*estadoAtq().cd*ARMA().cd*climaCd();p.atk=p.atk0=.14*ARMA().t;p.carga=0;if(Math.random()<.3)vozJ.esfuerzo();p.adir=down.u?'u':(down.d&&!p.onG?'d':'s');p.hitSet=new Set();p.pogo=false;snd('slash');
+    p.acd=.3*estadoAtq().cd*ARMA().cd*climaCd();p.atk=p.atk0=.14*ARMA().t;armaEmpieza();p.carga=0;if(Math.random()<.3)vozJ.esfuerzo();p.adir=down.u?'u':(down.d&&!p.onG?'d':'s');p.hitSet=new Set();p.pogo=false;snd('slash');
   }
   habCarga(dt,healing);
   if(hit.f&&!healing&&p.dive<=0)castSpark();
@@ -1485,7 +1485,7 @@ function avatarBody(sw,air,trail,run,showNail,ch,lk){
   const cc=capaCols(lk.capa),lc=llamaCols(lk.llama),r=headR(ch);
   ctx.fillStyle='#06080e';
   if(run){ctx.fillRect(-6+sw,-6,4,6);ctx.fillRect(2-sw,-6,4,6)}else{ctx.fillRect(-6,-6,4,6);ctx.fillRect(2,-6,4,6)}
-  ctx.strokeStyle='#c9d2de';ctx.lineWidth=1.8;ctx.beginPath();if(showNail){ctx.moveTo(-6,-16);ctx.lineTo(-17,5)}ctx.stroke();
+  if(showNail)armaEspalda(ch);
   if(ch==='pavesa'){const w1=Math.sin(time*9)*3,w2=Math.sin(time*7)*4;ctx.fillStyle=cc[1];ctx.beginPath();ctx.moveTo(-4,-21);ctx.quadraticCurveTo(-16-trail,-24+w1,-27-trail*1.5,-18+w2);
     ctx.lineTo(-25-trail*1.4,-13+w2);ctx.quadraticCurveTo(-14,-17,-3,-16);ctx.fill()}
   const cg=ctx.createLinearGradient(0,-26,0,0);cg.addColorStop(0,cc[0]);cg.addColorStop(.6,cc[1]);cg.addColorStop(1,cc[2]);
@@ -3085,7 +3085,7 @@ const FORJA_C=[90,170,280],FORJA_MAX=3;
 const FORJA_F=[
   ['e','Energía','Cada nivel: la barra de brillo se llena un 20 % más rápido y curarte cuesta menos.'],
   ['v','Vida','Cada nivel: una ascua más de vida para siempre. Cada nivel pide un guardián vencido más.'],
-  ['a','Aguja','Cada nivel: +15 % de daño con la aguja.'],
+  ['a','Filo','Cada nivel: +15 % de daño con tu arma.'],
   ['r','Temple','Rompe proyectiles con la aguja. Nv 2: también ondas y aludes. Nv 3: los devuelve. Cada nivel pide un guardián vencido más.']];
 
 /* --- monedas de ámbar --- */
@@ -3659,18 +3659,30 @@ function hudAnim(){hudAmbar();
   ctx.font='bold 12px "Alegreya Sans",sans-serif';ctx.textAlign='center';const w=ctx.measureText(t).width+16,x=56,y=98;
   ctx.fillStyle=`rgba(10,8,6,${.75})`;ctx.strokeStyle=`rgba(255,200,120,${.45+.4*pu})`;ctx.lineWidth=1.2;ctx.beginPath();ctx.roundRect(x-w/2,y-12,w,17,8);ctx.fill();ctx.stroke();
   ctx.fillStyle='#ffdca8';ctx.fillText(t,x,y+1)}
-/* Armas de la vela: la aguja de siempre, el hilo de pábilo (un látigo que crece) y la despabiladera.
-   Se ganan como regalos de los vecinos al vencer guardianes y recorrer etapas, y se cambian en la pausa. */
+/* Armas de la vela. Cada llama trae la suya de serie y ataca a su manera:
+     Ascua, la aguja de siempre: un tajo equilibrado.
+     Pavesa, dos dagas de chispa: alcance corto pero muy rápidas; estoquea alternando y cada estocada la empuja
+       un poco hacia delante.
+     Tea, un mazo de cera: lento, golpea de arriba abajo, lanza lejos a lo que toca y, en el suelo, levanta una
+       onda que alcanza a lo que está delante.
+   Además, el hilo de pábilo (un látigo que crece) y la despabiladera se ganan como regalos de los vecinos al vencer
+   guardianes y recorrer etapas, sirven a las tres y se cambian en la pausa. */
 const ARMAS={
   aguja:{n:'Aguja',r:()=>1,h:1,cd:1,t:1,dmg:1},
+  dagas:{n:'Dagas de chispa',r:()=>.84,h:.92,cd:.62,t:.8,dmg:.8},
+  mazo:{n:'Mazo de cera',r:()=>1.06,h:1.32,cd:1.38,t:1.4,dmg:1.25},
   hilo:{n:'Hilo de pábilo',r:()=>1.55+.2*pabN(),h:.8,cd:1.12,t:1.7,dmg:.85},
   despa:{n:'Despabiladera',r:()=>1.12,h:1.45,cd:1.6,t:1.45,dmg:1.7}};
-const ARMA_ORD=['aguja','hilo','despa'];
+const ARMA_ORD=['aguja','dagas','mazo','hilo','despa'];
+const ARMA_PJ={ascua:'aguja',pavesa:'dagas',tea:'mazo'};
+const armaPropia=ch=>ARMA_PJ[ch||chId]||'aguja';
 const guardN=()=>Object.keys(beaten||{}).length,etapaN=()=>Object.keys(etapas||{}).length;
 const pabN=()=>Math.min(5,guardN()+Math.floor(etapaN()/2));
-const armaTiene=k=>k==='aguja'||(k==='hilo'&&guardN()>=1)||(k==='despa'&&guardN()>=3);
+const armaTiene=k=>k===armaPropia()||(k==='hilo'&&guardN()>=1)||(k==='despa'&&guardN()>=3);
 let armaSel='aguja';try{armaSel=localStorage.getItem('ascua-arma')||'aguja'}catch(e){}
-const armaK=()=>ARMAS[armaSel]&&armaTiene(armaSel)?armaSel:'aguja',ARMA=()=>ARMAS[armaK()];
+const armaK=()=>ARMAS[armaSel]&&armaTiene(armaSel)?armaSel:armaPropia(),ARMA=()=>ARMAS[armaK()];
+// el arma que lleva a la espalda una llama (en el armario y al elegir personaje, la suya de serie)
+const armaLleva=ch=>!ch||ch===chId?armaK():armaPropia(ch);
 const armaMas=()=>ARMA_ORD.filter(armaTiene).length>1;
 const armaFila=()=>`Arma: ‹ ${ARMA().n}${armaK()==='hilo'?' · pábilo '+pabN():''} ›`;
 function armaPoner(k){armaSel=k;try{localStorage.setItem('ascua-arma',k)}catch(e){}}
@@ -3685,7 +3697,40 @@ function armaDibujo(x){
   const T=p.atk0||.14,k=Math.max(0,Math.min(1,1-p.atk/T)),hb=atkBox(),cy=p.y+p.h/2;
   const dx=p.adir==='u'||p.adir==='d'?0:(p.face||1),dy=p.adir==='u'?-1:p.adir==='d'?1:0,nx=-dy,ny=dx;
   ctx.save();ctx.lineCap='round';
-  if(ak==='hilo'){
+  if(ak==='dagas'){
+    // estocada rápida: la daga sale disparada, deja un rastro fino y vuelve; una arriba y otra abajo, alternando
+    const L=(dy?hb.h:hb.w)*.9,ext=k<.35?Math.sin(k/.35*Math.PI/2):1-(k-.35)/.65*.85,lado=(p.dag?1:-1)*7;
+    const hx=x+dx*8+nx*lado,hy=cy-2+dy*8+ny*lado,tx=hx+dx*L*ext,ty=hy+dy*L*ext;
+    ctx.globalCompositeOperation='lighter';
+    const g=ctx.createLinearGradient(hx,hy,tx,ty);g.addColorStop(0,'rgba(255,200,120,0)');g.addColorStop(1,'rgba(255,230,170,.85)');
+    ctx.strokeStyle=g;ctx.lineWidth=9*(1-k*.6);ctx.beginPath();ctx.moveTo(hx,hy);ctx.lineTo(tx,ty);ctx.stroke();
+    for(let i=0;i<3;i++){const o=(i-1)*6;ctx.strokeStyle=`rgba(255,220,160,${.45*(1-k)})`;ctx.lineWidth=1.2;ctx.beginPath();
+      ctx.moveTo(hx+nx*o-dx*10,hy+ny*o-dy*10);ctx.lineTo(tx+nx*o*.4-dx*18,ty+ny*o*.4-dy*18);ctx.stroke()}
+    glow(tx,ty,18,'#ffc070',.6*(1-k*.5));ctx.globalCompositeOperation='source-over';
+    // la daga
+    ctx.translate(tx,ty);ctx.rotate(Math.atan2(dy,dx));
+    ctx.fillStyle='#e6edf6';ctx.strokeStyle='#4a5260';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(6,0);ctx.lineTo(-10,-3);ctx.lineTo(-10,3);ctx.closePath();ctx.fill();ctx.stroke();
+    ctx.fillStyle='#7a4a24';ctx.fillRect(-16,-2,6,4);ctx.fillStyle='#ffd27a';ctx.fillRect(-11,-4,2,8);
+    if(k>.25&&!p.chasq){p.chasq=1;sfx(1500+(p.dag?200:0),.04,'triangle',.035,2400)}
+    if(k<.15)p.chasq=0;
+  }else if(ak==='mazo'){
+    // mazazo: el mazo sube por detrás de la cabeza y cae con todo el peso
+    const e=k<.42?k/.42*.25:Math.min(1,.25+(k-.42)/.2*.75),fz=p.face||1;
+    let a0,a1;if(p.adir==='u'){a0=.2;a1=-2.3}else if(p.adir==='d'){a0=-.6;a1=1.75}else{a0=-2.15;a1=.55}
+    let a=a0+(a1-a0)*e;const esp=b=>fz>0?b:Math.PI-b;a=esp(a);
+    const hx=x,hy=cy-6,L=36,mx=hx+Math.cos(a)*L,my=hy+Math.sin(a)*L;
+    // rastro del golpe
+    if(k>.42&&k<.8){ctx.globalCompositeOperation='lighter';ctx.globalAlpha=1-(k-.42)/.38;
+      ctx.strokeStyle='rgba(255,200,130,.55)';ctx.lineWidth=16;ctx.beginPath();
+      const s0=esp(a0+(a1-a0)*.35),s1=a;ctx.arc(hx,hy,L,Math.min(s0,s1),Math.max(s0,s1));ctx.stroke();ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over'}
+    ctx.strokeStyle='#5a3a1c';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(hx,hy);ctx.lineTo(mx,my);ctx.stroke();
+    ctx.translate(mx,my);ctx.rotate(a+Math.PI/2);
+    const cg=ctx.createLinearGradient(-11,0,11,0);cg.addColorStop(0,'#c8a874');cg.addColorStop(.5,'#f4e4bc');cg.addColorStop(1,'#a8844e');
+    ctx.fillStyle=cg;ctx.strokeStyle='#3a2810';ctx.lineWidth=1.3;ctx.beginPath();ctx.roundRect(-12,-7,24,14,4);ctx.fill();ctx.stroke();
+    ctx.fillStyle='rgba(255,170,80,.7)';ctx.fillRect(-12,-1.5,24,3);
+    if(k>.55&&!p.chasq){p.chasq=1;shake=Math.max(shake,6);sfx(90,.18,'sawtooth',.07,40)}
+    if(k<.2)p.chasq=0;
+  }else if(ak==='hilo'){
     const L=(dy?hb.h:hb.w)*.96,ext=k<.42?Math.sin(k/.42*Math.PI/2):1-(k-.42)/.58*.4,len=L*ext;
     const hx=x+dx*10,hy=cy-4+dy*10,tx=hx+dx*len,ty=hy+dy*len;
     const ola=Math.sin(k*Math.PI*3)*26*(1-k),cx1=hx+dx*len*.33+nx*ola,cy1=hy+dy*len*.33+ny*ola-(dy?0:16*(1-ext)),cx2=hx+dx*len*.7-nx*ola*.6,cy2=hy+dy*len*.7-ny*ola*.6+(dy?0:10*(1-k));
@@ -3710,6 +3755,49 @@ function armaDibujo(x){
     if(k<.2)p.chasq=0;
   }
   ctx.restore();return true}
+// al empezar cada golpe: las dagas alternan y empujan hacia delante; el mazo prepara su onda
+function armaEmpieza(){
+  const ak=armaK();
+  if(ak==='dagas'){p.dag=p.dag?0:1;if(p.adir==='s'&&p.kb<=0&&p.dash<=0){p.kb=.06;p.kbv=p.face*(p.onG?290:200)}}
+  else if(ak==='mazo')p.mazoG=0}
+// la onda del mazo: al caer el golpe hacia delante con los pies en el suelo, recorre el suelo un trecho
+function armaPaso(){
+  if(armaK()!=='mazo'||!(p.atk>0)||p.mazoG||p.adir!=='s')return;
+  const T=p.atk0||.14,k=1-p.atk/T;if(k<.55)return;p.mazoG=1;if(!p.onG)return;
+  const hb=atkBox(),y=p.y+p.h,ox=p.face>0?hb.x+hb.w-8:hb.x-86+8,onda={x:ox,y:y-30,w:86,h:30};
+  for(const e of enemies)if(!e.dead&&!p.hitSet.has(e)&&ov(onda,e))strike(e,false);
+  if(boss&&boss.alive&&!boss.hidden&&!p.hitSet.has(boss)&&ov(onda,boss))strike(boss,true);
+  const cx=p.face>0?hb.x+hb.w:hb.x;shake=Math.max(shake,9);hitstop=Math.max(hitstop,.04);snd('land');
+  if(typeof anillo==='function')anillo(cx,y-4,'#ffd8a0',70,.35,4);
+  for(let i=0;i<14;i++)parts.push({x:cx+p.face*rnd(0,80),y:y-2,vx:p.face*rnd(40,220),vy:-rnd(80,260),life:rnd(.35,.6),max:.6,col:i%3?'rgba(170,150,130,.7)':'#ffcf8a',s:rnd(2,4),g:700,add:i%3?0:1})}
+{const f0=updatePlayer;updatePlayer=function(dt){const r=f0.apply(this,arguments);try{armaPaso()}catch(e){}return r}}
+// el mazo lanza lejos a lo que golpea
+{const f0=strike;strike=function(e,isBoss){const r=f0.apply(this,arguments);
+  try{if(!isBoss&&!e.dead&&armaK()==='mazo'){if(e.t==='f'){e.vx*=1.6;e.vy=Math.min(e.vy,-220)}else{e.kbv*=1.7;e.kb=Math.max(e.kb||0,.24)}}}catch(x){}
+  return r}}
+// a la espalda: el arma de cada llama cuando no está golpeando
+function armaEspalda(ch){
+  const ak=armaLleva(ch);ctx.save();ctx.lineCap='round';
+  if(ak==='dagas'){
+    // dos dagas cruzadas a la espalda: las empuñaduras asoman por encima del hombro
+    for(const [x0,y0,x1,y1] of[[-3,-6,-15,-31],[-9,-4,-19,-25]]){
+      const ux=(x1-x0),uy=(y1-y0),L=Math.hypot(ux,uy),nx=-uy/L,ny=ux/L;
+      ctx.strokeStyle='#dfe7f1';ctx.lineWidth=2.2;ctx.beginPath();ctx.moveTo(x0,y0);ctx.lineTo(x0+ux*.72,y0+uy*.72);ctx.stroke();
+      const gx=x0+ux*.72,gy=y0+uy*.72;ctx.strokeStyle='#e0b060';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(gx+nx*3.5,gy+ny*3.5);ctx.lineTo(gx-nx*3.5,gy-ny*3.5);ctx.stroke();
+      ctx.strokeStyle='#6a3e1e';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(gx,gy);ctx.lineTo(x1,y1);ctx.stroke();
+      ctx.fillStyle='#ffcf6a';ctx.beginPath();ctx.arc(x1,y1,1.6,0,TAU);ctx.fill()}}
+  else if(ak==='mazo'){
+    // el mazo, con el mango cruzado a la espalda y la cabeza asomando por detrás de la cabeza
+    ctx.strokeStyle='#5a3a1c';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(-3,-3);ctx.lineTo(-16,-33);ctx.stroke();
+    ctx.save();ctx.translate(-17,-35);ctx.rotate(-.42);const cg=ctx.createLinearGradient(-9,0,9,0);cg.addColorStop(0,'#c8a874');cg.addColorStop(.5,'#f4e4bc');cg.addColorStop(1,'#a8844e');
+    ctx.fillStyle=cg;ctx.strokeStyle='#3a2810';ctx.lineWidth=1.1;ctx.beginPath();ctx.roundRect(-9,-5.5,18,11,3);ctx.fill();ctx.stroke();
+    ctx.fillStyle='rgba(255,170,80,.75)';ctx.fillRect(-9,-1.2,18,2.4);ctx.restore()}
+  else if(ak==='hilo'){ctx.strokeStyle='#e8d6a8';ctx.lineWidth=1.6;for(const r of[5,3.4]){ctx.beginPath();ctx.arc(-10,-9,r,0,TAU);ctx.stroke()}
+    ctx.globalCompositeOperation='lighter';glow(-14,-4,8,'#ffb060',.6);ctx.globalCompositeOperation='source-over'}
+  else if(ak==='despa'){ctx.strokeStyle='#c9ced8';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-6,-14);ctx.lineTo(-16,4);ctx.moveTo(-9,-14);ctx.lineTo(-13,4);ctx.stroke();
+    ctx.strokeStyle='#8a6a3a';ctx.lineWidth=1.6;ctx.beginPath();ctx.arc(-5,-17,2.6,0,TAU);ctx.arc(-10,-17,2.6,0,TAU);ctx.stroke()}
+  else{ctx.strokeStyle='#c9d2de';ctx.lineWidth=1.8;ctx.beginPath();ctx.moveTo(-6,-16);ctx.lineTo(-17,5);ctx.stroke()}
+  ctx.restore()}
 // regalos de los vecinos: llegan un momento después de vencer al guardián o de entrar en una etapa nueva
 const DADOR=document.title.includes('II')?['Tomasa, la polilla','Ceniza, de la Marcha','Hollín, el mensajero']:document.title.includes('víspera')?['Pavesa, la maestra','Raigón, el savista','Vela, la pequeña']:['Vela, la cerera','Mirta, la polilla','Hollín, el mensajero'];
 let armaBase=null,armaCola=[];
@@ -6205,9 +6293,9 @@ function pjCambiar(id){if(!ward.pj)ward.pj={};ward.pj[chId]={...ward.eq};chId=id
 {const f0=saveWard;saveWard=function(){if(ward.pj&&PJ_DEF[chId])ward.pj[chId]={...ward.eq};return f0.apply(this,arguments)}}
 
 // su manera de ser, en la ficha de elección
-{const D={ascua:'Equilibrada. La última llama de la Gran Hoguera: tranquila y de pocas palabras, aunque a ratos se le oscurece la mirada.',
-  pavesa:'Ágil y ligera: corre y salta más y embiste más a menudo, pero aguanta menos golpes. Inquieta, curiosa y parlanchina.',
-  tea:'Robusta: tiene más vida y golpea más fuerte, pero es más lenta. Terca y protectora: refunfuña, pero no deja a nadie atrás.'};
+{const D={ascua:'Equilibrada. La última llama de la Gran Hoguera: tranquila y de pocas palabras, aunque a ratos se le oscurece la mirada. Lucha con la aguja: tajos equilibrados.',
+  pavesa:'Ágil y ligera: corre y salta más y embiste más a menudo, pero aguanta menos golpes. Inquieta, curiosa y parlanchina. Lucha con dos dagas: estocadas cortas y muy rápidas.',
+  tea:'Robusta: tiene más vida y golpea más fuerte, pero es más lenta. Terca y protectora: refunfuña, pero no deja a nadie atrás. Lucha con un mazo de cera: lento, pero sacude el suelo.'};
   for(const c of CHARS)if(D[c.id])c.d=D[c.id]}
 
 /* ---------- lo que dicen ---------- */

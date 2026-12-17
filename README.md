@@ -112,6 +112,7 @@ Las teclas y los botones del mando se pueden cambiar en **Opciones**.
 - Banda sonora propia de cada zona, con su motivo agudo y su línea grave.
 - Armas de la vela: la Aguja, el Hilo de pábilo (un látigo que llega lejos y crece con cada guardián y cada etapa) y la Despabiladera (lenta, ancha y muy fuerte). Son regalos de los vecinos y se cambian en la pausa.
 - Clima: el frío de las zonas heladas y de los guardianes de nieve enfría tu llama (más lenta, y al final te congelas); caliéntate en braseros, faroles, curándote o golpeando. El calor derrite tu cera (enfríate en el rocío), la humedad apaga el brillo y el viento empuja en rachas.
+- Vecinos redibujados con volumen y estilo chibi: cada uno con su ropa y sus accesorios, ojos que parpadean y te miran, respiración y su nombre a los pies.
 - Botón Actualizar (Opciones): en el PC descarga la última versión desde GitHub; en la web carga la última.
 - Voces habladas en los diálogos (Opciones › Voces), poderes nuevos con ceremonia y su historia, el cartel de etapa ya no detiene el juego y las llamas de vida se apagan con humo.
 - Cámara al recibir daño, animación al curarte y aviso de última llama; voces sintetizadas para la heroína, los vecinos y los guardianes.

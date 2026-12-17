@@ -772,7 +772,8 @@ function updatePlayer(dt){
     if(Math.random()<.6)ghosts.push({x:p.x+p.w/2,y:p.y+p.h,f:p.face,life:.22});
     parts.push({x:p.x+p.w/2,y:p.y+rnd(4,p.h),vx:-p.face*80,vy:rnd(-20,20),life:.3,max:.3,col:'#ff9a3c',s:rnd(2,5),g:0,add:1});
   }else{
-    if(p.kb>0){p.kb-=dt;p.vx=p.kbv}else{p.vx=healing?0:mx*RUN*PJ().spd*climaSpd();if(mx&&!healing)p.face=mx}
+    if(p.kb>0){p.kb-=dt;p.vx=p.kbv}else{p.vx=acelX(p.vx,healing?0:mx*RUN*PJ().spd*climaSpd(),p.onG,dt);if(mx&&!healing)p.face=mx}
+    if(down.j&&!p.onG&&p.vy>=0&&p.vy<120&&p.kb<=0)p.vy-=G*dt*.45;
     p.vy=Math.min(p.vy+G*dt*(!down.j&&p.vy<0?2.6:1),MAXF);
     if(has.wall&&!p.onG&&p.kb<=0&&mx&&wallAt(mx)){
       p.wall=mx;p.wcoy=.12;p.wdir=mx;p.air=has.double?1:0;p.canDash=true;p.face=-mx;
@@ -794,8 +795,8 @@ function updatePlayer(dt){
   }
   habCarga(dt,healing);
   if(hit.f&&!healing&&p.dive<=0)castSpark();
-  const wasG=p.onG,vy0=p.vy;moveEnt(p,dt,p.drop>0);if(p.dive>0&&p.onG)diveImpact();
-  if(!wasG&&p.onG){p.land=.12;snd(vy0>300?'land':'step');burst(p.x+p.w/2,p.y+p.h,'#8aa0b4',vy0>600?12:6,110,300,0)}
+  const wasG=p.onG,vy0=p.vy,vx0=p.vx;esquina(p,dt);moveEnt(p,dt,p.drop>0);borde(p,mx);movFx(p,vx0,dt);if(p.dive>0&&p.onG)diveImpact();
+  if(!wasG&&p.onG){p.land=.16;p.landF=vy0;snd(vy0>300?'land':'step');burst(p.x+p.w/2,p.y+p.h,'#8aa0b4',vy0>600?12:6,110,300,0)}
   if(p.onG&&Math.abs(p.vx)>10&&p.dash<=0){p.stepT-=dt;if(p.stepT<=0){p.stepT=.27;snd('step')}}
   if(Math.random()<.45)parts.push({x:p.x+p.w/2+rnd(-3,3),y:p.y-12,vx:rnd(-20,20)-p.vx*.15,vy:rnd(-80,-30),life:rnd(.35,.8),max:.8,col:Math.random()<.5?'#ffb35a':'#ff7a2f',s:rnd(1.4,2.6),g:-30,add:1});
   if(p.atk>0){
@@ -1057,7 +1058,7 @@ function clampCam(){
   cam.x=Math.max(x0,Math.min(x1,cam.x));cam.y=Math.max(y0,Math.min(y1,cam.y));
 }
 function updateCam(dt){
-  let tx=p.x+p.w/2-VW/2+p.face*50,ty=p.y+p.h/2-VH/2-10+look;{const c=camJ2();if(c){tx=c[0];ty=c[1]+look}}
+  let tx=p.x+p.w/2-VW/2+p.face*50,ty=camYObj()+p.h/2-VH/2-10+look;{const c=camJ2();if(c){tx=c[0];ty=c[1]+look}}
   camSuave(tx,ty,dt);
 }
 function updateParts(dt){
@@ -2800,16 +2801,16 @@ function drawPlayer(){
   ctx.globalAlpha=1;
   if(p.onG){ctx.fillStyle='rgba(0,0,0,.4)';ctx.beginPath();ctx.ellipse(x,y,13,3,0,0,TAU);ctx.fill()}
   if(p.inv>0&&Math.floor(p.inv*16)%2)return;
-  ctx.save();ctx.translate(x+(p.wall?p.wall*2:0),y);
+  ctx.save();ctx.translate(x+(p.wall?p.wall*2:0),y);ctx.rotate(p.lean||0);
   let sx=1,sy=1;if(!p.onG&&!p.wall){const s=Math.min(.14,Math.abs(p.vy)/4500);sy=1+s;sx=1-s*.7}
-  if(p.land>0){sy=1-p.land*1.6;sx=1+p.land*1.6}if(p.dash>0){sx=1.3;sy=.82}if(p.heal>0){sy=1-.05*Math.sin(time*20)}
+  if(p.land>0){[sx,sy]=aplastar(p)}if(p.dash>0){sx=1.3;sy=.82}if(p.heal>0){sy=1-.05*Math.sin(time*20)}
   ctx.scale(p.face*sx*PJ().sx,sy*PJ().sy);
   const run=Math.abs(p.vx)>10&&p.onG,sw=run?Math.sin(p.anim*16)*4:Math.sin(time*3)*1.5,air=!p.onG,trail=Math.min(8,Math.abs(p.vx)/40)+(air?3:0);
   avatarBody(sw,air,trail,run,p.atk<=0,chId,lk);
   ctx.restore();
   const fx=x+(p.wall?p.wall*2:0);
   emis.push(()=>{
-    ctx.save();ctx.translate(fx,y);ctx.scale(p.face*sx*PJ().sx,sy*PJ().sy);
+    ctx.save();ctx.translate(fx,y);ctx.rotate(p.lean||0);ctx.scale(p.face*sx*PJ().sx,sy*PJ().sy);
     avatarGlow(lk,chId);ctx.restore();
     if(p.atk>0&&!armaDibujo(x)){
       const k=Math.max(0,1-p.atk/.14);ctx.save();ctx.translate(x,p.y+p.h/2);
@@ -3826,7 +3827,7 @@ function jefeTick(dt){
   const b=boss;if(!b){jefeFx.kind=null;return}
   aguanteTick(dt);
   if(jefeFx.kind!==b.kind||jefeFx.b!==b){jefeEscalar(b);jefeObjetos(b);jefeFx={kind:b.kind,b,ent:0,rug:0,vivo:b.alive,fl:0,ph:b.hp<=b.max/2?1:0,np:proj.length,atk:0,ext:4,carga:0,ataT:0}}
-  jefeFx.atk=Math.max(0,jefeFx.atk-dt);jefeFx.trans=Math.max(0,(jefeFx.trans||0)-dt);jefeFx.aterr=Math.max(0,(jefeFx.aterr||0)-dt);
+  jefeFx.atk=Math.max(0,jefeFx.atk-dt);jefeFx.trans=Math.max(0,(jefeFx.trans||0)-dt);jefeFx.aterr=Math.max(0,(jefeFx.aterr||0)-dt);if(boss&&boss.face&&jefeFx.fc&&boss.face!==jefeFx.fc&&boss.alive)jefeFx.giro=.18;jefeFx.fc=boss&&boss.face;jefeFx.giro=Math.max(0,(jefeFx.giro||0)-dt);
   if(jefeFx.px!=null&&dt>0){const vx=Math.max(-1500,Math.min(1500,(b.x-jefeFx.px)/dt)),vy=Math.max(-1500,Math.min(1500,(b.y-jefeFx.py)/dt));
     if((jefeFx.vy||0)>320&&vy<60&&vy>-60&&!b.hidden)jefeFx.aterr=.26;jefeFx.vx=(jefeFx.vx||0)+(vx-(jefeFx.vx||0))*Math.min(1,dt*12);jefeFx.vy=(jefeFx.vy||0)+(vy-(jefeFx.vy||0))*Math.min(1,dt*12)}
   jefeFx.px=b.x;jefeFx.py=b.y;
@@ -3860,6 +3861,8 @@ function jefeAnimIni(){
   // anticipación del ataque: se encoge, tiembla y luego se estira
   if(b.alive&&ambJ.tel>.7){const k=(ambJ.tel-.7)/.3;sy*=1-.08*k;sx*=1+.06*k;dx+=rnd(-1.5,1.5)*k}
   else if(b.alive&&ambJ.tel>.4){const k=(ambJ.tel-.4)/.3;sy*=1+.05*k;sx*=1-.035*k}
+  // al darse la vuelta: se estrecha un instante, como si girara de verdad
+  if(b.alive&&jefeFx.giro>0){const k=Math.sin(Math.PI*jefeFx.giro/.18);sx*=1-.32*k;sy*=1+.04*k}
   // golpe recibido: se aplasta y retrocede
   if(b.alive&&b.fl>0){const k=Math.min(1,b.fl/.12);sx*=1+.05*k;sy*=1-.05*k;dx+=Math.sign(ax-(p.x+p.w/2)||1)*5*k}
   // al soltar un ataque: estirón hacia delante
@@ -4633,6 +4636,32 @@ function legadoFinal(S){
   const bi=Math.max(0,FINALES.indexOf(dest.finalT)),num=bi*ks.length+ks.indexOf(k)+1,tot=FINALES.length*ks.length;
   dest.finalS=(dest.finalS||'').replace(/^Final \d+ de \d+/,`Final ${num} de ${tot}`)+`   ·   Legado: ${L[k].n}`;
   return S}
+/* ---------- movimiento más fluido ----------
+   Aceleración y frenada cortas (nada de arrancar y parar en seco), flote breve en lo alto del salto,
+   corrección de esquinas al saltar, ayuda para subir un borde por poco, cámara que no da botes con cada salto,
+   inclinación, aterrizaje con rebote y un soplo de polvo al arrancar (el del salto y el derrape ya estaban). */
+function acelX(v,tv,g,dt){
+  const tope=Math.abs(tv)||RUN*PJ().spd;if(Math.abs(v)>tope&&Math.sign(v)===Math.sign(tv||v))v=Math.sign(v)*Math.max(tope,Math.abs(tv));
+  if(!tv&&Math.abs(v)>RUN*1.05)v=Math.sign(v)*RUN;
+  const giro=tv&&v&&Math.sign(tv)!==Math.sign(v),a=!tv?(g?5000:2400):giro?(g?8000:5000):(g?3600:3000);
+  return v<tv?Math.min(tv,v+a*dt):v>tv?Math.max(tv,v-a*dt):v}
+function hueco(x,y,w,h){for(let ty=Math.floor(y/T);ty<=Math.floor((y+h-.01)/T);ty++)for(let tx=Math.floor(x/T);tx<=Math.floor((x+w-.01)/T);tx++)if(solid(get(tx,ty)))return false;return true}
+// al saltar, si la cabeza roza una esquina por pocos píxeles, se desliza en vez de chocar
+function esquina(q,dt){
+  if(q.vy>=0||q.dash>0)return;const ny=q.y+q.vy*dt;if(hueco(q.x,ny,q.w,1))return;
+  for(let d=1;d<=9;d++)for(const s of[1,-1]){const nx=q.x+s*d;if(hueco(nx,ny,q.w,q.h)&&hueco(nx,q.y,q.w,q.h)){q.x=nx;return}}}
+// si te quedas a un pelo del borde, sube
+function borde(q,mx){
+  if(q.onG||!mx||q.hitWall!==mx||q.vy<-80||q.dash>0)return;
+  for(let d=1;d<=12;d++){if(hueco(q.x+mx*2,q.y-d,q.w,q.h)&&hueco(q.x,q.y-d,q.w,q.h)){q.y-=d;q.vy=Math.min(q.vy,0);return}}}
+// tras mover: polvo al arrancar y al derrapar, e inclinación suave
+function movFx(q,vx0,dt){
+  if(q.onG&&q.dash<=0&&Math.abs(vx0)<20&&Math.abs(q.vx)>=20)polvoPies(q,3,-Math.sign(q.vx));
+  const obj=q.dash>0?q.face*.13:Math.max(-1,Math.min(1,q.vx/RUN))*(q.onG?.075:.045);q.lean=(q.lean||0)+(obj-(q.lean||0))*Math.min(1,dt*14)}
+// cámara: en el aire no sube con cada salto; sólo sigue si te alejas mucho o si caes
+function camYObj(){const q=p;if(q.onG||q.wall||q.camY==null||q.down||Math.abs(q.y-q.camY)>400)q.camY=q.y;else if(q.y<q.camY-110)q.camY=q.y+110;else if(q.y>q.camY)q.camY=q.y;return q.camY}
+// aterrizaje: aplastón suave que depende de la caída
+function aplastar(q){const a=q.land/.16,k=a*a*(3-2*a)*Math.min(1,Math.max(.35,(q.landF||300)/650));return[1+.22*k,1-.26*k]}
 /* ---------- banda sonora: cada zona tiene su motivo agudo, su línea grave y su percusión;
    los guardianes suenan más pesados y su música cambia en la segunda fase ---------- */
 const IX={
@@ -5206,7 +5235,7 @@ function rsMedir(ms){
 }
 // la lógica va a 60 pasos por segundo; en pantallas de 75, 120 o 144 Hz se dibuja la posición intermedia
 // del personaje y la cámara, para que no vaya a saltos
-function interpObjs(){const o=[p,cam];if(typeof coop!=='undefined'&&coop&&P2&&P2!==p)o.push(P2);return o}
+function interpObjs(){const o=[p,cam];if(boss&&!boss.hidden)o.push(boss);for(const e of enemies)if(!e.dead)o.push(e);for(const q of proj)o.push(q);if(typeof coop!=='undefined'&&coop&&P2&&P2!==p)o.push(P2);return o}
 function interpGuardar(){interpP=interpObjs().map(q=>[q,q.x,q.y])}
 function interpDibujar(a){
   const sv=[];

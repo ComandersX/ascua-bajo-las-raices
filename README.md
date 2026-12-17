@@ -128,6 +128,7 @@ Las teclas y los botones del mando se pueden cambiar en **Opciones**.
 - Vecinos redibujados con volumen y estilo chibi: cada uno con su ropa y sus accesorios, ojos que parpadean y te miran, respiración y su nombre a los pies.
 - Botón Actualizar (Opciones): en el PC descarga la última versión desde GitHub; en la web carga la última.
 - Voces habladas en los diálogos (Opciones › Voces), poderes nuevos con ceremonia y su historia, el cartel de etapa ya no detiene el juego y las llamas de vida se apagan con humo.
+- Movimiento fluido: la llama acelera y frena en un instante en vez de arrancar y parar en seco, flota un poco en lo alto del salto, se desliza al rozar una esquina con la cabeza, sube un borde si se queda a un pelo y se inclina al correr. La cámara no da botes con cada salto. En pantallas de 120 Hz o más, los enemigos, los guardianes y los proyectiles se dibujan suaves, y los guardianes giran de verdad al darse la vuelta.
 - Cámara al recibir daño, animación al curarte y aviso de última llama; voces sintetizadas para la heroína, los vecinos y los guardianes.
 - Textos que siempre caben en pantalla, e imagen estable: nitidez según tu pantalla, movimiento suave en monitores de alta frecuencia y calidad que se adapta al equipo.
 - Tres ranuras de guardado. Los faroles son los puntos de guardado.

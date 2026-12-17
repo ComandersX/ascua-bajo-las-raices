@@ -3434,7 +3434,8 @@ function ampTick(dt){
     if(!P.menor&&state==='play'&&P.aviso&&!dest.f['pa_'+x+'_'+y]){dest.f['pa_'+x+'_'+y]=1;say(P.aviso[0],P.aviso[1],4)}}}
   if(state!=='play'||!AMP.menor)return;
   for(const e of enemies){if(!e.menor)continue;
-    if(e.dead){if(!e.lejos&&!dest.f['menor_'+AMP.menor.id])ampMenorCae(e);continue}
+    // si se juega como invitada en la sala de otra, la caída del guardián la decide quien abrió la sala
+    if(e.dead){if(!e.lejos&&!dest.f['menor_'+AMP.menor.id]&&!(typeof redInv==='function'&&redInv()))ampMenorCae(e);continue}
     const C=AMP.menor.caja;if(C){const x0=C[0]*T,x1=(C[1]+1)*T-e.w;if(e.x<x0||e.x>x1){e.x=Math.max(x0,Math.min(x1,e.x));if(e.vx)e.vx=-e.vx;if(e.dir!=null)e.dir=e.x<=x0?1:-1}}
     const cx=e.x+e.w/2,cy=e.y+e.h/2,q=typeof masCerca==='function'?masCerca(cx,cy):p,dx=q.x+q.w/2-cx,dy=q.y+q.h/2-cy,d=Math.hypot(dx,dy);
     if(d<560&&!e.visto){e.visto=1;say(AMP.menor.n,AMP.menor.sub,3.5);sfx(70,.6,'sawtooth',.06,40)}
@@ -6545,7 +6546,7 @@ function recibirAnf(ent,d){
 function foto(){
   const vx=cam.x-200,vy=cam.y-200,cerca=o=>o.x+o.w>vx&&o.x<vx+VW+400&&o.y+o.h>vy&&o.y<vy+VH+400;
   const en=[];enemies.forEach((e,i)=>{if(!e.dead&&cerca(e))en.push(Object.assign(jsonR(e),{_i:i}))});
-  const s={t:'f',st:state,pa:paused,dT:r1(deadT),ch:chId,eq:ward.eq,
+  const s={t:'f',rj:red.tick,st:state,pa:paused,dT:r1(deadT),ch:chId,eq:ward.eq,
     p1:jsonR(P1),p2:jsonR(P2),p3:jsonR(P3),p4:jsonR(P4),co:coop?{pad:'red',mult:coop.mult,pl:unidas().map(x=>x.n)}:null,
     en,nE:enemies.length,bo:boss?jsonR(boss):null,pr:jsonR(proj.filter(o=>o.w==null||cerca(o))),ps:jsonR(pshots),lo:jsonR(loot),
     rl:relics.map(r=>r.got?1:0).join(''),cs:chests.map(c=>c.open?1:0).join(''),npc:NPCS.map(n=>[r1(n.x),r1(n.y)]),
@@ -6598,6 +6599,12 @@ function recibirInv(d){
   if(d.t==='hola'){if(String(d.v)!==ASCUA_V){salirInvitado(`Esa sala es de la versión ${d.v||'anterior'} y tú tienes la ${ASCUA_V}: tenéis que jugar con la misma versión`);return}
     red.vOk=true;const pl=PLAZAS.find(x=>x.n===d.n);if(pl){red.n=pl.n;red.yo=pl.q}return}
   if(d.t!=='f')return;
+  /* el reloj del anfitrión: cada foto dice en qué paso de su lógica se hizo (50 ms entre fotos en su reloj).
+     Se apunta cuándo llegó y cuánto se desvía la llegada de ese ritmo: con esos altibajos se decide el margen */
+  {const t=performance.now(),ht=d.rj!=null?d.rj*1000/60:t;
+    if(red.htU!=null&&ht<red.htU-1000){red.rt=null;for(const q of[P1,P2,P3,P4,boss,...enemies])if(q)q._h=null}   // el anfitrión empezó otra sala
+    if(red.htU!=null&&ht>red.htU){const des=Math.abs((t-red.tU)-(ht-red.htU));red.jit=red.jit==null?des:red.jit*.9+Math.min(300,des)*.1}
+    red.htU=ht;red.tU=t;red.htF=ht}
   // una sala de una versión anterior a la comprobación no saluda: se sale antes de cargar nada
   if(!red.vOk){salirInvitado(`Esa sala es de una versión anterior del juego y tú tienes la ${ASCUA_V}: tenéis que jugar con la misma versión`);return}
   if(red.rol==='conectando'){
@@ -6607,8 +6614,27 @@ function recibirInv(d){
   }
   aplicarFoto(d);
 }
-function suave(o,s){const nx=s.x,ny=s.y;delete s.x;delete s.y;Object.assign(o,s);
-  if(o._tx==null||o.x==null||Math.hypot(nx-o.x,ny-o.y)>160){o.x=nx;o.y=ny}o._tx=nx;o._ty=ny}
+/* cada cosa que se mueve guarda sus últimas posiciones con la hora a la que llegaron; al dibujar se interpola
+   entre dos de ellas un poco en el pasado, así el movimiento sale continuo aunque las fotos lleguen a ritmo
+   irregular (un móvil, una red con altibajos). Un salto grande (reaparecer en un farol) no se interpola. */
+function suave(o,s){const nx=s.x,ny=s.y;delete s.x;delete s.y;Object.assign(o,s);const t=red&&red.htF!=null?red.htF:performance.now();
+  if(o._h==null||o.x==null||Math.hypot(nx-o._tx,ny-o._ty)>160){o.x=nx;o.y=ny;o._h=[[t,nx,ny]]}
+  else{o._h.push([t,nx,ny]);if(o._h.length>5)o._h.shift()}
+  o._tx=nx;o._ty=ny}
+function interpolarRed(){
+  if(red.htU==null)return;
+  /* el reloj con el que se dibuja avanza al ritmo de la pantalla y se acerca poco a poco a «la hora del anfitrión
+     ahora, menos un margen» (una foto más los altibajos): sin saltos aunque las fotos lleguen a trompicones o el
+     anfitrión vaya algo más lento que el tiempo real */
+  const t=performance.now(),dt=red.tF?Math.min(100,t-red.tF):16;red.tF=t;
+  const margen=Math.max(80,Math.min(260,70+(red.jit||0)*2.5)),obj=red.htU+(t-red.tU)-margen;
+  if(red.rt==null||Math.abs(obj-red.rt)>300)red.rt=obj;else{red.rt+=dt;red.rt+=(obj-red.rt)*Math.min(1,dt/500)}
+  const rt=red.rt;
+  for(const o of[P1,P2,P3,P4,boss,...enemies]){if(!o||!o._h||o.dead)continue;const h=o._h;let i=h.length-1;
+    if(rt>=h[i][0]){o.x=h[i][1];o.y=h[i][2];continue}
+    while(i>0&&h[i-1][0]>rt)i--;
+    if(i===0){o.x=h[0][1];o.y=h[0][2];continue}
+    const a=h[i-1],b=h[i],k=(rt-a[0])/Math.max(1,b[0]-a[0]);o.x=a[1]+(b[1]-a[1])*k;o.y=a[2]+(b[2]-a[2])*k}}
 function aplicarFoto(s){
   if(s.mapa){const m=unb64(s.mapa);for(let i=0;i<m.length&&i<map.length;i++)if(map[i]!==m[i])set(i%W,Math.floor(i/W),m[i])}
   if(s.mc)for(let i=0;i<s.mc.length;i+=2)set(s.mc[i]%W,Math.floor(s.mc[i]/W),s.mc[i+1]);
@@ -6618,7 +6644,7 @@ function aplicarFoto(s){
   coop=s.co?{mult:s.co.mult,pad:'red'}:null;{const pl=s.co?(s.co.pl||[2]):[];for(const x of PLAZAS)x.pad=pl.includes(x.n)?'red':null}
   const n=s.nE;if(enemies.length!==n)enemies=Array.from({length:n},()=>({dead:true,x:0,y:0,w:0,h:0}));
   const vis=new Set();for(const e of s.en){const i=e._i;vis.add(i);delete e._i;if(enemies[i].dead)enemies[i]={x:e.x,y:e.y};suave(enemies[i],e)}
-  enemies.forEach((e,i)=>{if(!vis.has(i))e.dead=true});
+  enemies.forEach((e,i)=>{if(!vis.has(i)){e.dead=true;e.lejos=1}});   // fuera de la foto: lejos, no recién vencido
   if(s.bo){if(!boss||boss.kind!==s.bo.kind)boss={};suave(boss,s.bo)}else boss=null;
   proj=s.pr;pshots=s.ps;loot=s.lo;
   relics.forEach((r,i)=>r.got=s.rl[i]==='1');chests.forEach((c,i)=>c.open=s.cs[i]==='1');
@@ -6648,10 +6674,18 @@ function pasoInvitado(dt){
   if(hit.p){red.menu={sel:0};snd('page');return}
   if(hit.m&&state==='play'){toggleMap();return}
   for(const k of RED_TECLAS)if(hit[k])red.hits.add(k);
-  const k=Math.min(1,dt*16);
-  for(const o of[P1,P2,P3,P4,boss,...enemies])if(o&&o._tx!=null&&!o.dead){o.x+=(o._tx-o.x)*k;o.y+=(o._ty-o.y)*k}
-  look=0;if(state==='play'||state==='talk')updateCam(dt);
+  look=0;
 }
+/* en el invitado, las posiciones y la cámara se ponen en cada fotograma de la pantalla (no en el paso fijo de la
+   lógica, que unas veces cae dos veces en un fotograma y otras ninguna) */
+{const f0=interpDibujar;let tU=0;interpDibujar=function(a){
+  if(!redInv())return f0.apply(this,arguments);
+  const t=performance.now(),dt=tU?Math.min(.1,(t-tU)/1000):1/60;tU=t;
+  interpolarRed();if(state==='play'||state==='talk')updateCam(dt);
+  return f0.call(this,1)}}
+/* quien juega en la sala de otra no guarda nunca: el mundo que ve es el de la anfitriona y su propia partida
+   (la de su ranura) tiene que quedar como estaba */
+{const f0=saveGame;saveGame=function(){if(red&&red.rol!=='anfitrion')return;return f0.apply(this,arguments)}}
 /* «Crear sala» en el menú principal: carga la partida (o empieza una) y abre la sala en cuanto se juega */
 let salaPend=false;
 function crearSala(){salaPend=true;

@@ -15,7 +15,10 @@ Las versiones para descargar están en [Releases](https://github.com/ComandersX/
 
 Cambios que ya se pueden probar en la web y que entrarán en la próxima versión para Windows y móvil.
 
-- (Nada todavía.)
+**Arreglado**
+- **La pantalla temblaba sin parar al jugar en la sala de otra** (por ejemplo, entrar desde el PC en una sala abierta en el móvil). El juego de la invitada creía que el guardián menor de la zona acababa de caer en cada fotograma: sacudía la pantalla, repetía el aviso «Guardián menor vencido» y guardaba la partida. Ahora esa caída solo la decide quien abrió la sala.
+- **Jugar en la sala de otra ya no guarda nada en tu ranura.** Antes, la partida que veías en la sala (que es la de la anfitriona) podía guardarse encima de la tuya.
+- **Las llamas y los enemigos se mueven fluidos en la pantalla de la invitada**, aunque las fotos de la sala lleguen a ritmo irregular o el dispositivo que la abrió vaya justo. Antes avanzaban a tirones.
 
 ---
 

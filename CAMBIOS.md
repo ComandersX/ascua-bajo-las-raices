@@ -15,7 +15,12 @@ Las versiones para descargar están en [Releases](https://github.com/ComandersX/
 
 Cambios que ya se pueden probar en la web y que entrarán en la próxima versión para Windows y móvil.
 
-- (Nada todavía.)
+**Cambiado**
+- **La llama se mueve con más vida.** Se estira al despegar y se aplasta al caer, con un pequeño rebote que depende de la altura; se inclina hacia donde corre y hacia atrás al frenar; da un botecito en cada paso; se da la vuelta con un giro rápido en vez de cambiar de golpe; la capa se queda un poco atrás y vuela al caer; el golpe adelanta el cuerpo; al recibir un golpe se sacude, y de vez en cuando parpadea. Funciona igual para las cuatro llamas.
+- **Los golpes se notan más:** cada impacto deja un destello en el punto donde da.
+- **Aspectos:** las orejas y las hojas de las astas se mecen con el movimiento; las estelas raras, épicas y legendarias dejan un rastro de chispas de su color al correr y al embestir; en el armario la llama de la vista previa respira, mueve la capa y da algún saltito.
+- **Tacto:** el golpe y la embestida pulsados un poco antes de tiempo ya no se pierden (se hacen en cuanto se puede), y al caer la llama pesa un poco más, para que no parezca que flota de bajada. La altura del salto no cambia.
+- **Voces:** el tono propio de cada personaje ya no acelera ni frena tanto su forma de hablar.
 
 ---
 

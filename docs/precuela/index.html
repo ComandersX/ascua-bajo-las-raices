@@ -1135,7 +1135,7 @@ function step(dt){
   if(state==='dead'){deadT-=dt;updateParts(dt);if(deadT<=0)respawn();return}
   if(hitstop>0){hitstop-=dt;return}
   playT+=dt;updateDestino(dt);
-  if(!P1.down)updatePlayer(dt);coopStep(dt);const ds=dt*D().spd*spdV();updateEnemies(ds);enemigosZona(ds);p=P1;climaTick(ds);misionesTick(ds);if(boss)p=cercano(boss);try{if(!jefePrevio(ds))updateBoss(ds*jefeVel());jefePost(ds)}finally{p=P1}updateProj2(ds);updateProjS(ds);updateProjX(ds);updateProj(ds);proyObstaculos();updateShots(dt);updateParts(dt);interact(dt);updateLoot(dt);interact2();updatePages();updateEtapas();updateLife(dt);updateGuide(dt);tickAmbiente(dt);updateCam(dt);
+  if(!P1.down)updatePlayer(dt);coopStep(dt);const ds=dt*D().spd*spdV();updateEnemies(ds);enemigosZona(ds);p=P1;climaTick(ds);misionesTick(ds);pruebasTick(ds);if(boss)p=cercano(boss);try{if(!jefePrevio(ds))updateBoss(ds*jefeVel());jefePost(ds)}finally{p=P1}updateProj2(ds);updateProjS(ds);updateProjX(ds);updateProj(ds);proyObstaculos();updateShots(dt);updateParts(dt);interact(dt);updateLoot(dt);interact2();updatePages();updateEtapas();updateLife(dt);updateGuide(dt);tickAmbiente(dt);updateCam(dt);
   if(++revealN%6===0)reveal();
 }
 
@@ -2818,7 +2818,7 @@ function hud(){
   ctx.fillStyle='#cfc8bc';for(const s of[-1,1]){ctx.beginPath();ctx.moveTo(cx+s*(r-4),cy+18);ctx.quadraticCurveTo(cx+s*(r+18),cy+22,cx+s*(r+20),cy+40);ctx.quadraticCurveTo(cx+s*(r+8),cy+30,cx+s*(r-10),cy+26);ctx.fill()}
   ctx.beginPath();ctx.moveTo(cx-6,cy-r+1);ctx.quadraticCurveTo(cx,cy-r-14,cx+6,cy-r+1);ctx.fill();
   if(p.ess>=healCost()){ctx.globalCompositeOperation='lighter';glow(cx,cy,54,'#ffb45a',.18+.1*Math.sin(time*4));ctx.globalCompositeOperation='source-over'}
-  drawTermo();drawMisHud();vidaSeguir();for(let i=0;i<p.maxHp;i++){const x=110+i*30,y=50;
+  drawTermo();drawMisHud();drawPruebaHud();vidaSeguir();for(let i=0;i<p.maxHp;i++){const x=110+i*30,y=50;
     if(i<p.hp)vidaLlama(i,x,y);
     else{const ka=vidaApagada(i,x,y);ctx.globalAlpha=vidaAp[i]!=null?Math.min(1,ka*1.4):1;ctx.strokeStyle='#3d4a5c';ctx.lineWidth=2;ctx.save();ctx.translate(x,y+10);ctx.scale(.62,.62);ctx.beginPath();ctx.moveTo(-7,0);ctx.quadraticCurveTo(-8,-10,-2,-18);ctx.quadraticCurveTo(1,-26,2,-30);ctx.quadraticCurveTo(5,-20,8,-12);ctx.quadraticCurveTo(9,-2,4,0);ctx.closePath();ctx.stroke();ctx.restore();ctx.globalAlpha=1}}
   ctx.font='15px "Alegreya Sans",sans-serif';ctx.textAlign='left';ctx.fillStyle='rgba(210,220,232,.85)';
@@ -2924,7 +2924,7 @@ function draw(){
   bg();
   const sx=(shake?rnd(-shake,shake)*.5:0)+camFx.kx,sy=(shake?rnd(-shake,shake)*.5:0)+camFx.ky,wt=[RS,0,0,RS,Math.round((-cam.x+sx)*RS),Math.round((-cam.y+sy)*RS)];
   ctx.setTransform(...wt);
-  drawRefuge();drawAtalaya();drawTiles();drawRaices();drawEscarcha();drawRemains();drawTabs();drawLanterns();drawMirror();drawChests();drawEchoes();drawCritters();drawVecinos();drawRelics();drawOcultos();drawPages();drawLoot();drawBarks();drawEnemies();drawOrnatos();drawClimaMundo();drawBoss();drawProj();drawProjS();drawProjX();drawProj2();drawProj3();drawShots();drawPlayer();drawJ2();drawCarga();drawParts(false);drawSeal();
+  drawRefuge();drawAtalaya();drawTiles();drawRaices();drawEscarcha();drawRemains();drawTabs();drawLanterns();drawMirror();drawChests();drawEchoes();drawCritters();drawVecinos();drawPruebas();drawRelics();drawOcultos();drawPages();drawLoot();drawBarks();drawEnemies();drawOrnatos();drawClimaMundo();drawBoss();drawProj();drawProjS();drawProjX();drawProj2();drawProj3();drawShots();drawPlayer();drawJ2();drawCarga();drawParts(false);drawSeal();
   ctx.setTransform(RS,0,0,RS,0,0);
   lighting();
   ctx.setTransform(...wt);
@@ -4341,6 +4341,7 @@ function listaLogros(){
   for(const f of FINALES)G('Finales','final:'+f,`Final: ${f}`,'Termina la historia de esta manera',()=>ganado&&dest.finalT===f);
   G('Finales','finales',`Los ${FINALES.length} finales`,'Descubre todos los finales de esta parte',()=>FINALES.every(f=>logrosHechos['final:'+f]));
   for(const [k,v] of Object.entries(LEGADOS_()))G('Finales','legado:'+k,`Legado: ${v.n}`,'Termina la historia con este legado de la nación de las velas',()=>ganado&&dest.legado===k);
+  for(const a of PRUEBAS_())G('Pruebas','prueba:'+a.id,a.n,`Supera la prueba y gana ${a.pn}`,()=>!!(dest.pr&&dest.pr[a.id]));
   for(const e of ETAPAS)G('Fases','etapa:'+e.id,`${e.n}: ${e.t}`,'Alcanza esta fase de la historia',()=>!!etapas[e.id]);
   for(const k in ARENA)G('Guardianes','jefe:'+k,`Vencer a ${BOSSN[k]||ARENA[k].name}`,ARENA[k].name,()=>!!beaten[k]);
   G('Guardianes','jefes','Ningún guardián en pie','Vence a todos los guardianes',()=>Object.keys(ARENA).every(k=>beaten[k]));
@@ -4983,6 +4984,144 @@ PROJ_X.reflejo={u(o,dt){const b=boss;if(!b||!b.alive||b.hidden){o.life=0;return}
     o.vx+=(dx/d*900-o.vx)*Math.min(1,dt*8);o.vy+=(dy/d*900-o.vy)*Math.min(1,dt*8);o.x+=o.vx*dt;o.y+=o.vy*dt;o.life+=dt*.5;
     if(d<Math.max(b.w,b.h)*.45){o.life=0;b.hp-=nailDmg()*.6;b.fl=.12;burst(o.x,o.y,'#fff2c8',16,260);snd('hit',1);if(b.hp<=0)killBoss()}},
   d(o){emis.push(()=>{ctx.globalCompositeOperation='lighter';glow(o.x,o.y,20,'#fff2c8',.8);ctx.globalCompositeOperation='source-over'})}};
+/* ---------- pruebas de las eras: altares con un reto que, superado, dan un poder ----------
+   Hay cuatro en cada parte, una por facción de la vieja nación y una de los «dos fuegos».
+   Cada parte dice en qué zona va cada altar (ZONA_PRUEBA); el sitio exacto se busca solo: suelo amplio,
+   lejos de vecinos, faroles, carteles y salas de guardián. */
+function PRUEBAS_(){return[
+  {id:'cera',fac:'cera',n:'Prueba de la Cera',sub:'los recuerdos dispersos',col:'#fff0d0',
+    d:'Recoge los 8 recuerdos antes de que se apaguen. Tienes 40 segundos.',req:0,
+    poder:'pcora',pn:'Corazón de cera',pd:'Una ascua más de vida, para siempre',lore:'«Los Cereros decían que una vela que recuerda no se apaga del todo.»'},
+  {id:'ceniza',fac:'ceniza',n:'Prueba de la Ceniza',sub:'los que no se quedan',col:'#a8b8d0',
+    d:'Aguanta tres oleadas sin alejarte del altar. Tienes 75 segundos.',req:1,
+    poder:'pceniza',pn:'Paso de ceniza',pd:'El Ímpetu quema todo lo que atraviesas',lore:'«Los Errantes no esquivaban: pasaban a través.»'},
+  {id:'faro',fac:'faro',n:'Prueba del Faro',sub:'cada luz a su hora',col:'#ffc050',
+    d:'Toca las 6 balizas en orden. Cada una espera sólo 7 segundos.',req:2,
+    poder:'pfaro',pn:'Faro interior',pd:'Cada golpe que aciertas te da brillo extra',lore:'«Un Farolero no se cansaba nunca: cada luz que encendía le devolvía un poco.»'},
+  {id:'dos',fac:'dos',n:'Prueba de los dos fuegos',sub:'el comienzo odiado',col:'#ffb0a0',
+    d:'Recoge 6 recuerdos mientras te atacan. Tienes 50 segundos. Sólo se abre a quien ha superado las otras tres.',req:-1,
+    poder:'pdos',pn:'Llama de dos fuegos',pd:'Cada tercer golpe seguido lanza una llamarada',lore:'«Los hijos de dos fuegos ardían distinto. Por eso les tenían miedo.»'}]}
+let prueba=null,altares=null;
+const prDatos=()=>{if(!dest.pr)dest.pr={};return dest.pr};
+const prHecha=id=>!!prDatos()[id];
+const nGuardP=()=>Object.keys(beaten).filter(k=>beaten[k]).length;
+function prAbierta(a){if(a.req<0)return['cera','ceniza','faro'].every(prHecha);return nGuardP()>=a.req}
+function prReqTxt(a){return a.req<0?'Supera antes las pruebas de la Cera, la Ceniza y el Faro.':`Vuelve cuando hayas vencido a ${a.req} guardi${a.req>1?'anes':'án'}.`}
+// suelo libre: hueco de 2 de ancho y 4 de alto sobre algo firme
+function prSuelo(tx,ty){if(!solid(get(tx,ty+1))||!solid(get(tx+1,ty+1))||!solid(get(tx-1,ty+1)))return false;for(let dy=0;dy<4;dy++)for(let dx=0;dx<2;dx++)if(get(tx+dx,ty-dy))return false;return true}
+function prEnArena(tx,ty){for(const k in ARENA){const A=ARENA[k];if(tx>=A.x0-2&&tx<=A.x1+2&&ty>=A.y0-2&&ty<=A.y1+2)return true}return false}
+function prOcupado(tx,ty,suave){const x=tx*T,y=(ty+1)*T,fijo=(px,py,r)=>Math.abs(px-x)<r&&Math.abs(py-y)<r*.8,cerca=(px,py,r)=>fijo(px,py,r*(suave?.6:1));
+  if(NPCS.some(n=>n.x>=0&&fijo(n.x,n.y,150)))return true;if(LANT.some(l=>fijo(l.x-T,l.y,170)))return true;
+  if(typeof SIGNS!=='undefined'&&SIGNS.some(s=>cerca(s[1]*T,s[2]*T,90)))return true;
+  if(typeof CHESTS!=='undefined'&&CHESTS.some(c=>cerca(c[0]*T,c[1]*T,110)))return true;
+  if(relics&&relics.some(r=>cerca(r.x,r.y,90)))return true;
+  if(typeof TABS!=='undefined'&&TABS.some(t=>cerca(t.x-T,t.y,180)))return true;
+  if(typeof mirror!=='undefined'&&mirror&&cerca(mirror.x,mirror.y,140))return true;
+  if((CLI.F||(CLI.F=climaFuentes(),CLI.W=W,CLI.F)).some(f=>cerca(f.x,f.y,120)))return true;return prEnArena(tx,ty)}
+function prAbierto(tx,ty){let n=0;for(let dy=0;dy<5;dy++)for(let dx=-6;dx<=6;dx++)if(!get(tx+dx,ty-dy))n++;return n}
+function colocarAltares(){
+  altares=[];if(typeof ZONA_PRUEBA==='undefined')return;
+  for(const a of PRUEBAS_()){const zk=ZONA_PRUEBA[a.id];let mejor=null,mv=-1;
+    for(let suave=0;suave<2&&!mejor;suave++)
+    for(let ty=2;ty<H-2;ty++)for(let tx=2;tx<W-3;tx++){const z=zoneAt(tx,ty);if(!z||z[5]!==zk||!prSuelo(tx,ty)||prOcupado(tx,ty,suave))continue;
+      if(altares.some(o=>Math.abs(o.tx-tx)<10&&Math.abs(o.ty-ty)<6))continue;const v=prAbierto(tx,ty);if(v>mv){mv=v;mejor=[tx,ty]}}
+    if(mejor)altares.push({...a,tx:mejor[0],ty:mejor[1],x:mejor[0]*T+T,y:(mejor[1]+1)*T,near:false})}}
+// sitios para recuerdos, balizas y criaturas: suelo cerca del altar, en su misma zona
+function prSitios(a,r,n,alto){const zk=zoneAt(a.tx,a.ty)[5],C=[];
+  for(let ty=a.ty-r;ty<=a.ty+r;ty++)for(let tx=a.tx-r*2;tx<=a.tx+r*2;tx++){if(Math.abs(tx-a.tx)<3&&Math.abs(ty-a.ty)<2)continue;const z=zoneAt(tx,ty);
+    if(!z||z[5]!==zk||!(solid(get(tx,ty+1))||get(tx,ty+1)===3)||get(tx,ty)||get(tx,ty-1)||get(tx,ty-2)||prEnArena(tx,ty))continue;C.push([tx,ty])}
+  const out=[];let last=[a.tx,a.ty];
+  while(out.length<n&&C.length){let bi=0,bd=-1;for(let i=0;i<C.length;i++){const d=Math.min(...[last,...out].map(o=>Math.hypot(C[i][0]-o[0],(C[i][1]-o[1])*1.6)));if(d>bd){bd=d;bi=i}}
+    const c=C.splice(bi,1)[0];out.push(c)}
+  return out.map(([tx,ty],i)=>({x:tx*T+T/2,y:(ty+1)*T-(alto?16+((i*37)%3)*26:16),tx,ty}))}
+function prEmpezar(a){
+  const P={a,t:0,lim:a.id==='cera'?40:a.id==='ceniza'?75:a.id==='faro'?0:50,ok:0,ola:0,cria:[],chis:[],bal:[],bi:0,bt:7};
+  if(a.id==='cera')P.chis=prSitios(a,6,8,true);
+  if(a.id==='dos'){P.chis=prSitios(a,6,6,true);P.sp=2}
+  if(a.id==='faro')P.bal=prSitios(a,6,6,false);
+  if(a.id==='ceniza')P.olaT=.5;
+  prueba=P;snd('chime');flash=Math.max(flash,.3);anillo(a.x,a.y-30,a.col,160,.6,5);say(a.n,a.d,4)}
+function prCriatura(a,t){const s=prSitios(a,5,12,false);const c=s[Math.floor(Math.random()*s.length)];if(!c)return;
+  const e=mkEnemy([t,c.tx,t==='f'?c.ty-2:c.ty]);e.prueba=1;enemies.push(e);prueba.cria.push(e);burst(e.x+e.w/2,e.y+e.h/2,'#a8b8d0',16,200,0,1)}
+function prAcabar(ok,why){const P=prueba;if(!P)return;prueba=null;
+  for(const e of P.cria)if(!e.dead){e.dead=true;burst(e.x+e.w/2,e.y+e.h/2,'#a8b8d0',10,160)}enemies=enemies.filter(e=>!e.prueba);
+  if(!ok){snd('hurt');say(P.a.n+': no superada',why||'Vuelve al altar cuando quieras intentarlo otra vez',4);return}
+  const a=P.a;prDatos()[a.id]=1;has[a.poder]=1;ambar+=60;
+  if(a.poder==='pcora')for(const q of[P1,typeof coop!=='undefined'&&coop?P2:null])if(q){q.maxHp++;q.hp=q.maxHp}
+  cerem={t:0,k:'poder',title:a.pn,sub:a.pd,lore:a.lore};msg=null;snd('chime');flash=Math.max(flash,.5);
+  for(let i=0;i<40;i++){const g=i/40*TAU;parts.push({x:a.x,y:a.y-30,vx:Math.cos(g)*300,vy:Math.sin(g)*300,life:.6,max:.6,col:a.col,s:3,g:0,add:1})}
+  saveGame()}
+function pruebasTick(dt){
+  if(state==='title'){prueba=null;return}if(!altares)colocarAltares();if(!altares)return;if(state==='play')poderesTick();
+  const px=p.x+p.w/2,py=p.y+p.h;
+  const leer=typeof TABS!=='undefined'&&TABS.some(t=>t.near);
+  for(const a of altares){a.near=!prueba&&!leer&&Math.abs(px-a.x)<44&&Math.abs(py-a.y)<40;
+    if(a.near&&hit.u&&state==='play'&&!talk){
+      if(prHecha(a.id))startTalk('Altar de las eras',[`${a.n}: superada.`,`Tu poder: ${a.pn}. ${a.pd}.`]);
+      else if(!prAbierta(a))startTalk('Altar de las eras',[`${a.n} — ${a.sub}.`,prReqTxt(a)]);
+      else startTalk('Altar de las eras',[`${a.n} — ${a.sub}.`,a.d,pregunta('¿Empiezas la prueba?',{t:'Empezar',f:()=>{talk.end=()=>prEmpezar(a)}},{t:'Ahora no',l:['El altar sigue ardiendo. Aquí esperará.']})])}}
+  const P=prueba;if(!P)return;
+  if(state==='dead'||p.down){prAcabar(false,'Tu llama se apagó');return}
+  if(state!=='play')return;
+  const a=P.a;P.t+=dt;
+  if(Math.hypot(px-a.x,(py-a.y)*1.3)>20*T){prAcabar(false,'Te has alejado demasiado del altar');return}
+  if(P.lim&&P.t>P.lim){prAcabar(false,'Se acabó el tiempo');return}
+  for(const c of P.chis)if(!c.ok&&Math.abs(px-c.x)<24&&Math.abs(p.y+p.h/2-c.y)<30){c.ok=1;P.ok++;snd('blip',660+P.ok*60);burst(c.x,c.y,a.col,14,180,0,1)}
+  if(a.id==='cera'&&P.ok>=P.chis.length){prAcabar(true);return}
+  if(a.id==='dos'){P.sp-=dt;if(P.sp<=0&&P.cria.filter(e=>!e.dead).length<4){P.sp=7;prCriatura(a,'f');if(Math.random()<.5)prCriatura(a,Math.random()<.5?'c':'j')}
+    if(P.ok>=P.chis.length){prAcabar(true);return}}
+  if(a.id==='ceniza'){const vivos=P.cria.filter(e=>!e.dead).length;
+    if(!vivos){if(P.ola>=3){prAcabar(true);return}P.olaT-=dt;
+      if(P.olaT<=0){P.ola++;P.olaT=1.2;const n=2+P.ola;for(let i=0;i<n;i++)prCriatura(a,i%2?'f':(Math.random()<.5?'c':'j'));say(`Oleada ${P.ola} de 3`,'',1.6);snd('blip',300)}}}
+  if(a.id==='faro'){const b=P.bal[P.bi];if(!b){prAcabar(true);return}P.bt-=dt;
+    if(Math.abs(px-b.x)<26&&Math.abs(py-b.y)<40){P.bi++;P.bt=7;snd('blip',500+P.bi*80);burst(b.x,b.y-30,a.col,18,220,0,1);anillo(b.x,b.y-30,a.col,60,.3,3)}
+    else if(P.bt<=0){prAcabar(false,'Una baliza se apagó antes de que llegaras');return}}}
+/* ---------- poderes ---------- */
+let prCombo=0,prComboT=0;
+function poderesTick(){
+  if(has&&has.pceniza&&p.dash>0&&!p._pz){p._pz=1;pshots.push({x:p.x+p.w/2,y:p.y+p.h/2,vx:p.face*DASHV,life:.2,hit:new Set(),dmg:1.5,ceniza:1})}
+  if(!(p.dash>0))p._pz=0}
+function poderGolpe(){
+  if(has.pfaro)p.ess=Math.min(99,p.ess+6);
+  if(has.pdos){prCombo=time-prComboT<.9?prCombo+1:1;prComboT=time;
+    if(prCombo%3===0){pshots.push({x:p.x+p.w/2+p.face*16,y:p.y+p.h/2-2,vx:p.face*640,life:.42,hit:new Set(),dmg:1.6});snd('dash');burst(p.x+p.w/2+p.face*20,p.y+p.h/2,'#ffb0a0',12,200,0,1)}}}
+{const f0=strike;strike=function(){const r=f0.apply(this,arguments);try{poderGolpe()}catch(e){}return r}}
+/* ---------- dibujo ---------- */
+function drawPruebas(){
+  if(!altares)return;
+  for(const a of altares){if(Math.abs(a.x-cam.x-VW/2)>VW||Math.abs(a.y-cam.y-VH/2)>VH)continue;
+    const hecha=prHecha(a.id),abierta=prAbierta(a),x=a.x,y=a.y;
+    ctx.fillStyle='rgba(0,0,0,.4)';ctx.beginPath();ctx.ellipse(x,y,26,4,0,0,TAU);ctx.fill();
+    const g=ctx.createLinearGradient(x-20,0,x+20,0);g.addColorStop(0,'#3a3440');g.addColorStop(.5,'#6a6270');g.addColorStop(1,'#2a2430');
+    ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(x-22,y);ctx.lineTo(x-16,y-34);ctx.lineTo(x+16,y-34);ctx.lineTo(x+22,y);ctx.closePath();ctx.fill();
+    ctx.strokeStyle='#1a1210';ctx.lineWidth=1.6;ctx.stroke();
+    ctx.fillStyle='#4a4250';ctx.beginPath();ctx.roundRect(x-24,y-42,48,9,3);ctx.fill();ctx.stroke();
+    // emblema de la facción
+    const col=a.fac==='dos'?null:a.col;ctx.save();ctx.translate(x,y-18);
+    if(col){ctx.fillStyle=col;ctx.globalAlpha=abierta?.9:.35;ctx.beginPath();ctx.arc(0,0,6,0,TAU);ctx.fill()}
+    else{ctx.globalAlpha=abierta?.9:.35;ctx.fillStyle='#fff0d0';ctx.beginPath();ctx.arc(0,0,6,Math.PI/2,Math.PI*1.5);ctx.fill();ctx.fillStyle='#a8b8d0';ctx.beginPath();ctx.arc(0,0,6,-Math.PI/2,Math.PI/2);ctx.fill()}
+    ctx.restore();ctx.globalAlpha=1;
+    if(abierta||hecha){const k=hecha?1:.6+.2*Math.sin(time*3);light(x,y-50,hecha?190:140,hecha?.9:.6,a.col);
+      emis.push(()=>{ctx.globalCompositeOperation='lighter';glow(x,y-52,hecha?40:28,a.col,.5*k);ctx.globalCompositeOperation='source-over';flame(ctx,x,y-42,hecha?.9:.6,1.2)})}
+    if(a.near&&state==='play'){prompts.push([x,y-78,'↑  prueba']);
+      ctx.font='bold 11px "Alegreya Sans",sans-serif';const t=a.n+(hecha?' ✓':''),w=ctx.measureText(t).width+12;ctx.fillStyle='rgba(12,10,16,.78)';ctx.beginPath();ctx.roundRect(x-w/2,y+5,w,15,5);ctx.fill();
+      ctx.fillStyle=hecha?'#b8f0a0':'#ffe8c0';ctx.textAlign='center';ctx.fillText(t,x,y+16)}}
+  const P=prueba;if(!P)return;const a=P.a;
+  for(const c of P.chis){if(c.ok)continue;const by=c.y+Math.sin(time*3+c.x)*4;light(c.x,by,90,.6,a.col);
+    emis.push(()=>{ctx.globalCompositeOperation='lighter';glow(c.x,by,20,a.col,.7);ctx.globalCompositeOperation='source-over';ctx.fillStyle='#fffbe8';ctx.beginPath();ctx.arc(c.x,by,4,0,TAU);ctx.fill()})}
+  P.bal.forEach((b,i)=>{const act=i===P.bi,hecha=i<P.bi;ctx.fillStyle='#3a3440';ctx.fillRect(b.x-3,b.y-40,6,40);ctx.fillStyle=hecha?a.col:act?'#fff0c0':'#5a5260';ctx.beginPath();ctx.arc(b.x,b.y-44,7,0,TAU);ctx.fill();
+    ctx.fillStyle='#1a1210';ctx.font='bold 10px "Alegreya Sans",sans-serif';ctx.textAlign='center';ctx.fillText(String(i+1),b.x,b.y-40.5);
+    if(act){light(b.x,b.y-44,140,.9,a.col);const k=P.bt/7;ctx.strokeStyle=a.col;ctx.lineWidth=3;ctx.beginPath();ctx.arc(b.x,b.y-44,13,-Math.PI/2,-Math.PI/2+TAU*k);ctx.stroke()}
+    else if(hecha)light(b.x,b.y-44,80,.5,a.col)});
+  if(P.bal.length&&P.bi<P.bal.length){const b=P.bal[P.bi],dx=b.x-(p.x+p.w/2),dy=b.y-44-(p.y+p.h/2),d=Math.hypot(dx,dy);
+    if(d>120){ctx.save();ctx.translate(p.x+p.w/2+dx/d*46,p.y+p.h/2+dy/d*46);ctx.rotate(Math.atan2(dy,dx));ctx.fillStyle=a.col;ctx.beginPath();ctx.moveTo(8,0);ctx.lineTo(-5,-5);ctx.lineTo(-5,5);ctx.closePath();ctx.fill();ctx.restore()}}}
+function drawPruebaHud(){
+  const P=prueba;if(!P||state!=='play'||chapter&&chapter.ov||cerem)return;const a=P.a;
+  const prog=a.id==='ceniza'?`oleada ${Math.max(1,P.ola)} de 3`:a.id==='faro'?`baliza ${Math.min(P.bi+1,P.bal.length)} de ${P.bal.length}`:`recuerdos ${P.ok} de ${P.chis.length}`;
+  const r=P.lim?Math.max(0,P.lim-P.t):P.bt,tt=`${Math.floor(r/60)}:${String(Math.floor(r%60)).padStart(2,'0')}`;
+  ctx.save();ctx.font='bold 15px "Alegreya Sans",sans-serif';const t=`${a.n}   ·   ${prog}   ·   ${tt}`,w=ctx.measureText(t).width+30;
+  ctx.fillStyle='rgba(8,10,16,.8)';ctx.strokeStyle=a.col;ctx.lineWidth=1.2;ctx.beginPath();ctx.roundRect(VW/2-w/2,12,w,30,15);ctx.fill();ctx.stroke();
+  ctx.fillStyle=r<8?'#ff9a7a':'#f6e8d2';ctx.textAlign='center';ctx.fillText(t,VW/2,33);ctx.restore()}
 /* ---------- en línea: cada jugador en su dispositivo ----------
    El anfitrión juega su partida y abre una sala desde la pausa; recibe un código de 4 cifras.
    El invitado elige «Unirse en línea» en el menú y escribe el código. El anfitrión simula el mundo
@@ -5925,6 +6064,8 @@ MISIONES.push(
     quedar:['Brizna se queda en las Cererías con su padre. Aprende a escribir en cera. Su primera tablilla dice: «Brizna, de dos fuegos».'],
     caminos:['Brizna y su madre se van por los caminos de los Errantes, hacia las ruinas del horizonte. Muchos años después, en la Galería Rota, alguien con un ojo de cada color vuelve a Raízhonda.']}[hecha('dosfuegos')?misSt('dosfuegos').v:'']||[]),
   ...(hecha('nombres','dos')?['En la plaza queda la tablilla de Lacre: «hija de Lacre, Cerero, y de Tizna, Errante». Es la primera con dos linajes. No será la última.']:[])]}
+// en qué zona va el altar de cada prueba (el sitio exacto se busca solo)
+const ZONA_PRUEBA={cera:'cera',ceniza:'refugio',faro:'raiz',dos:'galeria'};
 /* ---------- bucle ---------- */
 newGame();state='title';syncAudioUI();
 window._t={get,ZONES,ENEM,dest:()=>dest,quedan,coop:()=>coop,P1,P2,unirJ2,dejarJ2,golpear:q=>{golpeJ=q;return hurt(q.x+q.w/2+10)},hablar:(n,l,e)=>startTalk(n,l,e),pregunta,hit2:()=>hit2,down2:()=>down2,killBoss:()=>{if(boss&&boss.alive){boss.hp=0;killBoss()}},loadGame,newGame,setState:v=>state=v,getState:()=>state,talk:()=>talk,story:()=>story,msg:()=>msg,zone:()=>zone,interact:()=>0,openCron,openWard,toggleMap,openOpts,titleItems,pauseItems,aTitulo,TABS,NPCS,LANT,CHESTS,ECHO,ARENA,setPaused:v=>paused=v,optOpen:()=>optOpen,objective:typeof objective==='function'?objective:null};

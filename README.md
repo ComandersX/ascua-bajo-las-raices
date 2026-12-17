@@ -19,6 +19,17 @@ La precuela tiene ambiente propio: el pueblo antes de apagarse, con casas tallad
 
 Hay cuatro vecinos nuevos con sus misiones: **Lacre**, el cerero; **Tizna**, la errante; **Candil**, capitana de los Faroleros; y **Brizna**, su hija de dos fuegos, que tiene un ojo de cada color.
 
+## Pruebas de las eras: poderes que se ganan
+
+En cada parte hay cuatro altares antiguos, uno por cada forma de vivir de la nación de las velas. Toca ↑ junto a uno para ver su reto; si lo superas, te da un poder para el resto de la partida:
+
+- **Prueba de la Cera:** recoge los 8 recuerdos antes de que se apaguen (40 segundos). Te da el **Corazón de cera**: una ascua más de vida.
+- **Prueba de la Ceniza:** aguanta tres oleadas sin alejarte del altar. Se abre tras vencer a un guardián. Te da el **Paso de ceniza**: el Ímpetu quema todo lo que atraviesas.
+- **Prueba del Faro:** toca las 6 balizas en orden; cada una sólo espera 7 segundos. Se abre tras dos guardianes. Te da el **Faro interior**: cada golpe que aciertas te devuelve brillo.
+- **Prueba de los dos fuegos:** recoge 6 recuerdos mientras te atacan. Se abre al superar las otras tres. Te da la **Llama de dos fuegos**: cada tercer golpe seguido lanza una llamarada.
+
+Si se acaba el tiempo, te alejas o se apaga tu llama, la prueba no cuenta y puedes volver a intentarla. Cada prueba superada da un logro.
+
 ## Cooperativo: dos llamas en la misma pantalla
 
 En cualquiera de las tres partes, abre la pausa y elige **Jugador 2: unirse**. El segundo jugador entra pulsando un botón de su mando (o la tecla **U** si comparte teclado: **J L I K** para moverse, **U** saltar, **O** golpear, **Y** embestir, **H** sanar, **N** chispa).

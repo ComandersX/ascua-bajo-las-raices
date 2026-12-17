@@ -115,6 +115,8 @@ En el móvil, las demás llamas necesitan un mando… o jugar en línea desde su
 2. En los otros dispositivos (PC, móvil o tableta, con la misma parte del juego), elige **Unirse en línea** en el menú principal y escribe el código. Caben hasta tres invitadas.
 3. Cada invitada juega con sus propios controles, también los táctiles. Si se corta, puede volver a entrar con el mismo código.
 
+Funciona aunque estéis en redes distintas (cada una en su casa): internet solo hace falta para que los juegos se encuentren. Todas tienen que estar en la misma parte y con la misma versión del juego; si no, el juego avisa al entrar.
+
 ### En la misma red, sin internet (app de Windows)
 
 *Llega con la próxima versión de la app de Windows; las cuatro llamas ya se pueden probar en la web.*

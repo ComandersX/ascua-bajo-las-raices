@@ -30,10 +30,15 @@ Cambios que ya se pueden probar en la web y que entrarán en la próxima versió
   - Solo se puede entrar en salas de la misma parte y la misma versión del juego.
   - La primera vez que se abra una sala, Windows puede preguntar por el cortafuegos: hay que permitir el acceso en redes privadas.
 - Logros: *Tres llamas* y *Cuatro llamas*.
+- **Comprobación de versión al entrar en una sala**, por código o en la red local:
+  - Solo entran las llamas que tienen la misma versión del juego que quien abrió la sala.
+  - Si no coinciden, quien intenta entrar lo ve claro, por ejemplo: «Esa sala es de la versión 1.17.0 y tú tienes la 1.16.1: tenéis que jugar con la misma versión». Quien abrió la sala recibe un aviso de que alguien con otra versión ha intentado entrar.
+  - También detecta las versiones anteriores a esta comprobación (la 1.16.1 y antes), en los dos sentidos.
 
 **Cambiado**
 - *Jugar con otros*, en la pausa, ahora dice cuántas llamas sois («sois N de 4»). *Retirar las llamas de este equipo* quita las que juegan en la misma pantalla.
 - El aviso de arriba de la sala dice cuántas llamas hay y cómo entrar: por código, por la red local o de las dos formas.
+- Si no se consigue entrar en una sala (código equivocado, sala llena, otra versión…), el aviso dice «No se pudo entrar en la sala» en vez de «Fin de la partida en línea».
 - Los logros «Terminar a dos llamas ×N» pasan a llamarse «Terminar en grupo ×N».
 
 **Arreglado**

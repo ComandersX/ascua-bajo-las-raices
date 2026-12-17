@@ -6522,13 +6522,21 @@ function aceptar(conn,via){
   const empezar=()=>{if(red!==R)return;
     const pl=unirJ2('red');if(!pl){try{conn.send({t:'llena'})}catch(e){}setTimeout(()=>conn.close(),600);return}
     ent.plaza=pl;R.conns.push(ent);R.estado='conectado';
-    try{conn.send({t:'hola',n:pl.n})}catch(e){}
+    try{conn.send({t:'hola',n:pl.n,v:ASCUA_V})}catch(e){}
     enviarTodo();lanAnunciar()};
-  conn.on('data',d=>{if(red===R&&ent.plaza)recibirAnf(ent,d)});
+  /* antes de darle plaza, la llama que entra dice su versión: sólo pasan las que juegan con la misma.
+     Las versiones anteriores a la comprobación no dicen nada: si en 4 s no ha dicho su versión, no entra. */
+  let visto=false,espera=null;
+  const rechazar=v=>{if(red!==R)return;try{conn.send({t:'version',v:ASCUA_V})}catch(e){}setTimeout(()=>{try{conn.close()}catch(e){}},800);
+    say(v?`Una llama con la versión ${v} ha intentado entrar`:'Una llama con una versión anterior del juego ha intentado entrar',`Esta sala es de la versión ${ASCUA_V}: tenéis que jugar con la misma`,7)};
+  conn.on('data',d=>{if(red!==R)return;
+    if(!visto){if(d&&d.t==='soy'){visto=true;clearTimeout(espera);if(String(d.v)===ASCUA_V)empezar();else rechazar(String(d.v||''))}return}
+    if(ent.plaza)recibirAnf(ent,d)});
   conn.on('close',()=>{if(red!==R)return;const i=R.conns.indexOf(ent);if(i<0)return;R.conns.splice(i,1);
     if(ent.plaza)dejarJ(ent.plaza,true);if(!R.conns.length)R.estado='esperando';lanAnunciar();
     say(`La llama ${ent.plaza?ent.plaza.n:''} se ha desconectado`,`La sala ${R.code} sigue abierta: puede volver a entrar`,6)});
-  if(conn.open)empezar();else conn.on('open',empezar);
+  const abierta=()=>{espera=setTimeout(()=>{if(!visto){visto=true;rechazar('')}},4000)};
+  if(conn.open)abierta();else conn.on('open',abierta);
 }
 function recibirAnf(ent,d){
   if(d&&d.t==='in'){const s=ent.plaza;vaciar(s.down);for(const k of d.d||[])if(RED_TECLAS.includes(k))s.down[k]=true;for(const k of d.h||[])if(RED_TECLAS.includes(k))s.hit[k]=true}
@@ -6565,6 +6573,7 @@ function mandarFoto(){const C=conectadas();if(!C.length)return;const f=foto();fo
 /* ---- invitado ---- */
 function nuevoInvitado(extra){cerrarRed();red=Object.assign({rol:'conectando',peer:null,conn:null,t0:performance.now(),hits:new Set(),envT:0,ultD:'',n:2,yo:P2},extra);return red}
 function engancharInv(conn){const R=red;red.conn=conn;
+  const soy=()=>{try{conn.send({t:'soy',v:ASCUA_V})}catch(e){}};if(conn.open)soy();else conn.on('open',soy);
   conn.on('data',d=>{if(red===R&&red.conn===conn)recibirInv(d)});
   conn.on('close',()=>{if(red===R&&red.conn===conn)salirInvitado('Se ha cortado la conexión con la sala')})}
 function unirseSala(code){
@@ -6585,8 +6594,12 @@ function unirseLan(sala){
 function recibirInv(d){
   if(!d)return;
   if(d.t==='llena'){salirInvitado('Esa sala ya tiene cuatro llamas');return}
-  if(d.t==='hola'){const pl=PLAZAS.find(x=>x.n===d.n);if(pl){red.n=pl.n;red.yo=pl.q}return}
+  if(d.t==='version'){salirInvitado(`Esa sala es de la versión ${d.v} y tú tienes la ${ASCUA_V}: tenéis que jugar con la misma versión`);return}
+  if(d.t==='hola'){if(String(d.v)!==ASCUA_V){salirInvitado(`Esa sala es de la versión ${d.v||'anterior'} y tú tienes la ${ASCUA_V}: tenéis que jugar con la misma versión`);return}
+    red.vOk=true;const pl=PLAZAS.find(x=>x.n===d.n);if(pl){red.n=pl.n;red.yo=pl.q}return}
   if(d.t!=='f')return;
+  // una sala de una versión anterior a la comprobación no saluda: se sale antes de cargar nada
+  if(!red.vOk){salirInvitado(`Esa sala es de una versión anterior del juego y tú tienes la ${ASCUA_V}: tenéis que jugar con la misma versión`);return}
   if(red.rol==='conectando'){
     red.rol='invitado';red.copia={chId,eq:JSON.parse(JSON.stringify(ward.eq))};
     newGame();slotUI=null;optOpen=null;wardOpen=null;cronOpen=null;setup=null;paused=false;mapOpen=false;look=0;lookT=0;
@@ -6621,7 +6634,7 @@ function salirInvitado(txt){
   const eraInv=red&&red.rol==='invitado',c=red&&red.copia;cerrarRed();coop=null;for(const x of PLAZAS)x.pad=null;
   if(c){chId=c.chId;ward.eq=c.eq}
   if(eraInv||state!=='title'){newGame();state='title';paused=false;mapOpen=false;talk=null;story=null;hasSave=anySave();menuSel=0}
-  say('Fin de la partida en línea',txt,5);
+  say(eraInv?'Fin de la partida en línea':'No se pudo entrar en la sala',txt,5);
 }
 function pasoInvitado(dt){
   time+=dt;fade=Math.max(0,fade-dt*1.6);updateAmb(dt);updateParts(dt);

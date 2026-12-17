@@ -15,6 +15,9 @@ Las versiones para descargar están en [Releases](https://github.com/ComandersX/
 
 Cambios que ya se pueden probar en la web y que entrarán en la próxima versión para Windows y móvil.
 
+**Cambiado**
+- **La web empieza con una portada propia.** El título de cada parte y su resumen (por ejemplo, «Faltan veinticinco brasas de la Marcha…» en la secuela) ya no están encima del juego: salen en una pantalla previa con el botón *Entrar* (o Intro, o cualquier botón del mando). Dentro del juego sigue la pantalla de título de siempre, con Ascua y el nombre de la parte. En el móvil, en la app de Windows y al cambiar de parte desde *La trilogía* se entra directamente.
+
 **Arreglado**
 - **La pantalla temblaba sin parar al jugar en la sala de otra** (por ejemplo, entrar desde el PC en una sala abierta en el móvil). El juego de la invitada creía que el guardián menor de la zona acababa de caer en cada fotograma: sacudía la pantalla, repetía el aviso «Guardián menor vencido» y guardaba la partida. Ahora esa caída solo la decide quien abrió la sala.
 - **Jugar en la sala de otra ya no guarda nada en tu ranura.** Antes, la partida que veías en la sala (que es la de la anfitriona) podía guardarse encima de la tuya.

@@ -18,9 +18,25 @@
 :root{color-scheme:dark;--bg:#05080d;--ink:#dfe5ee;--dim:#8a97a9;--ember:#ffa24a}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:radial-gradient(120% 70% at 50% 0%,#152438 0%,var(--bg) 65%) fixed;color:var(--ink);font:16px/1.55 'Alegreya Sans',system-ui,sans-serif;overflow-x:clip;min-height:100vh}
-header{max-width:1240px;margin:0 auto;padding:22px 16px 12px;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 20px}
-h1{font:400 clamp(32px,5vw,52px)/1.05 'IM Fell English SC',Georgia,serif;margin:0;color:#f3e4cc;text-shadow:0 0 24px #ff8a2a55}
-header p{margin:0;color:var(--dim);max-width:62ch}
+/* portada: la pantalla previa con el título y el resumen; al entrar se funde y queda la página del juego */
+header{position:fixed;inset:0;z-index:30;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(12px,2.4vh,22px);padding:24px;text-align:center;overflow:hidden;
+  background:radial-gradient(60% 50% at 50% 70%,#3b1d0b 0%,#170d08 40%,var(--bg) 78%);transition:opacity .7s ease,visibility 0s linear .7s}
+h1{font:400 clamp(40px,7.2vw,88px)/1.02 'IM Fell English SC',Georgia,serif;margin:0;color:#f3e4cc;text-shadow:0 0 28px #ff8a2a66,0 0 2px #ffcf9a;max-width:20ch;text-wrap:balance;animation:subir 1.1s ease both .15s}
+header p{margin:0;color:#b8a48c;max-width:54ch;font-size:clamp(16px,1.7vw,20px);line-height:1.5;animation:subir 1.1s ease both .45s}
+header .llama{width:34px;height:46px;border-radius:50% 50% 46% 46%/62% 62% 38% 38%;background:radial-gradient(circle at 50% 70%,#fff2c8 0%,#ffb04a 34%,#ff6a1a 62%,#ff6a1a00 74%);
+  filter:drop-shadow(0 0 18px #ff8a2a);animation:latir 2.4s ease-in-out infinite,subir 1s ease both}
+#entrar{margin-top:6px;min-height:48px;padding:0 34px;border-radius:999px;border:1px solid #a8642c;background:linear-gradient(#3a210f,#1d1109);color:#ffe2bc;font:700 18px 'Alegreya Sans',sans-serif;
+  letter-spacing:.04em;cursor:pointer;box-shadow:0 0 0 0 #ff8a2a00,inset 0 1px 0 #ffcf9a33;transition:box-shadow .25s,transform .12s,border-color .25s;animation:subir 1.1s ease both .75s}
+#entrar:hover,#entrar:focus-visible{border-color:#ffb46a;box-shadow:0 0 26px #ff8a2a66,inset 0 1px 0 #ffcf9a55;outline:none}
+#entrar:active{transform:scale(.97)}
+header .pista{font-size:13px;color:#6f7b8c;animation:subir 1.1s ease both .9s}
+header .chispa{position:absolute;bottom:-10px;width:3px;height:3px;border-radius:50%;background:#ffb45a;box-shadow:0 0 6px #ff8a2a;opacity:0;animation:chispa linear infinite}
+@keyframes subir{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@keyframes latir{0%,100%{transform:scale(1) rotate(-2deg)}50%{transform:scale(1.08,1.13) rotate(2deg)}}
+@keyframes chispa{0%{opacity:0;transform:translate(0,0)}12%{opacity:.9}100%{opacity:0;transform:translate(var(--dx),-82vh)}}
+@media (prefers-reduced-motion:reduce){header *{animation:none!important}header .chispa{display:none}}
+body.dentro header{opacity:0;visibility:hidden;pointer-events:none}
+body:not(.dentro){overflow:hidden}
 main{max-width:1240px;margin:0 auto;padding:0 16px 36px}
 .frame{border:1px solid #5a3a1e;outline:1px solid #2a1c10;outline-offset:5px;border-radius:3px;background:#000;box-shadow:0 0 90px #ff7a1a26,0 24px 70px #000c}
 canvas{display:block;width:100%;aspect-ratio:16/9;height:auto;touch-action:none;outline:none}
@@ -62,10 +78,36 @@ footer{color:#5d6a7c;font-size:14px;margin-top:18px}
 </style>
 </head>
 <body>
-<header>
+<header aria-label="Portada">
+  <div class="llama" aria-hidden="true"></div>
   <h1>Ascua II: la marcha de las brasas</h1>
   <p>Faltan veinticinco brasas de la Marcha y arriba no deja de nevar. Ascua sale de Raízhonda y trepa por fuera del Fresno Antiguo para traerlas a casa. Lo que decidas, y lo que tardes, cambia cómo termina.</p>
+  <button id="entrar" type="button">Entrar</button>
+  <span class="pista">o pulsa Intro</span>
 </header>
+<script id="portada">
+/* la portada solo sale en la web con teclado y ratón; en el móvil, en la app de Windows y al saltar de una parte
+   de la trilogía a otra se entra directamente */
+(function(){
+  const b=document.body;let salto=false;
+  try{salto=sessionStorage.getItem('ascua-sin-portada')==='1';sessionStorage.removeItem('ascua-sin-portada')}catch(e){}
+  if(salto||b.classList.contains('dentro')||matchMedia('(pointer:coarse)').matches||/Electron/.test(navigator.userAgent)||window.Capacitor){b.classList.add('dentro');return}
+  const por=document.querySelector('header'),bt=document.getElementById('entrar');
+  for(let i=0;i<16;i++){const c=document.createElement('i');c.className='chispa';
+    c.style.cssText=`left:${(5+Math.random()*90).toFixed(1)}%;--dx:${(Math.random()*80-40).toFixed(0)}px;animation-duration:${(6+Math.random()*7).toFixed(1)}s;animation-delay:${(-Math.random()*12).toFixed(1)}s`;por.appendChild(c)}
+  function entrar(){if(b.classList.contains('dentro'))return;b.classList.add('dentro');removeEventListener('keydown',tecla,true);
+    scrollTo(0,0);const c=document.getElementById('c');if(c)c.focus({preventScroll:true})}
+  // mientras se ve la portada, las teclas no llegan al juego (Intro no empieza una partida sin querer)
+  function tecla(e){if(e.code==='Tab')return;e.stopImmediatePropagation();e.preventDefault();
+    if(!e.repeat&&(e.code==='Enter'||e.code==='NumpadEnter'||e.code==='Space'))entrar()}
+  addEventListener('keydown',tecla,true);bt.addEventListener('click',entrar);
+  // con mando: se entra al soltar un botón, para que esa pulsación no la reciba también el juego
+  let pulsado=false;(function mando(){if(b.classList.contains('dentro'))return;
+    let p=false;try{for(const g of navigator.getGamepads?navigator.getGamepads():[])if(g&&g.buttons.some(x=>x.pressed))p=true}catch(e){}
+    if(pulsado&&!p)entrar();pulsado=p;requestAnimationFrame(mando)})();
+  setTimeout(()=>{if(!b.classList.contains('dentro'))bt.focus({preventScroll:true})},50);
+})();
+</script>
 <main>
   <div class="frame"><canvas id="c" width="960" height="540" tabindex="0" aria-label="Juego Ascua II: la marcha de las brasas"></canvas>
     <div id="touch" aria-label="Controles táctiles">
@@ -6994,7 +7036,7 @@ function abrirTrilogia(){triOpen={sel:Math.max(0,TRILOGIA.findIndex(t=>t[0]===PA
 function irAParte(id){
   if(id===PARTE_ACTUAL){triOpen=null;return}
   const base=PARTE_ACTUAL==='principal'?'':'../';
-  triOpen.yendo=true;snd('rest');setTimeout(()=>{location.href=base+(id==='principal'?'index.html':id+'/index.html')},350);
+  triOpen.yendo=true;snd('rest');try{sessionStorage.setItem('ascua-sin-portada','1')}catch(e){}setTimeout(()=>{location.href=base+(id==='principal'?'index.html':id+'/index.html')},350);
 }
 function updateTri(){
   if(triOpen.yendo)return;
@@ -7728,7 +7770,7 @@ window._g=()=>({p,has,state,boss,enemies,cam,seals,beaten,talk,theme:A.theme,map
 let last=performance.now(),acc=0;
 function frame(now){
   acc+=Math.min(.1,(now-last)/1000);last=now;
-  rsAjustar();const t0f=performance.now();pollPad();pollTouch();
+  rsAjustar();const t0f=performance.now();if(document.body.classList.contains('dentro'))pollPad();pollTouch();
   while(acc>=1/60){interpGuardar();step(1/60);redTick();tickLogros();acc-=1/60;for(const k in hit)delete hit[k];for(const s of PLAZAS)vaciar(s.hit)}
   try{vozDialogo();ceremVigila();armaVigila(1/60)}catch(e){}audioUpdate();interpDibujar(Math.min(1,acc*60));rsMedir(performance.now()-t0f);requestAnimationFrame(frame);
 }

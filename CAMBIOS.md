@@ -15,6 +15,12 @@ Las versiones para descargar están en [Releases](https://github.com/ComandersX/
 
 Cambios que ya se pueden probar en la web y que entrarán en la próxima versión para Windows y móvil.
 
+- (Nada todavía.)
+
+---
+
+## 1.17.1 · Arreglo de la sala en línea — 17-12-2026
+
 **Cambiado**
 - **La web empieza con una portada propia.** El título de cada parte y su resumen (por ejemplo, «Faltan veinticinco brasas de la Marcha…» en la secuela) ya no están encima del juego: salen en una pantalla previa con el botón *Entrar* (o Intro, o cualquier botón del mando). Dentro del juego sigue la pantalla de título de siempre, con Ascua y el nombre de la parte. En el móvil, en la app de Windows y al cambiar de parte desde *La trilogía* se entra directamente.
 

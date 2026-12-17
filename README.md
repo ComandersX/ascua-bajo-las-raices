@@ -57,15 +57,17 @@ Se abre a pantalla completa y en horizontal, con joystick y botones táctiles, y
 
 ## Descargar para Windows
 
-1. Ve a **[Releases](../../releases/latest)** y descarga `Ascua-bajo-las-raices-Windows.zip`.
-2. Descomprime el archivo entero en cualquier carpeta.
-3. Abre **`Ascua.exe`**.
+1. Ve a **[Releases](../../releases/latest)** y descarga **`Ascua-Setup.exe`**.
+2. Ábrelo y sigue el instalador: crea accesos en el escritorio y en el menú Inicio.
+3. Para tener la versión nueva, entra en **Opciones › Actualizar** dentro del juego: descarga lo nuevo desde aquí, desde GitHub, sin reinstalar. Las partidas no se tocan.
 
-No hace falta instalar nada. Funciona sin internet y las partidas se guardan solas.
+¿Prefieres no instalar? Descarga `Ascua-bajo-las-raices-Windows.zip`, descomprímelo y abre **`Ascua.exe`**.
+
+Funciona sin internet y las partidas se guardan solas.
 
 **Requisitos:** Windows 10 u 11 de 64 bits.
 
-> Windows puede mostrar un aviso de SmartScreen porque el ejecutable no está firmado. Pulsa **Más información** y luego **Ejecutar de todas formas**.
+> Windows puede mostrar un aviso de SmartScreen porque el instalador no está firmado. Pulsa **Más información** y luego **Ejecutar de todas formas**.
 
 ## Controles
 
@@ -108,6 +110,9 @@ Las teclas y los botones del mando se pueden cambiar en **Opciones**.
 - Enemigos de su zona: colores, adornos y un ataque propio de cada familia (hielo, cera, raíces, fuego, agua, tormenta, nidos, piedra).
 - Ningún proyectil atraviesa las plataformas.
 - Banda sonora propia de cada zona, con su motivo agudo y su línea grave.
+- Armas de la vela: la Aguja, el Hilo de pábilo (un látigo que llega lejos y crece con cada guardián y cada etapa) y la Despabiladera (lenta, ancha y muy fuerte). Son regalos de los vecinos y se cambian en la pausa.
+- Clima: el frío de las zonas heladas y de los guardianes de nieve enfría tu llama (más lenta, y al final te congelas); caliéntate en braseros, faroles, curándote o golpeando. El calor derrite tu cera (enfríate en el rocío), la humedad apaga el brillo y el viento empuja en rachas.
+- Botón Actualizar (Opciones): en el PC descarga la última versión desde GitHub; en la web carga la última.
 - Voces habladas en los diálogos (Opciones › Voces), poderes nuevos con ceremonia y su historia, el cartel de etapa ya no detiene el juego y las llamas de vida se apagan con humo.
 - Cámara al recibir daño, animación al curarte y aviso de última llama; voces sintetizadas para la heroína, los vecinos y los guardianes.
 - Textos que siempre caben en pantalla, e imagen estable: nitidez según tu pantalla, movimiento suave en monitores de alta frecuencia y calidad que se adapta al equipo.

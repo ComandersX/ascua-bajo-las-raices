@@ -323,7 +323,7 @@ function newGame(){
   buildMap();mkRelics();mkChests();ocultosCrear();loot=[];etapas={};pagesGot=[];chapter=null;cronOpen=null;barks=[];crit=[];has={dash:true,double:false,wall:false,spark:false,dive:false,faro:false,glide:false};broken=[];upg=0;pshots=[];talked={};beaten={};met={};seals=0;bellX=null;waxX=null;msgQ=[];msg=null;
   for(const t of TABS)t.read=false;seen=new Uint8Array(W*H);mapDirty=true;mapOpen=false;dest=nuevoDestino();
   cp={x:LANT[0].x,y:LANT[0].y};curL=0;deaths=0;playT=0;bossDone=false;boss=null;proj=[];
-  Object.assign(p,{maxHp:PJ().hp,ess:0,face:1});ambar=0;forjaN={e:0,a:0};ambarP=[];forja=null;placePlayer();enemies=ENEM.map(mkEnemy);colocarS();
+  Object.assign(p,{maxHp:PJ().hp,ess:0,face:1});ambar=0;forjaN={e:0,a:0};ambarP=[];forja=null;objN={escudo:0,corazon:0,aceite:0,frasco:0};jefeBuff={on:0};placePlayer();enemies=ENEM.map(mkEnemy);colocarS();
   cam.x=p.x-VW/2;cam.y=p.y-VH/2;clampCam();
 }
 function placePlayer(){
@@ -352,7 +352,7 @@ function anySave(){for(let i=0;i<NSLOT;i++)if(readSave(i))return true;return fal
 function readSave(n=slot){try{const d=JSON.parse(localStorage.getItem(slotKey(n))||'null');return d&&d.v===1?d:null}catch(e){return null}}
 function saveGame(){
   const d={v:1,diff,has,talked,beaten,met,seals,bellX,waxX,curL,deaths,playT,bossDone,maxHp:p.maxHp,
-    tabs:TABS.map(t=>t.read?1:0),relics:relics.map(r=>r.got?1:0),broken,upg,seen:packBits(seen),zone,ch:chId,chests:chests.map(c=>c.open?1:0),mw:W,etapas,pages:pagesGot,ocu:ocultos.map(o=>o.got?1:0),ambar,forja:forjaN,dest,t:Date.now()};
+    tabs:TABS.map(t=>t.read?1:0),relics:relics.map(r=>r.got?1:0),broken,upg,seen:packBits(seen),zone,ch:chId,chests:chests.map(c=>c.open?1:0),mw:W,etapas,pages:pagesGot,ocu:ocultos.map(o=>o.got?1:0),ambar,forja:forjaN,obj:objN,dest,t:Date.now()};
   try{localStorage.setItem(slotKey(slot),JSON.stringify(d));localStorage.setItem('ascua2-ranura',slot);hasSave=true;saveT=2.4}catch(e){}
 }
 function loadGame(){
@@ -363,7 +363,7 @@ function loadGame(){
   const ow=d.mw||250;if(ow===W)seen=unpackBits(d.seen,W*H);else{const o=unpackBits(d.seen,ow*H);seen=new Uint8Array(W*H);for(let y=0;y<H;y++)for(let x=0;x<ow;x++)seen[y*W+x]=o[y*ow+x]}
   mapDirty=true;upg=d.upg||0;broken=(d.broken||[]).map(i=>ow===W?i:Math.floor(i/ow)*W+i%ow);for(const i of broken.slice())set(i%W,Math.floor(i/W),0);
   if(beaten.savia)rect(170,32,4,3,0);if(bossDone)rect(20,2,2,14,0);
-  (d.chests||[]).forEach((v,i)=>{if(chests[i])chests[i].open=!!v});etapas=d.etapas||{};pagesGot=d.pages||[];ocuCargar(d.ocu);ambar=d.ambar||0;forjaN=Object.assign({e:0,a:0},d.forja||{});dest=Object.assign(nuevoDestino(),d.dest||{});colocarS();
+  (d.chests||[]).forEach((v,i)=>{if(chests[i])chests[i].open=!!v});etapas=d.etapas||{};pagesGot=d.pages||[];ocuCargar(d.ocu);ambar=d.ambar||0;forjaN=Object.assign({e:0,a:0},d.forja||{});objN=Object.assign({escudo:0,corazon:0,aceite:0,frasco:0},d.obj||{});dest=Object.assign(nuevoDestino(),d.dest||{});colocarS();
   cp={x:LANT[curL].x,y:LANT[curL].y};placePlayer();enemies=ENEM.map(mkEnemy);
   cam.x=p.x-VW/2;cam.y=p.y-VH/2;clampCam();state='play';fade=1;
   const z=zoneAt((p.x+p.w/2)/T,(p.y+p.h/2)/T);if(z){zone=z[0];zoneKey=z[5];zoneT=3.2;const t=PR[zoneKey];for(const c in cur)cur[c]=t[c].slice()}
@@ -462,7 +462,7 @@ addEventListener('keydown',e=>{if(optOpen&&optOpen.cap){e.preventDefault();captu
 addEventListener('keyup',e=>{if(teclaJ2(e,false))return;const k=KM[e.code];if(k)down[k]=false});
 addEventListener('blur',()=>{for(const k in down)down[k]=false});
 cv.addEventListener('pointerdown',e=>{au();cv.focus();if(state!=='play')hit.e=true;
-  else if(paused&&forja)forjaClick(e);else if(paused&&!optOpen&&!wardOpen&&!cronOpen&&window._pauseHit){const r=cv.getBoundingClientRect(),y=(e.clientY-r.top)/r.height*VH,x=(e.clientX-r.left)/r.width*VW,h=window._pauseHit,i=Math.round((y-h.y0+7)/h.st);
+  else if(forja)forjaClick(e);else if(paused&&!optOpen&&!wardOpen&&!cronOpen&&window._pauseHit){const r=cv.getBoundingClientRect(),y=(e.clientY-r.top)/r.height*VH,x=(e.clientX-r.left)/r.width*VW,h=window._pauseHit,i=Math.round((y-h.y0+7)/h.st);
     if(i>=0&&i<h.n&&Math.abs(x-VW/2)<220){pauseSel=i;hit.e=true}}});
 const muteBtn=document.getElementById('mute'),volIn=document.getElementById('vol');
 function syncAudioUI(){muteBtn.textContent=A.muted?'Sonido silenciado':'Sonido activado';muteBtn.setAttribute('aria-pressed',A.muted?'true':'false');volIn.value=Math.round(A.vol*100)}
@@ -719,7 +719,7 @@ function hurt(sx){
   const s=p;p=q;
   try{
     if(p.inv>0||state!=='play')return false;
-    p.hp-=(D().dmg||1)*dmgV()+jefeDmg();rumble(180,.7);p.inv=D().inv;p.dash=0;p.heal=0;p.kb=.18;p.kbv=(p.x+p.w/2<sx?-1:1)*320;p.vy=-380;
+    p.hp-=escudoJefe(p)?0:(D().dmg||1)*dmgV()+jefeDmg();rumble(180,.7);p.inv=D().inv;p.dash=0;p.heal=0;p.kb=.18;p.kbv=(p.x+p.w/2<sx?-1:1)*320;p.vy=-380;
     hitstop=.12;shake=12;dmgFlash=1;snd('hurt');burst(p.x+p.w/2,p.y+p.h/2,'#ff6a3a',18,280);
     if(boss&&boss.alive)sangrar(p);
     if(p.hp<=0&&segundoAliento(p))return true;
@@ -747,9 +747,9 @@ function pogo(){p.vy=-JV*.86;p.air=has.double?1:0;p.canDash=true;p.pogo=true;sfx
 function strike(e,isBoss){
   p.hitSet.add(e);p.ess=Math.min(99,p.ess+(upg>=2?14:11)*rescBrillo());e.fl=.12;hitstop=.05;shake=Math.max(shake,4);
   const cx=e.x+e.w/2,cy=e.y+e.h/2,hb=atkBox();const hx=(Math.max(hb.x,e.x)+Math.min(hb.x+hb.w,e.x+e.w))/2,hy=(Math.max(hb.y,e.y)+Math.min(hb.y+hb.h,e.y+e.h))/2;
-  burst(hx,hy,'#ffe2b0',14,300);anillo(hx,hy,p.carga>=2?'#ffb060':'#ffe2b0',p.carga>=2?72:40,.22,p.carga>=2?5:3);snd('hit',isBoss);
+  burst(hx,hy,'#ffe2b0',14,300);if(!isBoss)ambarSoltar(hx,hy,1);anillo(hx,hy,p.carga>=2?'#ffb060':'#ffe2b0',p.carga>=2?72:40,.22,p.carga>=2?5:3);snd('hit',isBoss);
   for(let i=0;i<5;i++)parts.push({x:hx,y:hy,vx:rnd(-1,1)*500,vy:rnd(-1,1)*500,life:.15,max:.15,col:'#fff',s:2,g:0,add:1,streak:1});
-  if(isBoss){e.hp-=nailDmg();if(p.carga>=2)herirJefe(e);if(e.hp<=0)killBoss()}
+  if(isBoss){e.hp-=nailDmg()*aceiteJefe();if(p.carga>=2)herirJefe(e);if(e.hp<=0)killBoss()}
   else{
     e.hp-=nailDmg();const d=p.adir==='s'?p.face:Math.sign(cx-(p.x+p.w/2))||1;
     if(e.t==='f'){e.kb=.25;e.vx=d*320;e.vy=p.adir==='u'?-300:p.adir==='d'?300:-60}else{e.kb=.15;e.kbv=d*260}
@@ -1113,7 +1113,7 @@ function step(dt){
   if(paused){const PI=pauseItems(),pn=PI.length;pauseSel=Math.min(pauseSel,pn-1);
     if(hit.u){pauseSel=(pauseSel+pn-1)%pn;snd('blip',520)}if(hit.d){pauseSel=(pauseSel+1)%pn;snd('blip',520)}
     if(hit.e||hit.j){const id=PI[pauseSel][0];
-      if(id==='seguir'){paused=false;snd('page');return}if(id==='mapa'){paused=false;toggleMap();return}if(id==='armario'){openWard('pausa');return}if(id==='forja'){forjaAbrir();return}
+      if(id==='seguir'){paused=false;snd('page');return}if(id==='mapa'){paused=false;toggleMap();return}if(id==='armario'){openWard('pausa');return}
       if(id==='logros'){abrirLogros();return}if(id==='cronica'){openCron();return}if(id==='opciones'){openOpts('pausa');return}if(id==='dif'){changeDiff(1);return}
       if(id==='cmult'){cambiarMult(coop.mult>=4?-2:1);return}if(id==='red'){paused=false;if(redAnf()){cerrarRed();say('Sala cerrada','Vuelves a jugar sola',3)}else abrirSala();return}if(id==='coop'){if(coop&&coop.pad==='red'){cerrarRed();paused=false;return}paused=false;if(coop)dejarJ2();else llamarJ2();return}if(id==='menu'||id==='salir'){aTitulo();if(id==='salir')salirJuego();return}}
     if(hit.o){openOpts('pausa');return}if(PI[pauseSel]&&PI[pauseSel][0]==='cmult'){if(hit.l)cambiarMult(-1);if(hit.r)cambiarMult(1)}else{if(hit.l)changeDiff(-1);if(hit.r)changeDiff(1)}if(hit.s)openWard('pausa');if(hit.b)openCron();return}
@@ -2113,7 +2113,7 @@ let optOpen=null,guideMode=0;try{const v=localStorage.getItem('ascua-guia');if(v
 const ES_APP=CAP?CAP_OS==='android':/Electron/.test(navigator.userAgent)||matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches||navigator.standalone===true;
 function titleItems(){const it=hasSave?['Continuar','Partidas','Opciones']:['Comenzar','Opciones'];it.splice(it.indexOf('Opciones'),0,'Unirse en línea','Logros',...(hayTrilogia()?['Trilogía']:[]));if(ES_APP)it.push('Salir');return it}
 let pauseSel=0;
-function pauseItems(){const it=[['seguir','Continuar'],['mapa','Mapa'],['armario','Armario'],['forja',`Forja · ${ambar} de ámbar`],['cronica','Crónica'],['logros','Logros'],['opciones','Opciones'],['dif',`Dificultad: ‹ ${D().n} ›`],...(coop?[['cmult',`Dificultad a dos: ‹ ×${coop.mult} ›`]]:[]),['red',redAnf()?`Cerrar partida en línea (sala ${red.code})`:'Abrir partida en línea'],['coop',coop?'Jugador 2: retirarse':coopJoin?'Jugador 2: esperando…':'Jugador 2: unirse (cooperativo)'],['menu','Volver al menú principal']];if(ES_APP)it.push(['salir','Salir del juego']);return it}
+function pauseItems(){const it=[['seguir','Continuar'],['mapa','Mapa'],['armario','Armario'],['cronica','Crónica'],['logros','Logros'],['opciones','Opciones'],['dif',`Dificultad: ‹ ${D().n} ›`],...(coop?[['cmult',`Dificultad a dos: ‹ ×${coop.mult} ›`]]:[]),['red',redAnf()?`Cerrar partida en línea (sala ${red.code})`:'Abrir partida en línea'],['coop',coop?'Jugador 2: retirarse':coopJoin?'Jugador 2: esperando…':'Jugador 2: unirse (cooperativo)'],['menu','Volver al menú principal']];if(ES_APP)it.push(['salir','Salir del juego']);return it}
 function aTitulo(){saveGame();paused=false;boss=null;mapOpen=false;state='title';hasSave=anySave();menuSel=0;snd('rest')}
 function salirJuego(){snd('page');if(CAP&&CAP_OS==='android'){try{window.Capacitor.Plugins.App.exitApp();return}catch(e){}}try{window.close()}catch(e){}
   setTimeout(()=>{if(!document.hidden)quitNote={t:performance.now(),m:MOVIL?'Para cerrar, desliza la app fuera desde las apps recientes. Tu partida ya está guardada.':'Cierra esta ventana para salir. Tu partida ya está guardada.'}},400)}
@@ -2461,7 +2461,7 @@ function drawSigns(){
 function drawSeal(){}
 function drawRemains(){}
 function prompt(x,y,t){
-  const m=/^↑\s+(.*)$/.exec(t),key=m?kn('u'):null,txt=m?m[1]:t,id=Math.round(x)+','+Math.round(y);
+  const m=/^([↑↓])\s+(.*)$/.exec(t),key=m?kn(m[1]==='↑'?'u':'d'):null,txt=m?m[2]:t,id=Math.round(x)+','+Math.round(y);
   const a=Math.min(1,(promptA.get(id)||0)+.1);promptA.set(id,a);promptVis.add(id);
   const e=1-Math.pow(1-a,3),bob=Math.sin(time*3+x*.01)*2.5;
   ctx.save();ctx.translate(x,y-6+bob+(1-e)*12);ctx.scale(.75+.25*e,.75+.25*e);ctx.globalAlpha=e;
@@ -2858,7 +2858,7 @@ function overlays(){
     const sid=PI[pauseSel][0],yd=VH-64;
     centerText(sid==='dif'?D().d:sid==='menu'?'Guarda tu viaje y vuelve a la pantalla de inicio. Al continuar, despiertas en el último farol.':sid==='salir'?'Guarda tu viaje y cierra el juego. Al volver, despiertas en el último farol.':`Ranura ${slot+1}   ·   Tu viaje se guarda al descansar en un farol`,yd,14,'rgba(224,168,104,.75)','"Alegreya Sans",sans-serif');
     centerText(`↑ ↓ elegir   ·   Enter confirmar   ·   ← → dificultad   ·   ${lastInput==='pad'?pb(9):'Esc'} continuar`,VH-30,14,'rgba(205,214,226,.5)','"Alegreya Sans",sans-serif')}
-  if(forja&&paused&&state==='play')drawForja();
+  if(forja&&paused&&!redInv()&&state==='play')drawForja();
   if(state==='setup'&&!wardOpen)drawSetup();
   if(mapOpen&&state==='play')drawMap();
   if(saveT>0&&state==='play'&&!mapOpen){const a=Math.min(1,saveT,(2.4-saveT)*4);ctx.globalAlpha=a;ctx.globalCompositeOperation='lighter';glow(VW-46,VH-40,26,'#ffb45a',.4);ctx.globalCompositeOperation='source-over';
@@ -2894,74 +2894,141 @@ function draw(){
   overlays();hudRed();drawRevConf();drawLogros();drawTri();
 }
 
-/* ---------- ámbar (lo sueltan los enemigos), forja de mejoras, enemigos con rango y faroles seguros ---------- */
+/* ---------- ámbar (lo sueltan los enemigos al golpearlos), tienda de los faroles, objetos para los guardianes, enemigos con rango y faroles seguros ---------- */
 let ambar=0,forjaN={e:0,a:0},ambarP=[],forja=null,ambarVis=0;
-const FORJA_C=[25,55,95],FORJA_MAX=3;
+const FORJA_C=[40,80,130],FORJA_MAX=3;
 const FORJA_F=[
   ['e','Energía','Cada nivel: +20 % de brillo por golpe y curarte cuesta menos.'],
   ['a','Aguja','Cada nivel: +15 % de daño con la aguja.']];
 
 /* --- monedas de ámbar --- */
 function ambarSoltar(x,y,n){for(let i=0;i<n&&ambarP.length<120;i++)ambarP.push({x,y,vx:rnd(-130,130),vy:rnd(-340,-170),t:0,s:rnd(0,6)})}
+const cercaFarol=q=>LANT.find(L=>Math.abs(q.x+q.w/2-L.x)<64&&Math.abs(q.y+q.h-L.y)<40);
 function ambarTick(dt){
   ambarVis=Math.max(0,ambarVis-dt);
+  if(redInv()){ // el invitado sólo prolonga el vuelo de las monedas entre dos fotos del anfitrión y abre su tienda
+    for(const m of ambarP){m.x+=(m.vx||0)*dt;m.y+=(m.vy||0)*dt}
+    if(hit.d&&state==='play'&&!forja&&!(boss&&boss.alive)&&P2.onG&&cercaFarol(P2))tiendaAbrir();return}
   const js=[p];if(typeof coop!=='undefined'&&coop&&P2&&!P2.down)js.push(P2);
   for(const m of ambarP){m.t+=dt;
     let q=js[0],dmin=1e9;for(const j of js){const d=Math.hypot(j.x+j.w/2-m.x,j.y+j.h/2-m.y);if(d<dmin){dmin=d;q=j}}
     if(m.t<.55){m.vy+=1100*dt;m.x+=m.vx*dt;const ny=m.y+m.vy*dt;
       if(m.vy>0&&solid(get(Math.floor(m.x/T),Math.floor((ny+4)/T)))){m.vy*=-.35;m.vx*=.6}else m.y=ny}
-    else{const k=Math.min(1,(m.t-.55)*2.2),dx=q.x+q.w/2-m.x,dy=q.y+q.h/2-m.y,d=Math.hypot(dx,dy)||1,v=260+900*k;m.x+=dx/d*v*dt;m.y+=dy/d*v*dt}
+    else{const k=Math.min(1,(m.t-.55)*2.2),dx=q.x+q.w/2-m.x,dy=q.y+q.h/2-m.y,d=Math.hypot(dx,dy)||1,v=260+900*k;m.vx=dx/d*v;m.vy=dy/d*v;m.x+=m.vx*dt;m.y+=m.vy*dt}
     if(dmin<20||m.t>8){m.got=1;ambar++;ambarVis=2.5;sfx(1180+rnd(-60,90),.07,'sine',.025,1500)}}
   ambarP=ambarP.filter(m=>!m.got);
-  if(ambar>=FORJA_C[0]&&forjaN.e+forjaN.a===0&&state==='play'&&!boss)gtip('forja','Tienes ámbar de sobra: abre la pausa y entra en la Forja para mejorarte.');
+  jefeObjTick();
+  // tienda: en cualquier farol, en el suelo y pulsando abajo
+  if(hit.d&&state==='play'&&!paused&&!forja&&!(boss&&boss.alive)&&p.onG&&cercaFarol(p))tiendaAbrir();
+  if(ambar>=20&&state==='play'&&!boss)gtip('tienda',`Con el ámbar compras en la tienda de los faroles: ponte junto a uno y pulsa ${kn('d')}.`);
 }
 function drawAmbar(){
   for(const m of ambarP){const r=4+Math.sin(time*9+m.s)*.6;
     emis.push(()=>{ctx.globalCompositeOperation='lighter';glow(m.x,m.y,14,'#ffb43c',.45);ctx.globalCompositeOperation='source-over';
       ctx.fillStyle='#ffd37a';ctx.beginPath();ctx.moveTo(m.x,m.y-r-1);ctx.lineTo(m.x+r*.8,m.y);ctx.lineTo(m.x,m.y+r+1);ctx.lineTo(m.x-r*.8,m.y);ctx.closePath();ctx.fill();
       ctx.fillStyle='#fff6dc';ctx.fillRect(m.x-1,m.y-r*.6,1.6,2.2)})}
+  const q=redInv()?P2:p,L=state==='play'&&!forja&&!(boss&&boss.alive)&&cercaFarol(q);if(L)prompts.push([L.x+86,L.y-18,'↓ tienda']);
 }
 function gema(x,y,r){ctx.fillStyle='#ffc75a';ctx.beginPath();ctx.moveTo(x,y-r);ctx.lineTo(x+r*.75,y);ctx.lineTo(x,y+r);ctx.lineTo(x-r*.75,y);ctx.closePath();ctx.fill();ctx.fillStyle='#fff3d0';ctx.fillRect(x-1,y-r*.55,2,3)}
 function hudAmbar(){
   if(state!=='play'||mapOpen)return;const x=MOVIL?VW-150:28,y=MOVIL?118:126,a=ambar?(.75+.25*Math.min(1,ambarVis)):.45;
   ctx.globalAlpha=a;if(ambarVis>0){ctx.globalCompositeOperation='lighter';glow(x,y,22,'#ffb43c',.25*Math.min(1,ambarVis));ctx.globalCompositeOperation='source-over'}
-  gema(x,y,7);ctx.font='bold 15px "Alegreya Sans",sans-serif';ctx.textAlign='left';ctx.fillStyle='#ffe2a8';ctx.fillText(String(ambar),x+12,y+5);ctx.globalAlpha=1}
+  gema(x,y,7);ctx.font='bold 15px "Alegreya Sans",sans-serif';ctx.textAlign='left';ctx.fillStyle='#ffe2a8';ctx.fillText(String(ambar),x+12,y+5);ctx.globalAlpha=1;
+  // objetos listos para el próximo guardián, o los que están en marcha en el combate
+  const act=!!(boss&&boss.alive&&jefeBuff.on),lista=OBJ.filter(o=>act?jefeBuff[o[0]]:objN[o[0]]>0);
+  lista.forEach((o,i)=>{const ox=x+2+i*28,oy=y+26;ctx.globalAlpha=act?(.75+.25*Math.sin(time*5+i)):.8;objIcono(o[0],ox,oy,act);
+    if(!act&&objN[o[0]]>1){ctx.font='bold 11px "Alegreya Sans",sans-serif';ctx.textAlign='left';ctx.fillStyle='#ffe2a8';ctx.fillText(objN[o[0]],ox+8,oy+10)}});ctx.globalAlpha=1}
 
-/* --- forja --- */
+/* --- objetos para los guardianes: se compran en la tienda y se activan solos al empezar el combate --- */
+const OBJ=[
+  ['escudo','Escudo de brasa',30,'Para el primer golpe que te den en el próximo combate contra un guardián.'],
+  ['corazon','Corazón de ascua',40,'Al empezar el combate recuperas todas tus llamas, y otra más cuando el guardián se enfurece.'],
+  ['aceite','Aceite de aguja',35,'Tus golpes hacen un 25 % más de daño al guardián durante el combate.'],
+  ['frasco','Frasco de brillo',20,'Empiezas el combate con el brillo lleno.']];
+const OBJ_MAX=3,OBJ_COL={escudo:'#8fd0ff',corazon:'#ff7a5a',aceite:'#ffd56a',frasco:'#ffb43c'};
+let objN={escudo:0,corazon:0,aceite:0,frasco:0},jefeBuff={on:0};
+function objIcono(k,x,y,vivo){const c=OBJ_COL[k];
+  if(vivo){ctx.globalCompositeOperation='lighter';glow(x,y,14,c,.35);ctx.globalCompositeOperation='source-over'}
+  ctx.fillStyle=c;ctx.strokeStyle='rgba(10,8,6,.8)';ctx.lineWidth=1.5;ctx.beginPath();
+  if(k==='escudo'){ctx.moveTo(x-6,y-6);ctx.lineTo(x+6,y-6);ctx.lineTo(x+6,y);ctx.quadraticCurveTo(x+5,y+6,x,y+8);ctx.quadraticCurveTo(x-5,y+6,x-6,y);ctx.closePath()}
+  else if(k==='corazon'){ctx.moveTo(x,y+7);ctx.bezierCurveTo(x-10,y,x-6,y-9,x,y-3);ctx.bezierCurveTo(x+6,y-9,x+10,y,x,y+7)}
+  else if(k==='aceite'){ctx.moveTo(x,y-8);ctx.quadraticCurveTo(x+7,y+1,x,y+7);ctx.quadraticCurveTo(x-7,y+1,x,y-8)}
+  else{ctx.rect(x-3,y-8,6,4);ctx.moveTo(x-6,y-3);ctx.lineTo(x+6,y-3);ctx.lineTo(x+6,y+7);ctx.lineTo(x-6,y+7);ctx.closePath()}
+  ctx.fill();ctx.stroke()}
+const llamas=()=>{const js=[p];if(typeof coop!=='undefined'&&coop&&P2&&!P2.down)js.push(P2);return js};
+function jefeObjetos(b){
+  jefeBuff={on:1,b};if(redInv())return;
+  const js=llamas(),usados=[];
+  for(const [k,nom] of OBJ)if(objN[k]>0){objN[k]--;jefeBuff[k]=1;usados.push(nom)}
+  if(!usados.length)return;
+  if(jefeBuff.escudo)jefeBuff.escudo=js.length; // un golpe parado por cada llama
+  if(jefeBuff.corazon)for(const j of js)j.hp=j.maxHp;
+  if(jefeBuff.frasco)for(const j of js)j.ess=99;
+  for(const j of js)anillo(j.x+j.w/2,j.y+j.h/2,'#ffe0a0',90,.6,4);
+  flotar(p.x+p.w/2,p.y-30,usados.length>1?`${usados.length} objetos en marcha`:usados[0],'#ffe0a0',16);snd('chime');saveGame();
+}
+function jefeObjTick(){
+  const b=boss;if(!jefeBuff.on)return;if(!b||!b.alive||jefeBuff.b!==b){jefeBuff={on:0};return}
+  if(jefeBuff.corazon===1&&b.hp<=b.max/2){jefeBuff.corazon=2;
+    for(const j of llamas()){j.hp=Math.min(j.maxHp,j.hp+1);anillo(j.x+j.w/2,j.y+j.h/2,OBJ_COL.corazon,80,.5,4)}flotar(p.x+p.w/2,p.y-30,'+1 Corazón de ascua',OBJ_COL.corazon,15);snd('heal')}
+}
+// devuelve true si el escudo para este golpe
+function escudoJefe(q){
+  if(!boss||!boss.alive||!jefeBuff.on||!(jefeBuff.escudo>0))return false;jefeBuff.escudo--;
+  const cx=q.x+q.w/2,cy=q.y+q.h/2;anillo(cx,cy,OBJ_COL.escudo,90,.5,5);burst(cx,cy,OBJ_COL.escudo,18,260);flotar(cx,q.y-30,'¡Escudo!',OBJ_COL.escudo,18);sfx(880,.25,'triangle',.05,440);return true}
+const aceiteJefe=()=>jefeBuff.on&&jefeBuff.aceite?1.25:1;
+
+/* --- tienda de los faroles: mejoras para siempre y objetos para los guardianes --- */
 function forjaCoste(k){const n=forjaN[k];return n>=FORJA_MAX?0:FORJA_C[n]}
-function forjaAbrir(){forja={sel:0,flash:0,msg:''};snd('page')}
+function filasTienda(){return[...FORJA_F.map(([k,nom,d])=>({tipo:'mejora',k,nom,d,coste:forjaCoste(k),n:forjaN[k],max:FORJA_MAX})),
+  ...OBJ.map(([k,nom,c,d])=>({tipo:'obj',k,nom,d,coste:objN[k]>=OBJ_MAX?0:c,n:objN[k],max:OBJ_MAX}))]}
+function tiendaAbrir(){forja={sel:0,flash:0,msg:'',pulso:0};if(!redInv())paused=true;snd('page')}
+function tiendaCerrar(){forja=null;if(!redInv())paused=false;snd('page')}
+function comprar(tipo,k){
+  if(tipo==='mejora'){if(!FORJA_F.some(f=>f[0]===k))return[0,''];const c=forjaCoste(k);if(!c)return[0,'Ya está al máximo.'];if(ambar<c)return[0,`Te faltan ${c-ambar} de ámbar.`];
+    ambar-=c;forjaN[k]++;return[1,`${FORJA_F.find(f=>f[0]===k)[1]} sube a nivel ${forjaN[k]}.`]}
+  const o=OBJ.find(o=>o[0]===k);if(!o)return[0,''];if(objN[k]>=OBJ_MAX)return[0,`Ya llevas ${OBJ_MAX}.`];if(ambar<o[2])return[0,`Te faltan ${o[2]-ambar} de ámbar.`];
+  ambar-=o[2];objN[k]++;return[1,`${o[1]}: llevas ${objN[k]}. Se activa al empezar un combate.`]}
 function forjaComprar(i){
-  if(i>=FORJA_F.length){forja=null;snd('page');return}
-  const k=FORJA_F[i][0],c=forjaCoste(k);
-  if(!c){forja.msg='Ya está al máximo.';forja.flash=1.5;snd('blip',260);return}
-  if(ambar<c){forja.msg=`Te faltan ${c-ambar} de ámbar.`;forja.flash=1.5;snd('blip',260);return}
-  ambar-=c;forjaN[k]++;forja.msg=`${FORJA_F[i][1]} sube a nivel ${forjaN[k]}.`;forja.flash=2;forja.pulso=1;snd('chime');saveGame();
+  const F=filasTienda();if(i>=F.length){tiendaCerrar();return}
+  const f=F[i],[ok,m]=comprar(f.tipo,f.k);forja.msg=m;forja.flash=ok?2.2:1.5;
+  if(!ok){snd('blip',260);return}
+  forja.pulso=1;snd('chime');
+  if(redInv()){try{red.conn.send({t:'compra',tipo:f.tipo,k:f.k})}catch(e){}}else saveGame();
 }
+// el anfitrión atiende las compras del invitado: el ámbar, las mejoras y los objetos son de las dos llamas
+function compraRemota(d){const [ok,m]=comprar(d.tipo,d.k);if(ok){saveGame();say('Tienda',`La otra llama compra. ${m}`,3)}}
 function forjaInput(){
-  const n=FORJA_F.length+1;forja.flash=Math.max(0,forja.flash-1/60);forja.pulso=Math.max(0,(forja.pulso||0)-1/40);
+  const n=filasTienda().length+1;forja.flash=Math.max(0,forja.flash-1/60);forja.pulso=Math.max(0,(forja.pulso||0)-1/40);
   if(hit.u){forja.sel=(forja.sel+n-1)%n;snd('blip',520)}if(hit.d){forja.sel=(forja.sel+1)%n;snd('blip',520)}
-  if(hit.e||hit.j)forjaComprar(forja.sel);else if(hit.p||hit.a){forja=null;snd('page')}
+  if(hit.e||hit.j)forjaComprar(forja.sel);else if(hit.p||hit.a)tiendaCerrar();
 }
-const FORJA_Y0=206,FORJA_ST=66;
-function forjaClick(ev){const r=cv.getBoundingClientRect(),y=(ev.clientY-r.top)/r.height*VH,i=Math.round((y-FORJA_Y0)/FORJA_ST);
-  if(i>=0&&i<=FORJA_F.length){if(forja.sel===i||MOVIL)forjaComprar(i);else{forja.sel=i;snd('blip',520)}}}
+const FORJA_Y0=172,FORJA_ST=44,filaY=i=>FORJA_Y0+i*FORJA_ST+(i>=FORJA_F.length?22:0);
+function forjaClick(ev){const r=cv.getBoundingClientRect(),y=(ev.clientY-r.top)/r.height*VH,n=filasTienda().length;
+  let i=-1;for(let k=0;k<=n;k++)if(Math.abs(y-filaY(k))<20)i=k;
+  if(i>=0){if(forja.sel===i)forjaComprar(i);else{forja.sel=i;snd('blip',520)}}}
 function drawForja(){
   ctx.fillStyle='#05070b';ctx.fillRect(0,0,VW,VH);
-  centerText('Forja de ámbar',84,40,'#f3e4cc',null,'rgba(255,150,60,.5)');
-  ctx.globalCompositeOperation='lighter';glow(VW/2,128,60,'#ffb43c',.18);ctx.globalCompositeOperation='source-over';
-  gema(VW/2-34,130,8);ctx.font='bold 20px "Alegreya Sans",sans-serif';ctx.textAlign='left';ctx.fillStyle='#ffe2a8';ctx.fillText(`${ambar} de ámbar`,VW/2-20,137);
-  FORJA_F.forEach(([k,nom],i)=>{const y=FORJA_Y0+i*FORJA_ST,on=forja.sel===i,c=forjaCoste(k),x0=VW/2-230;
-    ctx.fillStyle=on?'rgba(60,36,14,.8)':'rgba(20,16,12,.6)';ctx.strokeStyle=on?'rgba(255,190,110,.8)':'rgba(120,90,60,.4)';ctx.lineWidth=1.5;
-    ctx.beginPath();ctx.roundRect(x0,y-26,460,52,8);ctx.fill();ctx.stroke();
-    ctx.textAlign='left';ctx.font=`${on?'bold ':''}22px "Alegreya Sans",sans-serif`;ctx.fillStyle=on?'#ffd59a':'#d8c8b0';ctx.fillText(nom,x0+20,y+7);
-    for(let l=0;l<FORJA_MAX;l++){const cx=x0+190+l*26,lit=l<forjaN[k];ctx.fillStyle=lit?'#ffb43c':'rgba(255,255,255,.12)';ctx.beginPath();ctx.arc(cx,y,8,0,TAU);ctx.fill();
-      if(lit&&forja.pulso&&l===forjaN[k]-1&&on){ctx.strokeStyle=`rgba(255,220,150,${forja.pulso})`;ctx.lineWidth=2;ctx.beginPath();ctx.arc(cx,y,8+(1-forja.pulso)*14,0,TAU);ctx.stroke()}}
-    ctx.textAlign='right';ctx.font='18px "Alegreya Sans",sans-serif';
-    if(c){ctx.fillStyle=ambar>=c?'#ffe2a8':'rgba(220,170,140,.6)';ctx.fillText(String(c),x0+430,y+6);gema(x0+440,y,6)}else{ctx.fillStyle='#9fd08a';ctx.fillText('Máximo',x0+440,y+6)}});
-  const yv=FORJA_Y0+FORJA_F.length*FORJA_ST,onV=forja.sel===FORJA_F.length;centerText('Volver',yv,onV?24:20,onV?'#ffd59a':'rgba(220,210,190,.7)');
-  const desc=forja.sel<FORJA_F.length?FORJA_F[forja.sel][2]:'Vuelve a la pausa.';
-  centerText(forja.flash>0&&forja.msg?forja.msg:desc,VH-70,17,forja.flash>0?'#ffd59a':'#cdd6e2','"Alegreya Sans",sans-serif');
-  centerText(MOVIL?'Toca una mejora para comprarla':`↑ ↓ elegir   ·   ${lastInput==='pad'?pb(0):'Enter'} comprar   ·   ${lastInput==='pad'?pb(9):'Esc'} volver`,VH-34,14,'rgba(205,214,226,.5)','"Alegreya Sans",sans-serif');
+  centerText('Tienda del farol',52,36,'#f3e4cc',null,'rgba(255,150,60,.5)');
+  ctx.globalCompositeOperation='lighter';glow(VW/2,96,60,'#ffb43c',.18);ctx.globalCompositeOperation='source-over';
+  ctx.font='bold 19px "Alegreya Sans",sans-serif';const tA=`${ambar} de ámbar`,wA=ctx.measureText(tA).width;gema(VW/2-wA/2-12,96,8);ctx.textAlign='left';ctx.fillStyle='#ffe2a8';ctx.fillText(tA,VW/2-wA/2+2,103);
+  const F=filasTienda(),x0=VW/2-240;
+  ctx.font='13px "Alegreya Sans",sans-serif';ctx.textAlign='left';ctx.fillStyle='rgba(255,210,150,.6)';
+  ctx.fillText('MEJORAS PARA SIEMPRE',x0+4,filaY(0)-24);ctx.fillText('OBJETOS PARA EL PRÓXIMO GUARDIÁN',x0+4,filaY(FORJA_F.length)-24);
+  F.forEach((f,i)=>{const y=filaY(i),on=forja.sel===i;
+    ctx.fillStyle=on?'rgba(60,36,14,.85)':'rgba(20,16,12,.6)';ctx.strokeStyle=on?'rgba(255,190,110,.85)':'rgba(120,90,60,.35)';ctx.lineWidth=1.5;
+    ctx.beginPath();ctx.roundRect(x0,y-18,480,36,7);ctx.fill();ctx.stroke();
+    if(f.tipo==='obj')objIcono(f.k,x0+20,y,on);
+    ctx.textAlign='left';ctx.font=`${on?'bold ':''}19px "Alegreya Sans",sans-serif`;ctx.fillStyle=on?'#ffd59a':'#d8c8b0';ctx.fillText(f.nom,x0+(f.tipo==='obj'?38:16),y+6);
+    for(let l=0;l<f.max;l++){const cx=x0+260+l*22,lit=l<f.n;ctx.fillStyle=lit?(f.tipo==='obj'?OBJ_COL[f.k]:'#ffb43c'):'rgba(255,255,255,.12)';ctx.beginPath();ctx.arc(cx,y,7,0,TAU);ctx.fill();
+      if(lit&&forja.pulso&&l===f.n-1&&on){ctx.strokeStyle=`rgba(255,220,150,${forja.pulso})`;ctx.lineWidth=2;ctx.beginPath();ctx.arc(cx,y,7+(1-forja.pulso)*14,0,TAU);ctx.stroke()}}
+    ctx.textAlign='right';ctx.font='17px "Alegreya Sans",sans-serif';
+    if(f.coste){ctx.fillStyle=ambar>=f.coste?'#ffe2a8':'rgba(220,170,140,.6)';ctx.fillText(String(f.coste),x0+452,y+6);gema(x0+464,y,6)}
+    else{ctx.fillStyle='#9fd08a';ctx.fillText(f.tipo==='obj'?'Lleno':'Máximo',x0+470,y+6)}});
+  const yv=filaY(F.length),onV=forja.sel===F.length;centerText('Volver',yv,onV?22:19,onV?'#ffd59a':'rgba(220,210,190,.7)');
+  const desc=forja.sel<F.length?F[forja.sel].d:'Sigue tu camino.';
+  centerText(forja.flash>0&&forja.msg?forja.msg:desc,VH-44,16,forja.flash>0?'#ffd59a':'#cdd6e2','"Alegreya Sans",sans-serif');
+  centerText(MOVIL?'Toca para elegir y vuelve a tocar para comprar':`↑ ↓ elegir   ·   ${lastInput==='pad'?pb(0):'Enter'} comprar   ·   ${lastInput==='pad'?pb(9):'Esc'} volver`,VH-18,13,'rgba(205,214,226,.5)','"Alegreya Sans",sans-serif');
 }
 
 /* --- enemigos: rango según la zona, sitio bueno y lejos de los faroles --- */
@@ -3485,7 +3552,7 @@ function vozHabla(pitch){const vs='aeiou';voz(vs[Math.floor(Math.random()*5)],pi
 function jefeTick(dt){
   vozT.jefe=Math.max(0,vozT.jefe-dt);vozT.golpe=Math.max(0,vozT.golpe-dt);vozT.ataque=Math.max(0,vozT.ataque-dt);
   const b=boss;if(!b){jefeFx.kind=null;return}
-  if(jefeFx.kind!==b.kind||jefeFx.b!==b){jefeEscalar(b);jefeFx={kind:b.kind,b,ent:0,rug:0,vivo:b.alive,fl:0,ph:b.hp<=b.max/2?1:0,np:proj.length,atk:0,ext:4,carga:0,ataT:0}}
+  if(jefeFx.kind!==b.kind||jefeFx.b!==b){jefeEscalar(b);jefeObjetos(b);jefeFx={kind:b.kind,b,ent:0,rug:0,vivo:b.alive,fl:0,ph:b.hp<=b.max/2?1:0,np:proj.length,atk:0,ext:4,carga:0,ataT:0}}
   jefeFx.atk=Math.max(0,jefeFx.atk-dt);jefeFx.ataT=Math.max(0,jefeFx.ataT-dt);
   if(b.alive&&proj.length>jefeFx.np&&!b.hidden){jefeFx.atk=.26;if(jefeFx.ataT<=0){jefeFx.ataT=.35;anillo(b.x+b.w/2,b.y+b.h/2,colJefe(b),70,.3,3)}}jefeFx.np=proj.length;
   if(esFinal(b)&&b.alive&&!b.hidden&&!SIN_EXTRA.has(b.st)&&jefeFx.ent>1.5&&state==='play'){
@@ -4042,6 +4109,7 @@ function abrirSala(intento=0){
 }
 function recibirAnf(d){
   if(d.t==='in'){down2={};for(const k of d.d||[])down2[k]=true;for(const k of d.h||[])hit2[k]=true}
+  else if(d.t==='compra')compraRemota(d);
 }
 function foto(){
   const vx=cam.x-200,vy=cam.y-200,cerca=o=>o.x+o.w>vx&&o.x<vx+VW+400&&o.y+o.h>vy&&o.y<vy+VH+400;
@@ -4055,6 +4123,7 @@ function foto(){
     sy:state==='story'&&story?jsonR({slides:story.slides,i:story.i,t:story.t}):null,syF:!!(story&&story.slides&&story.slides.fin),ms:msg?jsonR(msg):null,cpt:chapter?jsonR(chapter):null,
     zk:zoneKey,z:zone,zt:r1(zoneT),fx:[r1(flash),r1(shake),r1(dmgFlash),r1(fade)],pT:r1(playT),dh:deaths,
     de:{f:dest.f,plazos:dest.plazos,reloj:r1(dest.reloj),finalT:dest.finalT,finalS:dest.finalS,dec:dest.dec},
+    am:[ambar,forjaN,objN,ambarP.map(m=>[r1(m.x),r1(m.y),r1(m.vx||0),r1(m.vy||0)])],jb:Object.assign({},jefeBuff,{b:undefined}),
     ev:red.ev.splice(0,60)};
   /* cambios del mapa desde la última foto */
   if(red.mapa!==map||!red.sombra||red.sombra.length!==map.length){s.mapa=b64(map);red.mapa=map;red.sombra=map.slice()}
@@ -4111,6 +4180,7 @@ function aplicarFoto(s){
   talk=s.tk;if(s.sy){story=s.sy;if(s.syF)story.slides.fin=1}msg=s.ms;chapter=s.cpt;
   if(zoneKey!==s.zk){zoneKey=s.zk}zone=s.z;zoneT=s.zt;[flash,shake,dmgFlash,fade]=s.fx;playT=s.pT;deaths=s.dh;
   dest=Object.assign(nuevoDestino(),s.de);
+  if(s.am){if(s.am[0]>ambar)ambarVis=2.5;ambar=s.am[0];forjaN=s.am[1];objN=s.am[2];ambarP=s.am[3].map(([x,y,vx,vy],i)=>({x,y,vx,vy,s:i}));jefeBuff=s.jb||{on:0}}
   const O=window._redOrig;for(const[k,...a]of s.ev||[]){try{if(k==='s')O.snd(...a);else if(k==='x')O.sfx(...a);else if(k==='b')O.burst(...a)}catch(e){}}
 }
 function salirInvitado(txt){
@@ -4121,6 +4191,7 @@ function salirInvitado(txt){
 }
 function pasoInvitado(dt){
   time+=dt;fade=Math.max(0,fade-dt*1.6);updateAmb(dt);updateParts(dt);
+  if(forja){if(state!=='play')forja=null;else{forjaInput();return}}
   if(red.menu){const n=2;
     if(hit.u||hit.d){red.menu.sel=(red.menu.sel+1)%n;snd('blip',520)}
     if(hit.p){red.menu=null;return}
@@ -4151,6 +4222,7 @@ function hudRed(){
     const t=red.estado==='conectado'?`En línea · sala ${red.code} · dos llamas`:red.estado==='esperando'?`Sala ${red.code} abierta · esperando a la otra llama`:'Abriendo sala…';
     ctx.fillStyle='rgba(4,6,10,.6)';ctx.beginPath();ctx.roundRect(VW/2-170,8,340,24,6);ctx.fill();ctx.fillStyle='#bfe2ff';ctx.fillText(t,VW/2,25)}
   if(red.rol==='invitado'){
+    if(forja&&state==='play')drawForja();
     ctx.fillStyle='rgba(4,6,10,.6)';ctx.beginPath();ctx.roundRect(VW/2-130,8,260,24,6);ctx.fill();ctx.fillStyle='#bfe2ff';ctx.fillText(`En línea · sala ${red.code} · eres J2`,VW/2,25);
     if(red.espera||red.paH){ctx.fillStyle='rgba(2,3,6,.75)';ctx.fillRect(0,0,VW,VH);
       centerText(red.espera?'La otra llama está en el menú':'La otra llama ha pausado',VH/2-10,30,'#bfe2ff');

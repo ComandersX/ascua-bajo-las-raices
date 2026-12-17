@@ -97,7 +97,8 @@ Las teclas y los botones del mando se pueden cambiar en **Opciones**.
 - Animaciones e indicaciones: polvo al correr y saltar, criaturas que se aplastan al recibir un golpe y se deshacen al morir, anillos de impacto, barra de vida en las criaturas golpeadas, «!» cuando un guardián va a atacar, aviso del lado por el que te golpean y burbujas con la tecla para cada acción.
 - Escondites: paredes y suelos agrietados que esconden rescoldos (juntar varios da más brillo por golpe, una ascua más y golpes más fuertes), piedras del cartógrafo que revelan su zona y recuerdos de Raízhonda.
 - Mapa mejorado: zoom en tres niveles, cofres, reliquias, escondites, paredes agrietadas y el objetivo marcados, y un minimapa en la esquina (en escritorio).
-- Ámbar y forja: los enemigos sueltan ámbar al morir; en la pausa, la Forja sube la Energía (más brillo por golpe y curar más barato) y la Aguja (más daño).
+- Ámbar y tienda: cada golpe a un monstruo suelta ámbar, y más al vencerlo. En cualquier farol (zona segura) se abre la tienda con abajo: mejoras para siempre (Energía y Aguja) y objetos que se activan solos al empezar el siguiente combate contra un guardián (Escudo de brasa, Corazón de ascua, Aceite de aguja y Frasco de brillo).
+- En línea, el invitado también recoge ámbar y compra en la tienda: el ámbar, las mejoras y los objetos son de las dos llamas.
 - Enemigos con rango: curtidos y feroces, más frecuentes en las zonas avanzadas, y los faroles son zona segura.
 - Guardianes: más duros según avanzas, se mueven al respirar, preparar, golpear y morir, y el último tiene ataques propios y pega más fuerte en su segunda fase.
 - Cámara al recibir daño, animación al curarte y aviso de última llama; voces sintetizadas para la heroína, los vecinos y los guardianes.

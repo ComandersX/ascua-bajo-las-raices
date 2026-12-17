@@ -8,7 +8,15 @@ No hay un solo camino. En cada parte te toca decidir con quién hablas, a quién
 
 ## Misiones de los vecinos y el legado de la nación de las velas
 
-Los vecinos piden encargos aparte de la historia: siete en cada parte. Aparecen cuando se cumplen ciertas condiciones (guardianes vencidos, el arma que llevas, misiones anteriores, lo que decidiste con algún personaje) y algunos tienen tiempo límite. Cada encargo termina con una decisión que inclina tu legado hacia una de las tres facciones de la vieja nación de velas: **Cereros** (la memoria), **Faroleros** (el orden) o **Errantes** (el camino). En la vieja nación, los hijos de padres de dos facciones distintas eran «comienzos odiados»: si los acoges en las misiones, el legado es **El comienzo odiado**. Si apenas ayudas a nadie, el legado es **Las ruinas callan**. El legado se suma al final de la historia, así que cada final se abre en cinco. Las misiones se consultan en **Pausa › Misiones**.
+Los vecinos piden encargos aparte de la historia: ocho en la historia principal y en la secuela, y doce en la víspera. Aparecen cuando se cumplen ciertas condiciones (guardianes vencidos, el arma que llevas, misiones anteriores, lo que decidiste con algún personaje) y algunos tienen tiempo límite. Cada encargo termina con una decisión que inclina tu legado hacia una de las tres facciones de la vieja nación de velas: **Cereros** (la memoria), **Faroleros** (el orden) o **Errantes** (el camino). En la vieja nación, los hijos de padres de dos facciones distintas eran «comienzos odiados»: si los acoges en las misiones, el legado es **El comienzo odiado**. Si apenas ayudas a nadie, el legado es **Las ruinas callan**. El legado se suma al final de la historia, así que cada final se abre en cinco. Las misiones se consultan en **Pausa › Misiones**.
+
+## Zonas nuevas: lo que quedó de la nación de las velas
+
+Cada parte crece con una zona opcional, con sus salas, sus criaturas, su farol, sus tablillas, un vecino con un encargo y un **guardián menor**: una criatura de la zona, enorme, con nombre y barra de vida, que guarda la puerta de un cofre con una prenda épica.
+
+- **El Horizonte Roto** (primera parte): ruinas de la vieja nación al este de la Grieta del Deshielo. Se entra rompiendo la pared agrietada a media altura. Sebo, el que cava, las excava; al fondo de la Calzada de las Eras espera **el Centinela de Cera**. Premio: Capa del Horizonte.
+- **El Faro Enterrado** (secuela): un faro de la Era del Faro que el Fresno se tragó al crecer, tras la pared agrietada del fondo de la Corteza Baja. Fanal, el farero, cuida su lente; en la Cámara del Fanal vive **la Polilla del Fanal**, que se come la luz. Premio: Llama del Fanal.
+- **La Cripta de las Eras** (la víspera): donde la nación vieja enterraba a los suyos, cada era en su pasillo. Se abre al oeste de la Raíz Honda cuando la Raíz Joven se retira. Mecha, la enterradora, cuida los Nichos Apartados, donde pusieron a los hijos de dos fuegos, tras **el Escarabajo de las Lápidas**. Premio: Estela de Lápida.
 
 ## La víspera: Raízhonda todavía viva
 
@@ -114,7 +122,7 @@ Con dos llamas el juego es **×2 más difícil** por defecto, y desde la pausa s
 
 ## Las tres partes, en un solo juego
 
-En Windows y en la web, la precuela, la historia principal y la secuela van juntas: desde **Trilogía** en el menú principal se pasa de una a otra. Cada parte guarda sus propias partidas.
+En Windows, en la web y en la app de Android e iOS, la precuela, la historia principal y la secuela van juntas: desde **Trilogía** en el menú principal se pasa de una a otra. Cada parte guarda sus propias partidas.
 
 ## Logros
 

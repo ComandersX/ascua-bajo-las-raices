@@ -6,6 +6,13 @@
 <title>Ascua II: la marcha de las brasas</title>
 <meta name="claude:search" content="Ascua II, la marcha de las brasas, secuela de Ascua bajo las raíces, es un juego de acción y plataformas 2D en el navegador, estilo metroidvania. Controlas a una pequeña llama encapuchada que explora cavernas de raíces iluminadas por faroles y hongos, gana poderes como la embestida, el doble salto y el salto de pared, y vence a tres jefes: la Madre Cirio, Lúmina la reina de las polillas y el Campanero. Tiene historia propia con introducción narrada, personajes con diálogos, inscripciones y un final. Arte pictórico oscuro con iluminación dinámica, fondos en capas y una paleta distinta en cada zona. Música generada en tiempo real con un tema por zona y por jefe, efectos de sonido con eco de caverna y control de volumen.">
 <link rel="stylesheet" href="../fonts/fonts.css">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#05080d">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Ascua">
+<link rel="apple-touch-icon" href="../iconos/apple-180.png">
 <link rel="icon" type="image/png" sizes="192x192" href="../iconos/icono-192.png">
 <style>
 :root{color-scheme:dark;--bg:#05080d;--ink:#dfe5ee;--dim:#8a97a9;--ember:#ffa24a}
@@ -3286,6 +3293,141 @@ function hudEstado(){
   if(boss&&boss.alive&&boss.bleed>0){ctx.font='14px "Alegreya Sans",sans-serif';ctx.textAlign='left';ctx.fillStyle=hexA(ambJ.col,.9);ctx.fillText('Se desangra',VW/2+246,VH-22)}
   hudAnim();drawMinimapa();
 }
+/* ---------- zonas ampliadas: cada parte crece con una zona opcional ----------
+   Cada parte llama a ampliar({...}) desde su 9_ampliacion.js con el trozo de mapa nuevo (tallar), sus zonas,
+   su tema (colores, música, motivo y familia de enemigos), faroles, enemigos, tablillas, carteles, un cofre,
+   un vecino con su misión, puertas que se abren solas cuando toca y un guardián menor: una criatura enorme
+   de la zona, con nombre y barra de vida, que guarda la puerta del cofre. */
+let AMP=null;
+// las prendas de los tres cofres nuevos: se ven en el armario de las tres partes
+const AMP_COS=[
+  ['horizonte','capa','Capa del Horizonte','epica',['#c89a5a','#8a6232','#3a2812','#e8c48a','#5a3e1c'],'menor','Tras la puerta del Centinela de Cera, en el Horizonte Roto (primera parte)'],
+  ['fanal','llama','Llama del Fanal','epica',['#2a3aa0','#6aa0ff','#fff4c8','#ffd070'],'menor','Tras la puerta de la Polilla del Fanal, en el Faro Enterrado (segunda parte)'],
+  ['lapida','estela','Estela de Lápida','epica',['#9a92b0','#f4f0ff'],'menor','Tras la puerta del Escarabajo de las Lápidas, en la Cripta de las Eras (la víspera)']];
+for(const it of AMP_COS){if(COSM[it[0]])continue;const[id,slot,n,r,d,src,txt]=it;
+  let i=-1;COS.forEach((c,j)=>{if(c[1]===slot)i=j});COS.splice(i+1,0,it.slice(0,6));COSM[id]={id,slot,n,r,d,src,txt}}
+{const f0=srcText;srcText=function(c){return c&&c.src==='menor'?c.txt||'Tras la puerta de un guardián menor':f0.apply(this,arguments)}}
+
+const ampVencido=()=>!!(AMP&&AMP.menor&&dest.f['menor_'+AMP.menor.id]);
+function ampTabLeida(i){const t=AMP&&TABS[AMP.tab0+i];return!!(t&&t.read)}
+function ampEnZona(tx,ty){const z=zoneAt(tx,ty);return!!(z&&AMP&&AMP.claves.includes(z[5]))}
+
+function ampliar(A){
+  AMP=A;A.claves=Object.keys(A.temas||{});A.puertas=A.puertas||[];
+  if(A.menor&&A.menor.puerta)A.puertas.push({r:A.menor.puerta,abierta:ampVencido,menor:1});
+  // el mapa: se talla después del de siempre; las puertas empiezan cerradas y se abren en cuanto toca
+  {const f0=buildMap;buildMap=function(){f0.apply(this,arguments);const base=map.slice();A.tallar();for(const P of A.puertas){const[x,y,w,h]=P.r;rect(x,y,w,h,1)}
+    A.celdas=[];for(let i=0;i<map.length;i++)if(map[i]!==base[i])A.celdas.push(i,base[i]);
+    chunks.clear();chunkLights.clear()}}
+  // los escondites y pasadizos se colocan solos según el mapa: se calculan sobre el mapa de siempre, sin la zona nueva,
+  // para que sigan en el mismo sitio y las partidas guardadas los reconozcan
+  A.l0=LANT.length;A.n0=NPCS.length;A.c0=CHESTS.length;A.s0=SIGNS.length;
+  if(typeof ocultosCrear==='function'){const f0=ocultosCrear;ocultosCrear=function(){
+    const C=A.celdas||[],ahora=[];for(let j=0;j<C.length;j+=2){ahora.push(map[C[j]]);map[C[j]]=C[j+1]}
+    const q=[[LANT,A.l0],[NPCS,A.n0],[TABS,A.tab0],[chests,A.c0],[SIGNS,A.s0]].map(([a,n])=>[a,a.splice(n)]);
+    try{f0.apply(this,arguments)}finally{for(let j=0;j<C.length;j+=2)map[C[j]]=ahora[j/2];for(const[a,r]of q)a.push(...r)}}}
+  ZONES.push(...A.zonas);
+  // el tema: colores (con el mismo realce que las demás zonas), música, motivo y familia de las criaturas
+  for(const k in A.temas){const t=A.temas[k];PAL[k]=t.pal;PR[k]={};
+    for(const c in t.pal){let v=h2r(t.pal[c]);const f=typeof VIVO!=='undefined'&&VIVO[c];
+      if(f&&v.length>=3){const[h,s,l]=vRgbHsl(v);v=vHslRgb(h,Math.min(1,s*f[0]),Math.min(.9,l*f[1]))}PR[k][c]=v}
+    if(PR[k].dark&&PR[k].fog){const d=PR[k].dark,fg=PR[k].fog;PR[k].dark=[0,1,2].map(i=>Math.round(d[i]*.72+fg[i]*.28))}
+    THEMES[k]=t.musica||THEMES[t.base]||THEMES.umbral;ZSIG[k]=t.motivo||ZSIG[t.base]||ZSIG.umbral;FAM_Z[k]=t.fam||'piedra'}
+  for(const[x,y]of A.lant||[])LANT.push({x:x*T+T/2,y:(y+1)*T});
+  A.tab0=TABS.length;for(const[x,y,t]of A.tabs||[])TABS.push({x:x*T+T/2,y:(y+1)*T,t,read:false});
+  for(const s of A.carteles||[])SIGNS.push(s);
+  for(const c of A.cofres||[])CHESTS.push(c);
+  for(const e of A.enem||[])ENEM.push(e);
+  if(A.menor){const M=A.menor;ENEM.push([M.t,M.tx,M.ty,{menor:1}])}
+  // el vecino nuevo y su misión
+  const V=A.vecino;
+  if(V){NPCS.push({id:V.id,name:V.name,tx:V.tx,ty:V.ty,x:V.tx*T+T/2,y:(V.ty+1)*T});VEC[V.id]=V.spec;if(V.bark)NPC_BARK[V.id]=V.bark;
+    {const f0=npcLines;npcLines=function(id){return id===V.id?V.lineas():f0.apply(this,arguments)}}
+    if(A.mision&&typeof MISIONES!=='undefined')MISIONES.push(A.mision)}
+  // las criaturas de la zona: su rango va con lo avanzada que está la zona en la historia, no con su sitio en la lista
+  {const f0=mkEnemy;mkEnemy=function(a){const e=f0.apply(this,arguments);
+    if(a[3]&&a[3].menor)ampMenorHacer(e);
+    else if(A.nivel!=null&&ampEnZona(a[1],a[2])){const h=hr(a[1]*7.31+a[2]*13.17),f=A.nivel,r=h<.04+.16*f?2:h<.16+.32*f?1:0;
+      e.hp+=(r-(e.rango||0))*2;e.rango=r;e.hp0=e.hp}
+    return e}}
+  {const f0=changeDiff;changeDiff=function(){const G=enemies.filter(e=>e.menor).map(e=>[e,e.hp]);f0.apply(this,arguments);for(const[e,h]of G)e.hp=h}}
+  {const f0=step;step=function(dt){f0.apply(this,arguments);try{ampTick(dt)}catch(e){}}}
+  {const f0=drawEnemies;drawEnemies=function(){ampDibujar(f0,this,arguments)}}
+  {const f0=hud;hud=function(){f0.apply(this,arguments);try{ampHud()}catch(e){}}}
+  if(V)VOZ_PERFIL[V.name.split(',')[0].toLowerCase()]=V.voz||{g:'f',e:'adulta'};
+  if(A.menor)VOZ_PERFIL[A.menor.n.toLowerCase().replace(/^(el|la|los|las)\s+/,'')]={g:'c',e:'mayor'};
+}
+
+/* --- el guardián menor: una criatura de la zona, mucho más grande, con un golpe propio --- */
+function ampMenorHacer(e){
+  const M=AMP.menor,s=M.esc||2.2,vuela=e.t==='f',cx=e.x+e.w/2,ay=vuela?e.y+e.h/2:e.y+e.h;
+  e.menor=1;e.esc=s;e.w0=e.w;e.h0=e.h;e.w=Math.round(e.w*s);e.h=Math.round(e.h*s);e.x=cx-e.w/2;e.y=vuela?ay-e.h/2:ay-e.h;
+  if(e.hx!=null){e.hx=e.x;e.hy=e.y}
+  e.rango=2;e.hp=e.hp0=M.hp+3*(D().ehp||0);e.mc=2;e.carga=0;
+  if(dest.f['menor_'+M.id]){e.dead=true;e._dm=1;e.lejos=1}
+}
+function ampMenorAtaca(e,q,f2){
+  const cx=e.x+e.w/2,cy=e.y+e.h/2;
+  if(e.t==='f'){const n=f2?7:5,a0=Math.atan2(q.y+q.h/2-cy,q.x+q.w/2-cx),v=f2?230:190;
+    for(let i=0;i<n;i++){const a=a0+(i-(n-1)/2)*.28;proj.push({k:'orb',x:cx-6,y:cy-6,w:12,h:12,vx:Math.cos(a)*v,vy:Math.sin(a)*v,life:4})}
+    sfx(520,.25,'triangle',.05,260)}
+  else{const fy=e.y+e.h;for(const d of[-1,1])proj.push({k:'wave',x:cx+d*(e.w/2)-15,y:fy-26,w:30,h:26,vx:d*(f2?420:340),life:2.4});
+    shake=Math.max(shake,8);sfx(90,.3,'sawtooth',.07,45);burst(cx,fy,'#c8b090',16,260,600,0);
+    if(f2)for(let i=0;i<3;i++)proj.push({k:'blob',x:cx-7,y:e.y,w:14,h:14,vx:(q.x+q.w/2-cx)/1.15+(i-1)*120,vy:-640,life:8})}
+}
+function ampMenorCae(e){
+  const M=AMP.menor,cx=e.x+e.w/2,cy=e.y+e.h/2;dest.f['menor_'+M.id]='vencido';
+  shake=12;flash=.5;burst(cx,cy,'#ffe0a0',40,320,-60);if(typeof anillo==='function')anillo(cx,cy,'#ffd8a0',140,.6,4);
+  if(typeof ambarSoltar==='function')ambarSoltar(cx,cy,14);snd('chime');
+  say('Guardián menor vencido',M.fin||'Algo se abre en la zona',4.5);saveGame()}
+function ampTick(dt){
+  if(!AMP)return;
+  // puertas: se abren cuando toca (también al cargar una partida)
+  for(const P of AMP.puertas){const[x,y,w,h]=P.r;if(P.abierta()&&solid(get(x,y))){rect(x,y,w,h,0);chunks.clear();chunkLights.clear();mapDirty=true;
+    if(!P.menor&&state==='play'&&P.aviso&&!dest.f['pa_'+x+'_'+y]){dest.f['pa_'+x+'_'+y]=1;say(P.aviso[0],P.aviso[1],4)}}}
+  if(state!=='play'||!AMP.menor)return;
+  for(const e of enemies){if(!e.menor)continue;
+    if(e.dead){if(!e.lejos&&!dest.f['menor_'+AMP.menor.id])ampMenorCae(e);continue}
+    const C=AMP.menor.caja;if(C){const x0=C[0]*T,x1=(C[1]+1)*T-e.w;if(e.x<x0||e.x>x1){e.x=Math.max(x0,Math.min(x1,e.x));if(e.vx)e.vx=-e.vx;if(e.dir!=null)e.dir=e.x<=x0?1:-1}}
+    const cx=e.x+e.w/2,cy=e.y+e.h/2,q=typeof masCerca==='function'?masCerca(cx,cy):p,dx=q.x+q.w/2-cx,dy=q.y+q.h/2-cy,d=Math.hypot(dx,dy);
+    if(d<560&&!e.visto){e.visto=1;say(AMP.menor.n,AMP.menor.sub,3.5);sfx(70,.6,'sawtooth',.06,40)}
+    if(d>1100&&e.visto){e.visto=0;e.hp=e.hp0;e.carga=0}
+    if(typeof redInv==='function'&&redInv())continue;
+    const f2=e.hp<=e.hp0/2;
+    if(e.carga>0){e.carga-=dt;if(Math.random()<.5)parts.push({x:cx+rnd(-e.w/2,e.w/2),y:cy+rnd(-e.h/2,e.h/2),vx:0,vy:rnd(-80,-30),life:.4,max:.4,col:AMP.menor.col||'#ffb060',s:3,g:0,add:1});
+      if(e.carga<=0)ampMenorAtaca(e,q,f2)}
+    else if(d<480&&Math.abs(dy)<240){e.mc-=dt;if(e.mc<=0){e.carga=.55;e.mc=f2?1.9:2.9}}}
+}
+/* --- dibujo: puertas cerradas y el guardián a su tamaño --- */
+function ampPuertasDibujar(){
+  for(const P of AMP.puertas){const[x,y,w,h]=P.r;if(!solid(get(x,y)))continue;const X=x*T,Y=y*T,Wp=w*T,Hp=h*T;
+    if(X+Wp<cam.x-40||X>cam.x+VW+40||Y+Hp<cam.y-40||Y>cam.y+VH+40)continue;
+    ctx.save();ctx.fillStyle='#120c0a';ctx.fillRect(X+3,Y,Wp-6,Hp);ctx.strokeStyle='#5a4030';ctx.lineWidth=3;
+    for(let i=1;i<4;i++){const bx=X+Wp*i/4;ctx.beginPath();ctx.moveTo(bx,Y);ctx.lineTo(bx,Y+Hp);ctx.stroke()}
+    const pu=.5+.5*Math.sin(time*2+x),cy=Y+Hp/2;ctx.globalCompositeOperation='lighter';glow(X+Wp/2,cy,40,P.col||AMP.menor&&AMP.menor.col||'#ffb060',.25+.15*pu);
+    ctx.globalCompositeOperation='source-over';ctx.fillStyle=P.col||'#c8783a';ctx.beginPath();ctx.arc(X+Wp/2,cy,7,0,TAU);ctx.fill();
+    ctx.strokeStyle='#2a1a10';ctx.lineWidth=2;ctx.stroke();ctx.restore()}
+}
+function ampDibujar(f0,self,args){
+  if(!AMP)return f0.apply(self,args);
+  ampPuertasDibujar();
+  const G=enemies.filter(e=>e.menor&&!e.dead);if(!G.length)return f0.apply(self,args);
+  const all=enemies;enemies=all.filter(e=>!(e.menor&&!e.dead));
+  try{f0.apply(self,args)}finally{enemies=all}
+  for(const e of G){const s=e.esc,vuela=e.t==='f',cx=e.x+e.w/2,ay=vuela?e.y+e.h/2:e.y+e.h,sv=[e.x,e.y,e.w,e.h,e.hx,e.hy];
+    if(e.carga>0){ctx.save();ctx.globalCompositeOperation='lighter';glow(cx,e.y+e.h/2,e.w*1.1,AMP.menor.col||'#ffb060',.35*(1-e.carga/.55)+.1);ctx.restore()}
+    e.w=e.w0;e.h=e.h0;e.x=cx-e.w/2;e.y=vuela?ay-e.h/2:ay-e.h;if(e.hx!=null){e.hx=e.x;e.hy=e.y}
+    enemies=[e];ctx.save();ctx.translate(cx,ay);ctx.scale(s,s);ctx.translate(-cx,-ay);
+    try{f0.apply(self,args)}finally{ctx.restore();enemies=all;[e.x,e.y,e.w,e.h,e.hx,e.hy]=sv}}
+}
+function ampHud(){
+  if(!AMP||!AMP.menor||state!=='play'||(boss&&boss.alive))return;const e=enemies.find(e=>e.menor&&!e.dead&&e.visto);if(!e)return;
+  const w=380,x=VW/2-w/2,y=VH-34,f=Math.max(0,e.hp/e.hp0);
+  ctx.save();ctx.textAlign='center';ctx.font='15px "Alegreya Sans",sans-serif';ctx.fillStyle='#f6e8d2';ctx.shadowColor='#000';ctx.shadowBlur=6;
+  ctx.fillText(AMP.menor.n,VW/2,y-9);ctx.shadowBlur=0;
+  ctx.fillStyle='rgba(4,6,10,.75)';ctx.beginPath();ctx.roundRect(x-3,y-3,w+6,12,6);ctx.fill();
+  const g=ctx.createLinearGradient(x,0,x+w,0);g.addColorStop(0,'#c8401a');g.addColorStop(1,AMP.menor.col||'#ffb060');
+  ctx.fillStyle=g;ctx.beginPath();ctx.roundRect(x,y,w*f,6,3);ctx.fill();ctx.restore()}
 /* ---------- animaciones e indicaciones ---------- */
 let anims=[],promptA=new Map(),promptVis=new Set(),golpeT={t:0,dir:0},hpVisto=null;
 function anillo(x,y,col,r,d,w){if(anims.length<80)anims.push({k:'ring',x,y,col,r,d:d||.3,t:0,w:w||3})}
@@ -5028,6 +5170,7 @@ function listaLogros(){
   for(const e of ETAPAS)G('Fases','etapa:'+e.id,`${e.n}: ${e.t}`,'Alcanza esta fase de la historia',()=>!!etapas[e.id]);
   for(const k in ARENA)G('Guardianes','jefe:'+k,`Vencer ${('a '+(BOSSN[k]||ARENA[k].name)).replace(/^a el /,'al ')}`,ARENA[k].name,()=>!!beaten[k]);
   G('Guardianes','jefes','Ningún guardián en pie','Vence a todos los guardianes',()=>Object.keys(ARENA).every(k=>beaten[k]));
+  if(typeof AMP!=='undefined'&&AMP&&AMP.menor)G('Guardianes','menor:'+AMP.menor.id,`Vencer ${('a '+AMP.menor.n).replace(/^a el /,'al ')}`,AMP.menor.sub,()=>ampVencido());
   G('Objetos','rara','Algo raro','Consigue un objeto raro para el armario',()=>tieneRareza('rara')||tieneRareza('epica')||tieneRareza('legendaria'));
   G('Objetos','epica','Algo épico','Consigue un objeto épico',()=>tieneRareza('epica')||tieneRareza('legendaria'));
   G('Objetos','legendaria','Leyenda','Consigue un objeto legendario',()=>tieneRareza('legendaria'));
@@ -6522,11 +6665,11 @@ function vidaApagada(i,x,y){
   for(let j=0;j<4;j++){const v=u*1.1-j*.16;if(v<0||v>1)continue;ctx.fillStyle=`rgba(150,152,165,${.4*(1-v)})`;ctx.beginPath();ctx.arc(x+Math.sin(v*5+j*2)*5,y-2-v*34,2.5+v*7,0,TAU);ctx.fill()}
   return k}
 /* ---------- la trilogía: saltar entre la precuela, la historia principal y la secuela ----------
-   Sólo donde las tres partes viajan juntas (la app de escritorio y la web): la principal en la raíz,
+   Donde las tres partes viajan juntas (la app de escritorio, la web y la app móvil): la principal en la raíz,
    las otras dos en precuela/ y secuela/. Cada parte guarda sus partidas y sus logros por separado. */
 const TRILOGIA=[['precuela','Ascua: la víspera','La precuela'],['principal','Ascua bajo las raíces','La historia principal'],['secuela','Ascua II: la marcha de las brasas','La secuela']];
 const PARTE_ACTUAL=/\/precuela\//.test(location.pathname)?'precuela':/\/secuela\//.test(location.pathname)?'secuela':'principal';
-const hayTrilogia=()=>!CAP&&(/Electron/.test(navigator.userAgent)||/(^|\.)github\.io$/.test(location.hostname));
+const hayTrilogia=()=>CAP||/Electron/.test(navigator.userAgent)||/(^|\.)github\.io$/.test(location.hostname);
 let triOpen=null;
 function abrirTrilogia(){triOpen={sel:Math.max(0,TRILOGIA.findIndex(t=>t[0]===PARTE_ACTUAL))};snd('page')}
 function irAParte(id){
@@ -6732,7 +6875,7 @@ function drawVecinos(){
 }
 /* versión del juego: abajo a la derecha en el título y en los menús de pausa.
    La pone construir.py al construir, leyéndola de escritorio/package.json (la misma que se publica) */
-const ASCUA_V="1.15.0";
+const ASCUA_V="1.16.0";
 function drawVersion(){
   if(!(state==='title'||state==='setup'||(paused&&state==='play')||mapOpen))return;
   ctx.save();ctx.font='12px "Alegreya Sans",sans-serif';ctx.textAlign='right';ctx.textBaseline='alphabetic';
@@ -7203,6 +7346,62 @@ const PARTE_LEG={
     ...(hecha('agua')?['El agua corre otra vez por dentro del Fresno. Se oye, si pegas la oreja a la corteza.']:[])]};
 // en qué zona va el altar de cada prueba (el sitio exacto se busca solo)
 const ZONA_PRUEBA={cera:'corteza',ceniza:'marcha',faro:'rayo',dos:'ramas'};
+/* ---------- el Faro Enterrado: un faro de la Era del Faro que el Fresno se tragó al crecer ----------
+   Se entra rompiendo la pared agrietada del fondo de la Corteza Baja. Abajo, la sala del faro; arriba, la Linterna
+   Alta, donde vive Fanal; al este, la Cámara del Fanal, con la polilla que se come la luz y el cofre detrás. */
+ampliar({
+  nivel:.5,
+  tallar(){
+    // entrada: pared agrietada al pie de la Corteza Baja
+    rect(100,97,8,4,0);rect(100,97,1,4,6);
+    // el Faro Enterrado, con salientes hasta la Linterna Alta
+    rect(108,90,28,11,0);plat(116,98,3);plat(112,95,3);plat(116,92,3);plat(126,96,4);
+    rect(112,86,4,4,0);plat(112,89,4);plat(112,86,4);
+    // la Linterna Alta
+    rect(110,80,26,6,0);plat(122,83,3);
+    // paso bajo y Cámara del Fanal, con el hueco del cofre
+    rect(136,97,4,4,0);
+    rect(140,88,24,13,0);plat(144,96,4);plat(156,96,4);plat(150,92,4);
+    rect(164,96,4,5,0)},
+  zonas:[['El Faro Enterrado',100,88,40,14,'fanal'],['La Linterna Alta',108,78,30,10,'fanal'],['Cámara del Fanal',140,86,30,16,'fanal']],
+  temas:{fanal:{
+    pal:{skyT:'#2c3656',skyB:'#080a14',far:'#252e4a',mid:'#181e34',near:'#0e1222',fog:'#8ea0d0',ray:'#fff2c8',dark:'#040509',moss:'#d8c890',rim:'#3e4a70',acc:'#ffd06a'},
+    musica:{root:48,sc:'lyd',bpm:54,ch:[[0,2,4,6],[1,3,5],[4,6,8],[0,2,4]],mel:'bell',den:.12,bass:'drone',pad:.05,echo:1,choir:1},
+    motivo:{alto:{i:'cristal',o:24,v:.05,cada:2,m:[[0,4,4],[4,6,2],[6,7,6],[16,6,2],[18,4,4],[24,2,8]]},bajo:{i:'cuerda',o:-24,v:.06,m:[[0,0,16]]}},
+    fam:'piedra'}},
+  lant:[[124,85]],
+  tabs:[[117,85,'«Faro de la Era del Faro. Cada luz a su hora.» Debajo, otra mano: «¿Y si no llega la hora?». Nadie contestó.'],
+    [158,100,'Restos de una lente enorme. En el borde están grabados los nombres de los fareros. El último está sin terminar.']],
+  carteles:[['Tras la grieta, algo brilla muy hondo  →',98,95.4]],
+  cofres:[[166,100,'fanal']],
+  enem:[['c',105,100],['c',122,100],['j',131,100],['f',120,93],['f',114,82]],
+  menor:{id:'polilla_fanal',n:'La Polilla del Fanal',sub:'Guardiana menor del Faro Enterrado',t:'f',tx:152,ty:92,esc:2.2,hp:15,col:'#ffd06a',caja:[140,163],
+    puerta:[164,96,1,5],fin:'La lente vuelve a brillar. Al fondo de la cámara se abre un hueco.'},
+  vecino:{id:'fanal',name:'Fanal, el farero',tx:130,ty:85,voz:{g:'m',e:'mayor'},
+    spec:{e:'cera',cera:'#e8dcc8',ropa:'#2a3a5a',ropa2:'#141c2e',sombrero:'gorra',acc:'farol',extra:'bigote',ojo:'#2a3a5a',esc:1.05},
+    bark:['A su hora… ¿Qué hora es?','(Limpia un cristal que no tiene polvo.)','Arriba se oye la Marcha. Pasos, pasos, pasos.'],
+    lineas(){
+      if(hecha('fanal'))return{encender:['La lente alumbra las raíces. Desde arriba no se ve. Pero el Fresno lo nota: crece más derecho.','Un faro no tiene que verse. Tiene que estar.'],
+        dejar:['La lente duerme. Le he puesto una manta. Ya sé que es de cristal. Me da igual.'],
+        marcha:['¿Has visto la lente allá arriba, delante de la Marcha? Va la primera. Como debe ser.','Yo me quedo. Alguien tiene que acordarse de dónde estaba.']}[misSt('fanal').v]||['…'];
+      if(ampVencido())return['La polilla ya no está. Se nota: la cámara brilla un poquito más.','Un poquito. No te emociones.'];
+      if(talked.fanal)return['Al fondo, en la Cámara del Fanal, vive una polilla enorme. Se come la luz que queda. Por eso está tan gorda.',
+        'Si la Marcha sube por el Fresno, alguien debería saber lo que hay debajo. Lo que sostiene el árbol.'];
+      return['¿Luz? ¿Aquí abajo? Hacía mucho que no bajaba nadie con luz propia.',
+        'Soy Fanal, farero. Bueno: farero de un faro enterrado. Que es como ser panadero de un pan que no existe.',
+        'Esto era un faro de la Era del Faro. Lo levantaron los Faroleros de la nación vieja para que nadie se perdiera. Luego el Fresno creció encima y se lo tragó.',
+        'Ahora sólo alumbra hacia dentro. Y tampoco mucho.']}},
+  mision:{id:'fanal',quien:'fanal',t:'El faro bajo el Fresno',
+    resumen:'Fanal cuida un faro de la nación vieja enterrado bajo el Fresno. Una polilla enorme se come la poca luz que le queda a su lente.',
+    oferta:['Te voy a pedir una cosa, y luego puedes reírte.','En la Cámara del Fanal está la lente del faro. La última. Y encima, la polilla, comiéndose la luz.','Échala. Y luego decidimos qué hacemos con la lente, que yo solo no me atrevo.'],
+    pasos:[{txt:'Entra en la Cámara del Fanal',ok:()=>zone==='Cámara del Fanal'},{txt:'Echa a la Polilla del Fanal',ok:ampVencido},
+      {txt:'Lee los nombres de la lente',ok:()=>ampTabLeida(1)}],
+    cierre:['¿La has echado? ¿De verdad? …Mira. Mira cómo se enciende la lente sola.','Lleva siglos esperando a que alguien la mire.'],
+    finQ:'Fanal sostiene la lente del faro enterrado. ¿Qué hacéis con ella?',
+    fin:[{t:'Encenderla aquí abajo, que alumbre las raíces',v:'encender',fac:{faro:2},ambar:60},
+      {t:'Dejarla dormir donde está, con su historia',v:'dejar',fac:{cera:2},ambar:60},
+      {t:'Subirla con la Marcha, que alumbre el camino',v:'marcha',fac:{ceniza:2},ambar:60}]}
+});
 /* ---------- bucle ---------- */
 newGame();state='title';syncAudioUI();
 window._t={get,ZONES,ENEM,dest:()=>dest,quedan,coop:()=>coop,P1,P2,unirJ2,dejarJ2,golpear:q=>{golpeJ=q;return hurt(q.x+q.w/2+10)},hablar:(n,l,e)=>startTalk(n,l,e),pregunta,hit2:()=>hit2,down2:()=>down2,killBoss:()=>{if(boss&&boss.alive){boss.hp=0;killBoss()}},loadGame,newGame,setState:v=>state=v,getState:()=>state,talk:()=>talk,story:()=>story,msg:()=>msg,zone:()=>zone,interact:()=>0,openCron,openWard,toggleMap,openOpts,titleItems,pauseItems,aTitulo,TABS,NPCS,LANT,CHESTS,ECHO,ARENA,setPaused:v=>paused=v,optOpen:()=>optOpen,objective:typeof objective==='function'?objective:null};
@@ -7217,5 +7416,6 @@ function frame(now){
 requestAnimationFrame(frame);
 }
 </script>
+<script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('../sw.js').catch(()=>{}));</script>
 </body>
 </html>

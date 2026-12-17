@@ -3366,6 +3366,141 @@ function hudEstado(){
   if(boss&&boss.alive&&boss.bleed>0){ctx.font='14px "Alegreya Sans",sans-serif';ctx.textAlign='left';ctx.fillStyle=hexA(ambJ.col,.9);ctx.fillText('Se desangra',VW/2+246,VH-22)}
   hudAnim();drawMinimapa();
 }
+/* ---------- zonas ampliadas: cada parte crece con una zona opcional ----------
+   Cada parte llama a ampliar({...}) desde su 9_ampliacion.js con el trozo de mapa nuevo (tallar), sus zonas,
+   su tema (colores, música, motivo y familia de enemigos), faroles, enemigos, tablillas, carteles, un cofre,
+   un vecino con su misión, puertas que se abren solas cuando toca y un guardián menor: una criatura enorme
+   de la zona, con nombre y barra de vida, que guarda la puerta del cofre. */
+let AMP=null;
+// las prendas de los tres cofres nuevos: se ven en el armario de las tres partes
+const AMP_COS=[
+  ['horizonte','capa','Capa del Horizonte','epica',['#c89a5a','#8a6232','#3a2812','#e8c48a','#5a3e1c'],'menor','Tras la puerta del Centinela de Cera, en el Horizonte Roto (primera parte)'],
+  ['fanal','llama','Llama del Fanal','epica',['#2a3aa0','#6aa0ff','#fff4c8','#ffd070'],'menor','Tras la puerta de la Polilla del Fanal, en el Faro Enterrado (segunda parte)'],
+  ['lapida','estela','Estela de Lápida','epica',['#9a92b0','#f4f0ff'],'menor','Tras la puerta del Escarabajo de las Lápidas, en la Cripta de las Eras (la víspera)']];
+for(const it of AMP_COS){if(COSM[it[0]])continue;const[id,slot,n,r,d,src,txt]=it;
+  let i=-1;COS.forEach((c,j)=>{if(c[1]===slot)i=j});COS.splice(i+1,0,it.slice(0,6));COSM[id]={id,slot,n,r,d,src,txt}}
+{const f0=srcText;srcText=function(c){return c&&c.src==='menor'?c.txt||'Tras la puerta de un guardián menor':f0.apply(this,arguments)}}
+
+const ampVencido=()=>!!(AMP&&AMP.menor&&dest.f['menor_'+AMP.menor.id]);
+function ampTabLeida(i){const t=AMP&&TABS[AMP.tab0+i];return!!(t&&t.read)}
+function ampEnZona(tx,ty){const z=zoneAt(tx,ty);return!!(z&&AMP&&AMP.claves.includes(z[5]))}
+
+function ampliar(A){
+  AMP=A;A.claves=Object.keys(A.temas||{});A.puertas=A.puertas||[];
+  if(A.menor&&A.menor.puerta)A.puertas.push({r:A.menor.puerta,abierta:ampVencido,menor:1});
+  // el mapa: se talla después del de siempre; las puertas empiezan cerradas y se abren en cuanto toca
+  {const f0=buildMap;buildMap=function(){f0.apply(this,arguments);const base=map.slice();A.tallar();for(const P of A.puertas){const[x,y,w,h]=P.r;rect(x,y,w,h,1)}
+    A.celdas=[];for(let i=0;i<map.length;i++)if(map[i]!==base[i])A.celdas.push(i,base[i]);
+    chunks.clear();chunkLights.clear()}}
+  // los escondites y pasadizos se colocan solos según el mapa: se calculan sobre el mapa de siempre, sin la zona nueva,
+  // para que sigan en el mismo sitio y las partidas guardadas los reconozcan
+  A.l0=LANT.length;A.n0=NPCS.length;A.c0=CHESTS.length;A.s0=SIGNS.length;
+  if(typeof ocultosCrear==='function'){const f0=ocultosCrear;ocultosCrear=function(){
+    const C=A.celdas||[],ahora=[];for(let j=0;j<C.length;j+=2){ahora.push(map[C[j]]);map[C[j]]=C[j+1]}
+    const q=[[LANT,A.l0],[NPCS,A.n0],[TABS,A.tab0],[chests,A.c0],[SIGNS,A.s0]].map(([a,n])=>[a,a.splice(n)]);
+    try{f0.apply(this,arguments)}finally{for(let j=0;j<C.length;j+=2)map[C[j]]=ahora[j/2];for(const[a,r]of q)a.push(...r)}}}
+  ZONES.push(...A.zonas);
+  // el tema: colores (con el mismo realce que las demás zonas), música, motivo y familia de las criaturas
+  for(const k in A.temas){const t=A.temas[k];PAL[k]=t.pal;PR[k]={};
+    for(const c in t.pal){let v=h2r(t.pal[c]);const f=typeof VIVO!=='undefined'&&VIVO[c];
+      if(f&&v.length>=3){const[h,s,l]=vRgbHsl(v);v=vHslRgb(h,Math.min(1,s*f[0]),Math.min(.9,l*f[1]))}PR[k][c]=v}
+    if(PR[k].dark&&PR[k].fog){const d=PR[k].dark,fg=PR[k].fog;PR[k].dark=[0,1,2].map(i=>Math.round(d[i]*.72+fg[i]*.28))}
+    THEMES[k]=t.musica||THEMES[t.base]||THEMES.umbral;ZSIG[k]=t.motivo||ZSIG[t.base]||ZSIG.umbral;FAM_Z[k]=t.fam||'piedra'}
+  for(const[x,y]of A.lant||[])LANT.push({x:x*T+T/2,y:(y+1)*T});
+  A.tab0=TABS.length;for(const[x,y,t]of A.tabs||[])TABS.push({x:x*T+T/2,y:(y+1)*T,t,read:false});
+  for(const s of A.carteles||[])SIGNS.push(s);
+  for(const c of A.cofres||[])CHESTS.push(c);
+  for(const e of A.enem||[])ENEM.push(e);
+  if(A.menor){const M=A.menor;ENEM.push([M.t,M.tx,M.ty,{menor:1}])}
+  // el vecino nuevo y su misión
+  const V=A.vecino;
+  if(V){NPCS.push({id:V.id,name:V.name,tx:V.tx,ty:V.ty,x:V.tx*T+T/2,y:(V.ty+1)*T});VEC[V.id]=V.spec;if(V.bark)NPC_BARK[V.id]=V.bark;
+    {const f0=npcLines;npcLines=function(id){return id===V.id?V.lineas():f0.apply(this,arguments)}}
+    if(A.mision&&typeof MISIONES!=='undefined')MISIONES.push(A.mision)}
+  // las criaturas de la zona: su rango va con lo avanzada que está la zona en la historia, no con su sitio en la lista
+  {const f0=mkEnemy;mkEnemy=function(a){const e=f0.apply(this,arguments);
+    if(a[3]&&a[3].menor)ampMenorHacer(e);
+    else if(A.nivel!=null&&ampEnZona(a[1],a[2])){const h=hr(a[1]*7.31+a[2]*13.17),f=A.nivel,r=h<.04+.16*f?2:h<.16+.32*f?1:0;
+      e.hp+=(r-(e.rango||0))*2;e.rango=r;e.hp0=e.hp}
+    return e}}
+  {const f0=changeDiff;changeDiff=function(){const G=enemies.filter(e=>e.menor).map(e=>[e,e.hp]);f0.apply(this,arguments);for(const[e,h]of G)e.hp=h}}
+  {const f0=step;step=function(dt){f0.apply(this,arguments);try{ampTick(dt)}catch(e){}}}
+  {const f0=drawEnemies;drawEnemies=function(){ampDibujar(f0,this,arguments)}}
+  {const f0=hud;hud=function(){f0.apply(this,arguments);try{ampHud()}catch(e){}}}
+  if(V)VOZ_PERFIL[V.name.split(',')[0].toLowerCase()]=V.voz||{g:'f',e:'adulta'};
+  if(A.menor)VOZ_PERFIL[A.menor.n.toLowerCase().replace(/^(el|la|los|las)\s+/,'')]={g:'c',e:'mayor'};
+}
+
+/* --- el guardián menor: una criatura de la zona, mucho más grande, con un golpe propio --- */
+function ampMenorHacer(e){
+  const M=AMP.menor,s=M.esc||2.2,vuela=e.t==='f',cx=e.x+e.w/2,ay=vuela?e.y+e.h/2:e.y+e.h;
+  e.menor=1;e.esc=s;e.w0=e.w;e.h0=e.h;e.w=Math.round(e.w*s);e.h=Math.round(e.h*s);e.x=cx-e.w/2;e.y=vuela?ay-e.h/2:ay-e.h;
+  if(e.hx!=null){e.hx=e.x;e.hy=e.y}
+  e.rango=2;e.hp=e.hp0=M.hp+3*(D().ehp||0);e.mc=2;e.carga=0;
+  if(dest.f['menor_'+M.id]){e.dead=true;e._dm=1;e.lejos=1}
+}
+function ampMenorAtaca(e,q,f2){
+  const cx=e.x+e.w/2,cy=e.y+e.h/2;
+  if(e.t==='f'){const n=f2?7:5,a0=Math.atan2(q.y+q.h/2-cy,q.x+q.w/2-cx),v=f2?230:190;
+    for(let i=0;i<n;i++){const a=a0+(i-(n-1)/2)*.28;proj.push({k:'orb',x:cx-6,y:cy-6,w:12,h:12,vx:Math.cos(a)*v,vy:Math.sin(a)*v,life:4})}
+    sfx(520,.25,'triangle',.05,260)}
+  else{const fy=e.y+e.h;for(const d of[-1,1])proj.push({k:'wave',x:cx+d*(e.w/2)-15,y:fy-26,w:30,h:26,vx:d*(f2?420:340),life:2.4});
+    shake=Math.max(shake,8);sfx(90,.3,'sawtooth',.07,45);burst(cx,fy,'#c8b090',16,260,600,0);
+    if(f2)for(let i=0;i<3;i++)proj.push({k:'blob',x:cx-7,y:e.y,w:14,h:14,vx:(q.x+q.w/2-cx)/1.15+(i-1)*120,vy:-640,life:8})}
+}
+function ampMenorCae(e){
+  const M=AMP.menor,cx=e.x+e.w/2,cy=e.y+e.h/2;dest.f['menor_'+M.id]='vencido';
+  shake=12;flash=.5;burst(cx,cy,'#ffe0a0',40,320,-60);if(typeof anillo==='function')anillo(cx,cy,'#ffd8a0',140,.6,4);
+  if(typeof ambarSoltar==='function')ambarSoltar(cx,cy,14);snd('chime');
+  say('Guardián menor vencido',M.fin||'Algo se abre en la zona',4.5);saveGame()}
+function ampTick(dt){
+  if(!AMP)return;
+  // puertas: se abren cuando toca (también al cargar una partida)
+  for(const P of AMP.puertas){const[x,y,w,h]=P.r;if(P.abierta()&&solid(get(x,y))){rect(x,y,w,h,0);chunks.clear();chunkLights.clear();mapDirty=true;
+    if(!P.menor&&state==='play'&&P.aviso&&!dest.f['pa_'+x+'_'+y]){dest.f['pa_'+x+'_'+y]=1;say(P.aviso[0],P.aviso[1],4)}}}
+  if(state!=='play'||!AMP.menor)return;
+  for(const e of enemies){if(!e.menor)continue;
+    if(e.dead){if(!e.lejos&&!dest.f['menor_'+AMP.menor.id])ampMenorCae(e);continue}
+    const C=AMP.menor.caja;if(C){const x0=C[0]*T,x1=(C[1]+1)*T-e.w;if(e.x<x0||e.x>x1){e.x=Math.max(x0,Math.min(x1,e.x));if(e.vx)e.vx=-e.vx;if(e.dir!=null)e.dir=e.x<=x0?1:-1}}
+    const cx=e.x+e.w/2,cy=e.y+e.h/2,q=typeof masCerca==='function'?masCerca(cx,cy):p,dx=q.x+q.w/2-cx,dy=q.y+q.h/2-cy,d=Math.hypot(dx,dy);
+    if(d<560&&!e.visto){e.visto=1;say(AMP.menor.n,AMP.menor.sub,3.5);sfx(70,.6,'sawtooth',.06,40)}
+    if(d>1100&&e.visto){e.visto=0;e.hp=e.hp0;e.carga=0}
+    if(typeof redInv==='function'&&redInv())continue;
+    const f2=e.hp<=e.hp0/2;
+    if(e.carga>0){e.carga-=dt;if(Math.random()<.5)parts.push({x:cx+rnd(-e.w/2,e.w/2),y:cy+rnd(-e.h/2,e.h/2),vx:0,vy:rnd(-80,-30),life:.4,max:.4,col:AMP.menor.col||'#ffb060',s:3,g:0,add:1});
+      if(e.carga<=0)ampMenorAtaca(e,q,f2)}
+    else if(d<480&&Math.abs(dy)<240){e.mc-=dt;if(e.mc<=0){e.carga=.55;e.mc=f2?1.9:2.9}}}
+}
+/* --- dibujo: puertas cerradas y el guardián a su tamaño --- */
+function ampPuertasDibujar(){
+  for(const P of AMP.puertas){const[x,y,w,h]=P.r;if(!solid(get(x,y)))continue;const X=x*T,Y=y*T,Wp=w*T,Hp=h*T;
+    if(X+Wp<cam.x-40||X>cam.x+VW+40||Y+Hp<cam.y-40||Y>cam.y+VH+40)continue;
+    ctx.save();ctx.fillStyle='#120c0a';ctx.fillRect(X+3,Y,Wp-6,Hp);ctx.strokeStyle='#5a4030';ctx.lineWidth=3;
+    for(let i=1;i<4;i++){const bx=X+Wp*i/4;ctx.beginPath();ctx.moveTo(bx,Y);ctx.lineTo(bx,Y+Hp);ctx.stroke()}
+    const pu=.5+.5*Math.sin(time*2+x),cy=Y+Hp/2;ctx.globalCompositeOperation='lighter';glow(X+Wp/2,cy,40,P.col||AMP.menor&&AMP.menor.col||'#ffb060',.25+.15*pu);
+    ctx.globalCompositeOperation='source-over';ctx.fillStyle=P.col||'#c8783a';ctx.beginPath();ctx.arc(X+Wp/2,cy,7,0,TAU);ctx.fill();
+    ctx.strokeStyle='#2a1a10';ctx.lineWidth=2;ctx.stroke();ctx.restore()}
+}
+function ampDibujar(f0,self,args){
+  if(!AMP)return f0.apply(self,args);
+  ampPuertasDibujar();
+  const G=enemies.filter(e=>e.menor&&!e.dead);if(!G.length)return f0.apply(self,args);
+  const all=enemies;enemies=all.filter(e=>!(e.menor&&!e.dead));
+  try{f0.apply(self,args)}finally{enemies=all}
+  for(const e of G){const s=e.esc,vuela=e.t==='f',cx=e.x+e.w/2,ay=vuela?e.y+e.h/2:e.y+e.h,sv=[e.x,e.y,e.w,e.h,e.hx,e.hy];
+    if(e.carga>0){ctx.save();ctx.globalCompositeOperation='lighter';glow(cx,e.y+e.h/2,e.w*1.1,AMP.menor.col||'#ffb060',.35*(1-e.carga/.55)+.1);ctx.restore()}
+    e.w=e.w0;e.h=e.h0;e.x=cx-e.w/2;e.y=vuela?ay-e.h/2:ay-e.h;if(e.hx!=null){e.hx=e.x;e.hy=e.y}
+    enemies=[e];ctx.save();ctx.translate(cx,ay);ctx.scale(s,s);ctx.translate(-cx,-ay);
+    try{f0.apply(self,args)}finally{ctx.restore();enemies=all;[e.x,e.y,e.w,e.h,e.hx,e.hy]=sv}}
+}
+function ampHud(){
+  if(!AMP||!AMP.menor||state!=='play'||(boss&&boss.alive))return;const e=enemies.find(e=>e.menor&&!e.dead&&e.visto);if(!e)return;
+  const w=380,x=VW/2-w/2,y=VH-34,f=Math.max(0,e.hp/e.hp0);
+  ctx.save();ctx.textAlign='center';ctx.font='15px "Alegreya Sans",sans-serif';ctx.fillStyle='#f6e8d2';ctx.shadowColor='#000';ctx.shadowBlur=6;
+  ctx.fillText(AMP.menor.n,VW/2,y-9);ctx.shadowBlur=0;
+  ctx.fillStyle='rgba(4,6,10,.75)';ctx.beginPath();ctx.roundRect(x-3,y-3,w+6,12,6);ctx.fill();
+  const g=ctx.createLinearGradient(x,0,x+w,0);g.addColorStop(0,'#c8401a');g.addColorStop(1,AMP.menor.col||'#ffb060');
+  ctx.fillStyle=g;ctx.beginPath();ctx.roundRect(x,y,w*f,6,3);ctx.fill();ctx.restore()}
 /* ---------- animaciones e indicaciones ---------- */
 let anims=[],promptA=new Map(),promptVis=new Set(),golpeT={t:0,dir:0},hpVisto=null;
 function anillo(x,y,col,r,d,w){if(anims.length<80)anims.push({k:'ring',x,y,col,r,d:d||.3,t:0,w:w||3})}
@@ -5108,6 +5243,7 @@ function listaLogros(){
   for(const e of ETAPAS)G('Fases','etapa:'+e.id,`${e.n}: ${e.t}`,'Alcanza esta fase de la historia',()=>!!etapas[e.id]);
   for(const k in ARENA)G('Guardianes','jefe:'+k,`Vencer ${('a '+(BOSSN[k]||ARENA[k].name)).replace(/^a el /,'al ')}`,ARENA[k].name,()=>!!beaten[k]);
   G('Guardianes','jefes','Ningún guardián en pie','Vence a todos los guardianes',()=>Object.keys(ARENA).every(k=>beaten[k]));
+  if(typeof AMP!=='undefined'&&AMP&&AMP.menor)G('Guardianes','menor:'+AMP.menor.id,`Vencer ${('a '+AMP.menor.n).replace(/^a el /,'al ')}`,AMP.menor.sub,()=>ampVencido());
   G('Objetos','rara','Algo raro','Consigue un objeto raro para el armario',()=>tieneRareza('rara')||tieneRareza('epica')||tieneRareza('legendaria'));
   G('Objetos','epica','Algo épico','Consigue un objeto épico',()=>tieneRareza('epica')||tieneRareza('legendaria'));
   G('Objetos','legendaria','Leyenda','Consigue un objeto legendario',()=>tieneRareza('legendaria'));
@@ -6602,11 +6738,11 @@ function vidaApagada(i,x,y){
   for(let j=0;j<4;j++){const v=u*1.1-j*.16;if(v<0||v>1)continue;ctx.fillStyle=`rgba(150,152,165,${.4*(1-v)})`;ctx.beginPath();ctx.arc(x+Math.sin(v*5+j*2)*5,y-2-v*34,2.5+v*7,0,TAU);ctx.fill()}
   return k}
 /* ---------- la trilogía: saltar entre la precuela, la historia principal y la secuela ----------
-   Sólo donde las tres partes viajan juntas (la app de escritorio y la web): la principal en la raíz,
+   Donde las tres partes viajan juntas (la app de escritorio, la web y la app móvil): la principal en la raíz,
    las otras dos en precuela/ y secuela/. Cada parte guarda sus partidas y sus logros por separado. */
 const TRILOGIA=[['precuela','Ascua: la víspera','La precuela'],['principal','Ascua bajo las raíces','La historia principal'],['secuela','Ascua II: la marcha de las brasas','La secuela']];
 const PARTE_ACTUAL=/\/precuela\//.test(location.pathname)?'precuela':/\/secuela\//.test(location.pathname)?'secuela':'principal';
-const hayTrilogia=()=>!CAP&&(/Electron/.test(navigator.userAgent)||/(^|\.)github\.io$/.test(location.hostname));
+const hayTrilogia=()=>CAP||/Electron/.test(navigator.userAgent)||/(^|\.)github\.io$/.test(location.hostname);
 let triOpen=null;
 function abrirTrilogia(){triOpen={sel:Math.max(0,TRILOGIA.findIndex(t=>t[0]===PARTE_ACTUAL))};snd('page')}
 function irAParte(id){
@@ -6812,7 +6948,7 @@ function drawVecinos(){
 }
 /* versión del juego: abajo a la derecha en el título y en los menús de pausa.
    La pone construir.py al construir, leyéndola de escritorio/package.json (la misma que se publica) */
-const ASCUA_V="1.15.0";
+const ASCUA_V="1.16.0";
 function drawVersion(){
   if(!(state==='title'||state==='setup'||(paused&&state==='play')||mapOpen))return;
   ctx.save();ctx.font='12px "Alegreya Sans",sans-serif';ctx.textAlign='right';ctx.textBaseline='alphabetic';
@@ -7199,6 +7335,64 @@ const PARTE_LEG={
     ...(hecha('cera_invierno')?['Vela tiene ya una cera que no se le derrite. La enseña a todo el mundo, aunque nadie se la pida.']:[])]};
 // en qué zona va el altar de cada prueba (el sitio exacto se busca solo)
 const ZONA_PRUEBA={cera:'cera',ceniza:'umbral',faro:'escarcha',dos:'galeria'};
+/* ---------- el Horizonte Roto: ruinas de la nación de las velas, al este de la Grieta del Deshielo ----------
+   Se entra rompiendo la pared agrietada de la Grieta, a media altura. Arriba, las ruinas y Sebo, que las excava;
+   abajo, la Calzada de las Eras; al fondo, el Atrio del Centinela, con su cofre detrás de la puerta. */
+ampliar({
+  nivel:1,
+  tallar(){
+    // entrada: pared agrietada en la Grieta del Deshielo, junto al saliente de media altura
+    rect(266,24,4,4,0);rect(266,24,1,4,6);
+    // el Horizonte Roto: columnas rotas que cuelgan del techo y un tocón en el suelo
+    rect(270,20,28,9,0);rect(277,20,1,3,1);rect(289,20,1,2,1);rect(285,27,1,2,1);
+    plat(274,25,3);plat(282,23,4);plat(292,24,4);
+    // bajada a la Calzada, con salientes para volver a subir
+    rect(294,29,4,4,0);plat(291,36,3);plat(294,33,2);plat(296,30,2);
+    // la Calzada de las Eras, con un foso de brasas viejas
+    rect(281,33,17,6,0);rect(286,39,4,1,0);rect(286,40,4,1,2);
+    // el Atrio del Centinela y el hueco del cofre
+    rect(270,30,11,9,0);plat(272,35,3);plat(277,32,3);
+    rect(267,35,3,4,0)},
+  zonas:[['El Horizonte Roto',266,19,32,11,'ruinas'],['Calzada de las Eras',281,30,17,10,'ruinas'],['Atrio del Centinela',266,30,15,10,'ruinas']],
+  temas:{ruinas:{
+    pal:{skyT:'#5a4a36',skyB:'#140f0a',far:'#4a3c2a',mid:'#30271b',near:'#1c160e',fog:'#d8b888',ray:'#fff0d0',dark:'#070504',moss:'#e8d0a0',rim:'#6a5638',acc:'#ffc070'},
+    musica:{root:51,sc:'dor',bpm:56,ch:[[0,2,4,6],[5,7,9],[3,5,7],[4,6,8]],mel:'box',den:.2,bass:'drone',pad:.05,choir:1},
+    motivo:{alto:{i:'celesta',o:24,v:.05,cada:2,m:[[0,0,4],[4,2,2],[6,4,6],[16,5,2],[18,4,2],[20,2,4],[24,0,8]]},bajo:{i:'cuerda',o:-24,v:.06,m:[[0,0,16]]}},
+    fam:'cera'}},
+  lant:[[281,28]],
+  tabs:[[290,28,'Una losa con tres marcas: una gota, una llama alta y una huella. Debajo, en letra muy antigua: «Tres eras, una nación». Alguien ha rayado encima: «Mentira».'],
+    [280,38,'«Aquí guardamos lo que ninguna era quiso: los nombres de los hijos de dos fuegos. Que el Centinela no deje pasar a quien venga a borrarlos.»']],
+  carteles:[['Tras la grieta sopla un aire viejo  →',264,26.4]],
+  cofres:[[267,38,'horizonte']],
+  enem:[['f',287,22],['j',289,28],['c',293,28],['c',284,38],['f',290,35],['s',295,38]],
+  menor:{id:'centinela',n:'El Centinela de Cera',sub:'Guardián menor del Horizonte Roto',t:'j',tx:275,ty:38,esc:2.2,caja:[270,280],hp:18,col:'#ffc070',
+    puerta:[269,35,1,4],fin:'La puerta del Atrio se abre. Detrás hay un cofre.'},
+  vecino:{id:'sebo',name:'Sebo, el que cava',tx:273,ty:28,voz:{g:'m',e:'mayor'},
+    spec:{e:'cera',cera:'#efe0b0',ropa:'#6a5a3a',ropa2:'#2e2618',sombrero:'gorra',acc:'baston',extra:'gafas',ojo:'#5a4a2a',esc:.96},
+    bark:['(Sopla el polvo de una piedra.)','Era de la Cera… no, del Faro. No: de la Cera.','Una calle entera. Para mí solo.'],
+    lineas(){
+      if(hecha('horizonte'))return{dejar:['Las he dejado como estaban. Las piedras no necesitan que nadie las mueva: necesitan que alguien las mire.','Tú las has mirado. Con eso me vale.'],
+        farol:['He colgado un farol en la Calzada. Ya no se pierde nadie. Bueno, se pierde igual, pero con luz.'],
+        copias:['Hollín se ha llevado las copias. Dice que las va a leer en cada farol del camino. Va a tardar años. Le encanta.'],
+        leer:['Lo leí en alto, lo de los hijos de dos fuegos. Delante de las piedras. Se me quebró la voz en la mitad.','No pasa nada. A las piedras también se les quebró alguna vez.']}[misSt('horizonte').v]||['…'];
+      if(ampVencido())return['La puerta del Atrio está abierta. Cuatrocientas noches empujándola, y la abres tú de un par de golpes.','No me mires así. Yo cavo, no pego.'];
+      if(talked.sebo)return['Abajo está la Calzada de las Eras. Cada piedra es de una era distinta: cera, faro, ceniza. Se nota en cómo están puestas.',
+        'Al fondo hay un Centinela que no deja pasar a nadie. Lleva ahí desde antes de que existiera la palabra «antes».'];
+      return['¡Cuidado dónde pisas! Eso que tienes debajo es una calle. Tiene más años que la Hoguera.',
+        'Me llamo Sebo. Las velas de sebo no damos buena luz, pero aguantamos mucho. Por eso me dejan cavar.',
+        'Esto era la nación de las velas. Velas que pensaban, que tenían calles, leyes y peleas. Sobre todo peleas.']}},
+  mision:{id:'horizonte',quien:'sebo',t:'Lo que dice el horizonte',
+    resumen:'Sebo excava las ruinas de la nación de las velas. Al fondo de la Calzada de las Eras hay una puerta que guarda un Centinela de cera.',
+    oferta:['Oye. Tú tienes pinta de saber golpear cosas.','Al fondo de la Calzada hay una puerta. Detrás, dicen las piedras, la nación guardó algo que ninguna de sus eras quería.','Y delante, el Centinela. ¿Me abres esa puerta? Yo te cuento luego lo que pone.'],
+    pasos:[{txt:'Baja a la Calzada de las Eras',ok:()=>zone==='Calzada de las Eras'},{txt:'Vence al Centinela de Cera',ok:ampVencido},
+      {txt:'Lee la losa del Atrio del Centinela',ok:()=>ampTabLeida(1)}],
+    cierre:['¿Nombres? ¿De los hijos de dos fuegos? …Guardados detrás de una puerta, para que nadie los borrara.','Ni los querían ni los dejaban olvidar. Qué nación tan rara. Qué nación tan nuestra.'],
+    finQ:'Sebo se limpia las gafas. ¿Qué hacéis con lo que dice el horizonte?',
+    fin:[{t:'Dejar las ruinas como están, que las lea quien venga',v:'dejar',fac:{cera:2},ambar:60},
+      {t:'Colgar un farol en la Calzada, que nadie se pierda',v:'farol',fac:{faro:2},ambar:60},
+      {t:'Copiarlo todo y dárselo a Hollín, que lo lleve lejos',v:'copias',fac:{ceniza:2},ambar:60},
+      {t:'Leer en alto los nombres de los hijos de dos fuegos',v:'leer',fac:{cera:1},mez:1,ambar:60}]}
+});
 /* ---------- bucle ---------- */
 newGame();state='title';syncAudioUI();
 window._t={get,ZONES,ENEM,dest:()=>dest,quedan,coop:()=>coop,P1,P2,unirJ2,dejarJ2,golpear:q=>{golpeJ=q;return hurt(q.x+q.w/2+10)},hablar:(n,l,e)=>startTalk(n,l,e),pregunta,hit2:()=>hit2,down2:()=>down2,killBoss:()=>{if(boss&&boss.alive){boss.hp=0;killBoss()}},loadGame,newGame,setState:v=>state=v,getState:()=>state,talk:()=>talk,story:()=>story,msg:()=>msg,zone:()=>zone,interact:()=>0,openCron,openWard,toggleMap,openOpts,titleItems,pauseItems,aTitulo,TABS,NPCS,LANT,CHESTS,ECHO,ARENA,setPaused:v=>paused=v,optOpen:()=>optOpen,objective:typeof objective==='function'?objective:null};

@@ -123,9 +123,13 @@ Se abre a pantalla completa y en horizontal, con joystick y botones táctiles, y
 
 ## Descargar para Windows
 
-1. Ve a **[Releases](../../releases/latest)** y descarga **`Ascua-Setup.exe`**.
-2. Ábrelo y sigue el instalador: crea accesos en el escritorio y en el menú Inicio.
-3. Para tener la versión nueva, entra en **Opciones › Actualizar** dentro del juego: descarga lo nuevo desde aquí, desde GitHub, sin reinstalar. Las partidas no se tocan.
+1. Descarga **[`Ascua-Setup.exe`](../../releases/latest/download/Ascua-Setup.exe)** desde **[Releases](../../releases/latest)**. El instalador no está dentro del repositorio: por su tamaño (unos 216 MB, con las voces) se publica sólo como archivo de cada versión, así que al clonar el repositorio no lo verás.
+2. Ábrelo y sigue los pasos. Puedes elegir la carpeta donde se instala (el juego irá en una carpeta «Ascua» dentro de la que elijas) y crea accesos en el escritorio y en el menú Inicio.
+3. ¿Quieres cambiar la carpeta más adelante? Vuelve a abrir el instalador y elige otra: el juego se traslada allí y se borra de la anterior. Las partidas no se pierden, porque se guardan aparte.
+
+![El instalador de Ascua bajo las raíces](docs/capturas/instalador.png)
+
+4. Para tener la versión nueva, entra en **Opciones › Actualizar** dentro del juego: descarga lo nuevo desde aquí, desde GitHub, sin reinstalar. Las partidas no se tocan.
 
 ¿Prefieres no instalar? Descarga `Ascua-bajo-las-raices-Windows.zip`, descomprímelo y abre **`Ascua.exe`**.
 

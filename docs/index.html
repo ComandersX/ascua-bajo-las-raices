@@ -1037,7 +1037,7 @@ function interact(dt){
       else if(r.k==='tear'){say('Lágrima de Hoguera',`${tearsN()} de 8. Brasero, en el refugio, sabrá qué hacer con ellas`,4)}
       else{p.maxHp++;p.hp=p.maxHp;say('Fragmento de Ascua','Alguien la guardó para este día. Una ascua más de vida',4)}saveGame()}}
   if(state==='play'&&p.onG&&hit.u){
-    for(const n of NPCS)if(n.near){const l=npcLines(n.id);talked[n.id]=true;startTalk(n.name,l,n.id==='brasero'?braseroEnd:null);return}
+    for(const n of NPCS)if(n.near){const l=[...(npcLines(n.id)||[]),...(misionLineas(n.id)||[])];talked[n.id]=true;startTalk(n.name,l,n.id==='brasero'?braseroEnd:null);return}
     for(const t of TABS)if(t.near){t.read=true;startTalk('Inscripción',[t.t]);return}
   }
   for(const n of NPCS)n.near=Math.abs(n.x-(p.x+p.w/2))<44&&Math.abs(n.y-(p.y+p.h))<(n.fly?90:10);
@@ -1088,7 +1088,7 @@ function step(dt){
   saveT=Math.max(0,saveT-dt);
   if(revConf){if(state!=='play'||boss)revConf=null;else{updateRevConf();return}}
   if(wardOpen){updateWard();return}
-  if(cronOpen){updateCron();return}
+  if(diario){diarioTick();return}if(cronOpen){updateCron();return}
   if(optOpen){updateOpts();return}
   if(cerem){ceremTick(dt);return}if(state==='chapter'){updateChapter(dt);return}
   if(state==='setup'){updateSetup();return}
@@ -1116,13 +1116,13 @@ function step(dt){
     if(hit.u){pauseSel=(pauseSel+pn-1)%pn;snd('blip',520)}if(hit.d){pauseSel=(pauseSel+1)%pn;snd('blip',520)}
     if(hit.e||hit.j){const id=PI[pauseSel][0];
       if(id==='seguir'){paused=false;snd('page');return}if(id==='mapa'){paused=false;toggleMap();return}if(id==='armario'){openWard('pausa');return}
-      if(id==='logros'){abrirLogros();return}if(id==='cronica'){openCron();return}if(id==='opciones'){openOpts('pausa');return}if(id==='dif'){changeDiff(1);return}
+      if(id==='logros'){abrirLogros();return}if(id==='cronica'){openCron();return}if(id==='misiones'){abrirDiario();return}if(id==='opciones'){openOpts('pausa');return}if(id==='dif'){changeDiff(1);return}
       if(id==='cmult'){cambiarMult(coop.mult>=4?-2:1);return}if(id==='red'){paused=false;if(redAnf()){cerrarRed();say('Sala cerrada','Vuelves a jugar sola',3)}else abrirSala();return}if(id==='coop'){if(coop&&coop.pad==='red'){cerrarRed();paused=false;return}paused=false;if(coop)dejarJ2();else llamarJ2();return}if(id==='menu'||id==='salir'){aTitulo();if(id==='salir')salirJuego();return}}
     if(hit.o){openOpts('pausa');return}if(PI[pauseSel]&&PI[pauseSel][0]==='cmult'){if(hit.l)cambiarMult(-1);if(hit.r)cambiarMult(1)}else if(PI[pauseSel]&&PI[pauseSel][0]==='dif'){if(hit.l)changeDiff(-1);if(hit.r)changeDiff(1)}else if(PI[pauseSel]&&PI[pauseSel][0]==='arma'){if(hit.l)armaCambiar(-1);if(hit.r)armaCambiar(1)}if(hit.s)openWard('pausa');if(hit.b)openCron();return}
   if(state==='dead'){deadT-=dt;updateParts(dt);if(deadT<=0)respawn();return}
   if(hitstop>0){hitstop-=dt;return}
   playT+=dt;updateDestino(dt);
-  if(!P1.down)updatePlayer(dt);coopStep(dt);const ds=dt*D().spd*spdV();updateEnemies(ds);enemigosZona(ds);p=P1;climaTick(ds);if(boss)p=cercano(boss);try{if(!jefePrevio(ds))updateBoss(ds*jefeVel());jefePost(ds)}finally{p=P1}updateProj2(ds);updateProjS(ds);updateProjX(ds);updateProj(ds);proyObstaculos();updateShots(dt);updateParts(dt);interact(dt);updateLoot(dt);interact2();updatePages();updateEtapas();updateLife(dt);updateGuide(dt);tickAmbiente(dt);updateCam(dt);
+  if(!P1.down)updatePlayer(dt);coopStep(dt);const ds=dt*D().spd*spdV();updateEnemies(ds);enemigosZona(ds);p=P1;climaTick(ds);misionesTick(ds);if(boss)p=cercano(boss);try{if(!jefePrevio(ds))updateBoss(ds*jefeVel());jefePost(ds)}finally{p=P1}updateProj2(ds);updateProjS(ds);updateProjX(ds);updateProj(ds);proyObstaculos();updateShots(dt);updateParts(dt);interact(dt);updateLoot(dt);interact2();updatePages();updateEtapas();updateLife(dt);updateGuide(dt);tickAmbiente(dt);updateCam(dt);
   if(++revealN%6===0)reveal();
 }
 
@@ -1358,7 +1358,7 @@ const FARO_END=['En la Atalaya, el faro tose dos veces y se enciende sobre la ni
   'Ascua las cuenta, porque alguien tiene que hacerlo: doscientas ochenta y siete. Faltan veinticinco. Contestan doscientas ochenta y siete.',
   'Tizón se sienta en la nieve y llora como lloran los fareros: de cara al viento, para que parezca que es el frío.'];
 const TEASE_END=['Lo que el silencio no contesta es lo que la campana preguntó durante cuatrocientas noches: ¿dónde están?','En el refugio, Brasero lleva un rato mirando el fuego sin echarle leña. Cuando alguien hace eso, es que tiene algo que contar.'];
-function endSlides(){return finalPrincipal()}
+function endSlides(){return legadoFinal(finalPrincipal())}
 function iceMelt(){if(get(230,52)===1){rect(230,51,1,4,0);burst(230*T+16,53*T,'#dff2ff',40,260,300,0);say('El hielo cede','Al este del lecho, la pared de escarcha se derrite. Algo frío espera más allá',6)}}
 
 /* ---- personajes ---- */
@@ -2155,7 +2155,7 @@ let optOpen=null,guideMode=0;try{const v=localStorage.getItem('ascua-guia');if(v
 const ES_APP=CAP?CAP_OS==='android':/Electron/.test(navigator.userAgent)||matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches||navigator.standalone===true;
 function titleItems(){const it=hasSave?['Continuar','Partidas','Opciones']:['Comenzar','Opciones'];it.splice(it.indexOf('Opciones'),0,'Unirse en línea','Logros',...(hayTrilogia()?['Trilogía']:[]));if(ES_APP)it.push('Salir');return it}
 let pauseSel=0;
-function pauseItems(){const it=[['seguir','Continuar'],['mapa','Mapa'],['armario','Armario'],['cronica','Crónica'],['logros','Logros'],['opciones','Opciones'],['dif',`Dificultad: ‹ ${D().n} ›`],...(armaMas()?[['arma',armaFila()]]:[]),...(coop?[['cmult',`Dificultad a dos: ‹ ×${coop.mult} ›`]]:[]),['red',redAnf()?`Cerrar partida en línea (sala ${red.code})`:'Abrir partida en línea'],['coop',coop?'Jugador 2: retirarse':coopJoin?'Jugador 2: esperando…':'Jugador 2: unirse (cooperativo)'],['menu','Volver al menú principal']];if(ES_APP)it.push(['salir','Salir del juego']);return it}
+function pauseItems(){const it=[['seguir','Continuar'],['mapa','Mapa'],['armario','Armario'],['cronica','Crónica'],['logros','Logros'],['opciones','Opciones'],['dif',`Dificultad: ‹ ${D().n} ›`],...(armaMas()?[['arma',armaFila()]]:[]),...(misLista().length?[['misiones',misFila()]]:[]),...(coop?[['cmult',`Dificultad a dos: ‹ ×${coop.mult} ›`]]:[]),['red',redAnf()?`Cerrar partida en línea (sala ${red.code})`:'Abrir partida en línea'],['coop',coop?'Jugador 2: retirarse':coopJoin?'Jugador 2: esperando…':'Jugador 2: unirse (cooperativo)'],['menu','Volver al menú principal']];if(ES_APP)it.push(['salir','Salir del juego']);return it}
 function aTitulo(){saveGame();paused=false;boss=null;mapOpen=false;state='title';hasSave=anySave();menuSel=0;snd('rest')}
 function salirJuego(){snd('page');if(CAP&&CAP_OS==='android'){try{window.Capacitor.Plugins.App.exitApp();return}catch(e){}}try{window.close()}catch(e){}
   setTimeout(()=>{if(!document.hidden)quitNote={t:performance.now(),m:MOVIL?'Para cerrar, desliza la app fuera desde las apps recientes. Tu partida ya está guardada.':'Cierra esta ventana para salir. Tu partida ya está guardada.'}},400)}
@@ -2300,7 +2300,7 @@ function updateGuide(dt){
 }
 function drawGuide(){
   if(!guideOn()||boss&&boss.alive||chapter&&chapter.ov||cerem)return;const ob=objective();if(!ob)return;const [txt,tx,ty]=ob;
-  ctx.font='16px "Alegreya Sans",sans-serif';const L=wrapText(txt,300).slice(0,3),w=332,h=34+L.length*20,x=MOVIL?14:VW-w-16,y=MOVIL?96:16;
+  ctx.font='16px "Alegreya Sans",sans-serif';const L=wrapText(txt,300).slice(0,3),w=332,h=34+L.length*20,x=MOVIL?14:VW-w-16,y=MOVIL?96:50;
   const pu=.55+.25*Math.sin(time*3);
   ctx.fillStyle='rgba(6,8,12,.82)';ctx.strokeStyle=`rgba(255,180,90,${pu})`;ctx.lineWidth=1.5;ctx.beginPath();ctx.roundRect(x,y,w,h,8);ctx.fill();ctx.stroke();
   ctx.textAlign='left';ctx.font='bold 12px "Alegreya Sans",sans-serif';ctx.fillStyle='#ffb45a';ctx.fillText('▸ OBJETIVO',x+14,y+19);
@@ -2854,7 +2854,7 @@ function hud(){
   ctx.fillStyle='#cfc8bc';for(const s of[-1,1]){ctx.beginPath();ctx.moveTo(cx+s*(r-4),cy+18);ctx.quadraticCurveTo(cx+s*(r+18),cy+22,cx+s*(r+20),cy+40);ctx.quadraticCurveTo(cx+s*(r+8),cy+30,cx+s*(r-10),cy+26);ctx.fill()}
   ctx.beginPath();ctx.moveTo(cx-6,cy-r+1);ctx.quadraticCurveTo(cx,cy-r-14,cx+6,cy-r+1);ctx.fill();
   if(p.ess>=healCost()){ctx.globalCompositeOperation='lighter';glow(cx,cy,54,'#ffb45a',.18+.1*Math.sin(time*4));ctx.globalCompositeOperation='source-over'}
-  drawTermo();vidaSeguir();for(let i=0;i<p.maxHp;i++){const x=110+i*30,y=50;
+  drawTermo();drawMisHud();vidaSeguir();for(let i=0;i<p.maxHp;i++){const x=110+i*30,y=50;
     if(i<p.hp)vidaLlama(i,x,y);
     else{const ka=vidaApagada(i,x,y);ctx.globalAlpha=vidaAp[i]!=null?Math.min(1,ka*1.4):1;ctx.strokeStyle='#3d4a5c';ctx.lineWidth=2;ctx.save();ctx.translate(x,y+10);ctx.scale(.62,.62);ctx.beginPath();ctx.moveTo(-7,0);ctx.quadraticCurveTo(-8,-10,-2,-18);ctx.quadraticCurveTo(1,-26,2,-30);ctx.quadraticCurveTo(5,-20,8,-12);ctx.quadraticCurveTo(9,-2,4,0);ctx.closePath();ctx.stroke();ctx.restore();ctx.globalAlpha=1}}
   ctx.font='15px "Alegreya Sans",sans-serif';ctx.textAlign='left';ctx.fillStyle='rgba(210,220,232,.85)';
@@ -2949,7 +2949,7 @@ function overlays(){
   if(state==='chapter'&&chapter)drawChapter();else if(chapter&&chapter.ov&&state==='play')drawEtapaOv();if(cerem)drawCerem();
   if(wardOpen)drawWard();
   if(state==='play'&&!paused&&!mapOpen&&!cronOpen&&!wardOpen&&!talk)drawGuide();
-  if(cronOpen)drawCron();
+  if(cronOpen)drawCron();if(diario)drawDiario();
   if(slotUI)drawSlots();
   if(optOpen)drawOpts();
 }
@@ -3048,11 +3048,14 @@ function drawAmbar(){
 function gema(x,y,r){ctx.fillStyle='#ffc75a';ctx.beginPath();ctx.moveTo(x,y-r);ctx.lineTo(x+r*.75,y);ctx.lineTo(x,y+r);ctx.lineTo(x-r*.75,y);ctx.closePath();ctx.fill();ctx.fillStyle='#fff3d0';ctx.fillRect(x-1,y-r*.55,2,3)}
 function hudAmbar(){
   if(state!=='play'||mapOpen)return;const x=MOVIL?VW-150:28,y=MOVIL?118:126,a=ambar?(.75+.25*Math.min(1,ambarVis)):.45;
-  ctx.globalAlpha=a;if(ambarVis>0){ctx.globalCompositeOperation='lighter';glow(x,y,22,'#ffb43c',.25*Math.min(1,ambarVis));ctx.globalCompositeOperation='source-over'}
-  gema(x,y,7);ctx.font='bold 15px "Alegreya Sans",sans-serif';ctx.textAlign='left';ctx.fillStyle='#ffe2a8';ctx.fillText(String(ambar),x+12,y+5);ctx.globalAlpha=1;
+  ctx.globalAlpha=a;if(ambarVis>0){ctx.globalCompositeOperation='lighter';glow(MOVIL?x:VW-60,MOVIL?y:27,22,'#ffb43c',.25*Math.min(1,ambarVis));ctx.globalCompositeOperation='source-over'}
+  let px0=x;if(!MOVIL){ctx.font='bold 17px "Alegreya Sans",sans-serif';const w=ctx.measureText(String(ambar)).width+46;px0=VW-16-w;
+    ctx.fillStyle='rgba(8,10,16,.75)';ctx.strokeStyle='rgba(255,190,100,.55)';ctx.lineWidth=1.2;ctx.beginPath();ctx.roundRect(px0,12,w,30,15);ctx.fill();ctx.stroke();
+    gema(px0+18,27,8);ctx.textAlign='left';ctx.fillStyle='#ffe2a8';ctx.fillText(String(ambar),px0+32,33)}
+  else{gema(x,y,7);ctx.font='bold 15px "Alegreya Sans",sans-serif';ctx.textAlign='left';ctx.fillStyle='#ffe2a8';ctx.fillText(String(ambar),x+12,y+5)}ctx.globalAlpha=1;
   // objetos listos para el próximo guardián, o los que están en marcha en el combate
   const act=!!(boss&&boss.alive&&jefeBuff.on),lista=OBJ.filter(o=>act?jefeBuff[o[0]]:objN[o[0]]>0);
-  lista.forEach((o,i)=>{const ox=x+2+i*28,oy=y+26;ctx.globalAlpha=act?(.75+.25*Math.sin(time*5+i)):.8;objIcono(o[0],ox,oy,act);
+  lista.forEach((o,i)=>{const ox=MOVIL?x+2+i*28:px0-20-i*28,oy=MOVIL?y+26:27;ctx.globalAlpha=act?(.75+.25*Math.sin(time*5+i)):.8;objIcono(o[0],ox,oy,act);
     if(!act&&objN[o[0]]>1){ctx.font='bold 11px "Alegreya Sans",sans-serif';ctx.textAlign='left';ctx.fillStyle='#ffe2a8';ctx.fillText(objN[o[0]],ox+8,oy+10)}});ctx.globalAlpha=1}
 
 /* --- objetos para los guardianes: se compran en la tienda y se activan solos al empezar el combate --- */
@@ -3708,10 +3711,10 @@ function updateDestino(dt){
 function merito(k){const v=p.hp/p.maxHp;dest.f['v_'+k]=v>=.75?'limpia':v>.34?'dura':'al_limite';dest.f['h_'+k]=p.hp}
 function hudDestino(){
   /* bajo el nombre de la zona mientras se muestra, para no pisarlo */
-  let y=zoneT>0?150:96;ctx.textAlign='right';
+  let y=MOVIL?(zoneT>0?150:96):206;ctx.textAlign=MOVIL?'right':'left';
   for(const id in dest.plazos){const q=dest.plazos[id];if(q.hecho)continue;const s=Math.max(0,q.fin-dest.reloj),m=Math.floor(s/60),ss=String(Math.floor(s%60)).padStart(2,'0'),urg=s<30;
     ctx.font='17px "Alegreya Sans",sans-serif';ctx.fillStyle=urg&&Math.sin(time*10)>0?'#ff8a6a':'rgba(255,214,160,.92)';ctx.shadowColor='#000';ctx.shadowBlur=6;
-    ctx.fillText(`⏳ ${q.txt}  ${m}:${ss}`,VW-24,y);ctx.shadowBlur=0;y+=24}
+    ctx.font=MOVIL?ctx.font:'14px "Alegreya Sans",sans-serif';ctx.fillText(`⏳ ${q.txt}  ${m}:${ss}`,MOVIL?VW-24:22,y);ctx.shadowBlur=0;y+=24}
   ctx.textAlign='left';
 }
 /* ---------- cámara al recibir daño, animación de los guardianes y voces ---------- */
@@ -4371,6 +4374,7 @@ function listaLogros(){
   G('Historia','fin',`Completar «${nombreJuego()}»`,'Llega a cualquiera de sus finales',()=>ganado);
   for(const f of FINALES)G('Finales','final:'+f,`Final: ${f}`,'Termina la historia de esta manera',()=>ganado&&dest.finalT===f);
   G('Finales','finales',`Los ${FINALES.length} finales`,'Descubre todos los finales de esta parte',()=>FINALES.every(f=>logrosHechos['final:'+f]));
+  for(const [k,v] of Object.entries(LEGADOS_()))G('Finales','legado:'+k,`Legado: ${v.n}`,'Termina la historia con este legado de la nación de las velas',()=>ganado&&dest.legado===k);
   for(const e of ETAPAS)G('Fases','etapa:'+e.id,`${e.n}: ${e.t}`,'Alcanza esta fase de la historia',()=>!!etapas[e.id]);
   for(const k in ARENA)G('Guardianes','jefe:'+k,`Vencer a ${BOSSN[k]||ARENA[k].name}`,ARENA[k].name,()=>!!beaten[k]);
   G('Guardianes','jefes','Ningún guardián en pie','Vence a todos los guardianes',()=>Object.keys(ARENA).every(k=>beaten[k]));
@@ -4517,6 +4521,117 @@ function padUnir(list){
   const g=act||any;if(act&&padName!==act.id)padName=act.id;
   const buttons=[];for(let i=0;i<18;i++)buttons.push({pressed:!!b[i],value:b[i]?1:0});
   return{id:g.id,index:g.index,connected:true,mapping:'standard',buttons,axes:[ax,ay]}}
+/* ---------- misiones de los vecinos y legado de la nación de las velas ----------
+   Cada parte define MISIONES (en su 6_misiones.js). Una misión la ofrece un vecino cuando se cumplen sus condiciones
+   (guardianes, decisiones, otras misiones, el arma, el clima…), tiene pasos que se comprueban solos y termina con una
+   decisión que inclina el legado hacia una de las tres facciones de la vieja nación: Cereros, Faroleros o Errantes.
+   El legado (5 posibles) se suma al final de la historia: cada final de la parte se abre en cinco. */
+function FACC_(){return{cera:{n:'Cereros',e:'la Era de la Cera',d:'guardaban la memoria'},faro:{n:'Faroleros',e:'la Era del Faro',d:'guiaban y mandaban'},ceniza:{n:'Errantes',e:'la Era de la Ceniza',d:'no se quedaban en ningún sitio'}}}
+function LEGADOS_(){return{cera:{n:'La memoria encendida'},faro:{n:'El orden de los faros'},ceniza:{n:'Los caminos abiertos'},mezcla:{n:'El comienzo odiado'},olvido:{n:'Las ruinas callan'}}}
+function misDatos(){if(!dest.m)dest.m={};if(!dest.fac)dest.fac={cera:0,faro:0,ceniza:0};return dest.m}
+function misSt(id){const m=misDatos();return m[id]||(m[id]={e:'',p:0,c:0})}
+function misLista(){return typeof MISIONES!=='undefined'?MISIONES:[]}
+function misPaso(m){return m.pasos[misSt(m.id).p]}
+function misActivas(){return misLista().filter(m=>{const e=misSt(m.id).e;return e==='activa'||e==='lista'})}
+function hecha(id,v){const s=misSt(id);return s.e==='hecha'&&(v===undefined||s.v===v)}
+function misFacDos(){misDatos();return['cera','faro','ceniza'].filter(k=>dest.fac[k]>=2).length>=2}
+function misNombre(id){const n=NPCS.find(n=>n.id===id);return n?n.name.split(',')[0]:id}
+function misFac(f){if(!f)return;misDatos();for(const k in f)dest.fac[k]=(dest.fac[k]||0)+f[k]}
+const misTxt=x=>typeof x==='function'?x():x;
+function misFila(){const a=misActivas().length,h=misLista().filter(m=>misSt(m.id).e==='hecha').length;return `Misiones: ${a} en curso · ${h} de ${misLista().length} hechas`}
+function misAceptar(m){const s=misSt(m.id);s.e='activa';s.p=0;s.c=0;s.t=dest.reloj;
+  for(const e of enemies)if(e.dead)e._mc=1;
+  if(m.plazo)abrirPlazo('m_'+m.id,m.plazo,m.t);
+  say('Misión nueva: '+m.t,misTxt(m.pasos[0].txt),5);snd('chime')}
+function misAvanza(m){const s=misSt(m.id);s.p++;s.c=0;const q=misPaso(m);snd('chime');
+  if(!q){s.e='lista';if(m.plazo)cumplirPlazo('m_'+m.id);say(m.t,`Hecho. Vuelve con ${misNombre(m.quien)}`,4.5)}
+  else say(m.t,misTxt(q.txt),4.5)}
+function misCerrar(m,o){const s=misSt(m.id);s.e='hecha';s.v=o.v;s.vt=o.t;misFac(o.fac);
+  if(o.ambar)ambar+=o.ambar;if(m.pago)ambar=Math.max(0,ambar-m.pago);if(o.g)o.g();
+  const F=FACC_(),k=o.fac?Object.keys(o.fac).sort((a,b)=>o.fac[b]-o.fac[a])[0]:null;
+  say('Misión cumplida: '+m.t,k?`Tu legado se inclina hacia los ${F[k].n}`+(o.ambar?` · +${o.ambar} de ámbar`:''):(o.ambar?`+${o.ambar} de ámbar`:''),5);snd('chime');saveGame()}
+function misionesTick(dt){
+  if(state!=='play'||!misLista().length)return;
+  const act=misActivas();
+  for(const e of enemies)if(e.dead&&!e._mc){e._mc=1;
+    for(const m of act){const q=misPaso(m),s=misSt(m.id);if(s.e!=='activa'||!q||!q.matar)continue;const k=q.matar;
+      if((!k.fam||famE(e)===k.fam)&&(!k.t||e.t===k.t)&&(!k.arma||armaK()===k.arma))s.c++}}
+  for(const m of act){const s=misSt(m.id);if(s.e!=='activa')continue;
+    if(m.plazo&&caducado('m_'+m.id)){s.e='fallida';dest.f['m_'+m.id]='fallida';misFac(m.falloFac);say('Misión fallida',`${m.t}: llegaste tarde`,4.5);continue}
+    const q=misPaso(m);if(!q||q.hablar)continue;let ok=false;
+    if(q.zona)ok=zoneKey===q.zona;else if(q.jefe)ok=!!beaten[q.jefe];else if(q.matar)ok=s.c>=q.matar.n;
+    else if(q.frio){if(CLI.temp<-45)s.c+=dt;ok=s.c>=q.frio}else if(q.calor){if(CLI.temp>45)s.c+=dt;ok=s.c>=q.calor}
+    else if(q.ambar)ok=ambar>=q.ambar;else if(q.ok)ok=q.ok();
+    if(ok)misAvanza(m)}}
+// lo que dice un vecino: primero los encargos de otras misiones, luego las suyas, y si no, su charla de siempre
+function misionLineas(id){
+  if(!misLista().length)return null;
+  for(const m of misActivas()){const s=misSt(m.id),q=misPaso(m);if(s.e==='activa'&&q&&q.hablar===id){const L=[...(misTxt(q.l)||[])];misAvanza(m);return L.length?L:['…']}}
+  for(const m of misLista()){if(m.quien!==id)continue;const s=misSt(m.id);
+    if(s.e==='lista')return[...(misTxt(m.cierre)||[]),pregunta(misTxt(m.finQ),...m.fin.map(o=>({t:o.t,c:o.c,id:'m_'+m.id,v:o.v,l:o.l,f:()=>misCerrar(m,o)})))];
+    if(s.e==='fallida'&&!s.dicho){s.dicho=1;return[...(misTxt(m.fallo)||['…Ya da igual. Ya no hace falta.'])]}
+    if(s.e==='activa'){const q=misPaso(m);return[misTxt(m.recuerda)||'¿Todavía nada? …No pasa nada. Aquí sigo.',`(${m.t}: ${misTxt(q.txt)}${q.matar?` — llevas ${s.c} de ${q.matar.n}`:''}${q.frio||q.calor?` — ${Math.floor(s.c)} de ${q.frio||q.calor} s`:''})`]}}
+  for(const m of misLista()){if(m.quien!==id)continue;const s=misSt(m.id);
+    if(!s.e&&(!m.cond||m.cond())){
+      return[...misTxt(m.oferta),pregunta(`«${m.t}»: ${misTxt(m.resumen)}`,
+        {t:'Aceptar',f:()=>misAceptar(m)},
+        {t:'Ahora no',l:[misTxt(m.luego)||'Bueno. Aquí estaré. No me voy a ningún sitio.']},
+        {t:'Negarte',id:'m_'+m.id,v:'negada',l:[misTxt(m.negar)||'…Vale. No te lo vuelvo a pedir.'],f:()=>{s.e='rechazada';misFac(m.negFac)}})]}}
+  return null}
+/* ---------- diario de misiones (desde la pausa) ---------- */
+let diario=null;
+function misVisibles(){return misLista().filter(m=>{const s=misSt(m.id);return s.e||(!m.oculta&&(!m.cond||m.cond())&&talked[m.quien])})}
+function abrirDiario(){diario={sel:0};snd('page')}
+function diarioTick(){const n=Math.max(1,misVisibles().length);
+  if(hit.u){diario.sel=(diario.sel+n-1)%n;snd('blip',520)}if(hit.d){diario.sel=(diario.sel+1)%n;snd('blip',520)}
+  if(hit.p||hit.o||hit.j||hit.b){diario=null;snd('page')}}
+const MIS_E={'':['por aceptar','#e0c890'],activa:['en curso','#9ad8ff'],lista:['¡lista! vuelve a quien te la dio','#b8f0a0'],hecha:['cumplida','#ffd59a'],rechazada:['rechazada','#a08a80'],fallida:['fallida','#ff8a6a']};
+function drawDiario(){
+  const L=misVisibles(),F=FACC_();ctx.save();ctx.fillStyle='rgba(4,6,10,.93)';ctx.fillRect(0,0,VW,VH);
+  centerText('Misiones de los vecinos',52,34,'#f6e8d2',null,'rgba(255,150,60,.6)');ornament(70,200);
+  if(!L.length)centerText('Aún nadie te ha pedido nada. Habla con los vecinos.',VH/2,18,'rgba(205,214,226,.7)','"Alegreya Sans",sans-serif');
+  const x0=70,y0=104,st=Math.min(30,Math.floor(300/Math.max(1,L.length)));
+  L.forEach((m,i)=>{const s=misSt(m.id),on=i===diario.sel,y=y0+i*st,e=MIS_E[s.e]||MIS_E[''];
+    if(on){ctx.fillStyle='rgba(255,170,80,.1)';ctx.beginPath();ctx.roundRect(x0-12,y-18,330,st-2,6);ctx.fill()}
+    ctx.textAlign='left';ctx.font=`${on?17:15}px "Alegreya Sans",sans-serif`;ctx.fillStyle=on?'#ffd59a':'rgba(215,222,232,.85)';ctx.fillText(m.t,x0,y);
+    ctx.fillStyle=e[1];ctx.beginPath();ctx.arc(x0-6,y-5,3,0,TAU);ctx.fill()});
+  const m=L[diario.sel];
+  if(m){const s=misSt(m.id),e=MIS_E[s.e]||MIS_E[''],x=430,w=VW-x-50;let y=110;
+    ctx.textAlign='left';ctx.font='bold 20px "Alegreya Sans",sans-serif';ctx.fillStyle='#f6e8d2';ctx.fillText(m.t,x,y);y+=24;
+    ctx.font='14px "Alegreya Sans",sans-serif';ctx.fillStyle=e[1];ctx.fillText(`${misNombre(m.quien)} · ${e[0]}`,x,y);y+=26;
+    const para=(t,col,f)=>{ctx.font=f||'15px "Alegreya Sans",sans-serif';ctx.fillStyle=col;for(const l of medir(ctx.font,()=>wrapText(t,w)).slice(0,4)){ctx.fillText(l,x,y);y+=20}y+=6};
+    para(misTxt(m.resumen),'rgba(224,214,200,.9)');
+    if(s.e==='activa'||s.e==='lista')m.pasos.forEach((q,i)=>{const h=i<s.p||s.e==='lista';para(`${h?'✓':i===s.p?'▸':'·'} ${misTxt(q.txt)}${i===s.p&&q.matar&&s.e==='activa'?` (${s.c}/${q.matar.n})`:''}`,h?'rgba(184,240,160,.8)':i===s.p?'#9ad8ff':'rgba(205,214,226,.5)','14px "Alegreya Sans",sans-serif')});
+    if(s.e==='activa'&&m.plazo){const r=quedan('m_'+m.id);if(r!=null)para(`⏳ Quedan ${Math.floor(r/60)}:${String(Math.floor(r%60)).padStart(2,'0')}`,'#ffb08a')}
+    if(s.e==='hecha'&&s.vt)para(`Elegiste: ${/^«/.test(s.vt)?s.vt:'«'+s.vt+'»'}`,'#ffd59a')}
+  misDatos();const f=dest.fac;
+  centerText(`Legado de la nación de las velas   ·   ${F.cera.n} ${f.cera}   ·   ${F.faro.n} ${f.faro}   ·   ${F.ceniza.n} ${f.ceniza}`,VH-54,15,'#e0a868','"Alegreya Sans",sans-serif');
+  centerText('↑ ↓ elegir   ·   Esc volver',VH-22,14,'rgba(205,214,226,.5)','"Alegreya Sans",sans-serif');ctx.restore()}
+// la misión en curso, en pequeño bajo el ámbar
+function drawMisHud(){
+  if(state!=='play'||paused||cerem)return;const A=misActivas();if(!A.length)return;
+  const m=A.sort((a,b)=>(misSt(b.id).t||0)-(misSt(a.id).t||0))[0],s=misSt(m.id),q=misPaso(m);
+  const t=s.e==='lista'?`vuelve con ${misNombre(m.quien)}`:misTxt(q.txt)+(q.matar?` ${s.c}/${q.matar.n}`:'')+(q.frio||q.calor?` ${Math.floor(s.c)}/${q.frio||q.calor} s`:'');
+  ctx.save();ctx.textAlign='left';ctx.font='bold 12px "Alegreya Sans",sans-serif';ctx.fillStyle='#ffd59a';ctx.shadowColor='#000';ctx.shadowBlur=5;
+  ctx.fillText('◆ '+m.t+(A.length>1?`  (+${A.length-1})`:''),22,MOVIL?168:130);ctx.font='13px "Alegreya Sans",sans-serif';ctx.fillStyle='rgba(225,232,240,.9)';
+  ctx.fillText(medir(ctx.font,()=>wrapText(t,300))[0]||'',22,MOVIL?186:148);ctx.restore()}
+/* ---------- el legado, al final de la historia ---------- */
+function legadoDe(){misDatos();const f=dest.fac,ks=['cera','faro','ceniza'].sort((a,b)=>f[b]-f[a]),tot=f.cera+f.faro+f.ceniza;
+  if(tot<3)return'olvido';if(f[ks[1]]>=2&&f[ks[0]]-f[ks[1]]<=1)return'mezcla';return ks[0]}
+function legadoFinal(S){
+  const k=legadoDe(),L=LEGADOS_(),ks=Object.keys(L);dest.legado=k;
+  const P=typeof PARTE_LEG!=='undefined'?PARTE_LEG:{};
+  const G={
+    cera:['Los Cereros, los que guardaban la memoria, escribían en tablillas de cera para que nada se apagara del todo.','Esta vez alguien se ha sentado a leerlas en voz alta. Los nombres viejos vuelven a sonar entre las raíces.'],
+    faro:['Los Faroleros encendían cada luz a su hora y nadie se perdía, aunque nadie elegía el camino.','Esta vez los faros vuelven a hacerse caso unos a otros, de rama en rama. Hay orden. Y alguien vigila que no se apague ninguno, aunque no siempre pregunte.'],
+    ceniza:['Los Errantes no dejaron casi nada: huellas de ceniza que van a todas partes y no vuelven.','Esta vez alguien las sigue. Nadie se queda donde nació. Duele un poco. Pero el mundo se hace más grande.'],
+    mezcla:['Hubo un tiempo en que mezclar facciones era lo peor que podía hacer una vela. A los mezclados los echaron de todas partes, y de su luz se dijo que era sucia.','Tú has hecho lo mismo: un poco de memoria, un poco de faro, un poco de camino. Habrá quien no te lo perdone.','Es un comienzo. De los odiados. De los que, a veces, son los únicos que empiezan algo.'],
+    olvido:['Los vecinos tenían cosas que contar y pedir. Casi nadie les preguntó.','La historia de la nación de las velas sigue dispersa, esperando a otra llama que la lea.']};
+  const add=['En el horizonte quedan los restos de una nación antigua: velas que pensaban, que lucharon entre eras y desaparecieron de la historia.',...G[k],...(P[k]||[]),...(P.extra?P.extra():[])];
+  const fin=S.length&&S.fin?S.length-1:S.length;S.splice(Math.max(0,fin),0,...add);
+  const bi=Math.max(0,FINALES.indexOf(dest.finalT)),num=bi*ks.length+ks.indexOf(k)+1,tot=FINALES.length*ks.length;
+  dest.finalS=(dest.finalS||'').replace(/^Final \d+ de \d+/,`Final ${num} de ${tot}`)+`   ·   Legado: ${L[k].n}`;
+  return S}
 /* ---------- banda sonora: cada zona tiene su motivo agudo, su línea grave y su percusión;
    los guardianes suenan más pesados y su música cambia en la segunda fase ---------- */
 const IX={
@@ -4794,7 +4909,7 @@ function mapaLeyenda(){
 function miniTick(dt){miniT-=dt;if(miniT<=0){miniT=1;if(mapDirty&&!MOVIL&&state==='play'&&!mapOpen)buildMapImage()}}
 function drawMinimapa(){
   if(MOVIL||state!=='play'||paused||!mapCv||!mapInfo||boss&&boss.alive||talk||mapOpen)return;
-  let y=16;if(guideOn()&&typeof objective==='function'){const ob=objective();if(ob){ctx.font='16px "Alegreya Sans",sans-serif';y=16+34+wrapText(ob[0],300).slice(0,3).length*20+10}}
+  let y=50;if(guideOn()&&typeof objective==='function'){const ob=objective();if(ob){ctx.font='16px "Alegreya Sans",sans-serif';y=50+34+wrapText(ob[0],300).slice(0,3).length*20+10}}
   const w=176,h=100,x=VW-w-16,k=3,ptx=(p.x+p.w/2)/T,pty=(p.y+p.h/2)/T;
   ctx.save();ctx.fillStyle='rgba(6,8,12,.72)';ctx.strokeStyle='rgba(255,180,90,.35)';ctx.lineWidth=1.2;ctx.beginPath();ctx.roundRect(x,y,w,h,8);ctx.fill();ctx.stroke();ctx.clip();
   ctx.imageSmoothingEnabled=false;ctx.globalAlpha=.95;const sx=ptx-w/k/2,sy=pty-h/k/2;ctx.drawImage(mapCv,-sx*k+x,-sy*k+y,W*k,H*k);ctx.imageSmoothingEnabled=true;ctx.globalAlpha=1;
@@ -5121,7 +5236,7 @@ function msgSub(sub,y){ctx.font='18px "Alegreya Sans",sans-serif';const L=wrapTe
   L.forEach((l,i)=>centerText(l,y+(L.length>1?i*22-6:0),18,'#cdd6e2','"Alegreya Sans",sans-serif'))}
 /* cartel de etapa sin detener el juego: arriba, con velo suave, entra y sale solo */
 function drawEtapaOv(){
-  const c=chapter,t=c.t,a=Math.max(0,Math.min(1,t*1.5,(6.5-t)*1.2));if(a<=0)return;
+  const c=chapter,t=c.t,a=Math.max(0,Math.min(1,t*1.5,(6.5-t)*1.2));if(a<=0)return;if(zoneT>0)zoneT=0;
   ctx.save();ctx.globalAlpha=a;
   const g=ctx.createLinearGradient(0,0,0,190);g.addColorStop(0,'rgba(2,3,6,.82)');g.addColorStop(1,'rgba(2,3,6,0)');ctx.fillStyle=g;ctx.fillRect(0,0,VW,190);
   ctx.globalCompositeOperation='lighter';glow(VW/2,70,200,'#ff8a30',.12);ctx.globalCompositeOperation='source-over';
@@ -5537,6 +5652,83 @@ function finalPrincipal(){
 }
 /* los finales posibles de esta parte (también los usan los logros) */
 const FINALES=['El campanario calla','El que fue a buscar','La campanera'];
+/* ---------- misiones de los vecinos de Raízhonda (primera parte) ---------- */
+const nGuard=()=>Object.keys(beaten).length;
+const MISIONES=[
+{id:'tablillas',quien:'hollin',t:'Las tablillas del horizonte',
+  resumen:'Hollín ha visto tablillas de cera muy viejas en el Archivo de los Nombres. Nadie sabe leerlas.',
+  oferta:['Oye, llamita. Tú que vas a todas partes.','En el Archivo hay unas tablillas de cera que no son de aquí. Son de antes. De ANTES antes.','Dicen que en el horizonte quedan ruinas de una nación entera de velas. Velas que pensaban. ¿Me traes lo que pone?'],
+  pasos:[{txt:'Busca las tablillas en el Archivo de los Nombres',zona:'archivo'},
+    {txt:'Pregunta a Mirta qué dicen',hablar:'mirta',l:['¿Tablillas? ¿A mí? Déjame… uy. Esto es escritura cerera. Muy vieja.','Dice: «Éramos tres eras. La Cera guardaba, el Faro mandaba, la Ceniza se iba».','Y abajo, en pequeño: «Los que mezclaron las tres no tuvieron sitio en ninguna».','…Qué cosa más triste para escribirla en cera, que dura tanto.']}],
+  cierre:['¿Tres eras? ¿Y se pelearon entre ellas? Pues claro. Si es que no aprendemos.','Bueno. ¿Y qué hacemos con las tablillas? Pesan un montón, que conste.'],
+  finQ:'Hollín sostiene las tablillas. ¿Qué hacéis con ellas?',
+  fin:[{t:'Dejarlas en el Archivo, para que Mirta las copie',v:'archivo',fac:{cera:2},ambar:40},
+    {t:'Colgarlas en el farol más alto, que se lean desde lejos',v:'farol',fac:{faro:2},ambar:40},
+    {t:'Repartirlas entre los mensajeros, que viajen',v:'reparto',fac:{ceniza:2},ambar:40}]},
+{id:'cera_invierno',quien:'vela',t:'Cera para el invierno',cond:()=>!huecaP('vela')&&nGuard()>=1,plazo:600,
+  resumen:'Vela necesita cera templada en el frío del Paso Helado: la única que no se le derrite en las manos.',
+  oferta:()=>['¡Ascua! Escucha. Tengo una idea, y es buenísima.','Si la cera se enfría en el hielo y luego se calienta despacito, ya no se derrite tan fácil. Lo decía mi madre.',...(dest.f.cirio==='contar'?['Bueno, me lo dijo ayer. Ahora me dice cosas.']:[]),'¿Me subes al Paso Helado y aguantas el frío con un pegote de cera? Pero rápido, que yo sigo derritiéndome.'],
+  pasos:[{txt:'Sube al Paso Helado',zona:'escarcha'},{txt:'Aguanta 12 segundos helada para templar la cera',frio:12}],
+  cierre:['¡Está dura! ¡Y tibia por dentro! Toca, toca.','…Es la primera cosa en cuatrocientas noches que no se me deshace en las manos.'],
+  finQ:'Vela tiene el pegote de cera templada en las manos. ¿Qué le dices?',
+  fin:[{t:'«Es tuya. Que te dure»',v:'vela',fac:{cera:1},ambar:50},
+    {t:'«Enséñales a todos en la plaza cómo se hace»',v:'plaza',fac:{cera:1,ceniza:1},ambar:50},
+    {t:'«Ponla en los faroles del camino, que aguanten el invierno»',v:'faroles',fac:{faro:2},ambar:50}],
+  fallo:['…Se ha derretido por el camino. Lo sé. No pasa nada.','(Vela sonríe, pero se le ha corrido un poco la sonrisa.)'],falloFac:{ceniza:1}},
+{id:'polillas',quien:'mirta',t:'Polillas sin nombre',cond:()=>!huecaP('mirta')&&talked.mirta,
+  resumen:'Hay polillas salvajes que no saben cómo se llaman. Mirta quiere calmarlas para apuntarlas en el Registro.',
+  oferta:['Treinta y uno, treinta y dos… ¡Ay! Perdona. Estaba contando.','Hay polillas por ahí que no tienen nombre. Van golpeándose contra las luces, como locas.','Si las calmas, aunque sea a golpes suaves, yo las apunto. Sin nombre no se puede volver a casa.'],
+  pasos:[{txt:'Calma a 6 polillas salvajes (golpéalas)',matar:{t:'f',n:6}}],
+  cierre:['¡Seis! Ya están más tranquilas. Mira cómo se posan.','Abro el Registro. Pero no sé qué nombres ponerles.'],
+  finQ:'El Registro está abierto por una página en blanco. ¿Cómo las llamáis?',
+  fin:[{t:'Con nombres viejos, de las tablillas',v:'viejos',fac:{cera:2},c:()=>hecha('tablillas'),ambar:30},
+    {t:'Con un número cada una, por orden de llegada',v:'numeros',fac:{faro:2},ambar:30},
+    {t:'Con ninguno: que se lo elijan ellas',v:'libres',fac:{ceniza:2},ambar:30}]},
+{id:'secreto',quien:'vela',t:'Lo que huele a cera',cond:()=>dest.f.cirio==='callar'&&!huecaP('vela'),
+  resumen:'Vela sospecha algo de su madre, la Madre Cirio. Le prometiste no decirle nada.',
+  oferta:['Ascua. Huele a la cera de mi madre. La traes pegada.','¿La has visto? No me digas nada. O sí. No sé.','Pregúntale a Hollín. Hollín lo sabe todo y no se calla nada.'],
+  pasos:[{txt:'Pregunta a Hollín qué sabe de la Madre Cirio',hablar:'hollin',l:['¿La Madre Cirio? Sí, sí. Le tiemblan las manos y hace cirios para todos menos para una.','No te digo para quién. Pero empieza por V.']},{txt:'Ve a las Cererías, donde trabajaba',zona:'cera'}],
+  cierre:['¿Y bien? ¿Qué has visto en las Cererías?'],
+  finQ:'Prometiste callar. Vela te mira esperando.',
+  fin:[{t:'Seguir callando, como prometiste',v:'callar',fac:{faro:1},ambar:20},
+    {t:'Contárselo todo',v:'contar',fac:{cera:2},ambar:20,l:['…Un cirio. Para mí. Con la V a medias.','(Vela no dice nada en mucho rato. Luego se ríe, bajito, como quien se quema con algo tibio.)']}]},
+{id:'ruta',quien:'brasero',t:'La ruta de los faroles',cond:()=>nGuard()>=2&&armaTiene('hilo'),
+  resumen:'Brasero quiere asegurar el camino de la Atalaya del Invierno, y dice que el hilo de pábilo llega donde la aguja no.',
+  oferta:['Guardiana. El camino de la Atalaya está lleno de bichos de hielo que apagan los faroles.','Con ese hilo que llevas llegas lejos. Apágalos desde lejos, sin dejar que te toquen.','Y luego decidimos cómo encendemos el camino. Que ahí hay opiniones.'],
+  pasos:[{txt:'Llega a la Atalaya del Invierno',zona:'atalaya'},{txt:'Con el Hilo de pábilo, apaga 5 criaturas de hielo',matar:{fam:'hielo',n:5,arma:'hilo'}}],
+  cierre:['El camino está libre. Ahora: ¿cómo lo encendemos?'],
+  finQ:'Brasero espera con la mecha en la mano.',
+  fin:[{t:'Un farol nuevo cada tres zonas, a la misma hora',v:'red',fac:{faro:2},ambar:80},
+    {t:'Nada de faroles: que cada cual traiga su luz',v:'oscuro',fac:{ceniza:2},ambar:80},
+    {t:'Grabar en cada farol el nombre de quien lo enciende',v:'nombres',fac:{cera:1,faro:1},ambar:80}]},
+{id:'mezclada',quien:'hollin',t:'La vela mezclada',cond:()=>hecha('tablillas')&&misFacDos(),
+  resumen:'En la Galería Rota se esconde una vela mitad cera, mitad hollín. Los demás la persiguen por ser «de dos bandos».',
+  oferta:['Llamita. Te cuento algo, pero bajito.','En la Galería Rota vive una vela rara. Mitad cera, mitad hollín. Como las de las tablillas: de las mezcladas.','Los bichos la acosan y los vecinos no la quieren cerca. Dicen que su luz es sucia. …Mi luz también es sucia, ¿eh?'],
+  pasos:[{txt:'Busca a la vela mezclada en la Galería Rota',zona:'galeria'},{txt:'Espanta a las 4 criaturas que la acosan',matar:{fam:'piedra',n:4}}],
+  cierre:['¿La has encontrado? ¿Y qué ha dicho? …Nada, claro. No habla mucho.'],
+  finQ:'La vela mezclada te sigue a distancia. ¿Adónde la llevas?',
+  fin:[{t:'A la plaza, con todos, aunque miren mal',v:'plaza',fac:{cera:1,faro:1,ceniza:1},ambar:60},
+    {t:'A un sitio escondido, donde nadie la moleste',v:'esconder',fac:{faro:1},ambar:30},
+    {t:'Al camino de salida del árbol, a buscar a otros como ella',v:'salida',fac:{ceniza:2},ambar:30}]},
+{id:'refugio',quien:'brasero',t:'Ascuas para el Refugio',cond:()=>!!beaten.nevisca,
+  resumen:'Tras el invierno de Nevisca, el Refugio de las Ascuas necesita a alguien que aguante su calor para avivarlo.',
+  oferta:['El frío de Nevisca se ha ido, pero ha dejado el Refugio tibio. Tibio no sirve.','Ve y aguanta su calor de verdad. Que la cera se te ablande. Así sabremos que vuelve a arder.'],
+  pasos:[{txt:'Ve al Refugio de las Ascuas',zona:'refugio'},{txt:'Aguanta 8 segundos con mucho calor',calor:8}],
+  cierre:['Arde. Se nota desde aquí. ¿Y ahora? ¿Para quién es ese fuego?'],
+  finQ:'El Refugio arde otra vez. ¿Para quién?',
+  fin:[{t:'Para guardar las ascuas viejas, que no se pierdan',v:'guardar',fac:{cera:2},ambar:60},
+    {t:'Para que mande el turno de quién se calienta',v:'turno',fac:{faro:2},ambar:60},
+    {t:'Para quien pase, sin preguntar de dónde viene',v:'paso',fac:{ceniza:2},ambar:60}]}];
+// cómo suena cada legado en esta parte, y lo que dejan las misiones
+const PARTE_LEG={
+  cera:['En Raízhonda, el Archivo de los Nombres se llena de tablillas copiadas a mano. Mirta ya no da abasto.'],
+  faro:['En Raízhonda, los faroles se encienden todos a la vez, a la misma hora, y desde la torre se ven como un collar.'],
+  ceniza:['De Raízhonda salen mensajeros hacia el horizonte, con tablillas en la cartera, sin billete de vuelta.'],
+  mezcla:['En la plaza de Raízhonda hay un banco donde se sientan juntos los que no se sentarían juntos.'],
+  olvido:['En Raízhonda todo sigue como estaba. Que no es poco. Pero tampoco es mucho.'],
+  extra:()=>[...(hecha('mezclada','plaza')?['La vela mezclada se sienta en la plaza. Algunos se cambian de banco. Otros, poco a poco, no.']:[]),
+    ...(hecha('mezclada','salida')?['La vela mezclada se va por el camino de salida del árbol. Dicen que, lejos, hay más como ella.']:[]),
+    ...(hecha('cera_invierno')?['Vela tiene ya una cera que no se le derrite. La enseña a todo el mundo, aunque nadie se la pida.']:[])]};
 /* ---------- bucle ---------- */
 newGame();state='title';syncAudioUI();
 window._t={get,ZONES,ENEM,dest:()=>dest,quedan,coop:()=>coop,P1,P2,unirJ2,dejarJ2,golpear:q=>{golpeJ=q;return hurt(q.x+q.w/2+10)},hablar:(n,l,e)=>startTalk(n,l,e),pregunta,hit2:()=>hit2,down2:()=>down2,killBoss:()=>{if(boss&&boss.alive){boss.hp=0;killBoss()}},loadGame,newGame,setState:v=>state=v,getState:()=>state,talk:()=>talk,story:()=>story,msg:()=>msg,zone:()=>zone,interact:()=>0,openCron,openWard,toggleMap,openOpts,titleItems,pauseItems,aTitulo,TABS,NPCS,LANT,CHESTS,ECHO,ARENA,setPaused:v=>paused=v,optOpen:()=>optOpen,objective:typeof objective==='function'?objective:null};

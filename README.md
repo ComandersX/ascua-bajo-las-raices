@@ -6,6 +6,10 @@ Un metroidvania de llamas, cera y raíces. La Gran Hoguera de Raízhonda se apag
 
 No hay un solo camino. En cada parte te toca decidir con quién hablas, a quién perdonas y qué haces con lo que encuentras, y algunas cosas tienen plazo: si llegas tarde, alguien se queda hueco y la historia lo recuerda. Cada partida reparte esos sucesos al azar y cada parte tiene varios finales.
 
+## Misiones de los vecinos y el legado de la nación de las velas
+
+Los vecinos piden encargos aparte de la historia: siete en cada parte. Aparecen cuando se cumplen ciertas condiciones (guardianes vencidos, el arma que llevas, misiones anteriores, lo que decidiste con algún personaje) y algunos tienen tiempo límite. Cada encargo termina con una decisión que inclina tu legado hacia una de las tres facciones de la vieja nación de velas: **Cereros** (la memoria), **Faroleros** (el orden) o **Errantes** (el camino). Si mezclas dos facciones casi por igual, el legado es **El comienzo odiado**; si apenas ayudas a nadie, **Las ruinas callan**. El legado se suma al final de la historia, así que cada final se abre en cinco. Las misiones se consultan en **Pausa › Misiones**.
+
 ## Cooperativo: dos llamas en la misma pantalla
 
 En cualquiera de las tres partes, abre la pausa y elige **Jugador 2: unirse**. El segundo jugador entra pulsando un botón de su mando (o la tecla **U** si comparte teclado: **J L I K** para moverse, **U** saltar, **O** golpear, **Y** embestir, **H** sanar, **N** chispa).
@@ -42,9 +46,9 @@ Los logros de las tres partes se ven juntos (← → para cambiar de parte), y h
 
 ## La trilogía
 
-- **Ascua: la víspera** (precuela): https://comandersx.github.io/ascua-bajo-las-raices/precuela/ · 5 finales
-- **Ascua bajo las raíces** (primera parte): https://comandersx.github.io/ascua-bajo-las-raices/ · 3 finales
-- **Ascua II: la marcha de las brasas** (secuela): https://comandersx.github.io/ascua-bajo-las-raices/secuela/ · 4 finales
+- **Ascua: la víspera** (precuela): https://comandersx.github.io/ascua-bajo-las-raices/precuela/ · 5 finales de historia × 5 legados = 25 finales
+- **Ascua bajo las raíces** (primera parte): https://comandersx.github.io/ascua-bajo-las-raices/ · 3 finales de historia × 5 legados = 15 finales
+- **Ascua II: la marcha de las brasas** (secuela): https://comandersx.github.io/ascua-bajo-las-raices/secuela/ · 4 finales de historia × 5 legados = 20 finales
 
 ## Jugar en Android, iPhone o iPad
 

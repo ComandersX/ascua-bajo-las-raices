@@ -1107,7 +1107,7 @@ function step(dt){
     if(hit.u){menuSel=(menuSel+nn-1)%nn;snd('blip',520)}if(hit.d){menuSel=(menuSel+1)%nn;snd('blip',520)}
     if(hit.o){openOpts('title');return}
     if(hit.e||hit.j||hit.a){const it=TM[menuSel];if(it==='Opciones'){openOpts('title');return}
-      if(it==='Trilogía'){abrirTrilogia();return}if(it==='Logros'){abrirLogros();return}if(it==='Unirse en línea'){abrirCodigo();return}if(it==='Unirse en esta red'){abrirLan();return}if(it==='Salir'){salirJuego();return}
+      if(it==='Trilogía'){abrirTrilogia();return}if(it==='Logros'){abrirLogros();return}if(it==='Crear sala'){crearSala();return}if(it==='Unirse en línea'){abrirCodigo();return}if(it==='Unirse en esta red'){abrirLan();return}if(it==='Salir'){salirJuego();return}
       if(it==='Partidas'){slotUI={sel:slot,del:false};snd('page');return}
       if(it==='Continuar'){if(!readSave(slot)){let best=-1,bt=-1;for(let i=0;i<NSLOT;i++){const d=readSave(i);if(d&&(d.t||0)>bt){bt=d.t||0;best=i}}if(best>=0)slot=best}
         if(loadGame()){snd('rest');say('Recuperas tu llama',`Ranura ${slot+1}: despiertas junto al último farol donde descansaste`,4);return}}
@@ -2121,9 +2121,9 @@ const ACTS=[['l','Izquierda'],['r','Derecha'],['u','Arriba · hablar · descansa
 const GUIA_N=['Automática (sólo en Brasa tranquila)','Activada','Desactivada'];
 let optOpen=null,guideMode=0;try{const v=localStorage.getItem('ascua-guia');if(v!==null)guideMode=+v||0}catch(e){}
 const ES_APP=CAP?CAP_OS==='android':/Electron/.test(navigator.userAgent)||matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches||navigator.standalone===true;
-function titleItems(){const it=hasSave?['Continuar','Partidas','Opciones']:['Comenzar','Opciones'];it.splice(it.indexOf('Opciones'),0,'Unirse en línea',...(lanDisponible()?['Unirse en esta red']:[]),'Logros',...(hayTrilogia()?['Trilogía']:[]));if(ES_APP)it.push('Salir');return it}
+function titleItems(){const it=hasSave?['Continuar','Partidas','Opciones']:['Comenzar','Opciones'];it.splice(it.indexOf('Opciones'),0,'Crear sala','Unirse en línea',...(lanDisponible()?['Unirse en esta red']:[]),'Logros',...(hayTrilogia()?['Trilogía']:[]));if(ES_APP)it.push('Salir');return it}
 let pauseSel=0;
-function pauseItems(){const it=[['seguir','Continuar'],['mapa','Mapa'],['armario','Armario'],['cronica','Crónica'],['logros','Logros'],['opciones','Opciones'],['dif',`Dificultad: ‹ ${D().n} ›`],...(armaMas()?[['arma',armaFila()]]:[]),...(misLista().length?[['misiones',misFila()]]:[]),...(coop?[['cmult',`Dificultad en grupo: ‹ ×${coop.mult} ›`]]:[]),['red',redAnf()?`Cerrar la sala (${salaTxt()})`:'Abrir sala para jugar con otros'],...coopItems(),['menu','Volver al menú principal']];if(ES_APP)it.push(['salir','Salir del juego']);return it}
+function pauseItems(){const it=[['seguir','Continuar'],['mapa','Mapa'],['armario','Armario'],['cronica','Crónica'],['logros','Logros'],['opciones','Opciones'],['dif',`Dificultad: ‹ ${D().n} ›`],...(armaMas()?[['arma',armaFila()]]:[]),...(misLista().length?[['misiones',misFila()]]:[]),...(coop?[['cmult',`Dificultad en grupo: ‹ ×${coop.mult} ›`]]:[]),['red',redAnf()?`Cerrar la sala (${salaTxt()})`:lanDisponible()?'Abrir sala (en línea y en esta red)':'Abrir sala para jugar con otros'],...coopItems(),['menu','Volver al menú principal']];if(ES_APP)it.push(['salir','Salir del juego']);return it}
 function aTitulo(){saveGame();paused=false;boss=null;mapOpen=false;state='title';hasSave=anySave();menuSel=0;snd('rest')}
 function salirJuego(){snd('page');if(CAP&&CAP_OS==='android'){try{window.Capacitor.Plugins.App.exitApp();return}catch(e){}}try{window.close()}catch(e){}
   setTimeout(()=>{if(!document.hidden)quitNote={t:performance.now(),m:MOVIL?'Para cerrar, desliza la app fuera desde las apps recientes. Tu partida ya está guardada.':'Cierra esta ventana para salir. Tu partida ya está guardada.'}},400)}
@@ -6609,8 +6609,20 @@ function pasoInvitado(dt){
   for(const o of[P1,P2,P3,P4,boss,...enemies])if(o&&o._tx!=null&&!o.dead){o.x+=(o._tx-o.x)*k;o.y+=(o._ty-o.y)*k}
   look=0;if(state==='play'||state==='talk')updateCam(dt);
 }
+/* «Crear sala» en el menú principal: carga la partida (o empieza una) y abre la sala en cuanto se juega */
+let salaPend=false;
+function crearSala(){salaPend=true;
+  if(hasSave){if(!readSave(slot)){let best=-1,bt=-1;for(let i=0;i<NSLOT;i++){const d=readSave(i);if(d&&(d.t||0)>bt){bt=d.t||0;best=i}}if(best>=0)slot=best}
+    if(loadGame()){snd('rest');say('Recuperas tu llama',`Ranura ${slot+1}: la sala se abre ahora mismo`,3);return}}
+  for(let i=0;i<NSLOT;i++)if(!readSave(i)){slot=i;break}
+  say('Crear sala','Elige cómo empezar: la sala se abre en cuanto empieces a jugar',4);startSetup()}
+function salaPendiente(){
+  if(!salaPend)return;
+  if(state==='title'||red){salaPend=false;return}   // se volvió al menú, o ya hay sala o se ha entrado en otra
+  if(state==='play'&&!paused&&!talk&&!chapter&&!story&&!mapOpen&&!(typeof cerem!=='undefined'&&cerem)){salaPend=false;abrirSala()}}
 /* se llama en cada paso fijo del bucle */
 function redTick(){
+  salaPendiente();
   if(!red)return;
   if(red.rol==='anfitrion'){if(++red.tick%3===0)mandarFoto();return}
   if(!red.conn||!red.conn.open){if(red.rol==='conectando'&&performance.now()-red.t0>20000)salirInvitado('La sala no contesta');return}
@@ -7148,7 +7160,7 @@ function drawVecinos(){
 }
 /* versión del juego: abajo a la derecha en el título y en los menús de pausa.
    La pone construir.py al construir, leyéndola de escritorio/package.json (la misma que se publica) */
-const ASCUA_V="1.16.1";
+const ASCUA_V="1.17.0";
 function drawVersion(){
   if(!(state==='title'||state==='setup'||(paused&&state==='play')||mapOpen))return;
   ctx.save();ctx.font='12px "Alegreya Sans",sans-serif';ctx.textAlign='right';ctx.textBaseline='alphabetic';

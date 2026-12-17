@@ -15,6 +15,12 @@ Las versiones para descargar están en [Releases](https://github.com/ComandersX/
 
 Cambios que ya se pueden probar en la web y que entrarán en la próxima versión para Windows y móvil.
 
+- (Nada todavía.)
+
+---
+
+## 1.17.0 · Hasta cuatro llamas — 17-12-2026
+
 **Añadido**
 - **Hasta cuatro llamas a la vez**, en las tres partes:
   - En la misma pantalla: desde la pausa, *Jugar con otros › Llamar a otra llama*, tantas veces como llamas haya (hasta cuatro). Cada una entra con su mando; una de ellas puede usar el teclado.
@@ -29,6 +35,7 @@ Cambios que ya se pueden probar en la web y que entrarán en la próxima versió
   - Si una sala no aparece, se puede escribir su dirección. Quien abre la sala la ve en el aviso de arriba.
   - Solo se puede entrar en salas de la misma parte y la misma versión del juego.
   - La primera vez que se abra una sala, Windows puede preguntar por el cortafuegos: hay que permitir el acceso en redes privadas.
+- **Crear sala** en el menú principal: carga tu partida (o empieza una nueva) y abre la sala nada más entrar a jugar. En la app de Windows se abre a la vez por internet y en la red local. Si vuelves al menú antes de jugar, no se abre.
 - Logros: *Tres llamas* y *Cuatro llamas*.
 - **Comprobación de versión al entrar en una sala**, por código o en la red local:
   - Solo entran las llamas que tienen la misma versión del juego que quien abrió la sala.
@@ -36,6 +43,7 @@ Cambios que ya se pueden probar en la web y que entrarán en la próxima versió
   - También detecta las versiones anteriores a esta comprobación (la 1.16.1 y antes), en los dos sentidos.
 
 **Cambiado**
+- En la pausa de la app de Windows, la opción para abrir la sala se llama *Abrir sala (en línea y en esta red)*.
 - *Jugar con otros*, en la pausa, ahora dice cuántas llamas sois («sois N de 4»). *Retirar las llamas de este equipo* quita las que juegan en la misma pantalla.
 - El aviso de arriba de la sala dice cuántas llamas hay y cómo entrar: por código, por la red local o de las dos formas.
 - Si no se consigue entrar en una sala (código equivocado, sala llena, otra versión…), el aviso dice «No se pudo entrar en la sala» en vez de «Fin de la partida en línea».

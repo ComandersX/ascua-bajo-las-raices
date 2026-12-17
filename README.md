@@ -111,7 +111,7 @@ En el móvil, las demás llamas necesitan un mando… o jugar en línea desde su
 
 ### En línea, cada una en su dispositivo
 
-1. Quien tiene la partida abre la pausa y elige **Jugar con otros › Abrir sala para jugar con otros**. Aparece un código de 4 cifras.
+1. Quien abre la sala elige **Crear sala** en el menú principal (o, ya jugando, **Jugar con otros › Abrir sala** en la pausa). Aparece un código de 4 cifras.
 2. En los otros dispositivos (PC, móvil o tableta, con la misma parte del juego), elige **Unirse en línea** en el menú principal y escribe el código. Caben hasta tres invitadas.
 3. Cada invitada juega con sus propios controles, también los táctiles. Si se corta, puede volver a entrar con el mismo código.
 
@@ -119,11 +119,9 @@ Funciona aunque estéis en redes distintas (cada una en su casa): internet solo 
 
 ### En la misma red, sin internet (app de Windows)
 
-*Llega con la próxima versión de la app de Windows; las cuatro llamas ya se pueden probar en la web.*
-
 En la app de Windows, la sala también se anuncia en la red de casa, así que se puede jugar sin internet:
 
-1. Quien tiene la partida abre la sala igual que antes. El aviso de arriba dice su dirección en la red.
+1. Quien tiene la partida elige **Crear sala** en el menú principal (o abre la sala desde la pausa). La sala se abre a la vez por internet y en la red de casa, y el aviso de arriba dice su dirección en la red.
 2. En los otros PC, elige **Unirse en esta red** en el menú principal: aparecen las salas de la red y se entra pulsando una. Si no aparece, escribe la dirección que sale en el aviso.
 3. Todas tienen que estar en la misma parte y con la misma versión del juego.
 

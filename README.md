@@ -30,6 +30,13 @@ En cada parte hay cuatro altares antiguos, uno por cada forma de vivir de la nac
 
 Si se acaba el tiempo, te alejas o se apaga tu llama, la prueba no cuenta y puedes volver a intentarla. Cada prueba superada da un logro.
 
+## Nuevo aspecto
+
+- **Colores más vivos:** cada zona tiene colores más intensos y las sombras toman el tono de la zona en vez de quedarse casi negras.
+- **Guardianes con presencia:** los guardianes pequeños se ven más grandes. Todos tienen luz propia, un halo de su color, un anillo de luz en el suelo y sombra entre sus piezas para que tengan volumen.
+- **Guardianes rediseñados:** Yesca, Pábilo, Escoria, la Savia Quieta y la Raíz Joven tienen dibujo nuevo, con contorno, ropa, brazos, cara y detalles.
+- **Tienda nueva:** la tendera atiende en su puesto, con mostrador, estante de frascos y farol, y comenta lo que miras. Cada mejora tiene su icono y una tarjeta con la descripción y el botón de comprar.
+
 ## Cooperativo: dos llamas en la misma pantalla
 
 En cualquiera de las tres partes, abre la pausa y elige **Jugador 2: unirse**. El segundo jugador entra pulsando un botón de su mando (o la tecla **U** si comparte teclado: **J L I K** para moverse, **U** saltar, **O** golpear, **Y** embestir, **H** sanar, **N** chispa).

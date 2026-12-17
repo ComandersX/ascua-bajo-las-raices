@@ -2,6 +2,8 @@
 
 Un metroidvania de llamas, cera y raíces. La Gran Hoguera de Raízhonda se apaga, una campana en pena vacía a todo el que la oye y tú eres la última ascua.
 
+Qué ha cambiado en cada versión, desde la primera: **[historial de cambios](CAMBIOS.md)**.
+
 ## Tus decisiones cambian la historia
 
 No hay un solo camino. En cada parte te toca decidir con quién hablas, a quién perdonas y qué haces con lo que encuentras, y algunas cosas tienen plazo: si llegas tarde, alguien se queda hueco y la historia lo recuerda. Cada partida reparte esos sucesos al azar y cada parte tiene varios finales.

@@ -37,6 +37,22 @@ Si se acaba el tiempo, te alejas o se apaga tu llama, la prueba no cuenta y pued
 - **Guardianes rediseñados:** Yesca, Pábilo, Escoria, la Savia Quieta y la Raíz Joven tienen dibujo nuevo, con contorno, ropa, brazos, cara y detalles.
 - **Tienda nueva:** la tendera atiende en su puesto, con mostrador, estante de frascos y farol, y comenta lo que miras. Cada mejora tiene su icono y una tarjeta con la descripción y el botón de comprar.
 
+## Combos y remates
+
+Cada golpe que acierta suma al combo, que se ve a la izquierda con su barra de tiempo. Hay que encadenarlos: si un tajo no le da a nada, si pasa más de un segundo sin acertar o si te hieren, el combo se rompe (parar un proyectil sí cuenta como acierto). Con 4, 8 y 12 golpes seguidos sube de nivel, y entonces el botón de la Chispa suelta un **Remate**:
+
+- Hacia los lados lanza lejos al enemigo; hacia arriba lo eleva; hacia abajo, en el aire, lo clava contra el suelo.
+- Hace ×2,5, ×4 o ×6 de daño según el nivel, y al guardián le deja una quemadura que sigue restando vida.
+- Gasta el combo: puedes guardarlo para un remate más fuerte o soltarlo antes de que se rompa.
+
+Cuanto más largo es el combo, más lejos salen volando los enemigos con cada golpe. En pantallas táctiles el botón de la Chispa brilla mientras hay un remate listo.
+
+## Voces grabadas en todos los diálogos
+
+Cada frase del juego viene grabada con voces neuronales, mucho más naturales que las del sistema: entonan las preguntas y las exclamaciones y pronuncian bien. Las mujeres tienen voz de mujer, los hombres de hombre y los mayores, una más grave; cada personaje tiene además su tono según su edad. Cuando una frase ocupa varias páginas, la voz la dice entera mientras las pasas. Funcionan sin conexión y se cambian o se apagan en Opciones › Voces.
+
+Las voces se generan con [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M) (licencia Apache 2.0; voces Dora, Alex y Santa), en su versión ONNX de [onnx-community](https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX), con los fonemas de [eSpeak NG](https://github.com/espeak-ng/espeak-ng).
+
 ## Pasadizos secretos
 
 Cada parte esconde mecanismos: una palanca que se golpea, una losa suelta que se pisa o un candil apagado que se enciende de un golpe. Al activarlos, la roca se hunde o se abre una trampilla y aparece una cámara con ámbar y una nota de quien la talló. Si te fijas, el polvo y un brillo leve delatan dónde están.
@@ -48,7 +64,7 @@ Cada parte esconde mecanismos: una palanca que se golpea, una losa suelta que se
 
 ## Voces, avisos y menús
 
-- Cada personaje tiene su propia voz (mujer, hombre o criatura, y su edad), con las voces más naturales que tenga el equipo. Las acotaciones entre paréntesis ya no se leen en voz alta.
+- Las acotaciones entre paréntesis no se leen en voz alta.
 - Al conseguir un objeto, el aviso lo enseña con su dibujo.
 - La pausa es más corta: Continuar, Mapa, Tu viaje, Tu llama, Jugar con otros, Opciones y Salir.
 - Si hay una versión nueva, el juego lo avisa al arrancar y se puede actualizar desde el mismo aviso.
@@ -127,7 +143,7 @@ Funciona sin internet y las partidas se guardan solas.
 | Saltar | Z | A | □ |
 | Golpear (↑ o ↓ para vertical) | X | X | ✕ |
 | Embestir | C | B / RT | ○ / R2 |
-| Chispa Errante | R | Y | △ |
+| Chispa Errante · Remate (con combo) | R | Y | △ |
 | Sanar (mantener) | V | LB / LT | L1 / L2 |
 | Hablar, leer, descansar | ↑ | ↑ | ↑ |
 | Mapa | Q | Vista | Create |

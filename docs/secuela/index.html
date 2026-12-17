@@ -2898,7 +2898,7 @@ function draw(){
   if(dmgFlash>0){const d=ctx.createRadialGradient(VW/2,VH/2,VH*.25,VW/2,VH/2,VH);d.addColorStop(0,'rgba(120,0,0,0)');d.addColorStop(1,`rgba(160,10,10,${dmgFlash*.55})`);ctx.fillStyle=d;ctx.fillRect(0,0,VW,VH)}
   if(flash>0){ctx.fillStyle=`rgba(255,236,200,${flash*.35})`;ctx.fillRect(0,0,VW,VH)}
   if(state!=='title'&&state!=='setup'&&state!=='chapter'){hud();if(state==='play'){hudDestino();hudJ2();hudEstado()}}
-  overlays();hudRed();drawRevConf();drawJefePausa();drawLogros();drawTri();drawVersion();drawVersionNueva();
+  overlays();hudRed();drawRevConf();drawCombo();drawJefePausa();drawLogros();drawTri();drawVersion();drawVersionNueva();
 }
 
 /* Actualizar: en el PC descarga la versión nueva publicada en GitHub (sólo el juego, o el instalador si cambia la app);
@@ -3575,6 +3575,119 @@ function drawTermo(){
   ctx.font='12px "Alegreya Sans",sans-serif';ctx.textAlign='left';ctx.fillStyle=t<0?'#bfe4ff':'#ffc89a';
   ctx.fillText(t<=-60?'helada':t<-20?'fría':t>=60?'derritiéndose':t>20?'caliente':'templada',x+w+8,y+6);ctx.restore();
 }
+/* ---------- combos y remate ----------
+   Cada golpe que acierta suma uno al combo. El combo se rompe si un tajo no le da a nada (parar un proyectil sí
+   cuenta), si pasan más de COMBO_VENTANA segundos sin acertar o si te hieren. Con 4, 8 y 12 golpes seguidos sube
+   de nivel, y desde el nivel 1 el botón especial (el de la Chispa) suelta un Remate en vez de la chispa:
+   hacia los lados lanza lejos, hacia arriba eleva y hacia abajo en el aire clava contra el suelo. El Remate hace
+   ×2,5, ×4 o ×6 de daño según el nivel (al guardián le deja además una quemadura) y gasta el combo.
+   Como en los juegos de lucha de plataformas, cuanto más largo el combo, más lejos salen volando los enemigos. */
+const COMBO_VENTANA=1.2,COMBO_NIV=[4,8,12],REMATE_X=[0,2.5,4,6],REMATE_N=['','I','II','III'];
+const cbFx=[];
+function cbDe(q){return q.cb||(q.cb={n:0,t:0,sw:0,ok:0,max:0,niv:0,fin:null,golpe:0})}
+function cbNivel(n){return n>=COMBO_NIV[2]?3:n>=COMBO_NIV[1]?2:n>=COMBO_NIV[0]?1:0}
+function cbRomper(q,por){
+  const c=cbDe(q);if(c.n<=0)return;
+  if(c.n>=3)c.fin={n:c.n,t:1.4,por};
+  c.n=0;c.niv=0;c.t=0}
+function cbAcierto(q){
+  const c=cbDe(q);if(c.remate)return;
+  // el golpe suele acertar en el mismo fotograma en que empieza el tajo: queda marcado como tajo que acertó
+  c.sw=1;c.ok=1;c.n++;c.t=COMBO_VENTANA;c.golpe=.18;c.max=Math.max(c.max,c.n);c.fin=null;
+  const nv=cbNivel(c.n);
+  if(nv>c.niv){c.niv=nv;sfx(520+nv*180,.22,'triangle',.06,880+nv*240);if(q===P1)cbFx.push({t:0,txt:'Remate '+REMATE_N[nv]+' listo',x:q.x+q.w/2,y:q.y-18,col:'#ffd27a'})}
+  else if(c.n>=2)sfx(380+Math.min(c.n,16)*28,.05,'sine',.03)}
+function cbTick(q,dt){
+  if(!q)return;const c=cbDe(q);
+  if(c.golpe>0)c.golpe-=dt;if(c.fin){c.fin.t-=dt;if(c.fin.t<=0)c.fin=null}
+  if(q.atk>0&&!c.sw){c.sw=1;c.ok=0}
+  else if(q.atk<=0&&c.sw){c.sw=0;if(!c.ok&&!c.remate)cbRomper(q,'fallo');c.remate=0}
+  if(c.n>0&&state==='play'&&!paused){c.t-=dt;if(c.t<=0)cbRomper(q,'tiempo')}}
+// cada acierto de la aguja (o del golpe cargado) cuenta; los enemigos vuelan más lejos cuanto más largo el combo
+{const f0=strike;strike=function(e,isBoss){
+  const q=p,r=f0.apply(this,arguments);
+  try{cbAcierto(q);
+    if(!isBoss&&!e.dead){const k=1+Math.min(cbDe(q).n,20)*.05;if(e.t==='f'){e.vx*=k;e.vy*=k}else e.kbv*=k}}catch(x){}
+  return r}}
+// parar un proyectil mantiene vivo el combo
+{const f0=parada;parada=function(hb){
+  const a=proj.reduce((s,o)=>s+(o.parado?1:0),0),r=f0.apply(this,arguments);
+  if(p&&proj.reduce((s,o)=>s+(o.parado?1:0),0)>a){const c=cbDe(p);c.sw=1;c.ok=1;if(c.n>0)c.t=COMBO_VENTANA}
+  return r}}
+// si te hieren, se acaba el combo
+{const f0=hurt;hurt=function(sx){const q=golpeJ||p,r=f0.apply(this,arguments);if(r&&q)cbRomper(q,'golpe');return r}}
+
+function remateCaja(q,dir,nv){
+  const cx=q.x+q.w/2,cy=q.y+q.h/2,R=[0,88,108,130][nv];
+  if(dir==='u')return{x:cx-R*.75,y:cy-R*1.55,w:R*1.5,h:R*1.6};
+  if(dir==='d')return{x:cx-R*.75,y:cy-R*.1,w:R*1.5,h:R*1.5};
+  return{x:q.face>0?cx-10:cx-R*1.65+10,y:cy-R*.65,w:R*1.65,h:R*1.3}}
+function remate(q){
+  const c=cbDe(q),nv=c.niv;if(nv<1)return false;
+  const dir=down.u?'u':(down.d&&!q.onG?'d':'s'),caja=remateCaja(q,dir,nv),mult=REMATE_X[nv];
+  const s=p;p=q;
+  try{
+    p.hitSet=new Set();p.pogo=false;p.adir=dir;p.atk=p.atk0=.24;p.acd=.5;c.remate=1;c.sw=1;c.ok=1;
+    const carga0=p.carga;p.carga=mult;let dio=0;
+    for(const e of enemies)if(!e.dead&&ov(caja,e)){strike(e,false);dio++;
+      if(!e.dead){const lanza=(260+nv*120)*(1+Math.min(c.n,20)*.04);
+        if(dir==='u'){e.vy=-lanza*1.5;if(e.t==='f')e.vx=q.face*80;else{e.kb=.35;e.kbv=q.face*60}}
+        else if(dir==='d'){e.vy=lanza*1.6;if(e.t==='f')e.vx=0;else{e.kb=.2;e.kbv=0}}
+        else{if(e.t==='f'){e.vx=q.face*lanza*1.6;e.vy=-lanza*.45}else{e.kb=.4+nv*.1;e.kbv=q.face*lanza*1.5;e.vy=-lanza*.55}}}}
+    if(boss&&boss.alive&&!boss.hidden&&ov(caja,boss)){strike(boss,true);dio++}
+    p.carga=carga0;
+    // el golpe se siente: parón, temblor, destello y estela en la dirección del remate
+    const cx=caja.x+caja.w/2,cy=caja.y+caja.h/2;
+    hitstop=Math.max(hitstop,.1+nv*.05);shake=Math.max(shake,8+nv*4);flash=Math.max(flash,.18+nv*.06);
+    anillo(cx,cy,'#fff0c8',60+nv*24,.3,6);anillo(cx,cy,'#ff9a3a',40+nv*20,.42,4);burst(cx,cy,'#ffcf7a',22+nv*10,420+nv*80,0,1);
+    for(let i=0;i<4;i++)ghosts.push({x:q.x+q.w/2-(dir==='s'?q.face*i*14:0),y:q.y+q.h+(dir==='d'?-i*10:dir==='u'?i*10:0),f:q.face,life:.28-i*.05});
+    vozJ.grito();snd('slash');sfx(120,.4,'sawtooth',.08,50);sfx(900+nv*200,.25,'triangle',.06,300);
+    cbFx.push({t:0,txt:(dio?'¡Remate '+REMATE_N[nv]+'!':'Remate '+REMATE_N[nv]+' al aire'),sub:dio?'×'+String(mult).replace('.',','):'',x:q.x+q.w/2,y:q.y-26,col:dio?'#fff0c8':'#c9b8a0',grande:!!dio});
+    c.n=0;c.niv=0;c.t=0;c.fin=null;
+  }finally{p=s}
+  return true}
+
+// el botón especial suelta el remate cuando hay nivel; si no, la chispa de siempre
+{const f0=step;step=function(dt){
+  if(hit.f&&state==='play'&&!paused&&P1&&!P1.down&&cbDe(P1).niv>=1&&P1.acd<=0&&!talk){if(remate(P1))delete hit.f}
+  f0.apply(this,arguments);
+  if(state==='play'&&!paused){cbTick(P1,dt);if(typeof P2!=='undefined'&&P2&&P2!==P1)cbTick(P2,dt)}
+  cbBotonTick();
+  for(const f of cbFx)f.t+=dt;for(let i=cbFx.length-1;i>=0;i--)if(cbFx[i].t>1.3)cbFx.splice(i,1)}}
+
+// en pantallas táctiles el botón de la Chispa brilla mientras hay un remate listo
+let cbBoton=null,cbBrilla=false;
+try{const st=document.createElement('style');st.textContent='#touch button[data-k="f"].remate{box-shadow:0 0 0 3px #ffb45a,0 0 22px 6px rgba(255,150,60,.75)!important;animation:remateLatido .6s ease-in-out infinite alternate}@keyframes remateLatido{from{filter:brightness(1)}to{filter:brightness(1.45)}}';document.head.appendChild(st)}catch(e){}
+function cbBotonTick(){const on=!!(P1&&P1.cb&&P1.cb.niv>=1&&state==='play');if(on===cbBrilla)return;cbBrilla=on;
+  try{cbBoton=cbBoton||document.querySelector('#touch button[data-k="f"]');if(cbBoton)cbBoton.classList.toggle('remate',on)}catch(e){}}
+// marcador: a la izquierda, a media altura; textos flotantes del remate sobre la llama
+function drawCombo(){
+  if(state!=='play'&&state!=='talk')return;
+  ctx.save();ctx.textBaseline='alphabetic';
+  for(const f of cbFx){const k=f.t/1.3,X=f.x-cam.x,Y=f.y-cam.y-30*k-(f.grande?10:0);
+    ctx.globalAlpha=Math.max(0,1-k*k);ctx.textAlign='center';
+    ctx.font=(f.grande?'30px':'17px')+' "IM Fell English SC",serif';ctx.lineWidth=4;ctx.strokeStyle='rgba(20,10,4,.85)';
+    ctx.strokeText(f.txt,X,Y);ctx.fillStyle=f.col;ctx.fillText(f.txt,X,Y);
+    if(f.sub){ctx.font='20px "IM Fell English SC",serif';ctx.strokeText(f.sub,X,Y+24);ctx.fillStyle='#ffb45a';ctx.fillText(f.sub,X,Y+24)}}
+  const q=P1;if(!q||!q.cb){ctx.restore();return}
+  const c=q.cb,x=MOVIL?28:24,y=MOVIL?190:250;
+  if(c.n>=2){
+    const nv=c.niv,pulso=c.golpe>0?1+c.golpe*1.4:1,vv=velo(x-6,y-44,x+170,y+40);
+    ctx.globalAlpha=.95*vv;ctx.textAlign='left';
+    ctx.fillStyle='rgba(8,5,3,.55)';ctx.beginPath();ctx.roundRect(x-10,y-46,176,nv>=1?92:72,10);ctx.fill();
+    ctx.font='15px "Alegreya Sans",sans-serif';ctx.fillStyle='#d8c4a0';ctx.fillText('COMBO',x,y-26);
+    ctx.save();ctx.translate(x,y+6);ctx.scale(pulso,pulso);ctx.font='34px "IM Fell English SC",serif';
+    ctx.fillStyle=['#f2e6d0','#ffd27a','#ffa64a','#ff6a3a'][nv];ctx.fillText('×'+c.n,0,0);ctx.restore();
+    // niveles
+    for(let i=0;i<3;i++){ctx.fillStyle=i<nv?['#ffd27a','#ffa64a','#ff6a3a'][i]:'rgba(255,255,255,.16)';ctx.beginPath();ctx.arc(x+108+i*18,y-6,6,0,TAU);ctx.fill()}
+    // lo que queda de ventana para el siguiente golpe
+    const w=150*Math.max(0,c.t/COMBO_VENTANA);ctx.fillStyle='rgba(255,255,255,.12)';ctx.fillRect(x,y+14,150,4);ctx.fillStyle=c.t<.4?'#ff7a4a':'#ffd27a';ctx.fillRect(x,y+14,w,4);
+    if(nv>=1){ctx.font='15px "Alegreya Sans",sans-serif';ctx.fillStyle='#ffe2b0';ctx.fillText(kn('f')+' · Remate '+REMATE_N[nv]+' (×'+String(REMATE_X[nv]).replace('.',',')+')',x,y+36)}
+  }else if(c.fin){
+    const a=Math.min(1,c.fin.t/.5)*velo(x-6,y-30,x+170,y+20);ctx.globalAlpha=a;ctx.textAlign='left';
+    ctx.font='20px "IM Fell English SC",serif';ctx.fillStyle='#e8d6b8';ctx.fillText('Combo ×'+c.fin.n,x,y);
+    ctx.font='14px "Alegreya Sans",sans-serif';ctx.fillStyle='#b8a68a';ctx.fillText({fallo:'fallaste un golpe',tiempo:'se acabó el tiempo',golpe:'te dieron'}[c.fin.por]||'',x,y+18)}
+  ctx.restore()}
 /* ---------- cooperativo: dos llamas en la misma pantalla ----------
    El jugador 2 se une desde la pausa con su mando (o con el teclado: J L I K, U, O, Y, H, N).
    Si una llama se apaga, queda un rescoldo: la otra tiene unos segundos para quedarse a su lado y reavivarla.
@@ -5674,7 +5787,7 @@ function drawEtapaOv(){
 }
 /* voces habladas: cada personaje con su tono y su ritmo (si el equipo tiene voces en español) */
 const VOZ_N=['Sílabas','Naturales','Apagadas'];let vozModo=1;try{const v=localStorage.getItem('ascua-voz');if(v!==null)vozModo=+v%3}catch(e){}
-function guardarVoz(){try{localStorage.setItem('ascua-voz',vozModo)}catch(e){}if(vozModo!==1)try{speechSynthesis.cancel()}catch(e){}}
+function guardarVoz(){try{localStorage.setItem('ascua-voz',vozModo)}catch(e){}if(vozModo!==1)vozCallar()}
 /* ---------- voces naturales: cada personaje con su voz ----------
    Se usan las mejores voces en español del equipo (las «naturales», «neuronales» o de Google van primero),
    y a cada personaje se le da la suya según si es mujer, hombre o criatura y su edad. El tono y el ritmo
@@ -5687,7 +5800,36 @@ function vozVoces(){if(vozLista)return vozLista;try{const vs=speechSynthesis.get
   vozLista=vs.map(v=>({v,p:pt(v),g:VOZ_F.test(v.name)?'f':VOZ_M.test(v.name)?'m':'?'})).sort((a,b)=>b.p-a.p)}catch(e){vozLista=null}return vozLista}
 function vozEsp(){const L=vozVoces();return L&&L.length?L[0].v:false}
 try{speechSynthesis.onvoiceschanged=()=>{vozLista=null}}catch(e){}
-const hablaOk=()=>vozModo===1&&typeof speechSynthesis!=='undefined'&&!!vozEsp()&&!A.muted;
+/* ---------- voces grabadas ----------
+   Cada frase del juego viene grabada con Kokoro en voces/<voz>/<clave>.mp3 (voces/extraer.mjs y voces/generar.py).
+   Dora para las mujeres; Alex para los hombres y Santa para los mayores; criaturas y altares, Santa más grave.
+   La edad mueve el tono (y con él, un poco el ritmo). Si una frase no está grabada, o se juega desde una página
+   suelta sin la carpeta de voces, se usa la mejor voz del equipo, como antes. */
+const VG={base:(window.ascuaApp&&window.ascuaApp.voces)||(/\/(secuela|precuela)\/[^/]*$/.test(location.pathname)?'../':'')+'voces/',el:null,n:0,ult:null};
+function vozCallar(){VG.n++;if(VG.el){try{VG.el.pause()}catch(e){}VG.el=null}try{speechSynthesis.cancel()}catch(e){}}
+function vgVoz(P){return P.g==='f'?'ef_dora':P.g==='c'||P.g==='n'||P.e==='mayor'?'em_santa':'em_alex'}
+function vgTono(P,h){return({f:1,m:1,c:.86,n:.95}[P.g]||1)*({niña:1.12,joven:1.04,adulta:1,mayor:.96}[P.e]||1)*(1+((h%7)-3)*.007)}
+function vgHablar(txt,P,h,alt){
+  const id=++VG.n,voz=vgVoz(P),tono=vgTono(P,h),a=new Audio();
+  a.preservesPitch=false;a.mozPreservesPitch=false;a.webkitPreservesPitch=false;
+  a.defaultPlaybackRate=tono;a.playbackRate=tono;a.volume=Math.max(0,Math.min(1,(A.vol||.6)*1.15));
+  a.onerror=()=>{if(id!==VG.n)return;VG.el=null;alt()};
+  a.onended=()=>{if(VG.el===a)VG.el=null};
+  a.onplaying=()=>{if(id===VG.n)VG.ult={voz,tono,clave:vozClave(txt)}};
+  a.src=VG.base+voz+'/'+vozClave(txt)+'.mp3';VG.el=a;
+  const p=a.play();if(p&&p.catch)p.catch(()=>{})}
+function hablarSistema(txt,P,h){
+  if(vozModo!==1||A.muted||typeof speechSynthesis==='undefined'||!vozEsp())return;
+  const L=vozVoces();
+  // la voz: la mejor del mismo sexo si la hay; si hay varias buenas, cada personaje se queda con una
+  const gq=P.g==='f'||P.g==='m'?P.g:null,top=L[0].p,buenas=L.filter(o=>o.p>=top-1.5),mismas=gq?buenas.filter(o=>o.g===gq):[],pool=mismas.length?mismas:buenas,o=pool[h%pool.length];
+  const u=new SpeechSynthesisUtterance(txt);u.voice=o.v;u.lang=o.v.lang;
+  // tono y ritmo cerca de lo natural; si la voz no es del mismo sexo, se corrige un poco con el tono
+  const base={f:1.06,m:.9,c:.82,n:.96}[P.g]||1,edad={niña:1.12,joven:1.04,adulta:1,mayor:.94}[P.e]||1,ajuste=o.g===gq||!gq?.45:1;
+  u.pitch=Math.max(.6,Math.min(1.4,1+(base*edad-1)*ajuste+((h%9)-4)*.008));
+  u.rate=Math.max(.8,Math.min(1.15,({niña:1.04,joven:1.05,adulta:.98,mayor:.9}[P.e]||1)*(P.g==='c'?.88:1)+((h%7)-3)*.01));
+  u.volume=Math.min(1,(A.vol||.6)*1.2);speechSynthesis.speak(u)}
+const hablaOk=()=>vozModo===1&&!A.muted;
 // quién es quién: g mujer/hombre/criatura, e niña/joven/adulta/mayor
 const VOZ_PERFIL={vela:{g:'f',e:'adulta'},'vela, la pequeña':{g:'f',e:'niña'},hollín:{g:'m',e:'joven'},mirta:{g:'f',e:'mayor'},tomasa:{g:'f',e:'mayor'},
   brasero:{g:'m',e:'adulta'},campanero:{g:'m',e:'mayor'},'madre cirio':{g:'f',e:'mayor'},lúmina:{g:'f',e:'joven'},'raíz sedienta':{g:'c',e:'mayor'},'raíz joven':{g:'c',e:'joven'},
@@ -5698,24 +5840,33 @@ const VOZ_PERFIL={vela:{g:'f',e:'adulta'},'vela, la pequeña':{g:'f',e:'niña'},
 function vozPerfil(name){const n=String(name||'').toLowerCase().replace(/^(el|la|los|las)\s+/,'').trim();
   if(VOZ_PERFIL[n])return VOZ_PERFIL[n];const c=n.split(',')[0].trim();if(n.includes('pequeña')&&VOZ_PERFIL[c+', la pequeña'])return VOZ_PERFIL[c+', la pequeña'];
   if(VOZ_PERFIL[c])return VOZ_PERFIL[c];return{g:/,\s*la\s/.test(n)||/a$/.test(c)?'f':'m',e:'adulta'}}
+// clave de cada frase grabada: FNV-1a de 32 bits sobre el texto limpio (la misma cuenta que hace voces/extraer.mjs)
+function vozClave(t){let h=0x811c9dc5;for(let i=0;i<t.length;i++){h^=t.charCodeAt(i);h=Math.imul(h,0x01000193)>>>0}return h.toString(36)}
 function vozLimpia(t){return String(t).replace(/\([^)]*\)/g,' ').replace(/[«»"“”*]/g,'').replace(/\s—\s?|—/g,', ').replace(/…/g,'... ').replace(/\s+/g,' ').trim()}
 function hablar(t,name){
   if(!hablaOk())return false;try{
-  const txt=vozLimpia(t);speechSynthesis.cancel();if(!/[a-záéíóúñ]/i.test(txt))return true;
-  const L=vozVoces(),P=vozPerfil(name);let h=0;for(const c of String(name||''))h=(h*31+c.charCodeAt(0))%997;
-  // la voz: la mejor del mismo sexo si la hay; si hay varias buenas, cada personaje se queda con una
-  const gq=P.g==='f'||P.g==='m'?P.g:null,top=L[0].p,buenas=L.filter(o=>o.p>=top-1.5),mismas=gq?buenas.filter(o=>o.g===gq):[],pool=mismas.length?mismas:buenas,o=pool[h%pool.length];
-  const u=new SpeechSynthesisUtterance(txt);u.voice=o.v;u.lang=o.v.lang;
-  // tono y ritmo cerca de lo natural; si la voz no es del mismo sexo, se corrige un poco con el tono
-  const base={f:1.06,m:.9,c:.82,n:.96}[P.g]||1,edad={niña:1.12,joven:1.04,adulta:1,mayor:.94}[P.e]||1,ajuste=o.g===gq||!gq?.45:1;
-  u.pitch=Math.max(.6,Math.min(1.4,1+(base*edad-1)*ajuste+((h%9)-4)*.008));
-  u.rate=Math.max(.8,Math.min(1.15,({niña:1.04,joven:1.05,adulta:.98,mayor:.9}[P.e]||1)*(P.g==='c'?.88:1)+((h%7)-3)*.01));
-  u.volume=Math.min(1,(A.vol||.6)*1.2);speechSynthesis.speak(u);return true}catch(e){return false}
+  const txt=vozLimpia(t);vozCallar();if(!/[a-záéíóúñ]/i.test(txt))return true;
+  const P=vozPerfil(name);let h=0;for(const c of String(name||''))h=(h*31+c.charCodeAt(0))%997;
+  vgHablar(txt,P,h,()=>hablarSistema(txt,P,h));return true}catch(e){return false}
 }
-let vozHabT=null;
+/* las frases largas se parten en páginas: la voz dice la frase entera desde su primera página
+   y sigue sonando mientras pasas las demás páginas de esa misma frase */
+let pagSrc=[];
+paginar=function(lines){const out=[];pagSrc=[];
+  for(const l of lines){if(typeof l!=='string'){out.push(l);pagSrc.push(null)}
+    else for(const x of trozos(l,'20px "Alegreya Sans",sans-serif',TALK_W,3)){out.push(x);pagSrc.push(l)}}
+  return out};
+{const f0=startTalk;startTalk=function(name,lines,end){const r=f0.apply(this,arguments);if(talk)talk.src=pagSrc.slice();return r}}
+{const f0=elegirOpcion;elegirOpcion=function(o,nota){const t=talk,n0=t&&t.lines.length,i0=t&&t.i;const r=f0.apply(this,arguments);
+  if(t&&t===talk&&t.src){const k=t.lines.length-n0;if(k>0)t.src.splice(i0+1,0,...t.lines.slice(i0+1,i0+1+k))}return r}}
+let vozHabT=null,vozFrase=null;
 function vozDialogo(){
-  if(!talk||state!=='talk'){if(vozHabT){vozHabT=null;try{speechSynthesis.cancel()}catch(e){}}return}
-  const k=talk.name+'|'+talk.i;if(k===vozHabT)return;vozHabT=k;const l=talk.lines[talk.i];if(typeof l==='string'&&talk.pitch)hablar(l,talk.name);
+  if(!talk||state!=='talk'){if(vozHabT){vozHabT=null;vozFrase=null;vozCallar()}return}
+  const k=talk.name+'|'+talk.i;if(k===vozHabT)return;vozHabT=k;const l=talk.lines[talk.i];
+  if(typeof l!=='string'||!talk.pitch){vozFrase=null;return}
+  const f=talk.src&&talk.src.length===talk.lines.length&&talk.src[talk.i]||l;
+  if(f===vozFrase&&talk.src&&talk.i>0&&talk.src[talk.i-1]===f)return;
+  vozFrase=f;hablar(f,talk.name);
 }
 /* ceremonia: cada poder o ascua nueva se celebra y se explica; el juego espera a que lo leas */
 const LORE={dash:'Las brasas que ardieron antes que tú te prestan su impulso. Sirve para cruzar huecos y para esquivar.',
@@ -5984,7 +6135,7 @@ function drawVecinos(){
 }
 /* versión del juego: abajo a la derecha en el título y en los menús de pausa.
    La pone construir.py al construir, leyéndola de escritorio/package.json (la misma que se publica) */
-const ASCUA_V="1.13.0";
+const ASCUA_V="1.14.0";
 function drawVersion(){
   if(!(state==='title'||state==='setup'||(paused&&state==='play')||mapOpen))return;
   ctx.save();ctx.font='12px "Alegreya Sans",sans-serif';ctx.textAlign='right';ctx.textBaseline='alphabetic';

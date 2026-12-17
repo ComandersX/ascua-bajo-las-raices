@@ -15,7 +15,29 @@ Las versiones para descargar están en [Releases](https://github.com/ComandersX/
 
 Cambios que ya se pueden probar en la web y que entrarán en la próxima versión para Windows y móvil.
 
-- (Nada todavía.)
+**Añadido**
+- **Hasta cuatro llamas a la vez**, en las tres partes:
+  - En la misma pantalla: desde la pausa, *Jugar con otros › Llamar a otra llama*, tantas veces como llamas haya (hasta cuatro). Cada una entra con su mando; una de ellas puede usar el teclado.
+  - En línea: la sala que se abre desde la pausa admite hasta tres invitadas, cada una en su dispositivo, con el mismo código de 4 cifras. Si la sala está llena, avisa: «Esa sala ya tiene cuatro llamas».
+  - Cada llama tiene su color (J1 naranja, J2 azul, J3 verde, J4 rosa), su propia ropa y su panel de vida. Si dos están juntas, sus nombres se escalonan para no pisarse.
+  - Una llama apagada queda en rescoldo y cualquiera de las otras puede reavivarla. La partida solo se pierde cuando se apagan todas.
+  - Si una invitada se va, su plaza queda libre y otra puede entrar.
+- **Decisiones en grupo:** votan todas las llamas encendidas y gana la opción más votada. Si hay empate, decide el azar.
+- **Salas en la red local, sin internet** (solo en la app de Windows):
+  - Al abrir una sala desde la pausa, se anuncia en la red de casa además de por internet.
+  - En el menú, *Unirse en esta red* muestra las salas que hay en la red y se entra pulsando una.
+  - Si una sala no aparece, se puede escribir su dirección. Quien abre la sala la ve en el aviso de arriba.
+  - Solo se puede entrar en salas de la misma parte y la misma versión del juego.
+  - La primera vez que se abra una sala, Windows puede preguntar por el cortafuegos: hay que permitir el acceso en redes privadas.
+- Logros: *Tres llamas* y *Cuatro llamas*.
+
+**Cambiado**
+- *Jugar con otros*, en la pausa, ahora dice cuántas llamas sois («sois N de 4»). *Retirar las llamas de este equipo* quita las que juegan en la misma pantalla.
+- El aviso de arriba de la sala dice cuántas llamas hay y cómo entrar: por código, por la red local o de las dos formas.
+- Los logros «Terminar a dos llamas ×N» pasan a llamarse «Terminar en grupo ×N».
+
+**Arreglado**
+- En la app de Windows, el puntero del ratón no se veía en los menús. Ahora es una flecha, y una mano sobre lo que se puede pulsar. Jugando sigue oculto.
 
 ---
 

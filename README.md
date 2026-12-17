@@ -61,7 +61,7 @@ Cada una trae su propia ropa de serie y la guarda aparte:
 - Pavesa: Capa Celeste, Llama de Centella y Estela de Pavesas.
 - Tea: Capa de Brezo, Llama de Fragua y Estela de Ascuas.
 
-En el cooperativo, la segunda llama lleva la ropa de su personaje.
+En el cooperativo, cada llama lleva la ropa de su personaje.
 
 ## Combos y remates
 
@@ -98,25 +98,38 @@ Cada parte esconde mecanismos: una palanca que se golpea, una losa suelta que se
 - Los textos ya no se pisan ni se salen de la pantalla.
 - El ámbar cuesta más de conseguir y la tienda es más cara.
 
-## Cooperativo: dos llamas en la misma pantalla
+## Cooperativo: hasta cuatro llamas
 
-En cualquiera de las tres partes, abre la pausa y elige **Jugador 2: unirse**. El segundo jugador entra pulsando un botón de su mando (o la tecla **U** si comparte teclado: **J L I K** para moverse, **U** saltar, **O** golpear, **Y** embestir, **H** sanar, **N** chispa).
+En cualquiera de las tres partes, abre la pausa y elige **Jugar con otros › Llamar a otra llama**. La nueva llama entra pulsando un botón de su mando (o la tecla **U** si comparte teclado: **J L I K** para moverse, **U** saltar, **O** golpear, **Y** embestir, **H** sanar, **N** chispa). Se repite hasta ser cuatro: cada una con su mando, y una de ellas puede usar el teclado.
 
-- Si una llama se apaga, queda un **rescoldo**: la otra tiene unos segundos para ponerse a su lado y reavivarla. Si llega tarde, el rescoldo se enfría hasta el próximo farol.
-- Las **decisiones se toman entre las dos**. Si no coincidís, decide el azar.
-- Si las dos se apagan, volvéis juntas al último farol.
+- Cada llama tiene su color (J1 naranja, J2 azul, J3 verde, J4 rosa) y la ropa de su personaje.
+- Si una llama se apaga, queda un **rescoldo**: cualquiera de las otras tiene unos segundos para ponerse a su lado y reavivarla. Si llega tarde, el rescoldo se enfría hasta el próximo farol.
+- Las **decisiones se votan**: gana lo más votado y, si hay empate, decide el azar.
+- Si se apagan todas, volvéis juntas al último farol.
 
-En el móvil, el segundo jugador necesita un mando… o jugar en línea desde su propio móvil.
+En el móvil, las demás llamas necesitan un mando… o jugar en línea desde su propio dispositivo.
 
-### En línea, cada uno en su dispositivo
+### En línea, cada una en su dispositivo
 
-1. Quien tiene la partida abre la pausa y elige **Abrir partida en línea**. Aparece un código de 4 cifras.
-2. En el otro dispositivo (PC, móvil o tableta, con la misma parte del juego), elige **Unirse en línea** en el menú principal y escribe el código.
-3. El invitado juega como la segunda llama con sus propios controles, también los táctiles. Si se corta, puede volver a entrar con el mismo código.
+1. Quien tiene la partida abre la pausa y elige **Jugar con otros › Abrir sala para jugar con otros**. Aparece un código de 4 cifras.
+2. En los otros dispositivos (PC, móvil o tableta, con la misma parte del juego), elige **Unirse en línea** en el menú principal y escribe el código. Caben hasta tres invitadas.
+3. Cada invitada juega con sus propios controles, también los táctiles. Si se corta, puede volver a entrar con el mismo código.
 
-### Dificultad a dos
+### En la misma red, sin internet (app de Windows)
 
-Con dos llamas el juego es **×2 más difícil** por defecto, y desde la pausa se puede subir a **×3** o **×4**:
+*Llega con la próxima versión de la app de Windows; las cuatro llamas ya se pueden probar en la web.*
+
+En la app de Windows, la sala también se anuncia en la red de casa, así que se puede jugar sin internet:
+
+1. Quien tiene la partida abre la sala igual que antes. El aviso de arriba dice su dirección en la red.
+2. En los otros PC, elige **Unirse en esta red** en el menú principal: aparecen las salas de la red y se entra pulsando una. Si no aparece, escribe la dirección que sale en el aviso.
+3. Todas tienen que estar en la misma parte y con la misma versión del juego.
+
+La primera vez que se abre una sala, Windows puede preguntar por el cortafuegos: permite el acceso en **redes privadas**.
+
+### Dificultad en grupo
+
+Con dos llamas o más el juego es **×2 más difícil** por defecto, y desde la pausa se puede subir a **×3** o **×4**:
 
 - **×2:** enemigos y guardianes aguantan el doble.
 - **×3:** aguantan el triple y cada golpe quita dos llamas.
@@ -128,7 +141,7 @@ En Windows, en la web y en la app de Android e iOS, la precuela, la historia pri
 
 ## Logros
 
-Cada parte tiene su lista de logros (en el menú principal y en la pausa): completar la historia, cada fase, cada guardián, objetos raros, épicos y legendarios, cofres, brasas escondidas, cada final y todos los finales, y los propios del juego a dos llamas, como terminar en ×2, ×3 o ×4.
+Cada parte tiene su lista de logros (en el menú principal y en la pausa): completar la historia, cada fase, cada guardián, objetos raros, épicos y legendarios, cofres, brasas escondidas, cada final y todos los finales, y los propios del juego en grupo, como jugar tres o cuatro llamas a la vez o terminar en ×2, ×3 o ×4.
 
 Los logros de las tres partes se ven juntos (← → para cambiar de parte), y hay una pestaña **La trilogía** con logros por completar las tres: la trilogía completa, todos los finales, todos los guardianes, un legendario en cada parte y las tres a dos llamas.
 
@@ -198,7 +211,7 @@ Las teclas y los botones del mando se pueden cambiar en **Opciones**.
 - Escondites: paredes y suelos agrietados que esconden rescoldos (juntar varios da más brillo por golpe, una ascua más y golpes más fuertes), piedras del cartógrafo que revelan su zona y recuerdos de Raízhonda.
 - Mapa mejorado: zoom en tres niveles, cofres, reliquias, escondites, paredes agrietadas y el objetivo marcados, y un minimapa en la esquina (en escritorio).
 - Ámbar y tienda: cada golpe a un monstruo suelta ámbar, y más al vencerlo. En cualquier farol (zona segura) se abre la tienda con abajo: mejoras para siempre (Energía, Vida, Aguja y Temple; Vida y Temple piden un guardián vencido más por nivel) y objetos que se activan solos al empezar el siguiente combate contra un guardián (Escudo de brasa, Corazón de ascua, Aceite de aguja y Frasco de brillo).
-- En línea, el invitado también recoge ámbar y compra en la tienda: el ámbar, las mejoras y los objetos son de las dos llamas.
+- En línea, las invitadas también recogen ámbar y compran en la tienda: el ámbar, las mejoras y los objetos son de todo el grupo.
 - Enemigos con rango: curtidos y feroces, más frecuentes en las zonas avanzadas, y los faroles son zona segura.
 - Guardianes: más duros según avanzas, se mueven al respirar, preparar, golpear y morir, y el último tiene ataques propios y pega más fuerte en su segunda fase.
 - Cada guardián con su método y sus ataques: ninguno comparte tipo de ataque (badajo, manos de cera, madriguera de espinas, ventisca, alud, muro de escarcha, haz del faro, chispas que botan, cometas, astillas, piñas, burbujas, géiser, latigazo, mecha, corro de velas, bola de escoria, humo, esporas, minas, plumas, espiral, remolino, cerco de hielo…).

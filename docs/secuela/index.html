@@ -685,15 +685,18 @@ function updateTalk(dt){
         if(hit.u||hit.l){talk.sel=(talk.sel+ops.length-1)%ops.length;sfx(500,.04,'sine',.03)}
         if(hit.d||hit.r){talk.sel=(talk.sel+1)%ops.length;sfx(500,.04,'sine',.03)}
         if(hit.e||hit.j||hit.a){if(dos){talk.ok1=1;sfx(700,.06,'sine',.04)}else{elegirOpcion(ops[talk.sel]);return}}}
-      if(dos){if(talk.sel2==null||talk.sel2>=ops.length)talk.sel2=0;
-        if(!talk.ok2){
-          if(hit2.u||hit2.l){talk.sel2=(talk.sel2+ops.length-1)%ops.length;sfx(560,.04,'sine',.03)}
-          if(hit2.d||hit2.r){talk.sel2=(talk.sel2+1)%ops.length;sfx(560,.04,'sine',.03)}
-          if(hit2.e||hit2.j||hit2.a){talk.ok2=1;sfx(760,.06,'sine',.04)}}
-        if(talk.ok1&&talk.ok2){
-          if(talk.sel===talk.sel2)elegirOpcion(ops[talk.sel]);
-          else{const o=ops[Math.random()<.5?talk.sel:talk.sel2];dest.f.discrepancias=(dest.f.discrepancias||0)+1;
-            elegirOpcion(o,`(Cada llama ha elegido una cosa distinta. Decide el azar: «${o.t}».)`)}
+      if(dos){talk.vs=talk.vs||{};const V=votantes();
+        for(const pl of V){const v=talk.vs[pl.n]=talk.vs[pl.n]||{s:0,ok:0},h=pl.hit;if(v.s>=ops.length)v.s=0;
+          if(v.ok)continue;
+          if(h.u||h.l){v.s=(v.s+ops.length-1)%ops.length;sfx(560,.04,'sine',.03)}
+          if(h.d||h.r){v.s=(v.s+1)%ops.length;sfx(560,.04,'sine',.03)}
+          if(h.e||h.j||h.a){v.ok=1;sfx(760,.06,'sine',.04)}}
+        if(talk.ok1&&V.every(pl=>talk.vs[pl.n].ok)){
+          const votos=[talk.sel,...V.map(pl=>talk.vs[pl.n].s)],n=ops.map((_,i)=>votos.filter(v=>v===i).length),max=Math.max(...n),gana=n.map((c,i)=>c===max?i:-1).filter(i=>i>=0);
+          if(max===votos.length)elegirOpcion(ops[talk.sel]);
+          else{const o=ops[gana[Math.floor(Math.random()*gana.length)]];dest.f.discrepancias=(dest.f.discrepancias||0)+1;
+            elegirOpcion(o,votos.length===2?`(Cada llama ha elegido una cosa distinta. Decide el azar: «${o.t}».)`
+              :gana.length>1?`(Las llamas no se ponen de acuerdo y hay empate. Decide el azar: «${o.t}».)`:`(Las llamas no se ponen de acuerdo. Gana lo más votado: «${o.t}».)`)}
           return}}
     }else if(hit.e||hit.j||hit.a)talk.c=999;
     return;
@@ -705,7 +708,7 @@ function updateTalk(dt){
   }
 }
 function elegirOpcion(o,nota){
-  talk.sel=null;talk.sel2=null;talk.ok1=talk.ok2=0;sfx(780,.08,'sine',.04);
+  talk.sel=null;talk.vs=null;talk.ok1=0;sfx(780,.08,'sine',.04);
   if(o.id)dest.f[o.id]=o.v===undefined?1:o.v;dest.dec.push(o.t);
   const extra=[...(nota?[nota]:[]),...(o.l?(typeof o.l==='function'?o.l():o.l):[])];
   if(extra.length)talk.lines.splice(talk.i+1,0,...extra);
@@ -1104,7 +1107,7 @@ function step(dt){
     if(hit.u){menuSel=(menuSel+nn-1)%nn;snd('blip',520)}if(hit.d){menuSel=(menuSel+1)%nn;snd('blip',520)}
     if(hit.o){openOpts('title');return}
     if(hit.e||hit.j||hit.a){const it=TM[menuSel];if(it==='Opciones'){openOpts('title');return}
-      if(it==='Trilogía'){abrirTrilogia();return}if(it==='Logros'){abrirLogros();return}if(it==='Unirse en línea'){abrirCodigo();return}if(it==='Salir'){salirJuego();return}
+      if(it==='Trilogía'){abrirTrilogia();return}if(it==='Logros'){abrirLogros();return}if(it==='Unirse en línea'){abrirCodigo();return}if(it==='Unirse en esta red'){abrirLan();return}if(it==='Salir'){salirJuego();return}
       if(it==='Partidas'){slotUI={sel:slot,del:false};snd('page');return}
       if(it==='Continuar'){if(!readSave(slot)){let best=-1,bt=-1;for(let i=0;i<NSLOT;i++){const d=readSave(i);if(d&&(d.t||0)>bt){bt=d.t||0;best=i}}if(best>=0)slot=best}
         if(loadGame()){snd('rest');say('Recuperas tu llama',`Ranura ${slot+1}: despiertas junto al último farol donde descansaste`,4);return}}
@@ -1123,7 +1126,7 @@ function step(dt){
     if(hit.e||hit.j){const id=PI[pauseSel][0];if(id.startsWith('g:')){pauseGrupo=id.slice(2);pauseSel=0;snd('page');return}if(id==='atras'){pauseVolver();return}
       if(id==='seguir'){paused=false;snd('page');return}if(id==='mapa'){paused=false;toggleMap();return}if(id==='armario'){openWard('pausa');return}
       if(id==='logros'){abrirLogros();return}if(id==='cronica'){openCron();return}if(id==='misiones'){abrirDiario();return}if(id==='opciones'){openOpts('pausa');return}if(id==='dif'){changeDiff(1);return}
-      if(id==='cmult'){cambiarMult(coop.mult>=4?-2:1);return}if(id==='red'){paused=false;if(redAnf()){cerrarRed();say('Sala cerrada','Vuelves a jugar sola',3)}else abrirSala();return}if(id==='coop'){if(coop&&coop.pad==='red'){cerrarRed();paused=false;return}paused=false;if(coop)dejarJ2();else llamarJ2();return}if(id==='menu'||id==='salir'){aTitulo();if(id==='salir')salirJuego();return}}
+      if(id==='cmult'){cambiarMult(coop.mult>=4?-2:1);return}if(id==='red'){paused=false;if(redAnf()){cerrarRed();say('Sala cerrada','Vuelves a jugar sola',3)}else abrirSala();return}if(id==='coop'){paused=false;llamarJ2();return}if(id==='coopx'){paused=false;dejarJ2();return}if(id==='menu'||id==='salir'){aTitulo();if(id==='salir')salirJuego();return}}
     if(hit.o){openOpts('pausa');return}if(PI[pauseSel]&&PI[pauseSel][0]==='cmult'){if(hit.l)cambiarMult(-1);if(hit.r)cambiarMult(1)}else if(PI[pauseSel]&&PI[pauseSel][0]==='dif'){if(hit.l)changeDiff(-1);if(hit.r)changeDiff(1)}else if(PI[pauseSel]&&PI[pauseSel][0]==='arma'){if(hit.l)armaCambiar(-1);if(hit.r)armaCambiar(1)}if(hit.s)openWard('pausa');if(hit.b)openCron();return}
   if(state==='dead'){deadT-=dt;updateParts(dt);if(deadT<=0)respawn();return}
   if(hitstop>0){hitstop-=dt;return}
@@ -2118,9 +2121,9 @@ const ACTS=[['l','Izquierda'],['r','Derecha'],['u','Arriba · hablar · descansa
 const GUIA_N=['Automática (sólo en Brasa tranquila)','Activada','Desactivada'];
 let optOpen=null,guideMode=0;try{const v=localStorage.getItem('ascua-guia');if(v!==null)guideMode=+v||0}catch(e){}
 const ES_APP=CAP?CAP_OS==='android':/Electron/.test(navigator.userAgent)||matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches||navigator.standalone===true;
-function titleItems(){const it=hasSave?['Continuar','Partidas','Opciones']:['Comenzar','Opciones'];it.splice(it.indexOf('Opciones'),0,'Unirse en línea','Logros',...(hayTrilogia()?['Trilogía']:[]));if(ES_APP)it.push('Salir');return it}
+function titleItems(){const it=hasSave?['Continuar','Partidas','Opciones']:['Comenzar','Opciones'];it.splice(it.indexOf('Opciones'),0,'Unirse en línea',...(lanDisponible()?['Unirse en esta red']:[]),'Logros',...(hayTrilogia()?['Trilogía']:[]));if(ES_APP)it.push('Salir');return it}
 let pauseSel=0;
-function pauseItems(){const it=[['seguir','Continuar'],['mapa','Mapa'],['armario','Armario'],['cronica','Crónica'],['logros','Logros'],['opciones','Opciones'],['dif',`Dificultad: ‹ ${D().n} ›`],...(armaMas()?[['arma',armaFila()]]:[]),...(misLista().length?[['misiones',misFila()]]:[]),...(coop?[['cmult',`Dificultad a dos: ‹ ×${coop.mult} ›`]]:[]),['red',redAnf()?`Cerrar partida en línea (sala ${red.code})`:'Abrir partida en línea'],['coop',coop?'Jugador 2: retirarse':coopJoin?'Jugador 2: esperando…':'Jugador 2: unirse (cooperativo)'],['menu','Volver al menú principal']];if(ES_APP)it.push(['salir','Salir del juego']);return it}
+function pauseItems(){const it=[['seguir','Continuar'],['mapa','Mapa'],['armario','Armario'],['cronica','Crónica'],['logros','Logros'],['opciones','Opciones'],['dif',`Dificultad: ‹ ${D().n} ›`],...(armaMas()?[['arma',armaFila()]]:[]),...(misLista().length?[['misiones',misFila()]]:[]),...(coop?[['cmult',`Dificultad en grupo: ‹ ×${coop.mult} ›`]]:[]),['red',redAnf()?`Cerrar la sala (${salaTxt()})`:'Abrir sala para jugar con otros'],...coopItems(),['menu','Volver al menú principal']];if(ES_APP)it.push(['salir','Salir del juego']);return it}
 function aTitulo(){saveGame();paused=false;boss=null;mapOpen=false;state='title';hasSave=anySave();menuSel=0;snd('rest')}
 function salirJuego(){snd('page');if(CAP&&CAP_OS==='android'){try{window.Capacitor.Plugins.App.exitApp();return}catch(e){}}try{window.close()}catch(e){}
   setTimeout(()=>{if(!document.hidden)quitNote={t:performance.now(),m:MOVIL?'Para cerrar, desliza la app fuera desde las apps recientes. Tu partida ya está guardada.':'Cierra esta ventana para salir. Tu partida ya está guardada.'}},400)}
@@ -2816,11 +2819,12 @@ function drawTalk(){
   lines.forEach((l,k)=>{if(left>0)ctx.fillText(l.slice(0,left),x+28,y+74+k*27);left-=l.length+1});
   if(extra){const oy=y+74+lines.length*27+8;
     ops.forEach((o,k)=>{const on=k===talk.sel,yy=oy+k*30;
-      const on2=coopVivo()&&k===talk.sel2;
-      if(on2){ctx.fillStyle='rgba(120,190,255,.13)';ctx.fillRect(x+20,yy-21,w-40,28);ctx.fillStyle='#9fd3ff';ctx.textAlign='right';ctx.fillText(talk.ok2?'J2 ✓':'◀ J2',x+w-30,yy);ctx.textAlign='left'}
+      const mios=coopVivo()&&talk.vs?votantes().filter(pl=>talk.vs[pl.n]&&talk.vs[pl.n].s===k):[],on2=mios.length>0;
+      if(on2){ctx.fillStyle=hexA(JCOL[mios[0].n],.13);ctx.fillRect(x+20,yy-21,w-40,28);ctx.textAlign='right';let xr=x+w-30;
+        for(let m=mios.length-1;m>=0;m--){const pl=mios[m],t=talk.vs[pl.n].ok?`J${pl.n} ✓`:`◀ J${pl.n}`;ctx.fillStyle=JCOL[pl.n];ctx.fillText(t,xr,yy);xr-=ctx.measureText(t).width+12}ctx.textAlign='left'}
       if(on){ctx.fillStyle='rgba(255,160,70,.16)';ctx.fillRect(x+20,yy-21,w-40,28);ctx.fillStyle='#ffd59a';ctx.fillText(talk.ok1?'✓':'▶',x+28,yy)}
-      ctx.fillStyle=on||on2?'#ffe2b0':'rgba(205,214,226,.72)';ctx.fillText(o.t,x+52,yy,w-(on2?150:90))});
-    ctx.font='15px "Alegreya Sans",sans-serif';ctx.textAlign='right';ctx.fillStyle='rgba(255,200,140,.6)';ctx.fillText(coopVivo()?'Decidid juntas: si no coincidís, decide el azar':'Elige con cuidado: no hay vuelta atrás',x+w-24,y+30)}
+      ctx.fillStyle=on||on2?'#ffe2b0':'rgba(205,214,226,.72)';ctx.fillText(o.t,x+52,yy,w-(on2?90+62*mios.length:90))});
+    ctx.font='15px "Alegreya Sans",sans-serif';ctx.textAlign='right';ctx.fillStyle='rgba(255,200,140,.6)';ctx.fillText(coopVivo()?(votantes().length>1?'Decidid juntas: gana lo más votado; si hay empate, decide el azar':'Decidid juntas: si no coincidís, decide el azar'):'Elige con cuidado: no hay vuelta atrás',x+w-24,y+30)}
   else if(talk.c>=txt.length&&Math.sin(time*6)>0){ctx.fillStyle='#ffc77a';ctx.textAlign='right';ctx.fillText('▼',x+w-24,y+h-18)}
 }
 function drawStory(){
@@ -2955,8 +2959,8 @@ function ambarTick(dt){
   ambarVis=Math.max(0,ambarVis-dt);
   if(redInv()){ // el invitado sólo prolonga el vuelo de las monedas entre dos fotos del anfitrión y abre su tienda
     for(const m of ambarP){m.x+=(m.vx||0)*dt;m.y+=(m.vy||0)*dt}
-    if(hit.d&&state==='play'&&!forja&&!(boss&&boss.alive)&&P2.onG&&cercaFarol(P2))tiendaAbrir();return}
-  const js=[p];if(typeof coop!=='undefined'&&coop&&P2&&!P2.down)js.push(P2);
+    if(hit.d&&state==='play'&&!forja&&!(boss&&boss.alive)&&(red.yo||P2).onG&&cercaFarol(red.yo||P2))tiendaAbrir();return}
+  const js=typeof encendidas==='function'?encendidas():[p];
   for(const m of ambarP){m.t+=dt;
     let q=js[0],dmin=1e9;for(const j of js){const d=Math.hypot(j.x+j.w/2-m.x,j.y+j.h/2-m.y);if(d<dmin){dmin=d;q=j}}
     if(m.t<.55){m.vy+=1100*dt;m.x+=m.vx*dt;const ny=m.y+m.vy*dt;
@@ -2974,7 +2978,7 @@ function drawAmbar(){
     emis.push(()=>{ctx.globalCompositeOperation='lighter';glow(m.x,m.y,14,'#ffb43c',.45);ctx.globalCompositeOperation='source-over';
       ctx.fillStyle='#ffd37a';ctx.beginPath();ctx.moveTo(m.x,m.y-r-1);ctx.lineTo(m.x+r*.8,m.y);ctx.lineTo(m.x,m.y+r+1);ctx.lineTo(m.x-r*.8,m.y);ctx.closePath();ctx.fill();
       ctx.fillStyle='#fff6dc';ctx.fillRect(m.x-1,m.y-r*.6,1.6,2.2)})}
-  const q=redInv()?P2:p,L=state==='play'&&!forja&&!(boss&&boss.alive)&&cercaFarol(q);if(L)prompts.push([L.x+86,L.y-18,'↓ tienda']);
+  const q=redInv()?red.yo||P2:p,L=state==='play'&&!forja&&!(boss&&boss.alive)&&cercaFarol(q);if(L)prompts.push([L.x+86,L.y-18,'↓ tienda']);
 }
 function gema(x,y,r){ctx.fillStyle='#ffc75a';ctx.beginPath();ctx.moveTo(x,y-r);ctx.lineTo(x+r*.75,y);ctx.lineTo(x,y+r);ctx.lineTo(x-r*.75,y);ctx.closePath();ctx.fill();ctx.fillStyle='#fff3d0';ctx.fillRect(x-1,y-r*.55,2,3)}
 function hudAmbar(){
@@ -3005,7 +3009,7 @@ function objIcono(k,x,y,vivo){const c=OBJ_COL[k];
   else if(k==='aceite'){ctx.moveTo(x,y-8);ctx.quadraticCurveTo(x+7,y+1,x,y+7);ctx.quadraticCurveTo(x-7,y+1,x,y-8)}
   else{ctx.rect(x-3,y-8,6,4);ctx.moveTo(x-6,y-3);ctx.lineTo(x+6,y-3);ctx.lineTo(x+6,y+7);ctx.lineTo(x-6,y+7);ctx.closePath()}
   ctx.fill();ctx.stroke()}
-const llamas=()=>{const js=[p];if(typeof coop!=='undefined'&&coop&&P2&&!P2.down)js.push(P2);return js};
+const llamas=()=>encendidas();
 function jefeObjetos(b){
   jefeBuff={on:1,b};if(redInv())return;
   const js=llamas(),usados=[];
@@ -3037,7 +3041,7 @@ function tiendaCerrar(){forja=null;if(!redInv())paused=false;snd('page')}
 function comprar(tipo,k){
   if(tipo==='mejora'){if(!FORJA_F.some(f=>f[0]===k))return[0,''];const c=forjaCoste(k);if(!c)return[0,'Ya está al máximo.'];if(ambar<c)return[0,`Te faltan ${c-ambar} de ámbar.`];
     if(k==='r'||k==='v'){const v=Object.keys(beaten).filter(x=>beaten[x]).length,nec=(forjaN[k]||0)+1;if(v<nec)return[0,`${k==='r'?'El temple':'La vida'} se gana: vence a ${nec} ${nec>1?'guardianes':'guardián'} para este nivel (llevas ${v}).`]}
-    ambar-=c;forjaN[k]=(forjaN[k]||0)+1;if(k==='v')for(const q of[P1,coop?P2:null])if(q){q.maxHp++;q.hp=q.maxHp}return[1,`${FORJA_F.find(f=>f[0]===k)[1]} sube a nivel ${forjaN[k]}.`]}
+    ambar-=c;forjaN[k]=(forjaN[k]||0)+1;if(k==='v')for(const q of jugadores()){q.maxHp++;q.hp=q.maxHp}return[1,`${FORJA_F.find(f=>f[0]===k)[1]} sube a nivel ${forjaN[k]}.`]}
   const o=OBJ.find(o=>o[0]===k);if(!o)return[0,''];if(objN[k]>=OBJ_MAX)return[0,`Ya llevas ${OBJ_MAX}.`];if(ambar<o[2])return[0,`Te faltan ${o[2]-ambar} de ámbar.`];
   ambar-=o[2];objN[k]++;return[1,`${o[1]}: llevas ${objN[k]}. Se activa al empezar un combate.`]}
 function forjaComprar(i){
@@ -3184,8 +3188,8 @@ const AMB_CALMA=new Set(['idle','rec','hover','stun','rise','emerge','low','toll
 let ambJ={st:null,kind:null,tel:0,ira:0,ira2:0,ph:0,col:'#ff8a4a',lat:0};
 const hexA=(h,a)=>{const n=parseInt(String(h).slice(1,7),16)||0xff8a4a;return`rgba(${n>>16&255},${n>>8&255},${n&255},${a})`};
 const colJefe=b=>b.col||AMB_COL[b.kind]||'#ff8a4a';
-const jugA=()=>coop&&!P2.down?[P1,P2]:[P1];
-const yoJ=()=>red&&red.rol!=='anfitrion'?P2:P1;
+const jugA=()=>coop?encendidas():[P1];
+const yoJ=()=>red&&red.rol!=='anfitrion'?red.yo||P2:P1;
 function polvo(n){for(let i=0;i<n;i++)parts.push({x:cam.x+rnd(0,VW),y:cam.y+rnd(0,40),vx:rnd(-12,12),vy:rnd(90,220),life:1.6,max:1.6,col:'#b8a68a',s:rnd(1.5,2.6),g:120})}
 
 /* lo que se ve (también en el invitado en línea) */
@@ -3793,7 +3797,7 @@ function remate(q){
 {const f0=step;step=function(dt){
   if(hit.f&&state==='play'&&!paused&&P1&&!P1.down&&cbDe(P1).niv>=1&&P1.acd<=0&&!talk){if(remate(P1))delete hit.f}
   f0.apply(this,arguments);
-  if(state==='play'&&!paused){cbTick(P1,dt);if(typeof P2!=='undefined'&&P2&&P2!==P1)cbTick(P2,dt)}
+  if(state==='play'&&!paused){cbTick(P1,dt);for(const s of unidas())if(s.q!==P1)cbTick(s.q,dt)}
   cbBotonTick();
   for(const f of cbFx)f.t+=dt;for(let i=cbFx.length-1;i>=0;i--)if(cbFx[i].t>1.3)cbFx.splice(i,1)}}
 
@@ -3830,119 +3834,157 @@ function drawCombo(){
     ctx.font='20px "IM Fell English SC",serif';ctx.fillStyle='#e8d6b8';ctx.fillText('Combo ×'+c.fin.n,x,y);
     ctx.font='14px "Alegreya Sans",sans-serif';ctx.fillStyle='#b8a68a';ctx.fillText({fallo:'Fallaste un golpe',tiempo:'Se acabó el tiempo',golpe:'Te hirieron'}[c.fin.por]||'',x,y+18)}
   ctx.restore()}
-/* ---------- cooperativo: dos llamas en la misma pantalla ----------
-   El jugador 2 se une desde la pausa con su mando (o con el teclado: J L I K, U, O, Y, H, N).
-   Si una llama se apaga, queda un rescoldo: la otra tiene unos segundos para quedarse a su lado y reavivarla.
-   Las decisiones se toman entre las dos; si no coincidís, decide el azar. */
+/* ---------- cooperativo: hasta cuatro llamas en la misma partida ----------
+   Las llamas 2, 3 y 4 se unen desde la pausa, cada una con su mando (o una de ellas con el teclado: J L I K, U, O, Y, H, N),
+   o llegan por la red (en línea con código, o en la red local desde la app de Windows).
+   Si una llama se apaga, queda un rescoldo: cualquier otra tiene unos segundos para quedarse a su lado y reavivarla.
+   Las decisiones se toman entre todas: gana lo más votado y, si hay empate, decide el azar. */
 let coop=null,coopJoin=null,golpeJ=null;
-/* dificultad a dos: ×2 por defecto, hasta ×4. Los enemigos y guardianes aguantan ×N golpes;
+/* dificultad en grupo: ×2 por defecto, hasta ×4. Los enemigos y guardianes aguantan ×N golpes;
    desde ×3 cada golpe quita dos llamas; en ×4 todo va más deprisa y el rescoldo se enfría antes */
 let coopMult=2;try{const v=+localStorage.getItem('ascua-coopmult');if(v>=2&&v<=4)coopMult=v}catch(e){}
 const multV=()=>coop?(coop.mult||2):1,dmgV=()=>multV()>=3?2:1,spdV=()=>[1,1,1.08,1.14,1.22][multV()];
 const tRescoldo=()=>15*RITMO()*(multV()>=4?.6:1);
 function cambiarMult(d){coopMult=Math.max(2,Math.min(4,coopMult+d));if(coop)coop.mult=coopMult;try{localStorage.setItem('ascua-coopmult',coopMult)}catch(e){}snd('blip',520)}
-const P2={w:18,h:28,down:0,hp:5,maxHp:5,ess:0,face:1,x:0,y:0};
-let down2={},hit2={};
+const P2={w:18,h:28,down:0,hp:5,maxHp:5,ess:0,face:1,x:0,y:0},P3={...P2},P4={...P2};
+/* las tres plazas: pad = índice del mando, -1 el teclado, 'red' una llama que llega por la red, null libre */
+const PLAZAS=[P2,P3,P4].map((q,i)=>({n:i+2,q,pad:null,down:{},hit:{}}));
+const down2=PLAZAS[0].down,hit2=PLAZAS[0].hit;
+const JCOL={1:'#ffc77a',2:'#9fd3ff',3:'#a8f0b0',4:'#ffb0de'},JCOLO={1:'#ff9a3c',2:'#8fd0ff',3:'#7fe08f',4:'#ff8fcf'};
+const unidas=()=>PLAZAS.filter(s=>s.pad!=null);
+const plazaDe=q=>PLAZAS.find(s=>s.q===q)||null;
+const numJ=q=>q===P1?1:(plazaDe(q)||{n:2}).n;
+const jugadores=()=>[P1,...unidas().map(s=>s.q)];
+const encendidas=()=>jugadores().filter(q=>!q.down);
+const coopVivo=()=>!!coop&&!P1.down&&encendidas().length>1;
+/* cada llama es una ascua distinta; la cuarta repite la de la primera con otro color */
+function chDe(s){const ids=CHARS.map(c=>c.id),otros=ids.filter(i=>i!==chId);return otros[s.n-2]||chId}
+const CH2=()=>chDe(PLAZAS[0]);
+const tinteDe=s=>s.n-2>=CHARS.length-1?'hue-rotate(150deg) saturate(1.2)':'';
 const KM2={KeyJ:'l',KeyL:'r',KeyI:'u',KeyK:'d',KeyU:'j',KeyO:'a',KeyY:'s',KeyH:'h',KeyN:'f'};
-const CH2=()=>chId==='pavesa'?'ascua':'pavesa';
-const coopVivo=()=>!!coop&&!P2.down&&!P1.down;
 function teclaJ2(e,dn){
-  if(coopJoin&&dn&&e.code==='KeyU'){e.preventDefault();unirJ2(-1);return true}
-  if(!coop||coop.pad!==-1)return false;
+  if(coopJoin&&dn&&e.code==='KeyU'){if(!PLAZAS.some(s=>s.pad===-1)){e.preventDefault();unirJ2(-1);return true}}
+  const s=PLAZAS.find(s=>s.pad===-1);if(!s)return false;
   const k=KM2[e.code];if(!k)return false;e.preventDefault();
-  if(dn){if(!down2[k])hit2[k]=true;down2[k]=true}else down2[k]=false;
+  if(dn){if(!s.down[k])s.hit[k]=true;s.down[k]=true}else s.down[k]=false;
   return true;
 }
+const vaciar=o=>{for(const k in o)delete o[k]};
 function pollPad2(){
   const list=navigator.getGamepads?navigator.getGamepads():[];
   if(coopJoin){
-    if(performance.now()-coopJoin.t0>15000){coopJoin=null;say('Nadie contesta','Puedes volver a llamar a la segunda llama desde la pausa',3);return}
-    for(const g of list){if(!g||!g.connected)continue;
+    if(performance.now()-coopJoin.t0>15000){coopJoin=null;say('Nadie contesta','Puedes volver a llamar a otra llama desde la pausa',3);return}
+    for(const g of list){if(!g||!g.connected||PLAZAS.some(s=>s.pad===g.index))continue;
       const now=new Set();g.buttons.forEach((b,i)=>{if(b&&(b.pressed||b.value>.5))now.add(i)});
       const prev=coopJoin.prev[g.index]||now;coopJoin.prev[g.index]=now;
       if(performance.now()-coopJoin.t0>350)for(const i of now)if(!prev.has(i)){unirJ2(g.index);return}}
-    return;
   }
-  if(!coop||coop.pad==='red'||coop.pad<0)return;
-  const gp=list[coop.pad];if(!gp||!gp.connected){for(const k in down2)down2[k]=false;return}
-  const M=padPlayMap(),now=new Set(),S=padStd(gp),pr=i=>!!S.b[i];
-  for(const i in M)if(pr(+i))now.add(M[i]);
-  const ax=S.ax,ay=S.ay;if(ax<-.45)now.add('l');if(ax>.45)now.add('r');if(ay<-.45)now.add('u');if(ay>.45)now.add('d');
-  for(const k of now)if(!down2[k])hit2[k]=true;
-  for(const k in down2)down2[k]=false;for(const k of now)down2[k]=true;
+  for(const s of PLAZAS){if(typeof s.pad!=='number'||s.pad<0)continue;
+    const gp=list[s.pad];if(!gp||!gp.connected){for(const k in s.down)s.down[k]=false;continue}
+    const M=padPlayMap(),now=new Set(),S=padStd(gp),pr=i=>!!S.b[i];
+    for(const i in M)if(pr(+i))now.add(M[i]);
+    const ax=S.ax,ay=S.ay;if(ax<-.45)now.add('l');if(ax>.45)now.add('r');if(ay<-.45)now.add('u');if(ay>.45)now.add('d');
+    for(const k of now)if(!s.down[k])s.hit[k]=true;
+    for(const k in s.down)s.down[k]=false;for(const k of now)s.down[k]=true}
 }
-function llamarJ2(){coopJoin={t0:performance.now(),prev:{}};snd('page')}
+const plazaLibre=()=>PLAZAS.find(s=>s.pad==null)||null;
+function llamarJ2(){if(!plazaLibre()){say('Ya sois cuatro llamas','No caben más en la partida',3);return}coopJoin={t0:performance.now(),prev:{}};snd('page')}
+/* une una llama en la primera plaza libre; devuelve la plaza (o null si no cabe) */
 function unirJ2(idx){
-  coopJoin=null;coop={pad:idx,mult:coopMult};down2={};hit2={};dest.f.coop=1;
-  colocarJ2();P2.x=P1.x-24;P2.y=P1.y;P2.face=P1.face;
-  burst(P2.x+P2.w/2,P2.y+P2.h/2,'#9fd3ff',30,220,-60);flash=.3;snd('rest');
-  say(idx==='red'?'Una llama llega desde lejos':'Una segunda llama',idx==='red'?`Juego en línea · dificultad ×${coop.mult}. Si una llama se apaga, la otra tiene unos segundos para reavivarla`
-    :idx<0?'Jugador 2 en el teclado: J L I K para moverse, U saltar, O golpear, Y embestir, H sanar, N chispa'
-    :`Jugador 2 se une con su mando · dificultad ×${coop.mult}. Si una llama se apaga, la otra tiene unos segundos para reavivarla`,7);
+  coopJoin=null;const s=plazaLibre();if(!s)return null;
+  s.pad=idx;vaciar(s.down);vaciar(s.hit);
+  if(!coop)coop={mult:coopMult};coop.pad=PLAZAS[0].pad;dest.f.coop=1;dest.f.coopN=Math.max(dest.f.coopN||0,unidas().length+1);
+  colocarUna(s);s.q.face=P1.face;
+  burst(s.q.x+s.q.w/2,s.q.y+s.q.h/2,JCOL[s.n],30,220,-60);flash=.3;snd('rest');
+  const N=unidas().length+1,qui=['','','La segunda llama','La tercera llama','La cuarta llama'][s.n];
+  say(idx==='red'?`${qui} llega desde lejos`:qui,idx==='red'?`Sois ${N} llamas · dificultad ×${coop.mult}. Si una llama se apaga, otra tiene unos segundos para reavivarla`
+    :idx<0?`Jugador ${s.n} en el teclado: J L I K para moverse, U saltar, O golpear, Y embestir, H sanar, N chispa`
+    :`Jugador ${s.n} se une con su mando · sois ${N} llamas · dificultad ×${coop.mult}`,7);
+  if(typeof lanAnunciar==='function')lanAnunciar();
+  return s;
 }
-function dejarJ2(){if(!coop)return;burst(P2.x+P2.w/2,P2.y+P2.h/2,'#9fd3ff',24,200,-60);coop=null;P1.down=0;
-  say('La segunda llama se retira','Puedes volver a llamarla desde la pausa',3)}
-/* coloca y reaviva a J2 junto a J1 (al empezar, al reaparecer y al cargar) */
-function colocarJ2(){
-  P1.down=0;if(!coop)return;
-  const s=p;p=P2;try{placePlayer()}finally{p=s}
-  P2.down=0;P2.rev=0;P2.maxHp=P1.maxHp;P2.hp=P2.maxHp;if(P2.ess==null)P2.ess=0;P2.x-=24;
-}
+/* retira una plaza (o todas las de este equipo si no se dice cuál) */
+function dejarJ(s,callado){
+  if(!s||s.pad==null)return;burst(s.q.x+s.q.w/2,s.q.y+s.q.h/2,JCOL[s.n],24,200,-60);
+  s.pad=null;s.q.down=0;vaciar(s.down);vaciar(s.hit);
+  if(!unidas().length){coop=null;P1.down=0}else coop.pad=PLAZAS[0].pad;
+  if(typeof lanAnunciar==='function')lanAnunciar();
+  if(!callado)say(`La llama ${s.n} se retira`,'Puedes volver a llamar a otra llama desde la pausa',3)}
+function dejarJ2(){const L=unidas().filter(s=>s.pad!=='red');if(!L.length)return;for(const s of L)dejarJ(s,true);
+  say(L.length>1?'Las otras llamas se retiran':'La otra llama se retira','Puedes volver a llamarlas desde la pausa',3)}
+/* un hueco libre junto a J1 para una llama: primero a su lado, luego al otro, luego encima de J1 */
+function libreEn(x,y,w,h){for(const[px,py]of[[x+1,y+1],[x+w-1,y+1],[x+1,y+h-1],[x+w-1,y+h-1],[x+w/2,y+h/2]])if(solid(get(Math.floor(px/T),Math.floor(py/T))))return false;return true}
+function junto(q,n,lado){const d=24*(n-1),L=lado||-1;
+  for(const dx of[L*d,-L*d,L*24,-L*24,0])if(libreEn(P1.x+dx,P1.y,q.w,q.h)){q.x=P1.x+dx;q.y=P1.y;return}
+  q.x=P1.x;q.y=P1.y}
+/* coloca y reaviva una plaza junto a J1 */
+function colocarUna(s){const q=s.q,o=p;p=q;try{placePlayer()}finally{p=o}
+  q.down=0;q.rev=0;q.maxHp=P1.maxHp;q.hp=q.maxHp;if(q.ess==null)q.ess=0;junto(q,s.n)}
+/* al empezar, al reaparecer y al cargar */
+function colocarJ2(){P1.down=0;if(!coop)return;for(const s of unidas())colocarUna(s)}
 function cercano(e){
-  if(!coop)return P1;const cx=e.x+e.w/2,cy=e.y+e.h/2;let best=P1.down?null:P1,bd=best?Math.hypot(P1.x-cx,P1.y-cy):1e9;
-  if(!P2.down){const d=Math.hypot(P2.x-cx,P2.y-cy);if(d<bd)best=P2}
+  if(!coop)return P1;const cx=e.x+e.w/2,cy=e.y+e.h/2;let best=null,bd=1e9;
+  for(const q of jugadores()){if(q.down)continue;const d=Math.hypot(q.x-cx,q.y-cy);if(d<bd){bd=d;best=q}}
   return best||P1;
 }
 function ovP(a,ix=0,iy=0){
-  for(const q of coop?[P1,P2]:[P1]){if(q.down)continue;
+  for(const q of coop?jugadores():[P1]){if(q.down)continue;
     if(ov(a,ix?{x:q.x+ix,y:q.y+iy,w:q.w-2*ix,h:q.h-iy}:q)){golpeJ=q;return true}}
   return false;
 }
-function conJ2(fn){
-  const s=p,d=down,h=hit,c=chId,lk=look,lt=lookT;p=P2;down=down2;hit=hit2;chId=CH2();
-  try{fn()}finally{p=s;down=d;hit=h;chId=c;look=lk;lookT=lt}
+/* ejecuta fn como si fuera la llama de esa plaza: su cuerpo, sus botones y su ascua */
+function conJ(s,fn){
+  const o=p,d=down,h=hit,c=chId,lk=look,lt=lookT;p=s.q;down=s.down;hit=s.hit;chId=chDe(s);
+  try{fn()}finally{p=o;down=d;hit=h;chId=c;look=lk;lookT=lt}
 }
-/* una llama a cero no muere si la otra sigue encendida: queda un rescoldo */
+const conJ2=fn=>conJ(PLAZAS[0],fn);
+/* una llama a cero no muere si queda otra encendida: queda un rescoldo */
 function apagarJ(q){
-  const o=q===P1?P2:P1;if(o.down)return false;
+  if(!jugadores().some(o=>o!==q&&!o.down))return false;
   q.down=1;q.downT=tRescoldo();q.rev=0;q.hp=0;q.dash=0;q.dive=0;q.heal=0;q.vx=q.vy=0;
   burst(q.x+q.w/2,q.y+q.h/2,'#ffb35a',36,260,-60);sfx(300,.8,'triangle',.08,80);
-  say(q===P1?'Tu llama se apaga':'La llama del jugador 2 se apaga','Quedaos juntas: ponte al lado del rescoldo para reavivarlo. Se enfría deprisa',4);
+  say(q===P1?'Tu llama se apaga':`La llama del jugador ${numJ(q)} se apaga`,'Quedaos juntas: ponte al lado del rescoldo para reavivarlo. Se enfría deprisa',4);
   return true;
 }
 function reavivar(q){
   q.down=0;q.rev=0;q.hp=Math.max(1,Math.ceil(q.maxHp/2));q.inv=2;q.vy=-200;
   dest.f.reavivadas=(dest.f.reavivadas||0)+1;
   burst(q.x+q.w/2,q.y+q.h/2,'#ffd896',40,260,-80);flash=.3;snd('heal');
-  say('¡Vuelve a arder!','Una llama ha reavivado a la otra',2.5);
+  say('¡Vuelve a arder!','Una llama ha reavivado a otra',2.5);
 }
-function coopDescanso(){if(!coop)return;for(const q of[P1,P2]){q.down=0;q.rev=0}P2.maxHp=P1.maxHp;P2.hp=P2.maxHp}
+function coopDescanso(){if(!coop)return;P1.down=0;P1.rev=0;for(const s of unidas()){const q=s.q;q.down=0;q.rev=0;q.maxHp=P1.maxHp;q.hp=q.maxHp}}
 function coopStep(dt){
   if(!coop)return;
-  P2.maxHp=P1.maxHp;if(P2.hp>P2.maxHp)P2.hp=P2.maxHp;
-  for(const q of[P1,P2]){
+  for(const s of unidas()){s.q.maxHp=P1.maxHp;if(s.q.hp>s.q.maxHp)s.q.hp=s.q.maxHp}
+  const J=jugadores();
+  for(const q of J){
     if(q.down!==1)continue;
-    q.downT-=dt;const o=q===P1?P2:P1;
+    q.downT-=dt;
     if(Math.random()<.5)parts.push({x:q.x+q.w/2+rnd(-4,4),y:q.y+q.h-8,vx:rnd(-15,15),vy:rnd(-60,-20),life:.6,max:.6,col:'#ff8a3a',s:rnd(1.5,2.5),g:-20,add:1});
-    if(!o.down&&Math.hypot(o.x-q.x,o.y-q.y)<64){q.rev+=dt;if(Math.random()<.6)parts.push({x:o.x+o.w/2,y:o.y+o.h/2,vx:(q.x-o.x)*2,vy:(q.y-o.y)*2-40,life:.4,max:.4,col:'#ffd896',s:2,g:0,add:1});
+    const o=J.find(o=>o!==q&&!o.down&&Math.hypot(o.x-q.x,o.y-q.y)<64);
+    if(o){q.rev+=dt;if(Math.random()<.6)parts.push({x:o.x+o.w/2,y:o.y+o.h/2,vx:(q.x-o.x)*2,vy:(q.y-o.y)*2-40,life:.4,max:.4,col:'#ffd896',s:2,g:0,add:1});
       if(q.rev>=1.2){reavivar(q);continue}}
     else q.rev=Math.max(0,q.rev-dt);
     if(q.downT<=0){
       if(q===P1){q.down=0;die();return}
       q.down=2;dest.f.apagones=(dest.f.apagones||0)+1;
-      say('La segunda llama se ha enfriado','Volverá a encenderse cuando descanses junto a un farol',5);
+      say(`La llama ${numJ(q)} se ha enfriado`,'Volverá a encenderse cuando descanséis junto a un farol',5);
     }
   }
-  if(!P2.down&&state==='play')conJ2(()=>updatePlayer(dt));
-  if(P2.down===2||P1.down)return;
-  /* el hilo de luz: si J2 se aleja demasiado o se queda fuera de la arena, la llama tira de ella */
-  let fuera=Math.abs(P2.x-P1.x)>VW*.8||Math.abs(P2.y-P1.y)>VH*.8;
-  if(boss&&boss.alive&&ARENA[boss.kind]){const A=ARENA[boss.kind],tx=(P2.x+P2.w/2)/T,ty=(P2.y+P2.h/2)/T;if(tx<A.x0||tx>A.x1||ty<A.y0||ty>A.y1)fuera=true}
-  if(fuera){burst(P2.x+P2.w/2,P2.y+P2.h/2,'#9fd3ff',14,160,0);P2.x=P1.x-P1.face*20;P2.y=P1.y;P2.vx=P2.vy=0;P2.dash=0;P2.dive=0;
-    burst(P2.x+P2.w/2,P2.y+P2.h/2,'#9fd3ff',18,180,-40);snd('dash')}
+  /* si J1 cae y todas las demás están apagadas o frías, se acaba */
+  if(P1.down===1&&!J.some(q=>q!==P1&&!q.down)){P1.down=0;die();return}
+  for(const s of unidas())if(!s.q.down&&state==='play')conJ(s,()=>updatePlayer(dt));
+  if(P1.down)return;
+  /* el hilo de luz: si una llama se aleja demasiado o se queda fuera de la arena, J1 tira de ella */
+  for(const s of unidas()){const q=s.q;if(q.down)continue;
+    let fuera=Math.abs(q.x-P1.x)>VW*.8||Math.abs(q.y-P1.y)>VH*.8;
+    if(boss&&boss.alive&&ARENA[boss.kind]){const A=ARENA[boss.kind],tx=(q.x+q.w/2)/T,ty=(q.y+q.h/2)/T;if(tx<A.x0||tx>A.x1||ty<A.y0||ty>A.y1)fuera=true}
+    if(fuera){burst(q.x+q.w/2,q.y+q.h/2,JCOL[s.n],14,160,0);junto(q,s.n,-P1.face);q.vx=q.vy=0;q.dash=0;q.dive=0;
+      burst(q.x+q.w/2,q.y+q.h/2,JCOL[s.n],18,180,-40);snd('dash')}}
 }
-function camJ2(){if(!coop||P2.down===2)return null;
-  return[(P1.x+P2.x+P1.w)/2-VW/2,(P1.y+P2.y+P1.h)/2-VH/2-10]}
+/* la cámara mira al centro del grupo */
+function camJ2(){if(!coop)return null;const L=jugadores().filter(q=>q.down!==2);if(L.length<2)return null;
+  let x=0,y=0;for(const q of L){x+=q.x+q.w/2;y+=q.y+q.h/2}return[x/L.length-VW/2,y/L.length-VH/2-10]}
 function drawRescoldo(q){
   const x=q.x+q.w/2,y=q.y+q.h-6,k=Math.max(0,q.downT/tRescoldo());
   light(x,y-6,90+40*k,.7,'#ff8a3a');
@@ -3954,30 +3996,43 @@ function drawRescoldo(q){
 }
 function drawJ2(){
   if(!coop)return;
-  for(const q of[P1,P2])if(q.down===1)drawRescoldo(q);
-  if(P2.down)return;
-  if(!P1.down){const ax=P1.x+P1.w/2,ay=P1.y+P1.h/2,bx=P2.x+P2.w/2,by=P2.y+P2.h/2;
-    ctx.strokeStyle=`rgba(255,200,130,${.07+.04*Math.sin(time*3)})`;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(ax,ay);ctx.quadraticCurveTo((ax+bx)/2,(ay+by)/2+30,bx,by);ctx.stroke()}
-  // la segunda llama es otra ascua y va con su propia ropa (comun/personajes.js)
-  const s=p,c=chId,e=ward.eq,e2=typeof pjEq==='function'?pjEq(CH2()):e;p=P2;chId=CH2();ward.eq=e2;ctx.save();
-  try{drawPlayer()}finally{ctx.restore();p=s;chId=c;ward.eq=e}
-  ctx.font='bold 12px "Alegreya Sans",sans-serif';ctx.textAlign='center';ctx.fillStyle='rgba(159,211,255,.85)';ctx.fillText('J2',P2.x+P2.w/2,P2.y-30);
+  for(const q of jugadores())if(q.down===1)drawRescoldo(q);
+  const yo=typeof red!=='undefined'&&red&&red.yo,et=[];
+  for(const s of unidas()){const q=s.q;if(q.down)continue;
+    if(!P1.down){const ax=P1.x+P1.w/2,ay=P1.y+P1.h/2,bx=q.x+q.w/2,by=q.y+q.h/2;
+      ctx.strokeStyle=`rgba(255,200,130,${.07+.04*Math.sin(time*3+s.n)})`;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(ax,ay);ctx.quadraticCurveTo((ax+bx)/2,(ay+by)/2+30,bx,by);ctx.stroke()}
+    // cada llama es otra ascua y va con su propia ropa (comun/personajes.js)
+    const o=p,c=chId,e=ward.eq,ch=chDe(s),e2=typeof pjEq==='function'?pjEq(ch):e,tn=tinteDe(s);p=q;chId=ch;ward.eq=e2;ctx.save();if(tn)ctx.filter=tn;
+    try{drawPlayer()}finally{ctx.restore();p=o;chId=c;ward.eq=e}
+    ctx.font='bold 12px "Alegreya Sans",sans-serif';ctx.textAlign='center';ctx.fillStyle=JCOL[s.n];
+    // si dos llamas están juntas, sus nombres se escalonan para no pisarse
+    const lx=q.x+q.w/2;let ly=q.y-30;for(const[ex,ey]of et)if(Math.abs(ex-lx)<26&&Math.abs(ey-ly)<12)ly=ey-13;et.push([lx,ly]);ctx.fillText(yo===q?'Tú':'J'+s.n,lx,ly)}
+  if(yo&&yo!==P1&&!P1.down){ctx.font='bold 12px "Alegreya Sans",sans-serif';ctx.textAlign='center';ctx.fillStyle=JCOL[1];ctx.fillText('J1',P1.x+P1.w/2,P1.y-30)}
 }
 function hudJ2(){
-  if(coopJoin){const k=Math.max(0,15-(performance.now()-coopJoin.t0)/1000);
-    ctx.fillStyle='rgba(6,8,14,.88)';ctx.beginPath();ctx.roundRect(VW/2-260,VH/2-60,520,108,8);ctx.fill();ctx.strokeStyle='rgba(159,211,255,.7)';ctx.lineWidth=1.5;ctx.stroke();
-    ctx.textAlign='center';ctx.font='26px "IM Fell English SC",serif';ctx.fillStyle='#bfe2ff';ctx.fillText('Llamando a la segunda llama…',VW/2,VH/2-22);
-    ctx.font='17px "Alegreya Sans",sans-serif';ctx.fillStyle='#e8edf4';ctx.fillText('Jugador 2: pulsa un botón de tu mando, o la tecla U del teclado',VW/2,VH/2+8);
+  if(coopJoin){const k=Math.max(0,15-(performance.now()-coopJoin.t0)/1000),n=(plazaLibre()||{n:2}).n,tec=!PLAZAS.some(s=>s.pad===-1);
+    ctx.fillStyle='rgba(6,8,14,.88)';ctx.beginPath();ctx.roundRect(VW/2-270,VH/2-60,540,108,8);ctx.fill();ctx.strokeStyle='rgba(159,211,255,.7)';ctx.lineWidth=1.5;ctx.stroke();
+    ctx.textAlign='center';ctx.font='26px "IM Fell English SC",serif';ctx.fillStyle=JCOL[n];ctx.fillText(`Llamando a la llama ${n}…`,VW/2,VH/2-22);
+    ctx.font='17px "Alegreya Sans",sans-serif';ctx.fillStyle='#e8edf4';ctx.fillText(`Jugador ${n}: pulsa un botón de tu mando${tec?', o la tecla U del teclado':''}`,VW/2,VH/2+8);
     ctx.fillStyle='rgba(205,214,226,.6)';ctx.fillText(`Quedan ${Math.ceil(k)} s`,VW/2,VH/2+34)}
   if(!coop)return;
-  const x0=24,y0=VH-46;
-  ctx.fillStyle='rgba(4,6,10,.7)';ctx.beginPath();ctx.roundRect(x0-8,y0-24,Math.max(150,P2.maxHp*20+70),38,8);ctx.fill();
-  ctx.font='bold 15px "Alegreya Sans",sans-serif';ctx.textAlign='left';ctx.fillStyle='#9fd3ff';ctx.fillText('J2',x0,y0);
-  for(let i=0;i<P2.maxHp;i++){const on=i<P2.hp&&!P2.down,x=x0+36+i*20,y=y0-6;
-    ctx.fillStyle=on?'#8fd0ff':'rgba(120,130,150,.35)';ctx.beginPath();ctx.moveTo(x,y-9);ctx.quadraticCurveTo(x+7,y-1,x,y+7);ctx.quadraticCurveTo(x-7,y-1,x,y-9);ctx.fill()}
-  ctx.fillStyle='rgba(159,211,255,.25)';ctx.fillRect(x0+28,y0+6,P2.maxHp*20,3);ctx.fillStyle='#bfe2ff';ctx.fillRect(x0+28,y0+6,P2.maxHp*20*(P2.ess||0)/99,3);
-  if(P2.down===2){ctx.fillStyle='rgba(205,214,226,.7)';ctx.font='13px "Alegreya Sans",sans-serif';ctx.fillText('Apagada · Descansa en un farol',x0+36,y0-4)}
+  let x0=24;const y0=VH-46;
+  for(const s of unidas()){const q=s.q,w=Math.max(150,q.maxHp*20+70);
+    ctx.fillStyle='rgba(4,6,10,.7)';ctx.beginPath();ctx.roundRect(x0-8,y0-24,w,38,8);ctx.fill();
+    ctx.font='bold 15px "Alegreya Sans",sans-serif';ctx.textAlign='left';ctx.fillStyle=JCOL[s.n];ctx.fillText('J'+s.n,x0,y0);
+    for(let i=0;i<q.maxHp;i++){const on=i<q.hp&&!q.down,x=x0+36+i*20,y=y0-6;
+      ctx.fillStyle=on?JCOLO[s.n]:'rgba(120,130,150,.35)';ctx.beginPath();ctx.moveTo(x,y-9);ctx.quadraticCurveTo(x+7,y-1,x,y+7);ctx.quadraticCurveTo(x-7,y-1,x,y-9);ctx.fill()}
+    ctx.fillStyle='rgba(159,211,255,.25)';ctx.fillRect(x0+28,y0+6,q.maxHp*20,3);ctx.fillStyle=JCOL[s.n];ctx.fillRect(x0+28,y0+6,q.maxHp*20*(q.ess||0)/99,3);
+    if(q.down===2){ctx.fillStyle='rgba(205,214,226,.7)';ctx.font='13px "Alegreya Sans",sans-serif';ctx.fillText('Apagada · Descansad en un farol',x0+36,y0-4)}
+    x0+=w+12}
 }
+/* la pausa: llamar a otra llama mientras quepa, y retirar a las de este equipo */
+function coopItems(){const L=[],n=unidas().length+1,loc=unidas().filter(s=>s.pad!=='red').length;
+  if(plazaLibre())L.push(['coop',coopJoin?'Esperando a la nueva llama…':`Llamar a otra llama (sois ${n} de 4)`]);
+  if(loc)L.push(['coopx',loc>1?'Retirar las llamas de este equipo':'Retirar la otra llama de este equipo']);
+  return L}
+/* las llamas que votan en las decisiones, además de J1: las plazas encendidas */
+const votantes=()=>unidas().filter(pl=>!pl.q.down);
 /* ---------- destino: decisiones, plazos, méritos y ramas al azar ----------
    Una línea de diálogo puede ser una pregunta:
      {q:'texto', o:[{t:'opción', id:'bandera', v:valor, l:[líneas que siguen], f:()=>efecto, c:()=>visible}]}
@@ -4852,7 +4907,7 @@ function drawProjS(){
    Precuela: Escoria (rueda, escoria que se enfría, humo) · Raíz Joven (agujeros, esporas, minas)
    Cárabo (vuela en círculo, plumas, espiral) · Ventisca (remolino, copos que se lanzan, cerco de hielo). */
 
-const llamasVivas=()=>{const js=[P1];if(typeof coop!=='undefined'&&coop&&P2&&!P2.down)js.push(P2);return js.filter(q=>!q.down)};
+const llamasVivas=()=>encendidas();
 // daña a cualquiera de las dos llamas que toque la caja
 function pegar(box,x){if(state!=='play')return;const s=p;for(const q of llamasVivas())if(ov(box,{x:q.x+2,y:q.y+3,w:q.w-4,h:q.h-3})){p=q;try{hurt(x)}finally{p=s}}}
 function pegarPunto(px,py,r,x){if(state!=='play')return;const s=p;for(const q of llamasVivas()){const dx=q.x+q.w/2-px,dy=q.y+q.h/2-py;if(dx*dx+dy*dy<r*r){p=q;try{hurt(x)}finally{p=s}}}}
@@ -5187,10 +5242,12 @@ function listaLogros(){
   G('Dificultad','dif1',`Terminar en «${DIFF[1].n}»`,'Completa la historia en esa dificultad o más',()=>ganado&&diff>=1);
   G('Dificultad','dif3',`Terminar en «${DIFF[DIFF.length-1].n}»`,'Completa la historia en la dificultad más alta',()=>ganado&&diff>=DIFF.length-1);
   G('Dos llamas','coop','Dos llamas','Juega con una segunda llama',()=>!!coop);
+  G('Dos llamas','coop3','Tres llamas','Jugad tres llamas a la vez',()=>(dest.f.coopN||0)>=3);
+  G('Dos llamas','coop4','Cuatro llamas','Jugad cuatro llamas a la vez',()=>(dest.f.coopN||0)>=4);
   G('Dos llamas','reavivar','Vuelve a arder','Reaviva a la otra llama desde su rescoldo',()=>(dest.f.reavivadas||0)>0);
   G('Dos llamas','azar','Que decida el azar','Elegid cosas distintas en una decisión',()=>(dest.f.discrepancias||0)>0);
-  G('Dos llamas','enlinea','Desde lejos','Juega una partida en línea',()=>!!red&&!!red.conn&&red.conn.open);
-  for(const m of[2,3,4])G('Dos llamas','coopx'+m,`Terminar a dos llamas ×${m}`,`Completa la historia en cooperativo con dificultad ×${m} o más`,()=>ganado&&!!dest.f.coop&&(dest.f.coopMax||0)>=m);
+  G('Dos llamas','enlinea','Desde lejos','Juega una partida en línea',()=>redConectada());
+  for(const m of[2,3,4])G('Dos llamas','coopx'+m,`Terminar en grupo ×${m}`,`Completa la historia en cooperativo con dificultad ×${m} o más`,()=>ganado&&!!dest.f.coop&&(dest.f.coopMax||0)>=m);
   return L;
 }
 /* ---- logros compartidos entre las tres partes ----
@@ -5303,10 +5360,10 @@ function padStd(g){
   if(!std&&ax.length>9){const v=ax[9];if(v>=-1.05&&v<=1.05){const d=Math.round((v+1)/(2/7));
     if(d===7||d===0||d===1)b[12]=true;if(d>=1&&d<=3)b[15]=true;if(d>=3&&d<=5)b[13]=true;if(d>=5&&d<=7)b[14]=true}}
   return{b,ax:ax[0]||0,ay:ax[1]||0}}
-// Junta todos los mandos conectados (menos el del jugador 2) en uno: así da igual cuál aparezca primero.
+// Junta todos los mandos conectados (menos los de las otras llamas) en uno: así da igual cuál aparezca primero.
 function padUnir(list){
   let any=null,act=null,ax=0,ay=0;const b=[];
-  for(const g of list){if(!g||!g.connected||coop&&coop.pad===g.index)continue;any=any||g;
+  for(const g of list){if(!g||!g.connected||PLAZAS.some(s=>s.pad===g.index))continue;any=any||g;
     const s=padStd(g);let on=false;s.b.forEach((v,i)=>{if(v){b[i]=true;on=true}});
     if(Math.abs(s.ax)>.45||Math.abs(s.ay)>.45)on=true;
     if(Math.hypot(s.ax,s.ay)>Math.hypot(ax,ay)){ax=s.ax;ay=s.ay}
@@ -5703,8 +5760,8 @@ function mapaExtra(X,Y,s,seenAt){
   // escondites encontrados, en la esquina del pergamino
   if(ocultos.length){const px0=36,py0=74,pw=VW-72,ph=VH-140;ctx.font='14px "Alegreya Sans",sans-serif';ctx.textAlign='right';ctx.fillStyle='rgba(255,190,120,.85)';ctx.shadowColor='#000';ctx.shadowBlur=6;
     ctx.fillText(`Rescoldos ${rescN()}/${rescTot()}   ·   Escondites ${ocultos.filter(o=>o.got).length}/${ocultos.length}`,px0+pw-18,py0+ph-16);ctx.shadowBlur=0}
-  // segunda llama
-  if(coop&&!P2.down){const x=X((P2.x+P2.w/2)/T),y=Y((P2.y+P2.h)/T);ctx.globalCompositeOperation='lighter';glow(x,y-5,22,'#7ac8ff',.5);ctx.globalCompositeOperation='source-over';flame(ctx,x,y,.45,1,['#3a78c8','#7ac8ff','#dff2ff'])}
+  // las otras llamas, cada una con su color
+  if(coop)for(const s of unidas()){const q=s.q;if(q.down)continue;const x=X((q.x+q.w/2)/T),y=Y((q.y+q.h)/T),c=JCOL[s.n];ctx.globalCompositeOperation='lighter';glow(x,y-5,22,c,.5);ctx.globalCompositeOperation='source-over';flame(ctx,x,y,.45,1,[JCOLO[s.n],c,'#f4f8ff'])}
   // hacia dónde mira la jugadora
   {const x=X((p.x+p.w/2)/T)+p.face*12,y=Y((p.y+p.h)/T)-8;ctx.fillStyle='rgba(255,220,160,.9)';ctx.beginPath();ctx.moveTo(x+p.face*6,y);ctx.lineTo(x,y-4);ctx.lineTo(x,y+4);ctx.closePath();ctx.fill()}
 }
@@ -5960,7 +6017,7 @@ function drawPasadizos(){
 /* ---------- pausa más corta: lo de siempre a mano y el resto en cuatro grupos ---------- */
 let pauseGrupo=null;
 const PAUSA_G={viaje:'Tu viaje',llama:'Tu llama',otros:'Jugar con otros',salir:'Salir'};
-const PAUSA_GI={viaje:['misiones','cronica','logros'],llama:['armario','arma','dif'],otros:['coop','red','cmult'],salir:['menu','salir']};
+const PAUSA_GI={viaje:['misiones','cronica','logros'],llama:['armario','arma','dif'],otros:['coop','coopx','red','cmult'],salir:['menu','salir']};
 {const f0=pauseItems;pauseItems=function(){const all=f0(),by=id=>all.find(x=>x[0]===id),fijos=new Set(['seguir','mapa','opciones']);
   for(const g in PAUSA_GI)for(const id of PAUSA_GI[g])fijos.add(id);
   const sueltos=all.filter(x=>!fijos.has(x[0]));   // lo que no tiene grupo va a «Tu viaje»
@@ -5969,7 +6026,7 @@ const PAUSA_GI={viaje:['misiones','cronica','logros'],llama:['armario','arma','d
   return[...L,['atras','‹   Volver']]}}
 function pauseVolver(){const g=pauseGrupo;pauseGrupo=null;const PI=pauseItems();pauseSel=Math.max(0,PI.findIndex(x=>x[0]==='g:'+g));snd('page')}
 function pauseDesc(sid){return{'g:viaje':'Misiones de los vecinos, la crónica de la historia y los logros','g:llama':'Armario, arma y dificultad',
-  'g:otros':'Una segunda llama en este equipo o una partida en línea','g:salir':'Volver al menú principal'+(ES_APP?' o cerrar el juego':''),atras:'Vuelve a la pausa'}[sid]||null}
+  'g:otros':'Más llamas en este equipo (hasta cuatro) o una partida en línea','g:salir':'Volver al menú principal'+(ES_APP?' o cerrar el juego':''),atras:'Vuelve a la pausa'}[sid]||null}
 {const f0=step;step=function(){if(!paused&&pauseGrupo)pauseGrupo=null;return f0.apply(this,arguments)}}
 /* ---------- cada ascua con su carácter y su ropa ----------
    Ascua es tranquila y de pocas palabras, pero a ratos se le oscurece la mirada (y la llama).
@@ -6157,7 +6214,7 @@ function prAcabar(ok,why){const P=prueba;if(!P)return;prueba=null;
   for(const e of P.cria)if(!e.dead){e.dead=true;burst(e.x+e.w/2,e.y+e.h/2,'#a8b8d0',10,160)}enemies=enemies.filter(e=>!e.prueba);
   if(!ok){snd('hurt');say(P.a.n+': no superada',why||'Vuelve al altar cuando quieras intentarlo otra vez',4);return}
   const a=P.a;prDatos()[a.id]=1;has[a.poder]=1;ambar+=45;
-  if(a.poder==='pcora')for(const q of[P1,typeof coop!=='undefined'&&coop?P2:null])if(q){q.maxHp++;q.hp=q.maxHp}
+  if(a.poder==='pcora')for(const q of jugadores()){q.maxHp++;q.hp=q.maxHp}
   cerem={t:0,k:'poder',title:a.pn,sub:a.pd,lore:a.lore};msg=null;snd('chime');flash=Math.max(flash,.5);
   for(let i=0;i<40;i++){const g=i/40*TAU;parts.push({x:a.x,y:a.y-30,vx:Math.cos(g)*300,vy:Math.sin(g)*300,life:.6,max:.6,col:a.col,s:3,g:0,add:1})}
   saveGame()}
@@ -6238,7 +6295,7 @@ function drawPruebaHud(){
    derecho vuelve atrás. En diálogos e historias, el clic pasa al texto siguiente.
    Para no repetir la geometría de cada menú, mientras hay un menú abierto se apuntan las cajas de los textos que se
    dibujan; cada menú dice cuáles son sus opciones. Las pantallas táctiles siguen con sus botones de siempre. */
-const RT={rec:false,cur:[],ult:[],x:-1,y:-1,dentro:false,rueda:0,mano:false};
+const RT={rec:false,cur:[],ult:[],x:-1,y:-1,dentro:false,rueda:0,mano:''};
 // cajas de texto del último fotograma, en coordenadas del juego (VW×VH)
 {const f0=draw;draw=function(){RT.rec=rtModo()!=='juego';RT.cur=[];const r=f0.apply(this,arguments);RT.ult=RT.cur;RT.rec=false;rtCursor();return r}}
 {const P=CanvasRenderingContext2D.prototype,f0=P.fillText;P.fillText=function(t,x,y,mw){
@@ -6319,10 +6376,11 @@ function rtBajo(m){const T=rtOpciones(m);let best=null,bd=1e9;
 function rtPos(e){const r=cv.getBoundingClientRect();RT.x=(e.clientX-r.left)/r.width*VW;RT.y=(e.clientY-r.top)/r.height*VH;
   RT.dentro=e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom}
 // la mano sobre lo que se puede pulsar
-function rtCursor(){if(!RT.dentro)return;const m=rtModo(),sobre=m!=='juego'&&m!=='nada'&&!!rtBajo(m);if(sobre!==RT.mano){RT.mano=sobre;cv.style.cursor=sobre?'pointer':''}}
+// en los menús se ve siempre (la app de Windows lo oculta sobre el juego): una mano sobre lo que se puede pulsar y una flecha en el resto
+function rtCursor(){if(!RT.dentro)return;const m=rtModo(),menu=m!=='juego'&&m!=='nada',c=menu?(rtBajo(m)?'pointer':'default'):'';if(c!==RT.mano){RT.mano=c;cv.style.cursor=c}}
 cv.addEventListener('pointermove',e=>{if(e.pointerType!=='mouse')return;rtPos(e);const m=rtModo();if(m==='juego'||m==='nada')return;
   const t=rtBajo(m);if(t&&t.on&&!t.sel()){t.on();snd('blip',520)}});
-cv.addEventListener('pointerleave',()=>{RT.dentro=false;if(RT.mano){RT.mano=false;cv.style.cursor=''}});
+cv.addEventListener('pointerleave',()=>{RT.dentro=false;if(RT.mano){RT.mano='';cv.style.cursor=''}});
 cv.addEventListener('contextmenu',e=>e.preventDefault());
 cv.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse')return;
   if(typeof nvVisible==='function'&&nvVisible())return; // el aviso de versión nueva atiende sus botones
@@ -6345,16 +6403,21 @@ cv.addEventListener('wheel',e=>{const m=rtModo();if(m==='juego'||m==='nada')retu
   if(m==='mapa'){pulsar(e.deltaY<0?'e':'s');return}
   if(m==='historia'||m==='pasar')return;
   RT.rueda+=e.deltaY;if(Math.abs(RT.rueda)>=40){pulsar(RT.rueda>0?'d':'u');RT.rueda=0}},{passive:false});
-/* ---------- en línea: cada jugador en su dispositivo ----------
+/* ---------- jugar con otros: cada llama en su dispositivo, hasta cuatro ----------
    El anfitrión juega su partida y abre una sala desde la pausa; recibe un código de 4 cifras.
-   El invitado elige «Unirse en línea» en el menú y escribe el código. El anfitrión simula el mundo
-   y le manda instantáneas unas 20 veces por segundo; el invitado sólo dibuja y le manda sus controles.
-   La conexión es directa entre los dos (WebRTC); el servidor público de PeerJS sólo sirve para que se encuentren. */
+   Los demás eligen «Unirse en línea» en el menú y escriben el código (por internet), o, en la app de Windows,
+   «Unirse en esta red» y eligen la sala de la lista (por la red local, sin internet).
+   El anfitrión simula el mundo y manda instantáneas unas 20 veces por segundo a cada invitado; cada invitado sólo
+   dibuja y le manda sus controles. Por internet la conexión es directa (WebRTC) y el servidor público de PeerJS
+   sólo sirve para que se encuentren; en la red local, la app de Windows abre su propia sala y la anuncia. */
 let red=null;
 const RED_ID=()=>slotKey(0).replace(/[^a-z0-9]/g,'');
 const salaId=c=>`${RED_ID()}-sala-${c}`;
 const RED_TECLAS=['l','r','u','d','j','a','s','h','f','e'];
 const redAnf=()=>!!red&&red.rol==='anfitrion',redInv=()=>!!red&&red.rol==='invitado';
+const conectadas=()=>red&&red.conns?red.conns.filter(c=>c.conn.open):[];
+const redConectada=()=>!!red&&(red.rol==='anfitrion'?conectadas().length>0:!!(red.conn&&red.conn.open));
+const lanDisponible=()=>!!(window.ascuaApp&&window.ascuaApp.lan);
 const r1=v=>typeof v==='number'?Math.round(v*10)/10:v;
 const jsonR=o=>JSON.parse(JSON.stringify(o,(k,v)=>k==='hitSet'||k==='ref'?undefined:r1(v)));
 function b64(u8){let s='';for(let i=0;i<u8.length;i+=8192)s+=String.fromCharCode.apply(null,u8.subarray(i,i+8192));return btoa(s)}
@@ -6362,46 +6425,77 @@ function unb64(t){const s=atob(t),u=new Uint8Array(s.length);for(let i=0;i<s.len
 function errRed(e){const t=e&&e.type||'';
   return t==='network'||t==='server-error'||t==='socket-error'||t==='socket-closed'?'No hay conexión con el servidor de salas. Revisa internet'
     :t==='browser-incompatible'?'Este navegador no admite el juego en línea':'Error de conexión ('+(t||'desconocido')+')'}
+/* texto corto de la sala para la pausa y el aviso de arriba */
+function salaTxt(){if(!red)return'';const L=[];if(red.peerOk)L.push(`código ${red.code}`);if(red.lan)L.push(`en esta red: ${red.lan.ips[0]||'este equipo'}`);return L.join(' · ')||`sala ${red.code}`}
+/* ---- la red local (sólo en la app de Windows): una conexión que se porta como las de PeerJS ---- */
+const LANC=new Map();
+function conLan(id){const c={open:true,id,lan:true,_h:{},on(ev,f){(this._h[ev]=this._h[ev]||[]).push(f)},emit(ev,a){for(const f of this._h[ev]||[])try{f(a)}catch(e){console.error(e)}},
+  send(d){if(this.open)window.ascuaApp.lan.enviar(id,d)},close(){if(!this.open)return;this.open=false;window.ascuaApp.lan.cortar(id);LANC.delete(id);this.emit('close')}};
+  LANC.set(id,c);return c}
+if(lanDisponible())window.ascuaApp.lan.eventos(ev=>{
+  if(ev.tipo==='conexion'){if(redAnf())aceptar(conLan(ev.id),'lan');else window.ascuaApp.lan.cortar(ev.id);return}
+  const c=LANC.get(ev.id);if(!c)return;
+  if(ev.tipo==='datos')c.emit('data',ev.d);
+  else if(ev.tipo==='cierre'){c.open=false;LANC.delete(ev.id);c.emit('close')}});
 function cerrarRed(){
   if(!red)return;const r=red;red=null;
+  for(const c of r.conns||[]){try{c.conn.close()}catch(e){}if(c.plaza)dejarJ(c.plaza,true)}
   try{r.conn&&r.conn.close()}catch(e){}try{r.peer&&r.peer.destroy()}catch(e){}
-  if(r.rol==='anfitrion'&&coop&&coop.pad==='red')dejarJ2();
+  if(r.lan&&lanDisponible())window.ascuaApp.lan.cerrar();
 }
 
 /* ---- anfitrión ---- */
 function abrirSala(intento=0){
-  if(!window.Peer){say('Modo en línea no disponible','No se pudo cargar la conexión',4);return}
+  if(!window.Peer&&!lanDisponible()){say('Juego con otros no disponible','No se pudo cargar la conexión',4);return}
   cerrarRed();
-  const code=String(1000+Math.floor(Math.random()*9000)),peer=new Peer(salaId(code),{debug:0});
-  red={rol:'anfitrion',peer,conn:null,code,estado:'abriendo',tick:0,sombra:null,mapa:null,ev:[]};
-  peer.on('open',()=>{if(red&&red.peer===peer){red.estado='esperando';snd('chime');
-    say(`Sala ${code} abierta`,`En el otro dispositivo, elige «Unirse en línea» en el menú principal y escribe ${code}`,9)}});
-  peer.on('error',e=>{if(!red||red.peer!==peer)return;
-    if(e.type==='unavailable-id'&&intento<5){red=null;try{peer.destroy()}catch(x){}abrirSala(intento+1);return}
-    if(e.type==='peer-unavailable')return;
-    say('No se pudo abrir la sala',errRed(e),5);cerrarRed()});
-  peer.on('disconnected',()=>{if(red&&red.peer===peer)try{peer.reconnect()}catch(x){}});
-  peer.on('connection',conn=>{
-    if(!red||red.peer!==peer)return;
-    if(red.conn&&red.conn.open){conn.on('open',()=>{conn.send({t:'llena'});setTimeout(()=>conn.close(),600)});return}
-    red.conn=conn;
-    conn.on('open',()=>{if(!red||red.conn!==conn)return;red.estado='conectado';
-      if(coop&&coop.pad!=='red'){coop=null}
-      unirJ2('red');enviarTodo()});
-    conn.on('data',d=>{if(red&&red.conn===conn)recibirAnf(d)});
-    conn.on('close',()=>{if(!red||red.conn!==conn)return;red.conn=null;red.estado='esperando';
-      if(coop&&coop.pad==='red')dejarJ2();say('La otra llama se ha desconectado',`La sala ${red.code} sigue abierta: puede volver con el mismo código`,6)});
-  });
+  const code=String(1000+Math.floor(Math.random()*9000));
+  red={rol:'anfitrion',peer:null,code,estado:'abriendo',tick:0,sombra:null,mapa:null,ev:[],conns:[],peerOk:false,lan:null};const R=red;
+  const avisar=()=>{if(red!==R)return;R.estado='esperando';snd('chime');
+    const como=[R.peerOk?`por internet: «Unirse en línea» y el código ${code}`:'',R.lan?`en esta red: «Unirse en esta red» (${R.lan.ips[0]||'este equipo'})`:''].filter(Boolean).join('; ');
+    say(`Sala ${code} abierta · caben ${PLAZAS.filter(s=>s.pad==null).length} llamas más`,`En los otros dispositivos, ${como}`,10)};
+  let pend=0;const listo=()=>{if(--pend<=0)avisar()};
+  if(lanDisponible()){pend++;window.ascuaApp.lan.abrir(lanInfo()).then(r=>{if(red!==R)return;if(r&&r.ok)R.lan={ips:r.ips||[],puerto:r.puerto};listo()}).catch(()=>listo())}
+  if(window.Peer){pend++;let hecho=false;const fin=()=>{if(!hecho){hecho=true;listo()}};
+    const peer=new Peer(salaId(code),{debug:0});R.peer=peer;
+    peer.on('open',()=>{if(red!==R)return;R.peerOk=true;fin()});
+    peer.on('error',e=>{if(red!==R)return;
+      if(e.type==='unavailable-id'&&intento<5&&!R.lan){red=null;try{peer.destroy()}catch(x){}abrirSala(intento+1);return}
+      if(e.type==='peer-unavailable')return;
+      R.peerOk=false;try{peer.destroy()}catch(x){}R.peer=null;
+      if(R.lan){if(!hecho)say('Sin internet','La sala sólo se ve desde esta red local',4);fin();return}
+      say('No se pudo abrir la sala',errRed(e),5);cerrarRed()});
+    peer.on('disconnected',()=>{if(red===R&&R.peer===peer)try{peer.reconnect()}catch(x){}});
+    peer.on('connection',conn=>{if(red===R)aceptar(conn,'web')});
+    setTimeout(()=>{if(red===R&&!R.peerOk&&R.lan)fin()},6000)}
+  if(!pend)avisar();
 }
-function recibirAnf(d){
-  if(d.t==='in'){down2={};for(const k of d.d||[])down2[k]=true;for(const k of d.h||[])hit2[k]=true}
-  else if(d.t==='compra')compraRemota(d);
+/* lo que la sala anuncia en la red local */
+function lanInfo(){return{v:ASCUA_V,parte:PARTE_ACTUAL,codigo:red?red.code:'',pj:(CHARS.find(c=>c.id===chId)||{n:''}).n,n:jugadores().length,max:4}}
+function lanAnunciar(){if(red&&red.lan&&lanDisponible())window.ascuaApp.lan.info(lanInfo())}
+/* una llama pide entrar: se le da la primera plaza libre */
+function aceptar(conn,via){
+  const R=red;if(!R||R.rol!=='anfitrion')return;
+  const ent={conn,via,plaza:null};
+  const empezar=()=>{if(red!==R)return;
+    const pl=unirJ2('red');if(!pl){try{conn.send({t:'llena'})}catch(e){}setTimeout(()=>conn.close(),600);return}
+    ent.plaza=pl;R.conns.push(ent);R.estado='conectado';
+    try{conn.send({t:'hola',n:pl.n})}catch(e){}
+    enviarTodo();lanAnunciar()};
+  conn.on('data',d=>{if(red===R&&ent.plaza)recibirAnf(ent,d)});
+  conn.on('close',()=>{if(red!==R)return;const i=R.conns.indexOf(ent);if(i<0)return;R.conns.splice(i,1);
+    if(ent.plaza)dejarJ(ent.plaza,true);if(!R.conns.length)R.estado='esperando';lanAnunciar();
+    say(`La llama ${ent.plaza?ent.plaza.n:''} se ha desconectado`,`La sala ${R.code} sigue abierta: puede volver a entrar`,6)});
+  if(conn.open)empezar();else conn.on('open',empezar);
+}
+function recibirAnf(ent,d){
+  if(d&&d.t==='in'){const s=ent.plaza;vaciar(s.down);for(const k of d.d||[])if(RED_TECLAS.includes(k))s.down[k]=true;for(const k of d.h||[])if(RED_TECLAS.includes(k))s.hit[k]=true}
+  else if(d&&d.t==='compra')compraRemota(d);
 }
 function foto(){
   const vx=cam.x-200,vy=cam.y-200,cerca=o=>o.x+o.w>vx&&o.x<vx+VW+400&&o.y+o.h>vy&&o.y<vy+VH+400;
   const en=[];enemies.forEach((e,i)=>{if(!e.dead&&cerca(e))en.push(Object.assign(jsonR(e),{_i:i}))});
   const s={t:'f',st:state,pa:paused,dT:r1(deadT),ch:chId,eq:ward.eq,
-    p1:jsonR(P1),p2:jsonR(P2),co:coop?{pad:'red',mult:coop.mult}:null,
+    p1:jsonR(P1),p2:jsonR(P2),p3:jsonR(P3),p4:jsonR(P4),co:coop?{pad:'red',mult:coop.mult,pl:unidas().map(x=>x.n)}:null,
     en,nE:enemies.length,bo:boss?jsonR(boss):null,pr:jsonR(proj.filter(o=>o.w==null||cerca(o))),ps:jsonR(pshots),lo:jsonR(loot),
     rl:relics.map(r=>r.got?1:0).join(''),cs:chests.map(c=>c.open?1:0).join(''),npc:NPCS.map(n=>[r1(n.x),r1(n.y)]),
     et:etapas,hs:has,bt:beaten,se:seals,bd:bossDone,bx:bellX,wx:waxX,up:upg,cl:curL,cp,
@@ -6416,34 +6510,44 @@ function foto(){
   else{const ch=[];for(let i=0;i<map.length;i++)if(map[i]!==red.sombra[i]){ch.push(i,map[i]);red.sombra[i]=map[i]}if(ch.length)s.mc=ch}
   return s;
 }
-function enviarTodo(){if(!red||!red.conn||!red.conn.open)return;red.sombra=null;red.ev=[];try{red.conn.send(foto())}catch(e){}}
+function enviarTodo(){if(!redAnf()||!conectadas().length)return;red.sombra=null;red.ev=[];mandarFoto()}
+function mandarFoto(){const C=conectadas();if(!C.length)return;const f=foto();for(const c of C)try{c.conn.send(f)}catch(e){}}
 /* sonidos y chispas del anfitrión también suenan y saltan en el invitado */
 {const _snd=snd,_sfx=sfx,_burst=burst;
-  snd=function(...a){if(redAnf()&&red.conn&&red.ev.length<80)red.ev.push(['s',...a]);return _snd.apply(this,a)};
-  sfx=function(...a){if(redAnf()&&red.conn&&red.ev.length<80)red.ev.push(['x',...a]);return _sfx.apply(this,a)};
-  burst=function(...a){if(redAnf()&&red.conn&&red.ev.length<80)red.ev.push(['b',...a.map(r1)]);return _burst.apply(this,a)};
+  snd=function(...a){if(redAnf()&&red.conns.length&&red.ev.length<80)red.ev.push(['s',...a]);return _snd.apply(this,a)};
+  sfx=function(...a){if(redAnf()&&red.conns.length&&red.ev.length<80)red.ev.push(['x',...a]);return _sfx.apply(this,a)};
+  burst=function(...a){if(redAnf()&&red.conns.length&&red.ev.length<80)red.ev.push(['b',...a.map(r1)]);return _burst.apply(this,a)};
   window._redOrig={snd:_snd,sfx:_sfx,burst:_burst}}
 
 /* ---- invitado ---- */
+function nuevoInvitado(extra){cerrarRed();red=Object.assign({rol:'conectando',peer:null,conn:null,t0:performance.now(),hits:new Set(),envT:0,ultD:'',n:2,yo:P2},extra);return red}
+function engancharInv(conn){const R=red;red.conn=conn;
+  conn.on('data',d=>{if(red===R&&red.conn===conn)recibirInv(d)});
+  conn.on('close',()=>{if(red===R&&red.conn===conn)salirInvitado('Se ha cortado la conexión con la sala')})}
 function unirseSala(code){
   if(!window.Peer){say('Modo en línea no disponible','No se pudo cargar la conexión',4);return}
-  cerrarRed();const peer=new Peer({debug:0});
-  red={rol:'conectando',peer,conn:null,code,t0:performance.now(),hits:new Set(),envT:0,ultD:''};
+  const peer=new Peer({debug:0}),R=nuevoInvitado({peer,code,via:'web'});
   say('Buscando la sala…',`Sala ${code}`,15);
-  peer.on('open',()=>{if(!red||red.peer!==peer)return;
-    const conn=peer.connect(salaId(code),{serialization:'json',reliable:true});red.conn=conn;
-    conn.on('data',d=>{if(red&&red.conn===conn)recibirInv(d)});
-    conn.on('close',()=>{if(red&&red.conn===conn)salirInvitado('Se ha cortado la conexión con la sala')})});
-  peer.on('error',e=>{if(!red||red.peer!==peer)return;
+  peer.on('open',()=>{if(red!==R)return;engancharInv(peer.connect(salaId(code),{serialization:'json',reliable:true}))});
+  peer.on('error',e=>{if(red!==R)return;
     salirInvitado(e.type==='peer-unavailable'?`No hay ninguna sala abierta con el código ${code}`:errRed(e))});
 }
+function unirseLan(sala){
+  if(!lanDisponible())return;const R=nuevoInvitado({code:sala.codigo||'',via:'lan',lanIp:sala.ip});
+  say('Entrando en la sala…',`En esta red · ${sala.ip}`,15);
+  window.ascuaApp.lan.unirse(sala.ip,sala.puerto).then(r=>{if(red!==R)return;
+    if(!r||!r.ok){salirInvitado(r&&r.msg?`No se pudo entrar en la sala (${r.msg})`:'No se pudo entrar en la sala');return}
+    engancharInv(conLan(r.id))}).catch(()=>{if(red===R)salirInvitado('No se pudo entrar en la sala')});
+}
 function recibirInv(d){
-  if(d.t==='llena'){salirInvitado('Esa sala ya tiene dos llamas');return}
+  if(!d)return;
+  if(d.t==='llena'){salirInvitado('Esa sala ya tiene cuatro llamas');return}
+  if(d.t==='hola'){const pl=PLAZAS.find(x=>x.n===d.n);if(pl){red.n=pl.n;red.yo=pl.q}return}
   if(d.t!=='f')return;
   if(red.rol==='conectando'){
     red.rol='invitado';red.copia={chId,eq:JSON.parse(JSON.stringify(ward.eq))};
     newGame();slotUI=null;optOpen=null;wardOpen=null;cronOpen=null;setup=null;paused=false;mapOpen=false;look=0;lookT=0;
-    snd('rest');say('Has entrado en la sala',`Eres la segunda llama (J2). Pausa para salir de la partida`,6);
+    snd('rest');say('Has entrado en la sala',`Eres la llama ${red.n} (J${red.n}). Pausa para salir de la partida`,6);
   }
   aplicarFoto(d);
 }
@@ -6454,7 +6558,8 @@ function aplicarFoto(s){
   if(s.mc)for(let i=0;i<s.mc.length;i+=2)set(s.mc[i]%W,Math.floor(s.mc[i]/W),s.mc[i+1]);
   red.espera=s.st==='title'||s.st==='setup';
   state=red.espera?'play':s.st;red.paH=s.pa;deadT=s.dT;chId=s.ch;ward.eq=s.eq;
-  suave(P1,s.p1);suave(P2,s.p2);coop=s.co;
+  suave(P1,s.p1);suave(P2,s.p2);if(s.p3)suave(P3,s.p3);if(s.p4)suave(P4,s.p4);
+  coop=s.co?{mult:s.co.mult,pad:'red'}:null;{const pl=s.co?(s.co.pl||[2]):[];for(const x of PLAZAS)x.pad=pl.includes(x.n)?'red':null}
   const n=s.nE;if(enemies.length!==n)enemies=Array.from({length:n},()=>({dead:true,x:0,y:0,w:0,h:0}));
   const vis=new Set();for(const e of s.en){const i=e._i;vis.add(i);delete e._i;if(enemies[i].dead)enemies[i]={x:e.x,y:e.y};suave(enemies[i],e)}
   enemies.forEach((e,i)=>{if(!vis.has(i))e.dead=true});
@@ -6470,7 +6575,7 @@ function aplicarFoto(s){
   const O=window._redOrig;for(const[k,...a]of s.ev||[]){try{if(k==='s')O.snd(...a);else if(k==='x')O.sfx(...a);else if(k==='b')O.burst(...a)}catch(e){}}
 }
 function salirInvitado(txt){
-  const eraInv=red&&red.rol==='invitado',c=red&&red.copia;cerrarRed();coop=null;
+  const eraInv=red&&red.rol==='invitado',c=red&&red.copia;cerrarRed();coop=null;for(const x of PLAZAS)x.pad=null;
   if(c){chId=c.chId;ward.eq=c.eq}
   if(eraInv||state!=='title'){newGame();state='title';paused=false;mapOpen=false;talk=null;story=null;hasSave=anySave();menuSel=0}
   say('Fin de la partida en línea',txt,5);
@@ -6488,13 +6593,14 @@ function pasoInvitado(dt){
   if(hit.m&&state==='play'){toggleMap();return}
   for(const k of RED_TECLAS)if(hit[k])red.hits.add(k);
   const k=Math.min(1,dt*16);
-  for(const o of[P1,P2,boss,...enemies])if(o&&o._tx!=null&&!o.dead){o.x+=(o._tx-o.x)*k;o.y+=(o._ty-o.y)*k}
+  for(const o of[P1,P2,P3,P4,boss,...enemies])if(o&&o._tx!=null&&!o.dead){o.x+=(o._tx-o.x)*k;o.y+=(o._ty-o.y)*k}
   look=0;if(state==='play'||state==='talk')updateCam(dt);
 }
 /* se llama en cada paso fijo del bucle */
 function redTick(){
-  if(!red||!red.conn||!red.conn.open)return;
-  if(red.rol==='anfitrion'){if(++red.tick%3===0)try{red.conn.send(foto())}catch(e){}}
+  if(!red)return;
+  if(red.rol==='anfitrion'){if(++red.tick%3===0)mandarFoto();return}
+  if(!red.conn||!red.conn.open){if(red.rol==='conectando'&&performance.now()-red.t0>20000)salirInvitado('La sala no contesta');return}
   else if(red.rol==='invitado'){
     const d=RED_TECLAS.filter(k=>down[k]).join('');red.envT++;
     if(red.hits.size||d!==red.ultD||red.envT>=10){red.envT=0;red.ultD=d;
@@ -6505,13 +6611,13 @@ function hudRed(){
   if(!red)return;
   ctx.textAlign='center';ctx.font='15px "Alegreya Sans",sans-serif';
   if(red.rol==='anfitrion'&&state==='play'){
-    const t=red.estado==='conectado'?`En línea · sala ${red.code} · dos llamas`:red.estado==='esperando'?`Sala ${red.code} abierta · esperando a la otra llama`:'Abriendo sala…';
-    ctx.fillStyle='rgba(4,6,10,.6)';ctx.beginPath();ctx.roundRect(VW/2-170,8,340,24,6);ctx.fill();ctx.fillStyle='#bfe2ff';ctx.fillText(t,VW/2,25)}
+    const n=jugadores().length,t=red.estado==='abriendo'?'Abriendo sala…':`Sala ${red.code} · ${salaTxt()} · ${n} de 4 llamas`;
+    const w=ctx.measureText(t).width+40;ctx.fillStyle='rgba(4,6,10,.6)';ctx.beginPath();ctx.roundRect(VW/2-w/2,8,w,24,6);ctx.fill();ctx.fillStyle='#bfe2ff';ctx.fillText(t,VW/2,25)}
   if(red.rol==='invitado'){
     if(forja&&state==='play')drawForja();
-    ctx.fillStyle='rgba(4,6,10,.6)';ctx.beginPath();ctx.roundRect(VW/2-130,8,260,24,6);ctx.fill();ctx.fillStyle='#bfe2ff';ctx.fillText(`En línea · sala ${red.code} · eres J2`,VW/2,25);
+    ctx.fillStyle='rgba(4,6,10,.6)';ctx.beginPath();ctx.roundRect(VW/2-130,8,260,24,6);ctx.fill();ctx.fillStyle='#bfe2ff';ctx.fillText(`${red.via==='lan'?'En esta red':'En línea'} · sala ${red.code} · eres J${red.n}`,VW/2,25);
     if(red.espera||red.paH){ctx.fillStyle='rgba(2,3,6,.75)';ctx.fillRect(0,0,VW,VH);
-      centerText(red.espera?'La otra llama está en el menú':'La otra llama ha pausado',VH/2-10,30,'#bfe2ff');
+      centerText(red.espera?'La llama que abrió la sala está en el menú':'La llama que abrió la sala ha pausado',VH/2-10,30,'#bfe2ff');
       centerText('Espera, o pausa para salir',VH/2+28,17,'#cdd6e2','"Alegreya Sans",sans-serif')}
     if(red.menu){ctx.fillStyle='rgba(2,3,6,.85)';ctx.fillRect(0,0,VW,VH);centerText('Partida en línea',VH/2-70,34,'#ffdca8');
       ['Seguir jugando','Salir de la sala'].forEach((t,i)=>centerText((i===red.menu.sel?'‹  ':'')+t+(i===red.menu.sel?'  ›':''),VH/2-10+i*40,22,i===red.menu.sel?'#ffe2b0':'#a8b0bc','"Alegreya Sans",sans-serif'))}}
@@ -6527,7 +6633,7 @@ function abrirCodigo(){
     +'<label for="codigoIn" style="display:block;margin-bottom:10px">Código de la sala (4 cifras)</label>'
     +'<input id="codigoIn" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" style="font-size:30px;width:150px;text-align:center;letter-spacing:8px;background:#05070c;color:#ffe2b0;border:1px solid #6a5a44;border-radius:6px;padding:6px">'
     +'<div style="margin-top:16px;display:flex;gap:10px;justify-content:center"><button type="submit" style="font-size:18px;padding:8px 18px">Unirse</button><button type="button" id="codigoNo" style="font-size:18px;padding:8px 18px">Cancelar</button></div>'
-    +'<p style="font-size:13px;color:#a8b0bc;max-width:300px;margin:14px auto 0">La otra llama abre la sala desde la pausa de su partida. La conexión es directa entre los dos dispositivos.</p></form>';
+    +'<p style="font-size:13px;color:#a8b0bc;max-width:300px;margin:14px auto 0">Quien abre la sala lo hace desde la pausa de su partida. Caben hasta cuatro llamas, y la conexión es directa entre los dispositivos.</p></form>';
   document.body.appendChild(d);
   const inp=d.querySelector('#codigoIn'),cerrar=()=>{d.remove();cv.focus()};
   d.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Escape')cerrar()});
@@ -6536,9 +6642,50 @@ function abrirCodigo(){
   d.querySelector('form').onsubmit=e=>{e.preventDefault();const c=inp.value.replace(/\D/g,'');if(c.length!==4){inp.focus();return}cerrar();unirseSala(c)};
   setTimeout(()=>inp.focus(),50);
 }
-const codigoAbierto=()=>!!document.getElementById('codigoSala');
+/* ---- cuadro para elegir una sala de la red local (app de Windows) ---- */
+const LAN_PUERTO=47818;
+function abrirLan(){
+  if(!lanDisponible()||document.getElementById('salaLan'))return;
+  const d=document.createElement('div');d.id='salaLan';
+  d.style.cssText='position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(2,3,6,.7);z-index:50;font-family:"Alegreya Sans",sans-serif';
+  const bt='font-size:17px;padding:8px 16px;border-radius:6px;border:1px solid #6a5a44;background:#1a140c;color:#ffe2b0;cursor:pointer';
+  d.innerHTML='<div style="background:#0a0d16;border:1px solid #c8965a;border-radius:10px;padding:22px 26px;color:#e8edf4;text-align:center;width:min(560px,90vw)">'
+    +'<div style="font:26px \'IM Fell English SC\',serif;color:#ffc77a;margin-bottom:6px">Unirse en esta red</div>'
+    +'<div id="lanEstado" style="font-size:14px;color:#a8b0bc;margin-bottom:12px">Buscando salas en esta red…</div>'
+    +'<div id="lanLista" style="display:flex;flex-direction:column;gap:8px;max-height:46vh;overflow:auto"></div>'
+    +'<form id="lanMano" style="margin-top:16px;display:flex;gap:8px;justify-content:center;align-items:center;flex-wrap:wrap">'
+    +'<label for="lanIp" style="font-size:14px;color:#cdd6e2">¿No aparece? Escribe su dirección:</label>'
+    +'<input id="lanIp" autocomplete="off" placeholder="192.168.1.20" style="font-size:17px;width:170px;background:#05070c;color:#ffe2b0;border:1px solid #6a5a44;border-radius:6px;padding:6px">'
+    +`<button type="submit" style="${bt}">Entrar</button></form>`
+    +`<div style="margin-top:16px"><button type="button" id="lanNo" style="${bt}">Cancelar</button></div>`
+    +'<p style="font-size:13px;color:#a8b0bc;margin:14px auto 0;max-width:460px">Quien abre la sala lo hace desde la pausa: Jugar con otros › Abrir sala. Caben hasta cuatro llamas, todas en la misma parte y la misma versión del juego. Si Windows pregunta por el cortafuegos, permite el acceso en redes privadas.</p></div>';
+  document.body.appendChild(d);
+  const L=d.querySelector('#lanLista'),E=d.querySelector('#lanEstado'),cerrar=()=>{window.ascuaApp.lan.dejarBuscar();d.remove();cv.focus()};
+  const nomParte=id=>(typeof TRILOGIA!=='undefined'&&(TRILOGIA.find(t=>t[0]===id)||[])[1])||id;
+  const entrar=sala=>{cerrar();unirseLan(sala)};
+  let firma='';
+  window.ascuaApp.lan.buscar(salas=>{
+    if(!document.getElementById('salaLan'))return;
+    const f=JSON.stringify(salas.map(x=>[x.ip,x.puerto,x.n,x.v,x.parte,x.codigo]));if(f===firma)return;firma=f;
+    E.textContent=salas.length?(salas.length>1?`${salas.length} salas en esta red`:'1 sala en esta red'):'Buscando salas en esta red…';
+    L.innerHTML='';
+    for(const x of salas){const b=document.createElement('button');b.type='button';
+      const misma=x.parte===PARTE_ACTUAL,igual=x.v===ASCUA_V,llena=(x.n||1)>=(x.max||4),vale=misma&&igual&&!llena;
+      b.style.cssText=bt+';text-align:left;'+(vale?'':'opacity:.55;cursor:default');b.disabled=!vale;
+      b.textContent=`Sala ${x.codigo} · ${x.pj||'una llama'} · ${x.n||1} de ${x.max||4} llamas`
+        +(!misma?` · es de «${nomParte(x.parte)}»: ábrela desde Trilogía`:!igual?` · versión ${x.v} (esta es la ${ASCUA_V})`:llena?' · llena':'');
+      if(vale)b.onclick=()=>entrar(x);L.appendChild(b)}
+  });
+  d.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Escape')cerrar()});
+  d.addEventListener('keyup',e=>e.stopPropagation());
+  d.querySelector('#lanNo').onclick=cerrar;
+  d.querySelector('#lanMano').onsubmit=e=>{e.preventDefault();const t=d.querySelector('#lanIp').value.trim(),m=/^(\d{1,3}(?:\.\d{1,3}){3})(?::(\d{2,5}))?$/.exec(t);
+    if(!m){d.querySelector('#lanIp').focus();return}entrar({ip:m[1],puerto:+(m[2]||LAN_PUERTO),codigo:''})};
+  setTimeout(()=>d.querySelector('#lanNo').focus(),50);
+}
+const codigoAbierto=()=>!!(document.getElementById('codigoSala')||document.getElementById('salaLan'));
 /* para pruebas automáticas desde fuera de la página */
-window._dbg={get red(){return red},get coop(){return coop},get dest(){return dest},get state(){return state},P1,P2,get,set,multV,dmgV,nailDmg,abrirSala,unirseSala,salirInvitado,cerrarRed,get logros(){return logrosHechos},listaLogros,abrirLogros,get etapas(){return etapas},get beaten(){return beaten},aviso:n=>logrosAvisos.push({n}),cerrarCapas:()=>{logrosOpen=null;triOpen=null}};
+window._dbg={get red(){return red},get coop(){return coop},PLAZAS,P3,P4,unirJ2,dejarJ,aceptar,get dest(){return dest},get state(){return state},P1,P2,get,set,multV,dmgV,nailDmg,abrirSala,unirseSala,salirInvitado,cerrarRed,get logros(){return logrosHechos},listaLogros,abrirLogros,get etapas(){return etapas},get beaten(){return beaten},aviso:n=>logrosAvisos.push({n}),cerrarCapas:()=>{logrosOpen=null;triOpen=null}};
 /* ---------- imagen estable: nitidez según la pantalla, sin tirones y con calidad que se adapta al equipo ---------- */
 var rsSucio=true,rsDpr=0,rsTope=3,rsMed={n:0,s:0,baja:-1e9},interpP=[];
 // tope de nitidez: hasta 3× en escritorio (pantallas 4K y escalado de Windows), 2× en móvil; baja solo si el equipo no llega
@@ -6560,7 +6707,7 @@ function rsMedir(ms){
 }
 // la lógica va a 60 pasos por segundo; en pantallas de 75, 120 o 144 Hz se dibuja la posición intermedia
 // del personaje y la cámara, para que no vaya a saltos
-function interpObjs(){const o=[p,cam];if(boss&&!boss.hidden)o.push(boss);for(const e of enemies)if(!e.dead)o.push(e);for(const q of proj)o.push(q);if(typeof coop!=='undefined'&&coop&&P2&&P2!==p)o.push(P2);return o}
+function interpObjs(){const o=[p,cam];if(boss&&!boss.hidden)o.push(boss);for(const e of enemies)if(!e.dead)o.push(e);for(const q of proj)o.push(q);if(typeof coop!=='undefined'&&coop)for(const s of unidas())if(s.q!==p)o.push(s.q);return o}
 function interpGuardar(){interpP=interpObjs().map(q=>[q,q.x,q.y])}
 function interpDibujar(a){
   const sv=[];
@@ -7523,7 +7670,7 @@ let last=performance.now(),acc=0;
 function frame(now){
   acc+=Math.min(.1,(now-last)/1000);last=now;
   rsAjustar();const t0f=performance.now();pollPad();pollTouch();
-  while(acc>=1/60){interpGuardar();step(1/60);redTick();tickLogros();acc-=1/60;for(const k in hit)delete hit[k];for(const k in hit2)delete hit2[k]}
+  while(acc>=1/60){interpGuardar();step(1/60);redTick();tickLogros();acc-=1/60;for(const k in hit)delete hit[k];for(const s of PLAZAS)vaciar(s.hit)}
   try{vozDialogo();ceremVigila();armaVigila(1/60)}catch(e){}audioUpdate();interpDibujar(Math.min(1,acc*60));rsMedir(performance.now()-t0f);requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);

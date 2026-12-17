@@ -37,6 +37,25 @@ Si se acaba el tiempo, te alejas o se apaga tu llama, la prueba no cuenta y pued
 - **Guardianes rediseñados:** Yesca, Pábilo, Escoria, la Savia Quieta y la Raíz Joven tienen dibujo nuevo, con contorno, ropa, brazos, cara y detalles.
 - **Tienda nueva:** la tendera atiende en su puesto, con mostrador, estante de frascos y farol, y comenta lo que miras. Cada mejora tiene su icono y una tarjeta con la descripción y el botón de comprar.
 
+## Pasadizos secretos
+
+Cada parte esconde mecanismos: una palanca que se golpea, una losa suelta que se pisa o un candil apagado que se enciende de un golpe. Al activarlos, la roca se hunde o se abre una trampilla y aparece una cámara con ámbar y una nota de quien la talló. Si te fijas, el polvo y un brillo leve delatan dónde están.
+
+## Zonas seguras y combates sin agobios
+
+- Alrededor de cada vecino hay un corro de luz donde no entra ningún bicho: puedes hablar, leer y descansar tranquilo.
+- Cuando un guardián habla o sale un aviso en mitad del combate, el juego espera a que pulses un botón. Al acabar la presentación de un guardián hay una cuenta atrás antes de que se mueva.
+
+## Voces, avisos y menús
+
+- Cada personaje tiene su propia voz (mujer, hombre o criatura, y su edad), con las voces más naturales que tenga el equipo. Las acotaciones entre paréntesis ya no se leen en voz alta.
+- Al conseguir un objeto, el aviso lo enseña con su dibujo.
+- La pausa es más corta: Continuar, Mapa, Tu viaje, Tu llama, Jugar con otros, Opciones y Salir.
+- Si hay una versión nueva, el juego lo avisa al arrancar y se puede actualizar desde el mismo aviso.
+- La versión del juego aparece abajo a la derecha en el título y en la pausa.
+- Los textos ya no se pisan ni se salen de la pantalla.
+- El ámbar cuesta más de conseguir y la tienda es más cara.
+
 ## Cooperativo: dos llamas en la misma pantalla
 
 En cualquiera de las tres partes, abre la pausa y elige **Jugador 2: unirse**. El segundo jugador entra pulsando un botón de su mando (o la tecla **U** si comparte teclado: **J L I K** para moverse, **U** saltar, **O** golpear, **Y** embestir, **H** sanar, **N** chispa).

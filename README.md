@@ -34,8 +34,24 @@ Si se acaba el tiempo, te alejas o se apaga tu llama, la prueba no cuenta y pued
 
 - **Colores más vivos:** cada zona tiene colores más intensos y las sombras toman el tono de la zona en vez de quedarse casi negras.
 - **Guardianes con presencia:** los guardianes pequeños se ven más grandes. Todos tienen luz propia, un halo de su color, un anillo de luz en el suelo y sombra entre sus piezas para que tengan volumen.
-- **Guardianes rediseñados:** Yesca, Pábilo, Escoria, la Savia Quieta y la Raíz Joven tienen dibujo nuevo, con contorno, ropa, brazos, cara y detalles.
+- **Guardianes rediseñados:** los catorce guardianes de la trilogía están dibujados a mano, con contorno, volumen, brillos y detalle propio. Por ejemplo, el Campanero es de bronce con pátina e inscripción grabada, y Tizón lleva armadura de placas, yelmo con penacho y un farol con barrotes. En la segunda fase todos muestran el daño: abolladuras, grietas, carámbanos rotos o jirones.
 - **Tienda nueva:** la tendera atiende en su puesto, con mostrador, estante de frascos y farol, y comenta lo que miras. Cada mejora tiene su icono y una tarjeta con la descripción y el botón de comprar.
+
+## Tres ascuas, tres caracteres
+
+- **Ascua** es tranquila y de pocas palabras, pero a ratos se le oscurece la mirada. En esos ratos dice cosas sombrías y su llama pierde color.
+- **Pavesa** es inquieta, curiosa y parlanchina.
+- **Tea** es terca y protectora: refunfuña, pero no deja a nadie atrás.
+
+Cada una dice alguna frase, con su voz, al descansar, al vencer a un guardián, al volver de apagarse, con la llama a punto de irse, al entrar en un sitio nuevo y cuando lleva rato quieta.
+
+Cada una trae su propia ropa de serie y la guarda aparte:
+
+- Ascua: Capa de Penumbra, Llama de Brasa y Estela de Humo.
+- Pavesa: Capa Celeste, Llama de Centella y Estela de Pavesas.
+- Tea: Capa de Brezo, Llama de Fragua y Estela de Ascuas.
+
+En el cooperativo, la segunda llama lleva la ropa de su personaje.
 
 ## Combos y remates
 

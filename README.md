@@ -178,6 +178,8 @@ Funciona sin internet y las partidas se guardan solas.
 | Crónica | Tab | RB | R1 |
 | Pausa | Esc | Menú | Options |
 
+**Con el ratón (PC y web):** el botón izquierdo golpea y el derecho lanza la Chispa Errante. En los menús, el puntero elige la opción, el clic la acepta, el botón derecho vuelve atrás y la rueda sube y baja; en las filas con ‹ ›, el clic a la izquierda baja el valor y a la derecha lo sube.
+
 Las teclas y los botones del mando se pueden cambiar en **Opciones**.
 **F11** o **Alt+Enter** cambian entre pantalla completa y ventana.
 

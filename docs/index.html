@@ -6305,6 +6305,119 @@ function drawPruebaHud(){
   ctx.save();ctx.font='bold 15px "Alegreya Sans",sans-serif';const t=`${a.n}   ·   ${prog}   ·   ${tt}`,w=ctx.measureText(t).width+30;
   ctx.fillStyle='rgba(8,10,16,.8)';ctx.strokeStyle=a.col;ctx.lineWidth=1.2;ctx.beginPath();ctx.roundRect(VW/2-w/2,12,w,30,15);ctx.fill();ctx.stroke();
   ctx.fillStyle=r<8?'#ff9a7a':'#f6e8d2';ctx.textAlign='center';ctx.fillText(t,VW/2,33);ctx.restore()}
+/* ---------- el ratón en el PC ----------
+   Jugando: el botón izquierdo golpea (mantenerlo es como mantener la tecla) y el derecho lanza la Chispa Errante.
+   En los menús: el puntero elige la opción que tiene debajo, el clic la acepta, la rueda sube y baja y el botón
+   derecho vuelve atrás. En diálogos e historias, el clic pasa al texto siguiente.
+   Para no repetir la geometría de cada menú, mientras hay un menú abierto se apuntan las cajas de los textos que se
+   dibujan; cada menú dice cuáles son sus opciones. Las pantallas táctiles siguen con sus botones de siempre. */
+const RT={rec:false,cur:[],ult:[],x:-1,y:-1,dentro:false,rueda:0,mano:false};
+// cajas de texto del último fotograma, en coordenadas del juego (VW×VH)
+{const f0=draw;draw=function(){RT.rec=rtModo()!=='juego';RT.cur=[];const r=f0.apply(this,arguments);RT.ult=RT.cur;RT.rec=false;rtCursor();return r}}
+{const P=CanvasRenderingContext2D.prototype,f0=P.fillText;P.fillText=function(t,x,y,mw){
+  if(RT.rec&&this===ctx&&typeof t==='string'&&t.trim()&&RT.cur.length<500)try{
+    const w=Math.min(mw||1e9,this.measureText(t).width),s=+((/(\d+(?:\.\d+)?)px/.exec(this.font)||[0,16])[1]),al=this.textAlign,bl=this.textBaseline;
+    const x0=al==='center'?x-w/2:al==='right'||al==='end'?x-w:x;
+    const y0=bl==='middle'?y-s/2:bl==='top'||bl==='hanging'?y:bl==='bottom'||bl==='ideographic'?y-s:y-s*.82;
+    const m=this.getTransform(),k=RS||1;
+    RT.cur.push({t:rtNorm(t),x0:(m.a*x0+m.c*y0+m.e)/k,y0:(m.b*x0+m.d*y0+m.f)/k,x1:(m.a*(x0+w)+m.c*(y0+s)+m.e)/k,y1:(m.b*(x0+w)+m.d*(y0+s)+m.f)/k})}catch(e){}
+  return f0.apply(this,arguments)}}
+const rtNorm=t=>String(t).replace(/^[\s‹›◀▶▸]+|[\s‹›◀▶▸]+$/g,'');
+// la caja de un texto (la última que se dibujó: es la de la capa de arriba)
+function rtCaja(t){t=rtNorm(t);for(let i=RT.ult.length-1;i>=0;i--)if(RT.ult[i].t===t)return RT.ult[i];return null}
+const pulsar=k=>{hit[k]=true};
+// opciones que son textos: cada una se puede señalar en su texto y un poco alrededor
+function rtLista(labels,esSel,elegir,aceptar,o={}){const T=[];
+  labels.forEach((t,i)=>{const b=rtCaja(t);if(!b)return;const cx=(b.x0+b.x1)/2,hw=Math.max((b.x1-b.x0)/2+(o.px??26),o.ancho||0);
+    T.push({r:[o.x0??cx-hw,b.y0-(o.py??5),o.x1??cx+hw,b.y1+(o.py??5)],sel:()=>esSel(i),on:()=>elegir(i),ok:x=>aceptar(i,x,cx)})});return T}
+// opciones que son recuadros
+const rtCuadro=(x,y,w,h,esSel,elegir,aceptar)=>({r:[x,y,x+w,y+h],sel:esSel,on:elegir,ok:aceptar});
+// las filas con ‹ valor ›: el clic en la mitad izquierda baja y en la derecha sube
+const rtLados=(x,cx)=>pulsar(x<cx?'l':'r');
+// qué está en pantalla, en el mismo orden en que step() lo atiende
+function rtModo(){
+  if(typeof codigoAbierto==='function'&&codigoAbierto())return 'nada';
+  if(typeof nvVisible==='function'&&nvVisible())return 'nada';
+  if(typeof logrosOpen!=='undefined'&&logrosOpen)return 'logros';
+  if(typeof triOpen!=='undefined'&&triOpen)return 'tri';
+  if(typeof red!=='undefined'&&red&&red.rol!=='anfitrion'&&red.menu)return 'redmenu';
+  if(typeof revConf!=='undefined'&&revConf&&state==='play')return 'revancha';
+  if(wardOpen)return 'armario';
+  if(typeof diario!=='undefined'&&diario)return 'diario';
+  if(cronOpen)return 'cronica';
+  if(optOpen)return 'opciones';
+  if((typeof cerem!=='undefined'&&cerem)||state==='chapter'||state==='win')return 'pasar';
+  if(state==='setup')return 'setup';
+  if(slotUI)return 'ranuras';
+  if(state==='title')return 'titulo';
+  if(state==='story')return 'historia';
+  if(talk)return 'charla';
+  if(mapOpen)return 'mapa';
+  if(typeof forja!=='undefined'&&forja&&(paused||state==='play'))return 'tienda';
+  if(paused)return 'pausa';
+  if(state==='play')return 'juego';
+  return 'nada'}
+// las opciones del menú abierto
+function rtOpciones(m){const e=()=>pulsar('e');
+  if(m==='tri'){if(triOpen.yendo)return[];return rtLista(TRILOGIA.map(t=>t[1]),i=>triOpen.sel===i,i=>{triOpen.sel=i},e,{ancho:200})}
+  if(m==='redmenu')return rtLista(['Seguir jugando','Salir de la sala'],i=>red.menu.sel===i,i=>{red.menu.sel=i},e,{ancho:150});
+  if(m==='revancha'){const y=VH/2-92-20+104;return[0,1].map(i=>rtCuadro(VW/2+(i?20:-200),y,180,44,()=>revConf.sel===i,()=>{revConf.sel=i},e))}
+  if(m==='armario'){const w=wardOpen,rx=410,rw=VW-rx-44,n=SLOTS.length+(w.from==='setup'?1:0),T=[];
+    for(let i=0;i<n;i++)T.push(rtCuadro(rx,108+i*76,rw,66,()=>w.row===i,()=>{w.row=i},x=>{if(i>=SLOTS.length)e();else rtLados(x,rx+rw/2)}));return T}
+  if(m==='diario'){const L=misVisibles(),st=Math.min(30,Math.floor(300/Math.max(1,L.length)));
+    return L.map((_,i)=>rtCuadro(60,104+i*st-st+8,340,st,()=>diario.sel===i,()=>{diario.sel=i},()=>{}))}
+  if(m==='cronica'){const E=cronEntries(),c=cronOpen,start=Math.max(0,Math.min(E.length-12,c.sel-5)),T=[];
+    // en la crónica el puntero no elige al pasar (la lista se movería sola): elige el clic
+    for(let i=start;i<Math.min(E.length,start+12);i++)T.push(rtCuadro(46,104+14+(i-start)*31-2,274,28,()=>c.sel===i,null,()=>{if(c.sel!==i){c.sel=i;c.sc=0;snd('blip',520)}}));return T}
+  if(m==='opciones'){const o=optOpen;if(o.cap||o.pcap)return[];
+    if(o.view==='controles'){const T=ACTS.map((_,i)=>rtCuadro(200,106+i*26-19,VW-400,26,()=>o.row===i,()=>{o.row=i},x=>{if(x>440)o.slot=x<572?0:1;e()}));
+      return T.concat(rtLista(['Restablecer teclas'],()=>o.row===ACTS.length,()=>{o.row=ACTS.length},e))}
+    if(o.view==='mando')return rtLista(PACTS.map(p=>p[1]),i=>o.prow===i,i=>{o.prow=i},e,{ancho:240}).concat(
+      RT.ult.filter(b=>/^Restablecer/.test(b.t)).slice(-1).map(b=>rtCuadro(b.x0-26,b.y0-5,b.x1-b.x0+52,b.y1-b.y0+10,()=>o.prow===PACTS.length,()=>{o.prow=PACTS.length},e)));
+    return rtLista(optRows(),i=>o.sel===i,i=>{o.sel=i},(i,x,cx)=>{if(/‹/.test(optRows()[i]))rtLados(x,cx);else e()},{ancho:150})}
+  if(m==='setup'){if(setup.step===0)return DIFF.map((_,i)=>rtCuadro(VW/2-330,150+i*100,660,74,()=>diff===i,()=>{diff=i},e));
+    return CHARS.map((c,i)=>rtCuadro(VW/2+(i-1)*290-125,116,250,322,()=>chId===c.id,()=>{chId=c.id},e))}
+  if(m==='ranuras'){const u=slotUI,T=[];
+    for(let i=0;i<NSLOT;i++)T.push(rtCuadro(170,126+i*112,VW-340,96,()=>u.sel===i,()=>{if(!u.del)u.sel=i},()=>{if(!u.del||u.sel===i)e()}));return T}
+  if(m==='titulo')return rtLista(titleItems(),i=>menuSel===i,i=>{menuSel=i},e,{ancho:120});
+  if(m==='charla'){const L=talk.lines&&talk.lines[talk.i];if(!L||typeof L==='string'||talk.c<(L.q||'').length)return[];
+    return rtLista(opcionesDe(L).map(o=>o.t),i=>talk.sel===i,i=>{talk.sel=i},e,{x0:80,x1:VW-80,py:7})}
+  if(m==='tienda'){const n=filasTienda().length,T=[];for(let k=0;k<=n;k++)T.push(rtCuadro(270,filaY(k)-17,420,34,()=>forja.sel===k,null,null));return T}
+  if(m==='pausa')return rtLista(pauseItems().map(p=>p[1]),i=>pauseSel===i,i=>{pauseSel=i},(i,x,cx)=>{const id=pauseItems()[i][0];if(id==='dif'||id==='cmult')rtLados(x,cx);else e()},{ancho:170});
+  if(m==='logros'){if(pestanasLogros().length<2)return[];const b=RT.ult.find(b=>b.y0<104&&b.y1>76&&b.x0<VW/2&&b.x1>VW/2);if(!b)return[];
+    const cx=(b.x0+b.x1)/2;return[rtCuadro(b.x0-40,b.y0-6,b.x1-b.x0+80,b.y1-b.y0+12,()=>true,null,x=>rtLados(x,cx))]}
+  return[]}
+function rtBajo(m){const T=rtOpciones(m);let best=null,bd=1e9;
+  for(const t of T){const[x0,y0,x1,y1]=t.r;if(RT.x>=x0&&RT.x<=x1&&RT.y>=y0&&RT.y<=y1){const d=Math.abs(RT.y-(y0+y1)/2);if(d<bd){bd=d;best=t}}}return best}
+function rtPos(e){const r=cv.getBoundingClientRect();RT.x=(e.clientX-r.left)/r.width*VW;RT.y=(e.clientY-r.top)/r.height*VH;
+  RT.dentro=e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom}
+// la mano sobre lo que se puede pulsar
+function rtCursor(){if(!RT.dentro)return;const m=rtModo(),sobre=m!=='juego'&&m!=='nada'&&!!rtBajo(m);if(sobre!==RT.mano){RT.mano=sobre;cv.style.cursor=sobre?'pointer':''}}
+cv.addEventListener('pointermove',e=>{if(e.pointerType!=='mouse')return;rtPos(e);const m=rtModo();if(m==='juego'||m==='nada')return;
+  const t=rtBajo(m);if(t&&t.on&&!t.sel()){t.on();snd('blip',520)}});
+cv.addEventListener('pointerleave',()=>{RT.dentro=false;if(RT.mano){RT.mano=false;cv.style.cursor=''}});
+cv.addEventListener('contextmenu',e=>e.preventDefault());
+cv.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse')return;
+  if(typeof nvVisible==='function'&&nvVisible())return; // el aviso de versión nueva atiende sus botones
+  rtPos(e);const m=rtModo();e.stopImmediatePropagation();e.preventDefault();au();try{cv.focus({preventScroll:true})}catch(_){}lastInput='kb';
+  if(m==='nada')return;
+  if(m==='juego'){if(e.button===0){if(!down.a)hit.a=true;down.a=true}else if(e.button===2){if(!down.f)hit.f=true;down.f=true}return}
+  if(e.button===2){// atrás
+    if(m==='mapa')pulsar('m');else if(m==='opciones'&&optOpen.cap)optOpen.cap=false;else if(m==='opciones'&&optOpen.pcap)optOpen.pcap=false;
+    else if(m!=='historia'&&m!=='charla'&&m!=='pasar'&&m!=='titulo')pulsar('p');return}
+  if(e.button!==0)return;
+  if(m==='historia'||m==='pasar'){pulsar('e');return}
+  if(m==='tienda'){forjaClick(e);return}
+  const t=rtBajo(m);
+  if(t){if(t.on&&!t.sel())t.on();if(t.ok)t.ok(RT.x);return}
+  // en una charla sin opciones, el clic pasa al texto siguiente
+  if(m==='charla'&&!rtOpciones(m).length)pulsar('e')},true);
+addEventListener('pointerup',e=>{if(e.pointerType!=='mouse')return;if(e.button===0)down.a=false;else if(e.button===2)down.f=false});
+cv.addEventListener('wheel',e=>{const m=rtModo();if(m==='juego'||m==='nada')return;e.preventDefault();
+  if(m==='logros'){logrosOpen.y=Math.max(0,logrosOpen.y+Math.sign(e.deltaY)*60);return}
+  if(m==='mapa'){pulsar(e.deltaY<0?'e':'s');return}
+  if(m==='historia'||m==='pasar')return;
+  RT.rueda+=e.deltaY;if(Math.abs(RT.rueda)>=40){pulsar(RT.rueda>0?'d':'u');RT.rueda=0}},{passive:false});
 /* ---------- en línea: cada jugador en su dispositivo ----------
    El anfitrión juega su partida y abre una sala desde la pausa; recibe un código de 4 cifras.
    El invitado elige «Unirse en línea» en el menú y escribe el código. El anfitrión simula el mundo
@@ -6948,7 +7061,7 @@ function drawVecinos(){
 }
 /* versión del juego: abajo a la derecha en el título y en los menús de pausa.
    La pone construir.py al construir, leyéndola de escritorio/package.json (la misma que se publica) */
-const ASCUA_V="1.16.0";
+const ASCUA_V="1.16.1";
 function drawVersion(){
   if(!(state==='title'||state==='setup'||(paused&&state==='play')||mapOpen))return;
   ctx.save();ctx.font='12px "Alegreya Sans",sans-serif';ctx.textAlign='right';ctx.textBaseline='alphabetic';

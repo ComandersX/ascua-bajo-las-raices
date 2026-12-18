@@ -43,6 +43,14 @@ Cambios que ya se pueden probar en la web y que entrarán en la próxima versió
 
 **Arreglado**
 - Al acercar el mapa, los nombres de las zonas que quedaban fuera se amontonaban en el borde. Ahora no se dibujan.
+- **Los guardianes se recuperaban aunque les estuvieras pegando.** La regla de «se recupera tras 7 segundos sin golpes» sólo se reiniciaba con la Chispa, no con la aguja, así que en cuanto pasaban 7 segundos de combate el guardián recobraba vida mientras lo golpeabas. Ahora cualquier daño cuenta como golpe. Pasaba en las tres partes.
+- **Capítulo I, probado jugando con las teclas de principio a fin:**
+  - La trampa del Apagavelas no se podía escapar en ninguna dificultad: hacían falta más golpes de los que caben por la espera de la aguja. Ahora cuenta cada pulsación, y aporreando a ritmo normal se sale en un segundo o dos.
+  - El Apagavelas tenía demasiada vida para un jefe mediano. Ahora el combate dura alrededor de un minuto en Brasa tranquila y un par de minutos en Llama firme, y se queda clavado algo más de tiempo cuando falla la caída.
+  - Encima de los fosos de pinchos de la Galería el techo era tan bajo que el salto chocaba y no llegaba al otro lado. Ahora hay hueco encima de cada foso.
+  - No se podía volver a subir desde la Ciudad de los Candiles ni desde la Bajada sin doble salto. Ahora hay escalones de tres en tres casillas, y en el pozo, repisas a los lados: por el centro se cae directo y por las repisas se sube.
+  - Había criaturas al lado de los faroles y de Mecha Gris. Ahora descansar y hablar es seguro, y el tramo central de la Galería tiene una criatura menos.
+  - El aviso del gancho decía que embistieras con la tecla de agacharte. Ahora muestra la de embestir.
 
 ---
 

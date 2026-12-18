@@ -170,6 +170,13 @@ Cambios que ya se pueden probar en la web y que entrarán en la próxima versió
   - Al final, el hechizo estalla a cámara lenta, con ondas y el eco de su nombre.
   - Al rematar a un guardián, «¡Golpe final!» a cámara lenta, con rayos de luz y un segundo estallido cuando se rompe.
   - Con salto o Intro se acortan. En compañía sale una franja que no para a nadie. Se quitan en Opciones → «Escenas de combate».
+- **Pavesa tiene su propia historia. Capítulo I: Las Ruinas del Faro.** Al elegir a Pavesa, la partida empieza con su propio prólogo, contado por ella: alguien le dijo su nombre muy bajito al encenderla y se fue. Despierta en la linterna caída del Faro, en una región nueva con forma de cueva: la Linterna Caída, la Escalera Tumbada, la Estafeta del Faro, el Muelle de Cera y el Palomar Hundido. Tiene tres faroles, tres tablillas, criaturas en su sitio y su tarjeta de capítulo, que solo sale en la partida de Pavesa. Todo se pasa con el salto sencillo.
+- **Hollín, el mensajero:** en la Estafeta ordena cartas que nadie va a leer. En el libro de entradas hay una carta sellada «para Pavesa, cuando despierte». Te da una misión, «Cartas por el suelo», con tres finales.
+- **El Sin Destino, jefe mediano de Pavesa:** una bandada de cartas que nunca llegaron, con la carta de Pavesa en el centro. Pelea como ningún otro guardián:
+  - Suelta cartas certificadas con el sello de una facción, que suben y bajan entre dos alturas. Un golpe las manda en línea recta hacia donde miras. Si entran en el casillero de su facción (cada pared tiene uno arriba y otro abajo), la bandada se deshace y la carta sellada cae: solo entonces se le puede pegar. Si entran en otro, el casillero te devuelve el correo.
+  - Las cartas forman una mano gigante que te sigue y cae de plano, o una flecha que apunta, tensa y cruza la sala. A golpes se espantan sobres, y una forma con menos cartas pega en menos sitio.
+  - En la segunda mitad cambia las placas de los casilleros después de cada entrega y da dos palmadas seguidas.
+- Al vencerlo, Pavesa gana el doble salto. Hollín lee la carta, medio borrada por el agua del muelle, y con eso la historia de Pavesa queda completa por ahora.
 
 **Cambiado (en el ordenador)**
 - Debajo del juego ya no salen los botones de sonido, el volumen ni el texto de ayuda: todo eso está en Opciones, dentro del juego.

@@ -145,7 +145,7 @@ footer{color:#5d6a7c;font-size:14px;margin-top:18px}
 <script>
 {
 const cv=document.getElementById('c'),ctx=cv.getContext('2d',{alpha:false});
-const VW=960,VH=540,T=32,W=300,H=300,OCU_H0=185;
+const VW=960,VH=540,T=32,W=300,H=345,OCU_H0=185;
 const MOVIL=matchMedia('(pointer:coarse)').matches;
 if(MOVIL)document.body.classList.add('movil');
 let RS=1,hiRes=true;try{if(localStorage.getItem('ascua-nitidez')==='0')hiRes=false}catch(e){}
@@ -5609,6 +5609,15 @@ function hiloMarcar(ch){const M=hilosMarcas();M[ch]={hilo:hiloId(ch),t:Date.now(
 {const f0=newGame;newGame=function(){hiloCh=chId;const r=f0.apply(this,arguments);const H=hiloDe();
   if(H&&H.inicio&&LANT[H.inicio.farol]){curL=H.inicio.farol;const L=LANT[curL];cp={x:L.x,y:L.y};placePlayer();cam.x=p.x-VW/2;cam.y=p.y-VH/2;clampCam()}
   hiloAviso=hiloCompleto(hiloCh);return r}}
+/* el farol de la partida se guarda también por su sitio: los faroles se cuentan en el orden en que se cargan las regiones,
+   y una región que se añada antes (otro capítulo) movería los números; al cargar, se busca el farol que está en ese sitio */
+{const f0=saveGame;saveGame=function(){const r=f0.apply(this,arguments);
+  try{const k=slotKey(slot),d=JSON.parse(localStorage.getItem(k)||'null'),L=LANT[curL];if(d&&L){d.curLxy=[L.x,L.y];localStorage.setItem(k,JSON.stringify(d))}}catch(e){}return r}}
+{const f0=loadGame;loadGame=function(){const r=f0.apply(this,arguments);
+  try{const d=r&&readSave(),xy=d&&d.curLxy,L=LANT[curL];
+    if(xy&&!(L&&L.x===xy[0]&&L.y===xy[1])){const j=LANT.findIndex(q=>q.x===xy[0]&&q.y===xy[1]);
+      if(j>=0){curL=j;cp={x:LANT[j].x,y:LANT[j].y};placePlayer();cam.x=p.x-VW/2;cam.y=p.y-VH/2;clampCam();
+        const z=zoneAt((p.x+p.w/2)/T,(p.y+p.h/2)/T);if(z){zone=z[0];zoneKey=z[5];zoneT=3.2;const t=PR[zoneKey];for(const c in cur)cur[c]=t[c].slice()}}}}catch(e){}return r}}
 // y con su prólogo
 {const f0=beginJourney;beginJourney=function(){const H=hiloDe(chId);if(!H||!H.prologo)return f0.apply(this,arguments);
   wardOpen=null;saveWard();setup=null;newGame();
@@ -13605,6 +13614,287 @@ function c9Decorado(){
   for(let x=252*T;x<290*T;x+=160){const Y=266*T;if(!vis(x,Y,80,20))continue;ctx.fillStyle='rgba(60,58,66,.7)';ctx.fillRect(x,Y,70,10);ctx.strokeStyle='rgba(150,145,160,.6)';ctx.lineWidth=2;for(let k=6;k<70;k+=10){ctx.beginPath();ctx.moveTo(x+k,Y);ctx.lineTo(x+k,Y+10);ctx.stroke()}}
   ctx.restore()}
 {const f0=drawEnemies;drawEnemies=function(){try{c9Decorado()}catch(e){}return f0.apply(this,arguments)}}
+/* ---------- Historia de Pavesa · Capítulo I: Las Ruinas del Faro ----------
+   Pavesa despierta dentro de la linterna caída del Faro Mayor, la de la facción que mandaba. Alguien le dijo su nombre
+   muy bajito al encenderla y se fue. En la Estafeta del Faro, Hollín, el mensajero, ordena cartas que nadie va a leer:
+   en el libro de entradas hay una carta sellada «para Pavesa, cuando despierte». Pero las cartas que nunca llegaron se
+   juntaron en el Palomar Hundido y se volvieron una bandada: el Sin Destino. La carta de Pavesa es su corazón.
+   Región propia en filas nuevas, debajo del mapa (PVY): sólo se llega jugando con Pavesa (hilo 'pavesa').
+   Todo se pasa con el salto sencillo (3,9 casillas): al vencer al Sin Destino, Pavesa gana el doble salto. */
+const PVY=301;   // fila de arriba de la región (si el mapa crece por otro lado, se mueve sólo esto)
+const PV={x0:2,x1:166,y0:PVY,y1:PVY+42};
+const PV_L0=LANT.length;   // el primer farol de la región: donde despierta Pavesa
+function pvMancha(cx,cy,rx,ry,s){
+  for(let y=Math.floor(cy-ry-2);y<=cy+ry+2;y++)for(let x=Math.floor(cx-rx-2);x<=cx+rx+2;x++){
+    if(x<PV.x0||x>PV.x1||y<PV.y0||y>PV.y1)continue;
+    const dx=(x-cx)/rx,dy=(y-cy)/ry,d=dx*dx+dy*dy,n=hr(x*3.71+y*11.13+s)*.38+.22*Math.sin(x*.7+s)*Math.cos(y*.9+s*.3);
+    if(d<.78+n)set(x,y,0)}}
+function pvTunel(x0,y0,x1,y1,r,s){const n=Math.max(2,Math.ceil(Math.hypot(x1-x0,y1-y0)));
+  for(let i=0;i<=n;i++){const t=i/n,o=Math.sin(t*Math.PI*2+s)*1.2*Math.sin(t*Math.PI);pvMancha(x0+(x1-x0)*t,y0+(y1-y0)*t+o,r,r*.9,s+i*.17)}}
+const pvSuelo=(x0,x1,y)=>{for(let x=x0;x<=x1;x++)set(x,y,1)};
+const pvEs=()=>hiloCh==='pavesa';
+const Y=r=>PVY+r;
+capitulo({
+  id:'pv1',nivel:.7,
+  tallar(){
+    // la Linterna Caída: una cúpula de cristal tumbada, con repisas de tres en tres casillas
+    pvMancha(20,Y(20),13,7.5,1);rect(8,Y(21),25,7,0);pvSuelo(5,36,Y(28));
+    plat(19,Y(25),4);plat(25,Y(22),4);
+    // la Escalera Tumbada: una escalera de caracol caída de lado; los peldaños son costillas bajas en el suelo
+    rect(33,Y(22),30,6,0);pvTunel(34,Y(24),62,Y(24),2.6,3);rect(33,Y(22),30,6,0);pvSuelo(33,63,Y(28));
+    for(const x of[39,45,51,57])rect(x,Y(26),1,2,1);
+    // la Estafeta del Faro: una cueva alta llena de casilleros; las baldas suben en zigzag hasta un nicho
+    pvMancha(79,Y(18),17,11,4);rect(60,Y(22),4,6,0);rect(63,Y(22),33,8,0);rect(77,Y(12),16,9,0);pvSuelo(60,98,Y(30));
+    plat(66,Y(27),5);plat(72,Y(24),5);plat(79,Y(21),5);plat(86,Y(18),5);plat(80,Y(15),4);
+    // bajada al Muelle de Cera: dos escalones de tres casillas
+    rect(95,Y(24),6,6,0);pvSuelo(95,100,Y(30));rect(101,Y(27),4,6,0);pvSuelo(101,104,Y(33));
+    // el Muelle de Cera: un embarcadero con dos fosos de cera caliente
+    pvMancha(118,Y(30),14,4.5,6);rect(105,Y(29),27,7,0);pvSuelo(100,134,Y(36));
+    rect(111,Y(36),3,1,0);rect(111,Y(37),3,1,2);rect(121,Y(36),3,1,0);rect(121,Y(37),3,1,2);
+    plat(119,Y(33),5);
+    // el pasillo y el Palomar Hundido: la sala del Sin Destino, con dos repisas y los casilleros en las paredes
+    rect(131,Y(30),4,6,0);pvSuelo(131,134,Y(36));
+    rect(135,Y(20),28,18,0);pvMancha(149,Y(20),14,3,9);rect(135,Y(20),28,18,0);pvSuelo(133,164,Y(38));
+    for(let y=Y(14);y<Y(38);y++){set(134,y,y>=Y(30)&&y<Y(36)?0:1);set(163,y,1)}
+    plat(140,Y(35),4);plat(155,Y(35),4)},
+  zonas:[['La Linterna Caída',5,Y(10),28,19,'pvlinterna'],['La Escalera Tumbada',33,Y(20),27,9,'pvlinterna'],
+    ['La Estafeta del Faro',60,Y(5),40,26,'pvestafeta'],['El Muelle de Cera',100,Y(24),34,15,'pvmuelle'],
+    ['El Palomar Hundido',134,Y(14),30,25,'pvpalomar']],
+  temas:{
+    pvlinterna:{pal:{skyT:'#2c3a48',skyB:'#0a1018',far:'#2a3646',mid:'#1c2632',near:'#111820',fog:'#b8d0e0',ray:'#fff2c8',dark:'#04070a',moss:'#e8d8a0',rim:'#4a5c70',acc:'#ffd25a'},
+      musica:{root:53,sc:'dor',bpm:58,ch:[[0,2,4],[4,6,8],[3,5,7],[5,7,9]],mel:'bell',den:.16,bass:'drone',pad:.06,echo:1},base:'cupula',fam:'piedra'},
+    pvestafeta:{pal:{skyT:'#46382a',skyB:'#120d08',far:'#3c2e22',mid:'#281e16',near:'#17110c',fog:'#e6caa0',ray:'#fff0d0',dark:'#070504',moss:'#f0d8a8',rim:'#6a5236',acc:'#ffc860'},
+      musica:{root:50,sc:'dor',bpm:64,ch:[[0,2,4],[3,5,7],[1,3,5],[4,6,8]],mel:'box',den:.22,bass:'drone',pad:.05},base:'archivo',fam:'nido'},
+    pvmuelle:{pal:{skyT:'#22343a',skyB:'#081214',far:'#1e3036',mid:'#142226',near:'#0c1618',fog:'#9ccad0',ray:'#e8fff8',dark:'#030809',moss:'#a8e0d0',rim:'#3a5a60',acc:'#ffd890'},base:'pozo',fam:'agua'},
+    pvpalomar:{pal:{skyT:'#3a3228',skyB:'#0e0b08',far:'#342c24',mid:'#231d18',near:'#15110e',fog:'#d8c8a8',ray:'#fff6e0',dark:'#050403',moss:'#e0d0b0',rim:'#5a4c3c',acc:'#ffd25a'},base:'bronce',fam:'piedra'}},
+  lant:[[13,Y(27)],[68,Y(29)],[107,Y(35)]],
+  tabs:[[30,Y(27),'Una placa de latón atornillada al cristal: «Linterna del Faro Mayor. La luz que manda no se apaga». Debajo, a punta de aguja: «Se apagó un martes».'],
+    [26,Y(21),'Un registro de encendidos. Cada noche, un nombre y una hora. Los últimos nombres están tachados con tanta fuerza que la cera se ha rajado.'],
+    [81,Y(14),'«Estafeta del Faro. Toda carta llega. Si no llega, es que aún no ha llegado.» El lema está repetido en cada casillero, por si a alguien se le olvidaba.']],
+  carteles:[['→ Estafeta del Faro. Toda carta llega',40,Y(24.4)],['↓ Muelle de Cera · Palomar',97,Y(26.4)]],
+  // ninguna criatura al lado de un farol ni de Hollín
+  enem:[['c',27,Y(27)],['c',42,Y(27)],['j',48,Y(27)],['f',54,Y(24)],['c',60,Y(27)],
+    ['f',88,Y(15)],['s',92,Y(29)],['f',72,Y(18)],
+    ['c',116,Y(35)],['f',118,Y(31)],['j',126,Y(35)],['s',130,Y(35)]],
+  vecino:{id:'hollinfaro',name:'Hollín, el mensajero',tx:77,ty:Y(29),voz:{g:'m',e:'joven'},spec:{e:'hollin'},
+    bark:['(Ordena cartas por facción. Se equivoca. Vuelve a empezar.)','Toda carta llega. Si no llega, es que aún no ha llegado.','Esta es de la Ceniza. Esta, de la Cera. Esta… de alguien con muy mala letra.'],
+    lineas(){
+      if(dest.f.pv_fin)return['¿Sigues aquí? Los candeleros están en la Hondura, debajo de todo. Yo que tú, iría.',
+        'Y vuelve a contármelo. Un mensajero sin noticias se apaga.'];
+      if(beaten.sindestino){dest.f.pv_fin=1;return['¿La tienes? ¿La carta? ¡Déjame ver! …Uy. Uy, uy.',
+        'El agua del muelle se ha comido casi toda la tinta. Se lee «Pavesa». Se lee «te puse»… y luego «…como a la que encendía los candeleros».',
+        '¿Candeleros? Los únicos que conozco están en la Hondura, debajo de todo. Donde bajaban a los de dos fuegos.',
+        'Pues ya tienes adónde ir. Yo me quedo ordenando: alguien tiene que hacerlo. …Y oye: vuelve a contármelo. Un mensajero sin noticias se apaga.']}
+      if(dest.f.pv_hollin)return['Baja por el Muelle de Cera, hacia el este. El Palomar está al fondo.',
+        'Las cartas buenas llevan sello de facción. Si suelta una, mándala de un golpe a su casillero: carta entregada, carta que se calla.',
+        'Y fíjate en la altura. Los casilleros de arriba y los de abajo no son de la misma facción.'];
+      dest.f.pv_hollin=1;
+      return['¡Eh! ¡Eh, eh, eh! ¡Una llama! ¡Encendida! ¿Sabes cuánto hace que no veo una llama encendida aquí abajo?',
+        'Yo tampoco: perdí la cuenta. Soy Hollín, mensajero. Bueno, arriba era mensajero. Aquí abajo soy el que ordena las cartas que nadie va a leer.',
+        '¿Cómo te llamas? …¿Pavesa? ¡Pavesa! Espera. Espera, que me suena.',
+        '(Revuelve un casillero.) El libro de entradas: «Una carta sellada, con lacre dorado del Faro. Para: Pavesa. Entregar cuando despierte». ¡Cuando despierte! ¡Y has despertado!',
+        'Pero la carta no está. Las cartas que no llegaron se juntaron en el Palomar Hundido, al fondo del muelle, y se volvieron… una cosa. Una bandada que no deja pasar a nadie.',
+        'Yo no voy. Ni loco. Pero tú tienes cara de no saber estarte quieta.']}},
+  mision:MB('pv_cartas','hollinfaro',{t:'Cartas por el suelo',cond:()=>pvEs()&&!!dest.f.pv_hollin,
+    res:'Hollín ordena las cartas de la Estafeta del Faro. Hay unas cuantas desperdigadas por las baldas.',
+    of:['Ya que estás… se me han caído unas cartas por las baldas. Yo no llego. Bueno, sí llego, pero me da vértigo.','Tráeme tres. Las que sean. Todas cuentan.'],
+    pasos:[{buscar:'La Estafeta del Faro',n:3,o:'carta',txt:'Recoge cartas desperdigadas en la Estafeta del Faro'},
+      {txt:'Vuelve con Hollín, en la Estafeta del Faro',ok:()=>zone==='La Estafeta del Faro'}],
+    cie:['¡Tres! Una de la Cera, una de la Ceniza y una que no sé de quién es. Esa es la que más me gusta.','¿Qué hago con ellas?'],
+    q:'Hollín sostiene las tres cartas. ¿Qué le dices?',
+    fin:[['Ordenadlas juntos, por facción','orden',{faro:1,cera:1},60],
+      ['Léelas en voz alta: alguien tiene que oírlas','leer',{ceniza:1},60],
+      ['Guárdalas en el casillero del Faro, con su lacre','faro',{faro:2},60]]}),
+  etapa:{n:'Pavesa · Capítulo I',t:'Las Ruinas del Faro',ep:'«Toda carta llega. Si no llega, es que aún no ha llegado.»',au:'Lema de la Estafeta del Faro',
+    r:'El Faro mandaba. Era la facción de la luz alta, la que se veía desde todas partes, y por eso nadie se preguntaba qué pasaba debajo. Cuando se apagó, se apagó de lado: la linterna rodó hasta el fondo y se quedó allí, como un vaso volcado. Dentro despertó Pavesa, que no sabía nada de facciones y lo preguntaba todo. Una voz le había dicho su nombre muy bajito al encenderla. En la Estafeta del Faro, un mensajero llamado Hollín encontró en el libro de entradas una carta sellada para ella. La carta estaba en el Palomar Hundido, en el corazón de una bandada de cartas que nunca llegaron.'},
+  abierto:pvEs,
+  hecho:()=>!!dest.f.pv_fin,
+  objetivo:()=>pvObjetivo(),
+  entra:1
+});
+ECHO.sindestino=[149,Y(37)];
+NPC_BARK.hollinfaro=NPC_BARK.hollinfaro||[];
+function pvObjetivo(){
+  if(!dest.f.pv_hollin)return['Sigue la luz hasta la Estafeta del Faro',77,Y(29)];
+  if(!beaten.sindestino)return['Baja al Muelle de Cera y entra en el Palomar Hundido',146,Y(37)];
+  if(!dest.f.pv_fin)return['Lleva la carta sellada a Hollín, en la Estafeta del Faro',77,Y(29)];
+  return null}
+hilo('pavesa',{id:'pavesa1',inicio:{farol:PV_L0},etapas:['cap_pv1'],vecinos:['hollinfaro'],
+  prologo:['Vale. Vale, vale. A ver. Me llamo Pavesa. Eso lo sé. Lo demás, ni idea, pero eso lo sé seguro.',
+    'Lo sé porque alguien me lo dijo al encenderme. Una voz. Dijo «Pavesa» muy bajito, como quien cuenta un secreto, y luego se fue. Ni adiós. Qué educación.',
+    'Desperté dentro de una linterna enorme, de cristal, tumbada de lado. La linterna de un faro. Del Faro, con mayúscula: el de la facción que mandaba, cuando había facciones y había quien mandara.',
+    'Ahora el Faro está aquí abajo, roto, y nadie lo enciende. Hay cartas por el suelo. Cientos. Ninguna llegó.',
+    'Pienso averiguar quién me puso el nombre. Y por qué tan bajito. …Y si de paso alguien me explica qué hace un faro bajo tierra, mejor.'],
+  despertar:['Despiertas en la Linterna Caída','Al este se oye a alguien ordenando papeles'],
+  objetivo:()=>pvObjetivo(),
+  hecho:()=>!!dest.f.pv_fin});
+
+/* ---------- el Sin Destino: jefe mediano del capítulo I de Pavesa ----------
+   Una bandada de cartas que nunca llegaron, con una carta sellada en el centro (su corazón, siempre en alto).
+   Mecánicas propias (ningún otro jefe las usa):
+   · entregar: suelta cartas certificadas con el sello de una facción, que flotan subiendo y bajando entre dos alturas.
+     Un golpe la lanza en línea recta hacia donde miras; si entra en el casillero de su facción (cada pared tiene uno
+     arriba y otro abajo), la bandada se deshace y la carta sellada cae al suelo: sólo entonces se le puede pegar.
+     Si entra en otro, el casillero devuelve el correo: un abanico de sobres.
+   · la palmada: las cartas forman una mano gigante sobre una llama, la siguen y la dejan caer de plano.
+   · el envío urgente: forman una flecha que apunta, tensa hacia atrás y cruza la sala.
+   · las cartas sueltas se espantan a golpes: una mano o una flecha con menos cartas pega en menos sitio.
+   · en la segunda mitad cambia las placas de los casilleros después de cada entrega y da dos palmadas seguidas.
+   Animaciones propias: sobres que aletean en remolino, mano y flecha hechas de cartas, la carta sellada que respira
+   por el lacre y, mareada en el suelo, da vueltas como un papel; al morir, las cartas se queman una a una. */
+const SD={x0:135,x1:163,suelo:Y(38)};
+const sdSuelo=()=>SD.suelo*T,sdX0=()=>SD.x0*T,sdX1=()=>SD.x1*T,sdCx=()=>149*T;
+const SD_FAC=[['Cera','#f2dcae'],['Faro','#ffd25a'],['Ceniza','#bcb2a8'],['Raíz','#9ad070']];
+// casilleros: [lado (-1 izquierda, 1 derecha), altura (1 arriba, 0 abajo)]
+const SD_CAS=[[-1,1],[-1,0],[1,1],[1,0]];
+const sdBandaY=k=>sdSuelo()-(k?3.7:.8)*T;
+function sdAtk(l){const cx=l.x+l.w/2,cy=l.y+l.h/2;
+  if(l.adir==='u')return{x:cx-28,y:l.y-48,w:56,h:52};if(l.adir==='d')return{x:cx-28,y:l.y+l.h-6,w:56,h:50};
+  return{x:l.face>0?l.x+l.w-2:l.x-62,y:cy-24,w:64,h:46}}
+function sdBaraja(b){const c=b.cas.slice();for(let i=c.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[c[i],c[j]]=[c[j],c[i]]}
+  if(c.every((v,i)=>v===b.cas[i]))c.push(c.shift());b.cas=c;b.barT=1;sfx(300,.2,'square',.03,180)}
+function sdMeta(b,c,i){const F=b.forma,sx=b.x+b.w/2,sy=b.y+b.h/2;
+  if(F&&F.t==='mano'){let x,y;
+    if(i<15){x=(i%5-2)*22;y=Math.floor(i/5)*18}else if(i<27){const j=i-15,f=Math.floor(j/3),s=j%3;x=(f-1.5)*24+(f-1.5)*s*3;y=-22-s*18}else{x=-70;y=8}
+    const tr=F.temb?Math.sin(time*60+i)*2:0;return[F.x+x+tr,F.y+y]}
+  if(F&&F.t==='flecha'){const u=[Math.cos(F.a),Math.sin(F.a)],v=[-u[1],u[0]];let a,q;
+    if(i<14){a=(i-13)*16;q=0}else{const j=i-14,k=1+(j>>1),s=j&1?1:-1;a=-k*13;q=s*k*11}
+    const tr=F.temb?Math.sin(time*70+i)*2:0;return[F.x+u[0]*a+v[0]*q+tr,F.y+u[1]*a+v[1]*q]}
+  const an=i*2.4+b.ojo*1.1*(i%2?1:-1),r=34+(i%5)*12;return[sx+Math.cos(an)*r,sy+Math.sin(an)*r*.6]}
+const sdCertBox=c=>({x:c.x-15,y:c.y-11,w:30,h:22});
+capJefe('sindestino',{
+  nombre:'el Sin Destino',voz:{g:'c',e:'mayor'},
+  arena:{gx:134,gy:Y(30),gh:6,x0:135,x1:163,y0:Y(20),y1:Y(38),name:'El Sin Destino, el correo que nadie recogió'},
+  intro:['(Cientos de sobres se levantan del suelo a la vez, con un ruido de pájaros mojados.)',
+    'Remitente… remitente… ¿Viene a recoger? ¿Viene a recoger algo?','Aquí no llega nada. Aquí se espera. Esperar es lo único que sabe hacer una carta.',
+    '…Una llama. Con nombre. Tengo una carta con ese nombre. Es mía. Es mía, es mía, es mía.'],
+  corto:['(Los sobres vuelven a levantarse.)','Remitente desconocido. Devolver.'],
+  crear(A){const cx=sdCx(),fl=sdSuelo(),L=[];
+    for(let i=0;i<28;i++)L.push({x:cx+(hr(i*3.3)-.5)*170,y:fl-5-hr(i*7.1)*16,vx:0,vy:0,a:(hr(i*5.7)-.5)*1.4,sc:0});
+    return{x:cx-20,y:fl-30,w:40,h:30,max:34,st:'alza',k:1.3,L,cas:[1,0,2,3],cert:null,certCd:2.5,ent:0,f2:0,dev:[],forma:null,
+      hidden:true,ojo:0,barT:0,muerto:0,dobles:0,prox:'mano'}},
+  ia(b,dt){
+    const sp=D().spd||1,ds=dt*sp,fl=sdSuelo(),Lv=llamasVivas();b._calma=0;
+    b.k-=ds;b.ojo+=dt;b.barT=Math.max(0,b.barT-dt*1.5);
+    if(b.hp<=b.max/2&&!b.f2){b.f2=1;say('El Sin Destino','¡Remitente desconocido! ¡Devolver! ¡Devolver todo!',2.5);shake=Math.max(shake,8)}
+    // los golpes de las llamas: espantan sobres y lanzan la carta certificada
+    for(const l of Lv){if(!(l.atk>0))continue;const hb=sdAtk(l);if(!l.hitSet)l.hitSet=new Set();
+      for(const c of b.L)if(c.sc<=0&&!l.hitSet.has(c)&&ov(hb,{x:c.x-8,y:c.y-6,w:16,h:12})){l.hitSet.add(c);c.sc=1.3;c.vx=(l.face||1)*rnd(220,380);c.vy=rnd(-280,-90);
+        if(Math.random()<.4)sfx(900+Math.random()*300,.05,'triangle',.02,500)}
+      const C=b.cert;if(C&&C.st==='flota'&&l.adir!=='d'&&!l.hitSet.has(C)&&ov(hb,sdCertBox(C))){l.hitSet.add(C);C.st='vuela';C.vx=(l.face||1)*760;
+        snd('hit',true);burst(C.x,C.y,SD_FAC[C.fac][1],10,160)}}
+    // la carta sellada: flota en lo alto; mareada, cae al suelo y entonces sí se le pega
+    if(b.st==='aturdido'){b.y=Math.min(fl-b.h,b.y+520*dt);b.hidden=false;
+      if(b.k<=0){b.hidden=true;b.st='alza';b.k=.9;if(b.f2)sdBaraja(b)}}
+    else{const tx=sdCx()-b.w/2+Math.sin(b.ojo*.5)*220,ty=Y(26.5)*T+Math.sin(b.ojo*.8)*36;b.x+=(tx-b.x)*Math.min(1,dt*1.6);b.y+=(ty-b.y)*Math.min(1,dt*(b.st==='alza'?2.5:1.6));b.hidden=true}
+    // ataques
+    const F=b.forma;
+    if(b.st==='alza'){if(b.k<=0){b.st='vuela';b.k=b.f2?1.4:2}}
+    else if(b.st==='vuela'){if(b.k<=0&&Lv.length){const q=Lv[Math.floor(Math.random()*Lv.length)];
+        if(b.prox==='mano'){b.forma={t:'mano',x:q.x+q.w/2,y:fl-230,q};b.st='mano';b.k=.95;b.dobles=b.f2?1:0;b.prox='flecha'}
+        else{b.forma={t:'flecha',x:b.x+b.w/2,y:b.y+b.h/2+40,a:0,q};b.st='flecha';b.k=1;b.prox='mano'}
+        sfx(220,.35,'sawtooth',.02,120)}}
+    else if(b.st==='mano'){const q=F.q;if(b.k>.3){F.x+=Math.max(-230*dt,Math.min(230*dt,q.x+q.w/2-F.x));F.temb=0}else F.temb=1;
+      F.x=Math.max(sdX0()+70,Math.min(sdX1()-70,F.x));if(b.k<=0){b.st='palmada';sfx(140,.25,'square',.04,60)}}
+    else if(b.st==='palmada'){F.y+=1000*dt;
+      for(const c of b.L)if(c.sc<=0)pegarPunto(c.x,c.y,13,F.x);
+      if(F.y>=fl-48){F.y=fl-48;pegar({x:F.x-62,y:fl-58,w:124,h:58},F.x);shake=Math.max(shake,12);snd('boom');burst(F.x,fl-6,'#e8dcc0',26,260,-80);
+        for(const c of b.L)if(c.sc<=0){c.sc=.75;c.vx=rnd(-60,60);c.vy=-rnd(20,90)}b.st='suelo';b.k=.8}}
+    else if(b.st==='suelo'){if(b.k<=0){b.forma=null;
+        if(b.dobles>0&&Lv.length){b.dobles--;const q=Lv[Math.floor(Math.random()*Lv.length)];b.forma={t:'mano',x:q.x+q.w/2,y:fl-230,q};b.st='mano';b.k=.85;for(const c of b.L)c.sc=0}
+        else{b.st='vuela';b.k=b.f2?1.3:1.9}}}
+    else if(b.st==='flecha'){const q=F.q,ang=Math.atan2(q.y+q.h/2-F.y,q.x+q.w/2-F.x);
+      if(b.k>.4){F.a=ang;F.temb=0;F.x=b.x+b.w/2;F.y=b.y+b.h/2+40}else{F.temb=1;F.x-=Math.cos(F.a)*60*dt;F.y-=Math.sin(F.a)*60*dt}
+      if(b.k<=0){b.st='urgente';snd('dash')}}
+    else if(b.st==='urgente'){F.x+=Math.cos(F.a)*900*dt;F.y+=Math.sin(F.a)*900*dt;
+      for(const c of b.L)if(c.sc<=0&&Math.hypot(c.x-F.x,c.y-F.y)<240)pegarPunto(c.x,c.y,13,c.x);
+      if(F.x<sdX0()+30||F.x>sdX1()-30||F.y>fl-20||F.y<Y(20)*T+20){shake=Math.max(shake,7);snd('land');
+        for(const c of b.L)if(c.sc<=0){c.sc=.9;c.vx=rnd(-200,200);c.vy=rnd(-240,40)}b.forma=null;b.st='vuela';b.k=b.f2?1.5:2.1}}
+    // las cartas: siguen su sitio en la forma, o caen sueltas
+    b.L.forEach((c,i)=>{if(c.sc>0||b.st==='aturdido'){c.sc-=dt;c.vy+=520*dt;c.vx*=Math.pow(.4,dt);c.x+=c.vx*dt;c.y+=c.vy*dt;
+        if(c.y>fl-4){c.y=fl-4;c.vy=0;c.vx*=.7}c.x=Math.max(sdX0()+6,Math.min(sdX1()-6,c.x));c.a+=c.vx*.0006;return}
+      const[tx,ty]=sdMeta(b,c,i),r=b.st==='palmada'||b.st==='urgente'?30:(b.forma?7:4);c.x+=(tx-c.x)*Math.min(1,dt*r);c.y+=(ty-c.y)*Math.min(1,dt*r);
+      c.a+=(Math.sin(b.ojo*4+i)*.5-c.a)*Math.min(1,dt*5)});
+    // la carta certificada
+    b.certCd-=ds;
+    if(!b.cert&&b.certCd<=0&&b.st!=='aturdido')b.cert={x:b.x+b.w/2,y:b.y+b.h,st:'baja',fac:Math.floor(Math.random()*4),t:0,vida:15,fase:Math.random()*TAU};
+    const C=b.cert;
+    if(C){C.t+=dt;
+      if(C.st==='baja'||C.st==='flota'){const s=Math.sin(C.t*.8+C.fase),w=Math.sign(s)*Math.pow(Math.abs(s),.35),
+          tx=sdCx()+Math.sin(C.t*.42+C.fase)*200,ty=(sdBandaY(1)+sdBandaY(0))/2-w*(sdBandaY(0)-sdBandaY(1))/2;
+        C.x+=(tx-C.x)*Math.min(1,dt*(C.st==='baja'?2:3));C.y+=(ty-C.y)*Math.min(1,dt*(C.st==='baja'?2:3));
+        if(C.st==='baja'&&C.t>1.2)C.st='flota';
+        if(C.st==='flota'){C.vida-=ds;if(C.vida<=0){b.perd=(b.perd||0)+1;burst(C.x,C.y,'#8a7a60',14,120);b.cert=null;b.certCd=2}}}
+      else if(C.st==='vuela'){C.x+=C.vx*dt;
+        const lado=C.x<=sdX0()+12?-1:C.x>=sdX1()-12?1:0;
+        if(lado){const alto=C.y<sdSuelo()-2.2*T?1:0,i=SD_CAS.findIndex(s=>s[0]===lado&&s[1]===alto),X=lado<0?sdX0():sdX1();b.cert=null;
+          if(b.cas[i]===C.fac){b.ent++;flotar(X-lado*60,C.y-20,'¡Entregada!','#ffe6a0',18);snd('chime');flash=Math.max(flash,.25);
+            const n=Math.max(2,Math.round(b.max*.12));b.hp-=n;b.fl=.3;burst(X,C.y,SD_FAC[C.fac][1],30,260);
+            if(b.hp<=0){b.hp=0;killBoss();return}
+            b.st='aturdido';b.k=3.2;b.forma=null;for(const c of b.L){c.sc=4;c.vx=rnd(-120,120);c.vy=rnd(-200,0)}b.certCd=5}
+          else{b.mal=(b.mal||0)+1;flotar(X-lado*70,C.y-20,'No es su casillero','#ffb0a0',15);sfx(160,.3,'sawtooth',.04,90);
+            for(let j=0;j<6;j++)b.dev.push({x:X-lado*14,y:C.y,vx:-lado*rnd(240,380),vy:rnd(-260,40),t:0,a:0});b.certCd=b.f2?3:4}}}}
+    // el correo devuelto: un abanico de sobres que no hace daño al salir del casillero
+    for(const d of b.dev){d.t+=dt;d.vy+=260*dt;d.x+=d.vx*dt;d.y+=d.vy*dt;d.a+=dt*8;if(d.t>.25)pegarPunto(d.x,d.y,12,d.x)}
+    b.dev=b.dev.filter(d=>d.t<2.6&&d.y<fl-2&&d.x>sdX0()&&d.x<sdX1())},
+  muere(b,dt){b.muerto+=dt;b.hidden=true;b.y=Math.min(sdSuelo()-b.h,b.y+300*dt);b.forma=null;b.cert=null;b.dev=[];
+    const n=Math.floor(b.muerto/.07);for(let i=0;i<b.L.length;i++){const c=b.L[i];if(c.sc<9){c.sc=9;c.vx=rnd(-60,60);c.vy=-rnd(0,120)}
+      c.vy+=300*dt;c.x+=c.vx*dt;c.y=Math.min(sdSuelo()-4,c.y+c.vy*dt);if(i<n&&!c.ard){c.ard=1;burst(c.x,c.y,'#ffb060',8,120,-120)}}},
+  limpiar(b){b.dev=[];b.cert=null},
+  fin(b){dest.f.pv_carta=1;
+    startTalk('El Sin Destino',['(Las cartas caen como hojas. Ninguna se mueve ya.)','Remitente… nadie vino. Nadie vino nunca a recoger nada.',
+      'Esperamos en el palomar. Tanto, que se nos borraron las direcciones.','…La del lacre dorado es tuya. Llevaba tanto tiempo esperándote que se le ha borrado casi todo.'],
+      ()=>{flash=.5;const nuevo=!has.double;has.double=true;p.air=1;
+        if(nuevo)say('Salto de Pavesa',`${kn('j')} otra vez en el aire para saltar de nuevo`,4.5);
+        say('Pavesa · Capítulo I','Tienes la carta sellada. Hollín querrá verla',5);saveGame()})},
+  dibujar(b){sdDibujar(b)}
+});
+// en el combate, la cámara sube: el nombre del jefe no tapa el suelo de la sala
+{const f0=clampCam;clampCam=function(){f0.apply(this,arguments);if(boss&&boss.alive&&boss.kind==='sindestino')cam.y=Math.min(H*T-VH,sdSuelo()-440)}}
+function sdSimbolo(f,x,y,s,col){ctx.save();ctx.translate(x,y);ctx.scale(s,s);ctx.fillStyle=col;ctx.strokeStyle=col;ctx.lineWidth=1.6;
+  if(f===0){ctx.beginPath();ctx.moveTo(0,-6);ctx.quadraticCurveTo(5,1,0,5);ctx.quadraticCurveTo(-5,1,0,-6);ctx.fill()}            // la gota de la Cera
+  else if(f===1){ctx.beginPath();ctx.moveTo(0,-8);ctx.quadraticCurveTo(4,-1,2,5);ctx.lineTo(-2,5);ctx.quadraticCurveTo(-4,-1,0,-8);ctx.fill()}   // la llama alta del Faro
+  else if(f===2){ctx.beginPath();for(let a=0;a<TAU*2;a+=.3){const r=a*.75;ctx.lineTo(Math.cos(a)*r,Math.sin(a)*r)}ctx.stroke()}               // la espiral de la Ceniza
+  else{ctx.beginPath();ctx.moveTo(0,6);ctx.lineTo(0,-3);ctx.stroke();ctx.beginPath();ctx.ellipse(-3,-4,3,1.6,-.6,0,TAU);ctx.ellipse(3,-4,3,1.6,.6,0,TAU);ctx.fill()}  // el brote de la Raíz
+  ctx.restore()}
+function sdSobre(x,y,a,s,papel,borde,sello){ctx.save();ctx.translate(x,y);ctx.rotate(a);ctx.scale(s,s);
+  ctx.fillStyle=papel;ctx.fillRect(-8,-5.5,16,11);ctx.strokeStyle=borde;ctx.lineWidth=1;ctx.strokeRect(-8,-5.5,16,11);
+  ctx.beginPath();ctx.moveTo(-8,-5.5);ctx.lineTo(0,1);ctx.lineTo(8,-5.5);ctx.stroke();
+  if(sello){ctx.fillStyle=sello;ctx.beginPath();ctx.arc(0,1,2.6,0,TAU);ctx.fill()}ctx.restore()}
+function sdDibujar(b){
+  const fl=sdSuelo();if(sdX1()<cam.x-80||sdX0()>cam.x+VW+80||fl<cam.y-40||Y(20)*T>cam.y+VH+40)return;
+  // los casilleros de las paredes, con la placa de su facción
+  SD_CAS.forEach(([lado,alto],i)=>{const X=lado<0?sdX0():sdX1(),y=sdBandaY(alto),f=b.cas[i],gir=b.barT>0?Math.abs(Math.cos(b.barT*Math.PI)):1;
+    ctx.fillStyle='#1a140e';ctx.fillRect(lado<0?X:X-14,y-16,14,32);ctx.strokeStyle='#6a5438';ctx.lineWidth=2;ctx.strokeRect(lado<0?X:X-14,y-16,14,32);
+    const px=X-lado*28;ctx.save();ctx.translate(px,y-30);ctx.scale(gir,1);ctx.fillStyle='#3a2c1e';ctx.beginPath();ctx.roundRect(-14,-10,28,20,4);ctx.fill();
+    ctx.strokeStyle=SD_FAC[f][1];ctx.lineWidth=1.5;ctx.stroke();ctx.restore();if(gir>.3)sdSimbolo(f,px,y-30,1,SD_FAC[f][1]);
+    if(!b.dormido){ctx.save();ctx.globalCompositeOperation='lighter';glow(px,y-30,22,SD_FAC[f][1],.12);ctx.restore()}});
+  // la sombra de la mano que va a caer
+  if(b.forma&&b.forma.t==='mano'&&(b.st==='mano'||b.st==='palmada')){const F=b.forma,k=b.st==='palmada'?1:Math.max(0,1-b.k/1.05);
+    ctx.fillStyle=`rgba(0,0,0,${.18+.35*k})`;ctx.beginPath();ctx.ellipse(F.x,fl-2,50+20*k,5+3*k,0,0,TAU);ctx.fill()}
+  // las cartas de la bandada
+  for(let i=0;i<b.L.length;i++){const c=b.L[i];if(c.ard&&b.muerto>0){const v=Math.max(0,1-(b.muerto-i*.07)*1.5);if(v<=0)continue;
+      ctx.globalAlpha=v;sdSobre(c.x,c.y,c.a,1,'#5a3a20','#2a1a10',null);ctx.globalAlpha=1;continue}
+    const ale=c.sc>0||b.dormido?1:.75+.25*Math.sin(time*18+i);
+    sdSobre(c.x,c.y,c.a,1,i%3?'#e8dcc0':'#d8c8a4','#7a6a50',i%4===0?'#a83a2a':null);if(ale<1&&!b.dormido){ctx.fillStyle='rgba(40,30,20,.25)';ctx.fillRect(c.x-8,c.y-1,16*ale,1)}}
+  // el correo devuelto
+  for(const d of b.dev)sdSobre(d.x,d.y,d.a,1.1,'#ffd0b0','#8a3a2a','#ff6a4a');
+  // la carta certificada
+  const C=b.cert;if(C){const pu=.5+.5*Math.sin(time*6);ctx.save();ctx.globalCompositeOperation='lighter';glow(C.x,C.y,30,SD_FAC[C.fac][1],.25+.15*pu);ctx.restore();
+    sdSobre(C.x,C.y,C.st==='vuela'?0:Math.sin(C.t*3)*.15,1.9,'#fff6e0','#6a5438',null);sdSimbolo(C.fac,C.x,C.y+1,1.15,SD_FAC[C.fac][1]==='#f2dcae'?'#b08850':SD_FAC[C.fac][1]);
+    if(C.st==='flota'&&C.vida<4&&Math.sin(time*14)>0){ctx.strokeStyle='#ff8a6a';ctx.lineWidth=1.5;ctx.strokeRect(C.x-16,C.y-12,32,24)}}
+  // la carta sellada: el corazón del Sin Destino
+  const sx=b.x+b.w/2,sy=b.y+b.h/2,res=1+.06*Math.sin(b.ojo*3),mare=b.st==='aturdido';
+  ctx.save();ctx.translate(sx,sy);if(mare)ctx.rotate(Math.sin(b.ojo*9)*.25);ctx.scale(res,res);
+  if(b.fl>0)ctx.filter='brightness(2)';
+  ctx.fillStyle='#f4ead0';ctx.fillRect(-20,-15,40,30);ctx.strokeStyle='#6a5438';ctx.lineWidth=1.5;ctx.strokeRect(-20,-15,40,30);
+  ctx.beginPath();ctx.moveTo(-20,-15);ctx.lineTo(0,3);ctx.lineTo(20,-15);ctx.stroke();
+  ctx.fillStyle='rgba(90,120,140,.25)';ctx.beginPath();ctx.ellipse(-9,8,10,5,.3,0,TAU);ctx.fill();   // la mancha de agua del muelle
+  ctx.fillStyle='#d8a020';ctx.beginPath();for(let k=0;k<12;k++){const a=k/12*TAU,r=k%2?7.5:9;ctx.lineTo(Math.cos(a)*r,3+Math.sin(a)*r)}ctx.closePath();ctx.fill();
+  sdSimbolo(1,0,3,.8,'#fff0b0');ctx.filter='none';ctx.restore();
+  if(!b.dormido&&b.alive){ctx.save();ctx.globalCompositeOperation='lighter';glow(sx,sy,46,'#ffd25a',mare?.35:.18);ctx.restore();light(sx,sy,70,.3,'#ffd890')}
+  if(mare){for(let k=0;k<3;k++){const a=b.ojo*4+k*TAU/3;ctx.fillStyle='#ffe6a0';ctx.beginPath();ctx.arc(sx+Math.cos(a)*24,sy-24+Math.sin(a)*6,2.5,0,TAU);ctx.fill()}}
+  if(b.dormido){ctx.fillStyle='rgba(255,240,200,.6)';ctx.font='14px serif';ctx.fillText('z',sx+18,sy-20-4*Math.sin(time*2))}}
 /* ---------- bucle ---------- */
 newGame();state='title';syncAudioUI();
 window._t={get,ZONES,ENEM,dest:()=>dest,quedan,coop:()=>coop,P1,P2,unirJ2,dejarJ2,golpear:q=>{golpeJ=q;return hurt(q.x+q.w/2+10)},hablar:(n,l,e)=>startTalk(n,l,e),pregunta,hit2:()=>hit2,down2:()=>down2,killBoss:()=>{if(boss&&boss.alive){boss.hp=0;killBoss()}},loadGame,newGame,setState:v=>state=v,getState:()=>state,talk:()=>talk,story:()=>story,msg:()=>msg,zone:()=>zone,interact:()=>0,openCron,openWard,toggleMap,openOpts,titleItems,pauseItems,aTitulo,TABS,NPCS,LANT,CHESTS,ECHO,ARENA,setPaused:v=>paused=v,optOpen:()=>optOpen,objective:typeof objective==='function'?objective:null};

@@ -5536,6 +5536,15 @@ function hiloMarcar(ch){const M=hilosMarcas();M[ch]={hilo:hiloId(ch),t:Date.now(
 {const f0=newGame;newGame=function(){hiloCh=chId;const r=f0.apply(this,arguments);const H=hiloDe();
   if(H&&H.inicio&&LANT[H.inicio.farol]){curL=H.inicio.farol;const L=LANT[curL];cp={x:L.x,y:L.y};placePlayer();cam.x=p.x-VW/2;cam.y=p.y-VH/2;clampCam()}
   hiloAviso=hiloCompleto(hiloCh);return r}}
+/* el farol de la partida se guarda también por su sitio: los faroles se cuentan en el orden en que se cargan las regiones,
+   y una región que se añada antes (otro capítulo) movería los números; al cargar, se busca el farol que está en ese sitio */
+{const f0=saveGame;saveGame=function(){const r=f0.apply(this,arguments);
+  try{const k=slotKey(slot),d=JSON.parse(localStorage.getItem(k)||'null'),L=LANT[curL];if(d&&L){d.curLxy=[L.x,L.y];localStorage.setItem(k,JSON.stringify(d))}}catch(e){}return r}}
+{const f0=loadGame;loadGame=function(){const r=f0.apply(this,arguments);
+  try{const d=r&&readSave(),xy=d&&d.curLxy,L=LANT[curL];
+    if(xy&&!(L&&L.x===xy[0]&&L.y===xy[1])){const j=LANT.findIndex(q=>q.x===xy[0]&&q.y===xy[1]);
+      if(j>=0){curL=j;cp={x:LANT[j].x,y:LANT[j].y};placePlayer();cam.x=p.x-VW/2;cam.y=p.y-VH/2;clampCam();
+        const z=zoneAt((p.x+p.w/2)/T,(p.y+p.h/2)/T);if(z){zone=z[0];zoneKey=z[5];zoneT=3.2;const t=PR[zoneKey];for(const c in cur)cur[c]=t[c].slice()}}}}catch(e){}return r}}
 // y con su prólogo
 {const f0=beginJourney;beginJourney=function(){const H=hiloDe(chId);if(!H||!H.prologo)return f0.apply(this,arguments);
   wardOpen=null;saveWard();setup=null;newGame();

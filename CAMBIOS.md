@@ -74,6 +74,21 @@ Cambios que ya se pueden probar en la web y que entrarán en la próxima versió
     - **El relevo:** una chispa salta de llama en llama, en arcos bajos que hay que saltar y altos bajo los que hay que quedarse. Los arcos se ven dibujados antes.
     - **El trueque:** se cambia de sitio contigo. Si estás atento, así se delata.
     - Ningún otro jefe usa estos ataques. Probada con teclas: en Brasa tranquila se gana en unos 30 s; en Llama firme, entre 60 y 90 s; en Rescoldo final, unos 100 s, y no siempre. Es un escalón más difícil que la Hilandera.
+- **Capítulo VI: La Sala de las Horas.** Al caer la Docena se abre la pared oeste de su sala, y detrás se oye un tictac. Las velas iguales de la Cerería no se hacían por capricho: iguales arden al mismo paso, y con ellas el Consejo medía el tiempo. Allí estaba el Horario: la Horaria clavaba a cada llama un clavo de hora, y cuando la llama llegaba al clavo, el clavo caía y la llama se acababa. A las de dos colores les tocaba poca hora.
+  - **Camino principal:** el Paso de la Media Hora, El Gran Cuadrante (con el reloj de las llamas pintado en la pared), Los Relojes Parados (con fosos de cera fundida) y la Sala de las Horas.
+  - **Ramales:** La Cripta de los Cabos, debajo de todo, con una bajada desde El Gran Cuadrante y otra desde Los Relojes Parados; y Los Velones Graduados, encima, que suben hasta el Canal de la Colada (otro atajo de losa que sólo cede empujándola desde abajo).
+  - Tiene tres faroles, cuatro tablillas, criaturas nuevas, su tarjeta de capítulo y sus propios escondites, llaves y puertas.
+  - **Destiempo, la que llegó tarde:** hija de la Cera y de la Raíz. Le clavaron el clavo a un dedo de la mecha, una sola hora; el clavo cayó y ella siguió ardiendo. Su misión, «Los clavos de la hora», pide recoger tres clavos en la Cripta de los Cabos, vencer a la Horaria y volver con ella. Tiene cuatro finales.
+  - **La Horaria, jefe mediano:** una vela graduada sentada en el eje de un gran reloj. Desde el suelo no se la alcanza.
+    - **La aguja larga** gira sin parar y es una pasarela con dos puntas. Si subes cuando una punta pasa baja por la izquierda, te lleva hacia arriba y, al inclinarse, resbalas hasta el eje, donde se le puede pegar. Si se empina demasiado, te caes. Con ↓ te sueltas.
+    - **La aguja corta** gira al revés y quema por la punta. Si te alcanza en la pasarela, sáltala.
+    - **Las campanadas:** da la hora y los números de esa hora se sueltan del cuadrante y salen despedidos por la tangente, como piedras de una honda. Antes se marca su camino.
+    - **El mediodía:** se hace de día de golpe y el reloj se para. Sólo se está a salvo en la sombra que la aguja larga echa sobre el suelo; quien está encima de la aguja o en el eje se quema.
+    - **Atrasar:** el reloj vuelve atrás y cada llama vuelve a donde estaba hace dos segundos. Se ve antes adónde.
+    - **La cuerda:** si te quedas en el eje, le da cuerda al reloj y el eje te despide. Salta cuando suene el trinquete.
+    - **La prisa**, en la segunda mitad: la aguja larga corre el triple un momento, y la corta cambia de sentido.
+    - Ningún otro jefe usa estos ataques. Probada con teclas: en Brasa tranquila se gana en 40-60 s; en Llama firme, entre 45 y 180 s, y no siempre; en Rescoldo final el jugador automático todavía no la ha vencido. Es un escalón más difícil que la Docena.
+- **Los escondites de cada capítulo no se mueven al añadir otro.** Los escondites, pasadizos y puertas se colocan a partir de los faroles. Ahora no cuentan los faroles ni las puertas de los capítulos que llegan después, así que los de los capítulos I a V siguen exactamente donde estaban, también en las partidas guardadas.
 
 - **Más difícil desde el principio.** En Llama firme y Rescoldo final:
   - Las criaturas aguantan un golpe más.

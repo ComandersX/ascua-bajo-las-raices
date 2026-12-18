@@ -145,7 +145,7 @@ footer{color:#5d6a7c;font-size:14px;margin-top:18px}
 <script>
 {
 const cv=document.getElementById('c'),ctx=cv.getContext('2d',{alpha:false});
-const VW=960,VH=540,T=32,W=300,H=185;
+const VW=960,VH=540,T=32,W=300,H=240,OCU_H0=185;
 const MOVIL=matchMedia('(pointer:coarse)').matches;
 if(MOVIL)document.body.classList.add('movil');
 let RS=1,hiRes=true;try{if(localStorage.getItem('ascua-nitidez')==='0')hiRes=false}catch(e){}
@@ -4004,7 +4004,12 @@ function avisoIconoEn(m,yT,ySub){
      · la Docena (cap. V, principal): muchos cuerpos iguales y uno de verdad (su llama late de dos colores); se barajan
        saltando unas sobre otras o hundiéndose en el suelo; golpear a una igual hace brotar otra; el dominó (la fila se
        tumba en ola, tumbadas son repisas y al levantarse despiden); el relevo (una chispa salta de llama en llama en
-       arcos bajos o altos); el trueque (se cambia de sitio contigo). */
+       arcos bajos o altos); el trueque (se cambia de sitio contigo).
+     · la Horaria (cap. VI, principal): vive en el eje de un gran reloj, fuera de alcance desde el suelo; la aguja larga
+       gira y es una pasarela que te sube y te deja resbalar hasta el eje; la corta gira al revés y quema por la punta;
+       las campanadas (los números de la hora salen despedidos por la tangente del cuadrante); el mediodía (todo quema
+       menos la sombra que la aguja larga echa en el suelo); atrasar (cada llama vuelve a donde estaba hace dos segundos);
+       la cuerda (el eje gira y despide a quien se queda); la prisa (la aguja larga corre el triple). */
 const CAPS=[];
 const capEn=(C,z)=>C.zonas.some(q=>q[0]===z);
 const capZona=id=>{const C=CAPS.find(c=>c.id===id);return!!(C&&capEn(C,zone))};
@@ -6610,7 +6615,7 @@ let OCU_REG=null;
 const ocuEnReg=(x,y)=>!OCU_REG||OCU_REG.zonas.some(q=>x>=q[1]&&x<q[1]+q[3]&&y>=q[2]&&y<q[2]+q[4])&&!OCU_REG.no.some(([a,b,w,h])=>x>a-9&&x<a+w+9&&y>b-6&&y<b+h+6);
 function ocultosCrear(){ocultos=[];grietasMapa=null;ocuGen()}
 function ocuGen(){
-  let seed=W*7919+H*104729;for(const l of LANT)seed=seed*31+(l.x|0)+(l.y|0)*7>>>0;
+  let seed=W*7919+ocuH()*104729;for(const l of ocuLant())seed=seed*31+(l.x|0)+(l.y|0)*7>>>0;
   if(OCU_REG)seed=(seed^OCU_REG.sal)>>>0;
   const R=ocuRng(seed),evitar=[],tope=OCU_REG?OCU_REG.ocu:14;
   for(const o of ocultos)evitar.push([o.wx,o.wy]);
@@ -6632,7 +6637,7 @@ function ocuGen(){
   // suelo agrietado de seis casillas: debajo, un hueco de dos de alto (se rompe golpeando hacia abajo desde el aire)
   const bajo=(x,y,a)=>{for(let xx=x-a-1;xx<=x+a+2;xx++)for(let yy=y+1;yy<=y+3;yy++)if(M(xx,yy)!==1)return false;
     for(let xx=x-a;xx<=x+a+1;xx++)if(M(xx,y)!==0||M(xx,y-1)!==0||M(xx,y-2)===2)return false;return true};
-  for(let y=5;y<H-5;y++)for(let x=8;x<W-8;x++){
+  for(let y=5;y<ocuH()-5;y++)for(let x=8;x<W-8;x++){
     if(M(x,y)!==0||M(x,y-1)!==0||M(x,y+1)!==1||M(x-1,y+1)===2||M(x+1,y+1)===2||M(x,y-2)===2)continue;
     if(!ocuEnReg(x,y)||!zoneAt(x,y)||enArena(x,y)||evitar.some(([a,b])=>Math.abs(a-x)<4&&Math.abs(b-y)<3))continue;
     const lejos=cerca.some(([a,b])=>Math.abs(a-x)<7&&Math.abs(b-y)<5)?-1:cerca.some(([a,b])=>Math.abs(a-x)<14&&Math.abs(b-y)<7)?0:1;if(lejos<0)continue;
@@ -6658,19 +6663,31 @@ function ocuGen(){
 // los secretos de las regiones añadidas (la zona ampliada de cada parte y los capítulos): escondites enterrados,
 // un pasadizo de mecanismo y puertas con llave, dentro de sus zonas. Van detrás de los del mapa de siempre,
 // la ampliación primero y luego los capítulos en orden: así los números guardados no cambian.
+// los faroles que cuentan para la semilla de una región: no los de capítulos que llegaron después (desde el sexto),
+// para que añadir un capítulo no cambie de sitio los escondites de los anteriores (ni los ya guardados en las partidas)
+const ocuLant=()=>OCU_REG&&OCU_REG.lant||LANT;
+// el alto que cuenta para la semilla y el barrido: el de cuando se colocaron (al crecer el mapa hacia abajo no se mueven)
+const ocuH=()=>OCU_REG&&OCU_REG.h0||(typeof OCU_H0==='number'?OCU_H0:H);
 function capSecretos(){
   const L=[];
   if(typeof AMP!=='undefined'&&AMP&&AMP.zonas)L.push(['amp',AMP.zonas,AMP.secretos||{ocu:2,pas:1,ll:{c:1,r:1,j:0}}]);
-  if(typeof CAPS!=='undefined')for(const C of CAPS)L.push([C.id,C.zonas,C.secretos||{ocu:3,pas:1,ll:{c:1,r:1,j:1}}]);
-  const no=[...(typeof AMP!=='undefined'&&AMP&&AMP.puertas||[]),...(typeof CAPS!=='undefined'?CAPS.flatMap(K=>K.puertas):[])].map(P=>P.r);
-  // ni junto a los vecinos de estas regiones ni donde se pelea con el guardián menor
-  const veci=V=>V&&V.tx!=null&&no.push([V.tx-2,V.ty-3,4,4]);
-  if(typeof AMP!=='undefined'&&AMP){veci(AMP.vecino);const m=AMP.menor;if(m&&m.caja)no.push([m.caja[0],m.ty-9,m.caja[1]-m.caja[0],16])}
-  if(typeof CAPS!=='undefined')for(const C of CAPS)veci(C.vecino);
-  for(const[id,z,cfg]of L){if(!z||!z.length)continue;
+  if(typeof CAPS!=='undefined')CAPS.forEach((C,k)=>L.push([C.id,C.zonas,C.secretos||{ocu:3,pas:1,ll:{c:1,r:1,j:1}},k,C.H0]));
+  const enZ=(l,z)=>z.some(q=>{const x=l.x/T,y=l.y/T;return x>=q[1]&&x<=q[1]+q[3]&&y>=q[2]&&y<=q[2]+q[4]});
+  for(const[id,z,cfg,k=-1,h0]of L){if(!z||!z.length)continue;
+    // lo que llegó después (desde el sexto capítulo) no cuenta para colocar los escondites de una región anterior
+    const ant=typeof CAPS!=='undefined'?CAPS.filter((C,j)=>j<=Math.max(k,4)):[],tarde=typeof CAPS!=='undefined'?CAPS.filter((C,j)=>j>Math.max(k,4)):[];
+    const lant=LANT.filter(l=>!tarde.some(C=>enZ(l,C.zonas||[])));
+    const no=[...(typeof AMP!=='undefined'&&AMP&&AMP.puertas||[]),...ant.flatMap(K=>K.puertas)].map(P=>P.r);
+    // ni junto a los vecinos de estas regiones ni donde se pelea con el guardián menor
+    const veci=V=>V&&V.tx!=null&&no.push([V.tx-2,V.ty-3,4,4]);
+    if(typeof AMP!=='undefined'&&AMP){veci(AMP.vecino);const m=AMP.menor;if(m&&m.caja)no.push([m.caja[0],m.ty-9,m.caja[1]-m.caja[0],16])}
+    for(const C of ant)veci(C.vecino);
     let sal=0;for(const ch of id)sal=sal*131+ch.charCodeAt(0)>>>0;
-    OCU_REG={sal,zonas:z,no,ocu:cfg.ocu,pas:cfg.pas,ll:cfg.ll};
+    OCU_REG={sal,zonas:z,no,ocu:cfg.ocu,pas:cfg.pas,ll:cfg.ll,lant,h0:h0||null};
+    // y sin lo que tallaron los capítulos posteriores: se deshace un momento, del último al primero
+    const guard=[];for(const C of tarde.slice().reverse()){const c=C.celdas||[],g=[];for(let i=0;i<c.length;i+=2){g.push(c[i],map[c[i]]);map[c[i]]=c[i+1]}guard.push(g)}
     try{ocuGen()}catch(e){console.warn(e)}try{if(typeof pasGen==='function')pasGen()}catch(e){console.warn(e)}try{if(typeof llCrear==='function')llCrear()}catch(e){console.warn(e)}
+    for(const g of guard.reverse())for(let i=0;i<g.length;i+=2)map[g[i]]=g[i+1];
     OCU_REG=null}
   OCU_REG=null;chunks.clear();chunkLights.clear();if(typeof veloSucio!=='undefined')veloSucio=true}
 function ocuCargar(a){(a||[]).forEach((v,i)=>{if(ocultos[i])ocultos[i].got=!!v})}
@@ -6891,7 +6908,7 @@ const PAS_N={palanca:'una palanca escondida',losa:'una losa suelta',candil:'un c
 function pasEstado(){return dest.pas||(dest.pas={a:{},g:{}})}
 function pasCrear(){
   if(!OCU_REG)PAS=[];
-  let seed=W*48611+H*15485863;for(const l of LANT)seed=seed*37+(l.x|0)*3+(l.y|0)>>>0;
+  let seed=W*48611+ocuH()*15485863;for(const l of ocuLant())seed=seed*37+(l.x|0)*3+(l.y|0)>>>0;
   if(OCU_REG)seed=(seed^OCU_REG.sal)>>>0;
   const R=ocuRng(seed^0x5a17),evitar=[],maxP=OCU_REG?OCU_REG.pas:5;
   for(const m of PAS)evitar.push([m.px,m.py,8],[m.mx,m.my,3]);
@@ -6919,7 +6936,7 @@ function pasCrear(){
   const bajo=(x,y)=>{for(let xx=x-3;xx<=x+5;xx++)for(let yy=y+1;yy<=y+4;yy++){const t=M(xx,yy);if(!S(t)||(xx>x-3&&xx<x+5&&yy<y+4&&t!==1))return false}
     for(let xx=x-1;xx<=x+2;xx++)if(M(xx,y)!==0||M(xx,y-1)!==0)return false;return true};
   const cand=[];
-  for(let y=6;y<H-6;y++)for(let x=10;x<W-10;x++){
+  for(let y=6;y<ocuH()-6;y++)for(let x=10;x<W-10;x++){
     if(!ocuEnReg(x,y)||!suelo(x,y)||!zoneAt(x,y)||enArena(x,y)||!libre(x,y))continue;
     for(const d of[-1,1])if(cabe(x,y,d))cand.push([x,y,d,R()*.7,'lado']);
     // en las regiones añadidas, sólo en la pared: una trampilla que se abre al pisar el mecanismo no puede quedar en el camino
@@ -8146,7 +8163,7 @@ function llRecoger(o){const E=llEstado();E[o.k]=(E[o.k]||0)+1;hitstop=.1;flash=M
 /* ---------- puertas ---------- */
 function llCrear(){
   if(!OCU_REG){PUERTAS=[];LLP=[]}
-  let seed=W*92821+H*2711;for(const l of LANT)seed=seed*41+(l.x|0)*5+(l.y|0)>>>0;
+  let seed=W*92821+ocuH()*2711;for(const l of ocuLant())seed=seed*41+(l.x|0)*5+(l.y|0)>>>0;
   if(OCU_REG)seed=(seed^OCU_REG.sal)>>>0;
   const R=ocuRng(seed^0x77e1),evitar=[];
   for(const l of LANT)evitar.push([l.x/T,l.y/T,OCU_REG?9:6]);
@@ -8171,7 +8188,7 @@ function llCrear(){
   // en el suelo: trampilla de 2 y cámara de 4×2 debajo
   const bajo=(x,y)=>suelo(x+1,y)&&roca(x-2,x+3,y+1,y+4);
   const cand=[];
-  for(let y=6;y<H-6;y++)for(let x=10;x<W-10;x++){
+  for(let y=6;y<ocuH()-6;y++)for(let x=10;x<W-10;x++){
     if(!ocuEnReg(x,y)||!suelo(x,y)||!zoneAt(x,y)||enArena(x,y)||!libre(x,y))continue;
     for(const d of[-1,1])if(cabe(x,y,d))cand.push([x,y,d,R(),'lado'])
     if(bajo(x,y))cand.push([x,y,1,R()+.15,'suelo'])}
@@ -11172,6 +11189,399 @@ function c5Decorado(){
     ctx.globalCompositeOperation='lighter';glow(X,Y-12,30,'#ff7a30',g*.6);ctx.globalCompositeOperation='source-over';light(X,Y-16,120,.5*g,'#ff9040')}
   ctx.restore()}
 {const f0=drawEnemies;drawEnemies=function(){try{c5Decorado()}catch(e){}return f0.apply(this,arguments)}}
+/* ---------- Capítulo VI: La Sala de las Horas ----------
+   Las velas iguales de la Cerería no se hacían por capricho: iguales arden al mismo paso, y al mismo paso se puede
+   medir el tiempo. Al oeste de la Sala de la Docena estaba el Horario del Consejo, un reloj hecho de velas. Allí la
+   Horaria clavaba a cada llama un clavo de hora: cuando la llama llegaba al clavo, el clavo caía y la llama se acababa.
+   A las de dos colores les tocaba poca hora. Destiempo, a la que dieron una sola, sigue ardiendo.
+   Región abierta, en la roca bajo el capítulo III (filas 132–183): la pared oeste de la Sala de la Docena da al Paso de
+   la Media Hora y al Gran Cuadrante; encima, Los Velones Graduados suben hasta el Canal de la Colada (un atajo que se
+   abre empujando la losa desde abajo); al oeste, Los Relojes Parados llevan a la Sala de las Horas; debajo de todo,
+   la Cripta de los Cabos, con dos bajadas, una desde cada lado. */
+const C6={x0:10,x1:156,y0:134,y1:183};
+function c6Mancha(cx,cy,rx,ry,s){
+  for(let y=Math.floor(cy-ry-2);y<=cy+ry+2;y++)for(let x=Math.floor(cx-rx-2);x<=cx+rx+2;x++){
+    if(x<C6.x0||x>C6.x1||y<C6.y0||y>C6.y1)continue;
+    const dx=(x-cx)/rx,dy=(y-cy)/ry,d=dx*dx+dy*dy,n=hr(x*5.13+y*8.71+s)*.32+.2*Math.sin(x*.57+s)*Math.cos(y*.83+s*.5);
+    if(d<.78+n)set(x,y,0)}}
+const c6Piso=(x0,x1,y,d=3)=>{for(let j=y;j<y+d;j++)for(let x=x0;x<=x1;x++)set(x,j,1)};
+// el objeto de misión: clavos de hora, con la gota de cera que se les quedó pegada al caer
+OBJ_MIS.clavo=['Clavo de hora','#c8c0b0'];
+{const f0=dibObjMis;dibObjMis=function(k,x,y,t){if(k!=='clavo')return f0.apply(this,arguments);
+  ctx.save();ctx.globalCompositeOperation='lighter';glow(x,y-6,20,'#d8c8a0',.22+.14*Math.sin(t*3));ctx.restore();
+  ctx.save();ctx.translate(x,y+6+Math.sin(t*2)*1.2);ctx.rotate(-.35);
+  ctx.fillStyle='#8a8478';ctx.fillRect(-1.6,-20,3.2,18);ctx.beginPath();ctx.moveTo(-1.6,-2);ctx.lineTo(0,3);ctx.lineTo(1.6,-2);ctx.fill();
+  ctx.fillStyle='#b8b0a0';ctx.fillRect(-4.5,-22,9,3);
+  ctx.fillStyle='#efe2c0';ctx.beginPath();ctx.arc(2.5,-17,3,0,TAU);ctx.fill();ctx.beginPath();ctx.moveTo(.5,-16);ctx.quadraticCurveTo(3,-10,2.5,-8);ctx.quadraticCurveTo(4.5,-11,4.5,-16);ctx.fill();
+  ctx.restore()}}
+capitulo({
+  id:'c6',nivel:2.1,
+  tallar(){
+    // el Paso de la Media Hora: de la pared oeste de la Sala de la Docena, un pasillo bajo
+    rect(141,169,16,5,0);rect(157,170,3,4,0);c6Mancha(150,170,9,2.2,1);
+    // El Gran Cuadrante: una sala alta con el reloj de las llamas pintado en la pared, y en medio el pedestal del gnomon
+    rect(100,156,41,18,0);c6Mancha(120,158,21,7,2);
+    // Los Velones Graduados, encima: un hueco alto con velones marcados por horas, y el pozo que sube al Canal de la Colada
+    rect(132,140,12,16,0);c6Mancha(138,145,7,5,3);rect(141,132,5,8,0);
+    // Los Relojes Parados: una galería larga, al oeste
+    rect(52,163,48,11,0);c6Mancha(76,165,24,4.5,4);
+    // la Cripta de los Cabos, debajo de todo
+    rect(62,177,58,5,0);c6Mancha(90,178.5,26,1.6,5);
+    // la Sala de las Horas: alta, para el gran reloj; y el pasillo que llega desde Los Relojes Parados
+    rect(14,151,33,23,0);c6Mancha(30,153,17,4,6);rect(46,169,7,5,0);
+    // suelos macizos
+    c6Piso(12,159,174);c6Piso(60,121,182,2);
+    // el pedestal del gnomon, en medio del Gran Cuadrante
+    rect(118,171,5,3,1);
+    // las bajadas a la Cripta: una en Los Relojes Parados y otra en El Gran Cuadrante
+    rect(92,174,3,3,0);rect(113,174,3,3,0);
+    // fosos de cera fundida en Los Relojes Parados
+    for(const[x,w]of[[66,3],[84,3]]){rect(x,174,w,1,0);rect(x,175,w,1,2)}
+    // para subir: repisas en zigzag, una casilla sobre la siguiente
+    for(const[x,y,w]of[[135,171,3],[138,168,3],[135,165,3],[138,162,3],[135,159,3],[138,156,3],[135,153,3],[138,150,3],[135,147,3],[140,144,3],
+      [141,141,2],[143,138,2],[141,135,2],[143,133,3]])plat(x,y,w);
+    for(const[x,y,w]of[[89,179,3],[92,176,2],[110,179,3],[113,176,2]])plat(x,y,w);
+    for(const[x,y,w]of[[58,170,3],[100,170,3],[80,169,3]])plat(x,y,w)},
+  zonas:[['Paso de la Media Hora',141,166,19,8,'cuadrante'],['El Gran Cuadrante',100,148,41,26,'cuadrante'],['Los Velones Graduados',131,132,15,16,'velones'],
+    ['Los Relojes Parados',52,160,48,14,'relojes'],['La Cripta de los Cabos',60,176,62,7,'cripta'],['Sala de las Horas',12,148,41,26,'horas']],
+  temas:{
+    cuadrante:{pal:{skyT:'#3a3020',skyB:'#0e0b06',far:'#3e3424',mid:'#2a2218',near:'#1a150e',fog:'#e8c890',ray:'#fff0c8',dark:'#060402',moss:'#c8b080',rim:'#5a4a30',acc:'#ffd070'},
+      musica:{root:43,sc:'dor',bpm:60,ch:[[0,2,4],[5,7,9],[3,5,7],[4,6,8]],mel:'pluck',den:.16,bass:'pulse',pad:.07,choir:.2},base:'cera',fam:'cera'},
+    velones:{pal:{skyT:'#34302a',skyB:'#0c0b09',far:'#38342c',mid:'#26231e',near:'#171512',fog:'#e0d8c0',ray:'#fff8e8',dark:'#050404',moss:'#d0c8b0',rim:'#524c40',acc:'#f4e0b0'},base:'cera',fam:'cera'},
+    relojes:{pal:{skyT:'#2c3230',skyB:'#090b0a',far:'#30363a',mid:'#20252a',near:'#13171a',fog:'#c0ccc8',ray:'#eef6f2',dark:'#040505',moss:'#a8b8b0',rim:'#46504c',acc:'#d8d0b0'},base:'cera',fam:'piedra'},
+    cripta:{pal:{skyT:'#26201e',skyB:'#080606',far:'#2a2422',mid:'#1c1816',near:'#110e0d',fog:'#a89488',ray:'#e8d8c8',dark:'#030202',moss:'#887870',rim:'#3e3430',acc:'#c8a880'},base:'raiz',fam:'piedra'},
+    horas:{pal:{skyT:'#1c2034',skyB:'#06070e',far:'#22263a',mid:'#171a2a',near:'#0e1019',fog:'#c8c0e8',ray:'#fff0c0',dark:'#030308',moss:'#a8a0c8',rim:'#3a3c58',acc:'#ffd070'},
+      musica:{root:40,sc:'phr',bpm:52,ch:[[0,2,4],[1,3,5],[0,2,4],[6,8,10]],mel:'bell',den:.1,bass:'drone',pad:.09,choir:.4},base:'cera',fam:'cera'}},
+  lant:[[108,173],[57,173],[100,181]],
+  tabs:[[146,173,'Una placa de bronce, gastada de tanto tocarla: «Horario del Consejo. A cada llama, su hora. La hora la da la Horaria».'],
+    [126,173,'En el gran cuadrante de la pared no hay doce horas, sino cientos de rayas apretadas. Junto a cada raya, un nombre. Las rayas de los nombres de dos colores son muy cortas.'],
+    [62,173,'Cientos de velas graduadas, apagadas a medio arder, y todas se pararon en la misma raya. Alguien grabó debajo: «Aquí se acabó su hora. No la nuestra».'],
+    [72,181,'Un cajón lleno de cabos de vela, cada uno con su clavo todavía puesto. Una nota: «Los clavos que caen, al plato. Lo que se apaga, aquí abajo. No se cuenta».']],
+  carteles:[['← Tras la Docena se ha abierto la pared: se oye un tictac',154,172.4]],
+  // ninguna criatura al lado de un farol ni de Destiempo
+  enem:[['c',150,173],
+    ['f',118,163],['s',135,173],['f',103,161],
+    ['f',137,149],['f',140,137],
+    ['c',90,173],['s',78,173],['j',72,173],['f',84,167],['f',64,167],
+    ['c',70,181],['s',82,181],['f',90,179],['f',108,178],['f',77,178]],
+  puertas:[{r:[157,170,3,4],abierta:()=>!!beaten.docena,col:'#d8c890',dib:'losa',
+      aviso:['Un tictac','Al caer la Docena se ha abierto la pared oeste de su sala. Detrás, algo hace tictac.']},
+    {r:[142,129,3,3],abierta:()=>!!dest.f.c6_atajo,col:'#8a7a60',dib:'losa',
+      aviso:['Un atajo','La losa cede al empujarla desde abajo: Los Velones Graduados dan al Canal de la Colada.']}],
+  vecino:{id:'destiempo',name:'Destiempo, la que llegó tarde',tx:128,ty:173,voz:{g:'f',e:'mayor'},
+    spec:{e:'cera',cera:'#d8c49a',ropa:'#4a5a6a',ropa2:'#2a323a',acc:'catalejo',extra:'gafas',ojo:'#3a3020',esc:.8},
+    bark:['(Mira el gran cuadrante de la pared y cuenta en voz baja.)','Tic. Tac. Tarde.','Mi hora pasó hace mucho. Y aquí sigo.'],
+    lineas(){
+      if(hecha('c6_clavos'))return{campana:['La campana ya está colgada. Suena cuando le da el aire, no cuando toca.','A veces suena a las tantas. Me gusta.'],
+        enterrar:['Están abajo, con sus cabos. Cada uno con el suyo.','Ya no hace falta contar nada.'],
+        cuadrante:['Cada clavo, en la raya de su nombre. Ahora las rayas cortas tienen algo que las sujeta.','Quien pase sabrá que ahí hubo una llama.'],
+        guardar:['Los llevo en el bolsillo. Tintinean al andar.','Que suenen. Que se oiga que estuvieron.']}[misSt('c6_clavos').v]||['…'];
+      if(beaten.horaria)return['¿Se ha parado? … Escucha. Ya no hace tictac.','Ahora todas llegamos tarde. Qué alivio.'];
+      if(dest.f.ds_hablo)return['La Sala de las Horas está al fondo de Los Relojes Parados, al oeste.','La Horaria vive en el eje del gran reloj, donde se juntan las agujas. Desde el suelo no se la alcanza.',
+        'Súbete a la aguja larga cuando una de sus dos puntas pase baja por la izquierda: sube despacio y te deja en el eje. Con ↓ te sueltas. La corta está al rojo por la punta: sáltala cuando te alcance.',
+        'Y si de golpe se hace mediodía, métete bajo la sombra de la aguja larga.'];
+      dest.f.ds_hablo=1;
+      return['¿Ya es la hora? No, no. Todavía no. Aquí nunca es todavía.','Me llamo Destiempo. Así me llamó la Horaria, por llegar tarde a apagarme.',
+        'Al nacer me clavaron un clavo de hora a un dedo de la mecha: una hora, me tocaba. Hija de la Cera y de la Raíz: poca hora.',
+        'El clavo cayó, sonó en el plato… y yo seguí ardiendo. Llevo ardiendo desde entonces, fuera de hora.',
+        'Abajo, en la Cripta de los Cabos, están los clavos de las que sí se apagaron.']}},
+  mision:MB('c6_clavos','destiempo',{t:'Los clavos de la hora',cond:()=>!!dest.f.ds_hablo,
+    res:'Destiempo, a la que dieron una sola hora de vida, sigue ardiendo. Quiere los clavos de las que sí se apagaron.',
+    of:['Tráeme tres clavos de la Cripta de los Cabos. Están entre los cabos, por el suelo.','No para clavarlos otra vez. Para que alguien se acuerde de cuánto les quitaron.'],
+    pasos:[{buscar:'La Cripta de los Cabos',n:3,o:'clavo',txt:'Recoge los clavos de hora en la Cripta de los Cabos'},
+      {txt:'Vence a la Horaria, en la Sala de las Horas',ok:()=>!!beaten.horaria},
+      {txt:'Vuelve con Destiempo, en El Gran Cuadrante',ok:()=>zone==='El Gran Cuadrante'}],
+    cie:['Tres clavos. Mira: este cayó a la segunda hora. Este, a la primera. Este… ni llegó a arder.','Todos de llamas de dos colores.','¿Qué hacemos con ellos?'],
+    q:'Destiempo sostiene los tres clavos de hora. ¿Qué le dices?',
+    fin:[['Fúndelos en una campana que no dé las horas','campana',{faro:1,cera:1},120,1],
+      ['Entiérralos con sus cabos, en la Cripta','enterrar',{ceniza:2},120,1],
+      ['Clávalos en el cuadrante, en la raya de cada nombre','cuadrante',{cera:2},120],
+      ['Guárdalos tú: que nadie más los clave','guardar',{faro:1,ceniza:1},120]]}),
+  etapa:{n:'Capítulo VI',t:'La Sala de las Horas',ep:'«A cada llama, su hora.»',au:'Horario del Consejo',
+    r:'Las velas iguales de la Cerería no se hacían por capricho: iguales arden al mismo paso, y al mismo paso se puede medir el tiempo. Al oeste de la Sala de la Docena estaba el Horario del Consejo, un reloj hecho de velas. Allí la Horaria clavaba a cada llama un clavo de hora: cuando la llama llegaba al clavo, el clavo caía y la llama se acababa. A las de dos colores les tocaba poca hora.'},
+  abierto:()=>!!beaten.docena,
+  hecho:()=>!!beaten.horaria,
+  antes:()=>!beaten.nevisca,
+  objetivo(){
+    if(!dest.f.cap_c6)return['Al caer la Docena se abrió la pared oeste de su sala: se oye un tictac',157,172];
+    if(!dest.f.ds_hablo)return['Busca a quien cuenta las horas en El Gran Cuadrante',128,173];
+    return['Cruza Los Relojes Parados hasta la Sala de las Horas',48,173]},
+  entra:1
+});
+ECHO.horaria=[22,173];
+NPC_BARK.destiempo=NPC_BARK.destiempo||[];
+// el atajo: la losa de arriba sólo cede empujándola desde abajo
+{const f0=step;step=function(dt){f0.apply(this,arguments);
+  try{if(!dest.f.c6_atajo)for(const l of(typeof jugadores==='function'?jugadores():[p])){if(!l)continue;const cx=(l.x+l.w/2)/T,fy=(l.y+l.h)/T;
+    if(cx>140.5&&cx<146.5&&fy<133.8&&fy>130){dest.f.c6_atajo=1;shake=Math.max(shake,6);snd('boom');burst(143.5*T,131.5*T,'#8a7a60',18,220);break}}}catch(e){}}}
+
+/* ---------- la Horaria: jefe mediano del capítulo VI ----------
+   Una vela graduada, con las horas marcadas en la cera, sentada en el eje de un gran reloj. Desde el suelo no se la
+   alcanza. Mecánicas propias (ningún otro jefe las usa):
+   · el minutero: la aguja larga, con dos puntas, gira sin parar y es una pasarela; si subes cuando una punta pasa baja por la izquierda, te
+     lleva hacia arriba y, al inclinarse, resbalas hasta el eje, donde está la Horaria. Si se empina demasiado, te caes.
+   · el horario: la aguja corta gira al revés y quema por la punta (lejos del eje); si te alcanza en la pasarela, sáltala.
+   · las campanadas: da la hora, y los números de esa hora se sueltan del cuadrante y salen despedidos por la tangente,
+     como piedras de una honda. Antes se marca su camino.
+   · el mediodía: se hace de día de golpe y el reloj se para; sólo se está a salvo en la sombra que la aguja larga
+     echa sobre el suelo (quien está encima de la aguja o en el eje se quema).
+   · atrasar: el reloj vuelve atrás y cada llama vuelve a donde estaba hace dos segundos (se ve antes dónde).
+   · la cuerda: si te quedas en el eje, le da cuerda al reloj y el eje gira y te despide (salta cuando suena el trinquete).
+   · la prisa (segunda mitad): la aguja larga corre el triple un momento; y la corta cambia de sentido.
+   Animaciones propias: el reloj entero gira, los números brillan y salen girando, la vela se consume con cada golpe,
+   la llave de cuerda da vueltas en su espalda, el cuadrante se vuelve de oro al mediodía y las rayas corren hacia
+   atrás al atrasar; al final las agujas se paran y caen. */
+const HOX=30.5*T,HOFL=174*T,HOY=HOFL-8*T,HOLM=240,HOLH=150,HORN=208,HOHUB=HOY-14;
+const HO_NUM=['','I','II','III','IV','V','VI','VII','VIII','IX','X','XI','XII'];
+const HO_HORA=['','la una','las dos','las tres','las cuatro','las cinco','las seis','las siete','las ocho','las nueve','las diez','las once','las doce'];
+const hoJug=()=>typeof jugadores==='function'?jugadores():[p];
+const hoSp=()=>{try{return D().spd||1}catch(e){return 1}};
+// la punta de cada aguja
+const hoPunta=(th,L)=>[HOX+L*Math.sin(th),HOY-L*Math.cos(th)];
+// la pendiente de la aguja larga (0 = plana, π/2 = de pie)
+const hoPend=th=>Math.atan2(Math.abs(Math.cos(th)),Math.abs(Math.sin(th)));
+capJefe('horaria',{
+  nombre:'la Horaria',voz:{g:'f',e:'mayor'},
+  arena:{gx:47,gy:170,gh:4,x0:14,x1:46,y0:151,y1:174,name:'La Horaria, la que da la hora'},
+  intro:['(En el eje del gran reloj, una vela graduada abre los ojos. Las agujas echan a andar.)','Llegas tarde. Todas llegáis tarde, o pronto. Nadie llega a su hora.',
+    'A cada llama, su hora. La tuya… déjame ver la raya.','Corta. Muy corta. Dos colores, ¿verdad? Siempre son las de dos colores.'],
+  corto:['(Las agujas echan a andar.)','Tictac. Otra vez tú, fuera de hora.'],
+  crear(A){return{x:HOX-15,y:HOHUB-72,w:30,h:72,max:32,st:'reloj',k:2.4,th:Math.PI*1.05,thH:Math.PI*.4,anillo:0,anV:0,hora:0,
+    num:[],faltan:{},sol:null,atr:null,cu:null,prisa:0,ultimo:'',enHub:0,hist:new Map(),muerto:0,hpV:null,para:0}},
+  ia(b,dt){
+    const f2=b.hp<=b.max/2,J=hoJug().filter(l=>l&&!l.down),sp=hoSp();
+    b._calma=0;b.x=HOX-15;b.y=HOHUB-72;b.w=30;b.h=72;b.hidden=false;
+    if(!b.guia){b.guia=1;if(typeof gtip==='function'&&typeof guideOn==='function'&&guideOn())gtip('boss_horaria','Desde el suelo no se alcanza a la Horaria: súbete a la aguja larga cuando pase baja por la izquierda y te llevará hasta el eje.')}
+    if(f2&&!b.f2){b.f2=1;say('La Horaria','¡Se acabó tu hora!',2.4);shake=Math.max(shake,8);snd('toll',40)}
+    // las agujas: la larga en el sentido del reloj; la corta al revés (en la segunda mitad, cambia)
+    const w=TAU/(f2?7.5:9)*sp*(b.prisa>0?3:1),wh=(f2?1:-1)*TAU/(f2?5:6.2)*sp;
+    const dth=b.sol&&b.sol.st==='sol'?0:w*dt;b.th=(b.th+dth)%TAU;b.thH=(b.thH+wh*dt+TAU)%TAU;b.dth=dth;
+    if(b.prisa>0){b.prisa-=dt;if(Math.random()<.3)sfx(1600,.02,'square',.015,1800)}
+    else if((b.tic=(b.tic||0)+dt)>.5){b.tic=0;sfx(b.tac?1100:1400,.025,'square',.012,b.tac?1000:1300);b.tac=!b.tac}
+    // lo que hizo cada llama: para atrasar el reloj
+    for(const l of J){let h=b.hist.get(l);if(!h){h=[];b.hist.set(l,h)}h.push([l.x,l.y]);if(h.length>200)h.shift()}
+    hoMontar(b,dt,J,dth);
+    hoHorario(b,dt,J);
+    hoNumeros(b,dt,J,f2,sp);
+    // los números que se soltaron vuelven a su sitio al rato
+    for(const k in b.faltan){b.faltan[k]-=dt;if(b.faltan[k]<=0)delete b.faltan[k]}
+    // el anillo de los números gira al dar la hora y vuelve a asentarse con cada número en su sitio
+    b.anillo+=b.anV*dt;b.anV*=Math.pow(.25,dt);if(Math.abs(b.anV)<.15){const q=TAU/12,o=Math.round(b.anillo/q)*q;b.anillo+=(o-b.anillo)*Math.min(1,dt*3)}
+    // en el eje: si alguien se queda, le da cuerda al reloj
+    b.enHub=J.some(l=>l._hoEn==='hub')?b.enHub+dt:Math.max(0,b.enHub-dt*2);
+    if(b.cu)hoCuerdaTick(b,dt,J);
+    else if(b.enHub>(f2?2:2.6)&&!b.sol&&!b.atr){b.cu={t:f2?.7:.85};sfx(300,.6,'sawtooth',.02,500);
+      if(!b.dijoC){b.dijoC=1;say('La cuerda','Si te quedas en el eje, le da cuerda al reloj: salta cuando suene el trinquete',2.6)}}
+    if(b.st==='reloj'){if((b.k-=dt)<=0)hoElegir(b,f2,sp)}
+    else if(b.st==='campanada'){if(!b.num.some(n=>n.st==='aviso')&&(b.k-=dt)<=0){b.st='reloj';b.k=(f2?1.5:2.3)/sp}}
+    else if(b.st==='mediodia')hoSolTick(b,dt,J,f2,sp);
+    else if(b.st==='atrasa')hoAtrasTick(b,dt,J,f2,sp);
+    else if(b.st==='prisa'){if((b.k-=dt)<=0){b.st='reloj';b.k=(f2?1.2:2)/sp}}},
+  muere(b,dt){b.muerto+=dt;b.num=[];b.sol=null;b.atr=null;b.cu=null;b.prisa=0;
+    for(const l of hoJug())if(l&&l._hoEn){l._hoEn=null}},
+  limpiar(b){b.num=[];b.sol=null;b.atr=null;b.cu=null;for(const l of hoJug())if(l)l._hoEn=null},
+  fin(b){if(typeof ambarSoltar==='function')ambarSoltar(HOX,HOFL-40,40);
+    startTalk('La Horaria',['…¿Qué hora es? Ya no lo sé.','El Consejo me dio el cuadrante y me dijo: a cada llama, su hora. A las de dos colores, poca.',
+      'Yo clavaba los clavos. Cuando la llama llegaba al clavo, el clavo caía, y la llama… se acababa.',
+      'A Destiempo le clavé el suyo a un dedo de la mecha. Y no se apagó. Nunca entendí por qué.','Dile que el reloj se ha parado. Que arda lo que quiera, lo que pueda.'],
+      ()=>{flash=.5;say('Capítulo VI','El gran reloj se ha parado. Destiempo querrá oírlo',5);saveGame()})},
+  dibujar(b){hoDibujar(b)},
+  encima(b){}
+});
+function hoElegir(b,f2,sp){const op=[];
+  if(b.ultimo!=='campanada')op.push('campanada','campanada');
+  if(b.ultimo!=='mediodia')op.push('mediodia');
+  if(b.ultimo!=='atrasa')op.push('atrasa');
+  if(f2&&b.ultimo!=='prisa')op.push('prisa');
+  const s=op[Math.random()*op.length|0];b.ultimo=s;
+  if(s==='campanada')hoCampanada(b,f2,sp);
+  else if(s==='mediodia'){b.st='mediodia';b.sol={st:'espera',t:3}}
+  else if(s==='atrasa'){b.st='atrasa';b.atr={t:(f2?.85:1)/sp,n:f2?150:120};sfx(900,.9,'sine',.03,200);
+    if(!b.dijoA){b.dijoA=1;say('Atrasar','El reloj vuelve atrás: volverás a donde estabas hace un momento',2.6)}}
+  else{b.st='prisa';b.k=1.6;b.prisa=1.6;sfx(600,1.2,'square',.015,2200);if(!b.dijoP){b.dijoP=1;say('La prisa','La aguja larga corre el triple: agárrate o salta',2.2)}}}
+/* --- el minutero (y el eje): pasarelas que se mueven --- */
+function hoMontar(b,dt,J,dth){const MAXP=1.12;
+  for(const l of J){const cx=l.x+l.w/2,fy=l.y+l.h;let en=null;
+    // ↓ para soltarse de la aguja o del eje
+    const suelta=l===p&&typeof down!=='undefined'&&down.d&&!down.j;
+    if(l._hoSuelta>0)l._hoSuelta-=dt;
+    if(suelta&&l._hoEn){l._hoEn=null;l._hoSuelta=.25;l.y+=2;l._hoPb=l.y+l.h;continue}
+    if(l._hoEmp){l._hoEmpT-=dt;l.x+=l._hoEmp*dt;if(l._hoEmpT<=0)l._hoEmp=0}
+    if(l._hoEn==='arm'&&l.vy>-80){
+      // la aguja lleva a quien va encima: se gira su apoyo con ella
+      const a=b.th+(l._hoK||0)*Math.PI,s=Math.sin(a),c=Math.cos(a),pend=hoPend(a);
+      let rx=cx-HOX,ry=fy-HOY;const cs=Math.cos(dth),sn=Math.sin(dth);const nx=rx*cs-ry*sn,ny=ry*cs+rx*sn;rx=nx;ry=ny;
+      let r=rx*s-ry*c;
+      if(pend<=MAXP&&r<HOLM+8&&Math.abs(s)>.18){
+        // resbala cuesta abajo según lo empinada que está
+        const sl=Math.max(0,Math.sin(pend)-.5)*300;r+=(c<0?1:-1)*sl*dt;
+        if(r<24){en='hub'}
+        else if(r<=HOLM){const px=HOX+r*s,py=HOY-r*c-6;l.x=px-l.w/2;l.y=py-l.h;l.vy=0;l.onG=true;l._hoR=r;en='arm'}}}
+    else if(l._hoEn==='hub'&&l.vy>-80&&Math.abs(cx-HOX)<44)en='hub';// el retroceso del golpe no te tira del eje
+    else if(l.vy>=0&&!suelta&&!(l._hoSuelta>0)){
+      // aterrizar en una de las dos puntas de la aguja larga
+      for(let k=0;k<2&&!en;k++){const a=b.th+k*Math.PI,s=Math.sin(a),c=Math.cos(a);if(Math.abs(s)<=.18||hoPend(a)>MAXP)continue;const r=(cx-HOX)/s;
+        if(r>24&&r<=HOLM){const ya=HOY-r*c-6;if(fy>=ya-3&&fy<=ya+16&&(l._hoPb==null||l._hoPb<=ya+8)){l.y=ya-l.h;l.vy=0;l.onG=true;l._hoR=r;l._hoK=k;en='arm'}}}
+      // o en el eje
+      if(!en&&Math.abs(cx-HOX)<32&&fy>=HOHUB-3&&fy<=HOHUB+16&&(l._hoPb==null||l._hoPb<=HOHUB+8))en='hub'}
+    if(en==='hub'){l.y=HOHUB-l.h;l.vy=0;l.onG=true;const c2=l.x+l.w/2;if(c2<HOX-30)l.x=HOX-30-l.w/2;if(c2>HOX+30)l.x=HOX+30-l.w/2}
+    l._hoEn=en;l._hoPb=l.y+l.h}}
+/* --- el horario: la aguja corta, al rojo por la punta --- */
+function hoHorario(b,dt,J){const s=Math.sin(b.thH),c=Math.cos(b.thH);
+  for(const l of J){if(l.inv>0)continue;
+    for(let r=62;r<=HOLH;r+=11){const x=HOX+r*s,y=HOY-r*c;
+      if(x>l.x-5&&x<l.x+l.w+5&&y>l.y-5&&y<l.y+l.h+5){golpeJ=l;b.ult='horario';hurt(x);break}}}}
+/* --- las campanadas: los números de la hora salen por la tangente --- */
+function hoCampanada(b,f2,sp){b.st='campanada';b.k=.6;b.hora=b.hora%12+1;const n=f2?5:3;
+  for(let i=0;i<n;i++){const k=(b.hora-1-i+24)%12+1;if(b.num.some(q=>q.k===k))continue;b.num.push({k,st:'aviso',t:(f2?.75:.95)/sp+i*.08,v:(f2?390:330)*sp})}
+  b.anV=f2?1.4:1;snd('toll',30+b.hora);say('La Horaria','¡Dan '+HO_HORA[b.hora]+'!',1.6);
+  if(!b.dijoN){b.dijoN=1;say('Las campanadas','Los números de la hora salen por la tangente del cuadrante: mira su camino marcado',2.6)}}
+function hoNumeros(b,dt,J,f2,sp){
+  for(const q of b.num){
+    if(q.st==='aviso'){const a=q.k*TAU/12+b.anillo;q.x=HOX+HORN*Math.sin(a);q.y=HOY-HORN*Math.cos(a);q.dx=Math.cos(a);q.dy=Math.sin(a);
+      q.t-=dt;if(q.t<=0){q.st='vuela';q.giro=0;b.faltan[q.k]=4;sfx(700+q.k*60,.12,'triangle',.03,300)}continue}
+    q.x+=q.dx*q.v*dt;q.y+=q.dy*q.v*dt;q.giro+=dt*9;
+    if(Math.random()<.5)parts.push({x:q.x,y:q.y,vx:rnd(-20,20),vy:rnd(-20,20),life:.3,max:.3,col:'#ffd070',s:2,g:0});
+    if(solid(get(Math.floor(q.x/T),Math.floor(q.y/T)))||q.x<HO_X0()||q.x>HO_X1()||q.y>HOFL+10||q.y<151*T){q.fin=1;burst(q.x,q.y,'#d8b060',10,160);sfx(1800,.05,'square',.02,600);continue}
+    for(const l of J){if(l.inv>0)continue;if(q.x>l.x-9&&q.x<l.x+l.w+9&&q.y>l.y-9&&q.y<l.y+l.h+9){golpeJ=l;b.ult='campanada';hurt(q.x);q.fin=1;burst(q.x,q.y,'#ffd070',10,160);break}}}
+  b.num=b.num.filter(q=>!q.fin)}
+const HO_X0=()=>14*T,HO_X1=()=>47*T;
+/* --- el mediodía: sólo hay sombra bajo la aguja larga --- */
+function hoSombra(b){const[t1]=hoPunta(b.th,HOLM),[t2]=hoPunta(b.th+Math.PI,HOLM);return[Math.min(t1,t2)-6,Math.max(t1,t2)+6]}
+function hoSolTick(b,dt,J,f2,sp){const S=b.sol;
+  if(S.st==='espera'){S.t-=dt;// espera a que la aguja larga eche una sombra ancha
+    if(Math.abs(Math.sin(b.th))>.6&&Math.abs(Math.sin(b.th+TAU/(f2?7.5:9)*sp*1.1))>.55){S.st='aviso';S.t=(f2?1:1.2)/sp;sfx(200,1.2,'sine',.03,900);
+      if(!b.dijoS){b.dijoS=1;say('El mediodía','Se hace de día de golpe: sólo se está a salvo bajo la sombra de la aguja larga',2.8)}}
+    else if(S.t<=0){b.sol=null;b.st='reloj';b.k=.3;b.ultimo='mediodia'}return}
+  if(S.st==='aviso'){S.t-=dt;if(S.t<=0){S.st='sol';S.t=f2?2.8:2.3;S.pul=[.25,1.05,1.85,2.6].filter(x=>x<S.t);S.dur=S.t;flash=Math.max(flash,.25);snd('toll',60)}return}
+  S.t-=dt;const ya=S.dur-S.t;
+  while(S.pul.length&&ya>=S.pul[0]){S.pul.shift();const[a,c]=hoSombra(b);
+    for(const l of J){if(l.inv>0)continue;const cx=l.x+l.w/2;const bajo=cx>a&&cx<c&&!l._hoEn&&l.y+l.h>HOY-20;
+      if(!bajo){golpeJ=l;b.ult='mediodia';hurt(cx)}}}
+  if(S.t<=0){b.sol=null;b.st='reloj';b.k=(f2?1.3:2)/sp}}
+/* --- atrasar: cada llama vuelve a donde estaba hace un momento --- */
+function hoAtrasTick(b,dt,J,f2,sp){const A=b.atr;A.t-=dt;b.anV=-2.5;
+  if(A.t>0)return;
+  for(const l of J){const h=b.hist.get(l);if(!h||!h.length)continue;const q=h[Math.max(0,h.length-1-A.n)];
+    burst(l.x+l.w/2,l.y+l.h/2,'#c8c0e8',12,180);l.x=q[0];l.y=q[1];l.vx=0;l.vy=0;l._hoEn=null;l._hoPb=null;h.length=0;burst(l.x+l.w/2,l.y+l.h/2,'#c8c0e8',12,180)}
+  const w=TAU/(f2?7.5:9)*sp;b.th=(b.th-w*A.n/60+TAU*4)%TAU;b.num=[];
+  flash=Math.max(flash,.3);sfx(1400,.5,'sine',.03,200);b.atr=null;
+  // en la segunda mitad, nada más volver, da la hora
+  if(f2&&Math.random()<.6){hoCampanada(b,f2,sp);b.ultimo='campanada'}else{b.st='reloj';b.k=(f2?1.3:2)/sp}}
+/* --- la cuerda: el eje gira y despide a quien está encima --- */
+function hoCuerdaTick(b,dt,J){const C=b.cu;C.t-=dt;if(Math.random()<.35)sfx(2200,.02,'square',.015,2000);
+  if(C.t>0)return;
+  for(const l of J){if(l._hoEn!=='hub')continue;const s=(l.x+l.w/2)<HOX?-1:1;l._hoEn=null;l.vy=-360;l._hoEmp=s*360;l._hoEmpT=.4;
+    if(l.inv<=0){golpeJ=l;b.ult='cuerda';hurt(HOX)}}
+  b.giroHub=1;b.cu=null;b.enHub=0;snd('hit');shake=Math.max(shake,4)}
+/* --- dibujo --- */
+function hoVela(b,dorm){const vida=b&&b.max?Math.max(0,b.hp/b.max):1,mu=b&&b.muerto||0,h=72*(.5+.5*vida)*(1-Math.min(1,mu*.6)*.5),w=26;
+  ctx.save();ctx.translate(HOX,HOHUB);
+  // la llave de cuerda en la espalda
+  const gk=(b&&b.cu)?time*16:(b&&b.giroHub>0?b.giroHub*20:0);
+  ctx.save();ctx.translate(0,-h*.55);ctx.rotate(gk);ctx.strokeStyle='#b89048';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(-18,0);ctx.lineTo(18,0);ctx.stroke();
+  ctx.fillStyle='#b89048';for(const s of[-1,1]){ctx.beginPath();ctx.ellipse(s*20,0,6,9,0,0,TAU);ctx.fill()}ctx.restore();
+  if(b&&b.cu){ctx.save();ctx.globalCompositeOperation='lighter';glow(0,-h*.55,34,'#ffb050',.4+.3*Math.sin(time*30));ctx.restore()}
+  // el cuerpo, con las horas marcadas en la cera
+  const g=ctx.createLinearGradient(-w/2,0,w/2,0);g.addColorStop(0,'#c8b48a');g.addColorStop(.45,'#f4e6c4');g.addColorStop(1,'#cdb890');
+  ctx.fillStyle=g;ctx.strokeStyle='#3a2c18';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-w/2,0);ctx.lineTo(-w/2,-h+4);ctx.quadraticCurveTo(0,-h-3,w/2,-h+4);ctx.lineTo(w/2,0);ctx.closePath();ctx.fill();ctx.stroke();
+  ctx.strokeStyle='rgba(90,60,30,.55)';ctx.lineWidth=1;ctx.fillStyle='rgba(90,60,30,.7)';ctx.font='7px serif';ctx.textAlign='left';
+  for(let k=1;k<6;k++){const y=-h*k/6;ctx.beginPath();ctx.moveTo(-w/2+1,y);ctx.lineTo(-w/2+7,y);ctx.stroke();ctx.fillText(HO_NUM[k],-w/2+8,y+3)}
+  // un clavo de hora clavado cerca de la mecha
+  ctx.fillStyle='#8a8478';ctx.fillRect(w/2-2,-h+14,9,2.4);ctx.fillRect(w/2+6,-h+12,2,6);
+  // los ojos: uno abierto y uno entornado, como quien mira la hora
+  if(mu<.5){ctx.fillStyle='#2a1c10';const ab=dorm?.3:1.6+Math.sin(time*1.7)*.3;ctx.beginPath();ctx.ellipse(-5,-h+22,1.6,ab,0,0,TAU);ctx.fill();ctx.fillRect(2,-h+22,6,1.6)}
+  ctx.strokeStyle='#2a2018';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(0,-h-1);ctx.lineTo(0,-h-6);ctx.stroke();
+  if(mu<1.2)flame(ctx,0,-h-5,.34,dorm?.4:1-mu*.6,['#ffd070','#ff8a30','#fff4c8']);
+  ctx.restore();if(!dorm&&mu<1)light(HOX,HOHUB-h-10,90,.45,'#ffe0a0')}
+function hoCuadrante(b,dorm){const R=HORN+30,an=b?b.anillo:0;
+  ctx.save();
+  // la esfera, en la pared del fondo
+  ctx.fillStyle='rgba(40,34,50,.85)';ctx.beginPath();ctx.arc(HOX,HOY,R,0,TAU);ctx.fill();
+  ctx.strokeStyle='#8a6a30';ctx.lineWidth=7;ctx.beginPath();ctx.arc(HOX,HOY,R,0,TAU);ctx.stroke();
+  ctx.strokeStyle='rgba(200,160,80,.35)';ctx.lineWidth=2;ctx.beginPath();ctx.arc(HOX,HOY,R-14,0,TAU);ctx.stroke();
+  // las rayas de los minutos (al atrasar, corren hacia atrás)
+  ctx.strokeStyle='rgba(220,190,120,.45)';ctx.lineWidth=1.5;const off=(b&&b.atr)?-time*6:0;
+  for(let i=0;i<60;i++){const a=i*TAU/60+an+off,r0=R-(i%5?8:16);ctx.beginPath();ctx.moveTo(HOX+r0*Math.sin(a),HOY-r0*Math.cos(a));ctx.lineTo(HOX+(R-3)*Math.sin(a),HOY-(R-3)*Math.cos(a));ctx.stroke()}
+  // los números (los que salieron despedidos faltan un rato)
+  ctx.font='bold 22px serif';ctx.textAlign='center';ctx.textBaseline='middle';
+  for(let k=1;k<=12;k++){if(b&&b.faltan&&b.faltan[k])continue;if(b&&b.num&&b.num.some(q=>q.k===k))continue;const a=k*TAU/12+an;
+    ctx.fillStyle=dorm?'rgba(200,170,110,.5)':'#d8b468';ctx.fillText(HO_NUM[k],HOX+HORN*Math.sin(a),HOY-HORN*Math.cos(a))}
+  ctx.restore()}
+function hoAgujas(b,dorm){const th=b?b.th:Math.PI*1.05,thH=b?b.thH:Math.PI*.4,mu=b&&b.muerto||0;
+  ctx.save();ctx.lineCap='round';
+  // la corta: hierro cerca del eje y al rojo por la punta
+  const caeH=mu>0?Math.min(1,mu*.5):0;
+  ctx.save();ctx.translate(HOX,HOY+caeH*caeH*200);ctx.rotate(thH+caeH*.8);
+  ctx.strokeStyle='#3a3438';ctx.lineWidth=9;ctx.beginPath();ctx.moveTo(0,10);ctx.lineTo(0,-62);ctx.stroke();
+  const rojo=dorm||mu>0?'#6a3a28':'#ff5a20';ctx.strokeStyle=rojo;ctx.lineWidth=8;ctx.beginPath();ctx.moveTo(0,-62);ctx.lineTo(0,-HOLH+10);ctx.stroke();
+  ctx.fillStyle=rojo;ctx.beginPath();ctx.moveTo(-8,-HOLH+12);ctx.lineTo(0,-HOLH-6);ctx.lineTo(8,-HOLH+12);ctx.fill();
+  if(!dorm&&!mu){ctx.globalCompositeOperation='lighter';for(let r=70;r<HOLH;r+=20)glow(0,-r,16,'#ff6020',.25)}
+  ctx.restore();
+  // la larga: una pasarela de bronce con peldaños, con contrapeso detrás del eje
+  const caeM=mu>0?Math.min(1,mu*.4):0;
+  ctx.save();ctx.translate(HOX,HOY+caeM*caeM*220);ctx.rotate(th+caeM*1.2);
+  ctx.strokeStyle='#5a4420';ctx.lineWidth=12;ctx.beginPath();ctx.moveTo(0,HOLM-8);ctx.lineTo(0,-HOLM+8);ctx.stroke();
+  ctx.strokeStyle='#c8a050';ctx.lineWidth=7;ctx.beginPath();ctx.moveTo(0,HOLM-8);ctx.lineTo(0,-HOLM+8);ctx.stroke();
+  ctx.strokeStyle='rgba(60,40,16,.8)';ctx.lineWidth=1.5;for(let r=40;r<HOLM-10;r+=18)for(const q of[-1,1]){ctx.beginPath();ctx.moveTo(-4,q*r);ctx.lineTo(4,q*r);ctx.stroke()}
+  ctx.fillStyle='#c8a050';for(const q of[-1,1]){ctx.beginPath();ctx.moveTo(-9,q*(HOLM-12));ctx.lineTo(0,q*(HOLM+10));ctx.lineTo(9,q*(HOLM-12));ctx.fill()}
+  ctx.restore();
+  // el eje
+  ctx.fillStyle='#9a7a3a';ctx.strokeStyle='#3a2a10';ctx.lineWidth=3;ctx.beginPath();ctx.arc(HOX,HOY,22,0,TAU);ctx.fill();ctx.stroke();
+  ctx.fillStyle='#7a5a28';ctx.fillRect(HOX-32,HOHUB,64,6);
+  ctx.restore()}
+function hoDibujar(b){const dorm=b.dormido;
+  hoCuadrante(b,dorm);hoAgujas(b,dorm);hoVela(b,dorm);
+  if(dorm)return;
+  // los números despedidos y el camino que van a seguir
+  ctx.save();ctx.font='bold 22px serif';ctx.textAlign='center';ctx.textBaseline='middle';
+  for(const q of b.num){if(q.x==null)continue;
+    if(q.st==='aviso'){ctx.strokeStyle='rgba(255,210,110,.55)';ctx.lineWidth=2;ctx.setLineDash([5,7]);ctx.lineDashOffset=-time*40;ctx.beginPath();ctx.moveTo(q.x,q.y);ctx.lineTo(q.x+q.dx*1400,q.y+q.dy*1400);ctx.stroke();ctx.setLineDash([]);
+      ctx.save();ctx.globalCompositeOperation='lighter';glow(q.x,q.y,26,'#ffc050',.5+.3*Math.sin(time*20));ctx.restore();ctx.fillStyle='#fff0c0';ctx.fillText(HO_NUM[q.k],q.x,q.y)}
+    else{ctx.save();ctx.translate(q.x,q.y);ctx.rotate(q.giro);ctx.globalCompositeOperation='lighter';glow(0,0,20,'#ffb040',.6);ctx.globalCompositeOperation='source-over';ctx.fillStyle='#ffe8a0';ctx.fillText(HO_NUM[q.k],0,0);ctx.restore()}}
+  ctx.restore();
+  // atrasar: dónde volverá cada llama
+  if(b.atr){ctx.save();ctx.globalAlpha=.45+.25*Math.sin(time*16);for(const[l,h]of b.hist){if(!h.length)continue;const q=h[Math.max(0,h.length-1-b.atr.n)];
+      ctx.strokeStyle='#c8c0e8';ctx.lineWidth=2;ctx.setLineDash([4,4]);ctx.strokeRect(q[0],q[1],l.w,l.h);ctx.setLineDash([]);ctx.beginPath();ctx.arc(q[0]+l.w/2,q[1]-12,7,0,TAU);ctx.stroke();
+      ctx.beginPath();ctx.moveTo(q[0]+l.w/2,q[1]-12);ctx.lineTo(q[0]+l.w/2-4*Math.sin(time*-8),q[1]-12-4*Math.cos(time*-8));ctx.stroke()}ctx.restore()}
+  // el mediodía: todo de oro menos la sombra de la aguja larga
+  if(b.sol&&b.sol.st!=='espera'){const S=b.sol,k=S.st==='aviso'?.18+.2*(1-S.t):.42;const[tx,ty]=hoPunta(b.th,HOLM),[ux,uy]=hoPunta(b.th+Math.PI,HOLM);
+    ctx.save();ctx.beginPath();ctx.rect(14*T,151*T,33*T,23*T);ctx.moveTo(ux,uy);ctx.lineTo(ux,HOFL);ctx.lineTo(tx,HOFL);ctx.lineTo(tx,ty);ctx.closePath();
+    ctx.fillStyle='rgba(255,226,140,'+k+')';ctx.fill('evenodd');
+    ctx.fillStyle='rgba(20,16,40,'+(S.st==='sol'?.35:.15)+')';ctx.beginPath();ctx.moveTo(ux,uy);ctx.lineTo(ux,HOFL);ctx.lineTo(tx,HOFL);ctx.lineTo(tx,ty);ctx.closePath();ctx.fill();ctx.restore();
+    if(S.st==='sol')light(HOX,HOY-200,600,.5,'#fff0b0')}
+  if(b.giroHub>0)b.giroHub=Math.max(0,b.giroHub-1/60)}
+// fuera del combate: el reloj quieto (o, vencida, parado y con las agujas caídas)
+function hoQuieta(){if(HOX<cam.x-700||HOX>cam.x+VW+700||HOFL<cam.y-40||HOFL-560>cam.y+VH)return;
+  if(beaten.horaria){hoCuadrante(null,true);ctx.save();ctx.strokeStyle='#5a4420';ctx.lineWidth=10;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(HOX-120,HOFL-6);ctx.lineTo(HOX+110,HOFL-4);ctx.stroke();
+    ctx.strokeStyle='#3a3438';ctx.lineWidth=8;ctx.beginPath();ctx.moveTo(HOX+40,HOFL-14);ctx.lineTo(HOX+170,HOFL-6);ctx.stroke();
+    ctx.fillStyle='#9a7a3a';ctx.beginPath();ctx.arc(HOX,HOY,22,0,TAU);ctx.fill();ctx.fillStyle='rgba(240,226,190,.7)';ctx.beginPath();ctx.ellipse(HOX,HOHUB+2,20,5,0,0,TAU);ctx.fill();ctx.restore();return}
+  hoDibujar({dormido:1,th:Math.PI*1.05,thH:Math.PI*.4,anillo:0,hp:1,max:1})}
+{const f0=drawEnemies;drawEnemies=function(){const r=f0.apply(this,arguments);
+  try{if(!(boss&&boss.kind==='horaria'))hoQuieta()}catch(e){}return r}}
+// el Horario se ve como tal: el gran cuadrante con sus rayas y nombres, velones graduados y cabos con su clavo
+function c6Decorado(){
+  if(!(cam.x<158*T&&cam.x+VW>10*T&&cam.y<184*T&&cam.y+VH>128*T))return;
+  const vis=(x,y,w,h)=>x+w>cam.x-20&&x<cam.x+VW+20&&y+h>cam.y-20&&y<cam.y+VH+20;
+  ctx.save();
+  // el gran cuadrante del Gran Cuadrante: cientos de rayas, cada una con un nombre
+  {const X=120*T,Y=160*T,R=190;if(vis(X-R,Y-R,2*R,2*R)){
+    ctx.strokeStyle='rgba(200,160,90,.28)';ctx.lineWidth=4;ctx.beginPath();ctx.arc(X,Y,R,Math.PI,TAU);ctx.stroke();
+    ctx.lineWidth=1;for(let i=0;i<=120;i++){const a=Math.PI+i*Math.PI/120,l=hr(i*3.1)<.25?10:22+hr(i*1.7)*16;
+      ctx.strokeStyle='rgba(220,190,120,'+(l<12?.5:.22)+')';ctx.beginPath();ctx.moveTo(X+(R-4)*Math.cos(a),Y+(R-4)*Math.sin(a));ctx.lineTo(X+(R-4-l)*Math.cos(a),Y+(R-4-l)*Math.sin(a));ctx.stroke()}
+    // el gnomon: una aguja de piedra sobre el pedestal, con su sombra
+    ctx.fillStyle='rgba(60,48,30,.9)';ctx.beginPath();ctx.moveTo(X-10,171*T);ctx.lineTo(X,171*T-110);ctx.lineTo(X+10,171*T);ctx.fill();
+    ctx.fillStyle='rgba(0,0,0,.18)';ctx.beginPath();ctx.moveTo(X,171*T);ctx.lineTo(X+150,171*T);ctx.lineTo(X+8,171*T-6);ctx.fill()}}
+  // los velones graduados: en Los Velones y en Los Relojes Parados, cada uno con sus rayas y su clavo
+  for(const[x0,x1,y,h]of[[133,145,156,120],[54,98,174,70]]){for(let x=x0*T+20,i=0;x<x1*T;x+=46,i++){const H=h*(.6+.4*hr(i*2.3+x0)),X=x,Y=y*T;if(!vis(X-12,Y-H,24,H))continue;
+    ctx.fillStyle='rgba(210,196,160,.3)';ctx.fillRect(X-8,Y-H,16,H);ctx.strokeStyle='rgba(90,70,40,.35)';ctx.lineWidth=1;
+    for(let j=12;j<H;j+=12){ctx.beginPath();ctx.moveTo(X-8,Y-j);ctx.lineTo(X-2,Y-j);ctx.stroke()}
+    ctx.fillStyle='rgba(120,116,108,.6)';ctx.fillRect(X+6,Y-H+10,6,2)}}
+  // la Cripta: montones de cabos, cada uno con su clavo
+  for(let x=63*T;x<119*T;x+=58){const X=x+hr(x)*20,Y=182*T;if(!vis(X-20,Y-30,40,30))continue;
+    for(let k=0;k<4;k++){const dx=(k-1.5)*8,hh=8+hr(X+k)*10;ctx.fillStyle='rgba(200,184,150,.45)';ctx.fillRect(X+dx-3,Y-hh,6,hh);ctx.fillStyle='rgba(110,106,98,.7)';ctx.fillRect(X+dx+2,Y-hh+2,5,1.6)}}
+  ctx.restore()}
+{const f0=drawEnemies;drawEnemies=function(){try{c6Decorado()}catch(e){}return f0.apply(this,arguments)}}
 /* ---------- bucle ---------- */
 newGame();state='title';syncAudioUI();
 window._t={get,ZONES,ENEM,dest:()=>dest,quedan,coop:()=>coop,P1,P2,unirJ2,dejarJ2,golpear:q=>{golpeJ=q;return hurt(q.x+q.w/2+10)},hablar:(n,l,e)=>startTalk(n,l,e),pregunta,hit2:()=>hit2,down2:()=>down2,killBoss:()=>{if(boss&&boss.alive){boss.hp=0;killBoss()}},loadGame,newGame,setState:v=>state=v,getState:()=>state,talk:()=>talk,story:()=>story,msg:()=>msg,zone:()=>zone,interact:()=>0,openCron,openWard,toggleMap,openOpts,titleItems,pauseItems,aTitulo,TABS,NPCS,LANT,CHESTS,ECHO,ARENA,setPaused:v=>paused=v,optOpen:()=>optOpen,objective:typeof objective==='function'?objective:null};

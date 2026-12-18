@@ -3974,7 +3974,12 @@ function avisoIconoEn(m,yT,ySub){
      · la Docena (cap. V, principal): muchos cuerpos iguales y uno de verdad (su llama late de dos colores); se barajan
        saltando unas sobre otras o hundiéndose en el suelo; golpear a una igual hace brotar otra; el dominó (la fila se
        tumba en ola, tumbadas son repisas y al levantarse despiden); el relevo (una chispa salta de llama en llama en
-       arcos bajos o altos); el trueque (se cambia de sitio contigo). */
+       arcos bajos o altos); el trueque (se cambia de sitio contigo).
+     · la Horaria (cap. VI, principal): vive en el eje de un gran reloj, fuera de alcance desde el suelo; la aguja larga
+       gira y es una pasarela que te sube y te deja resbalar hasta el eje; la corta gira al revés y quema por la punta;
+       las campanadas (los números de la hora salen despedidos por la tangente del cuadrante); el mediodía (todo quema
+       menos la sombra que la aguja larga echa en el suelo); atrasar (cada llama vuelve a donde estaba hace dos segundos);
+       la cuerda (el eje gira y despide a quien se queda); la prisa (la aguja larga corre el triple). */
 const CAPS=[];
 const capEn=(C,z)=>C.zonas.some(q=>q[0]===z);
 const capZona=id=>{const C=CAPS.find(c=>c.id===id);return!!(C&&capEn(C,zone))};
@@ -6580,7 +6585,7 @@ let OCU_REG=null;
 const ocuEnReg=(x,y)=>!OCU_REG||OCU_REG.zonas.some(q=>x>=q[1]&&x<q[1]+q[3]&&y>=q[2]&&y<q[2]+q[4])&&!OCU_REG.no.some(([a,b,w,h])=>x>a-9&&x<a+w+9&&y>b-6&&y<b+h+6);
 function ocultosCrear(){ocultos=[];grietasMapa=null;ocuGen()}
 function ocuGen(){
-  let seed=W*7919+H*104729;for(const l of LANT)seed=seed*31+(l.x|0)+(l.y|0)*7>>>0;
+  let seed=W*7919+ocuH()*104729;for(const l of ocuLant())seed=seed*31+(l.x|0)+(l.y|0)*7>>>0;
   if(OCU_REG)seed=(seed^OCU_REG.sal)>>>0;
   const R=ocuRng(seed),evitar=[],tope=OCU_REG?OCU_REG.ocu:14;
   for(const o of ocultos)evitar.push([o.wx,o.wy]);
@@ -6602,7 +6607,7 @@ function ocuGen(){
   // suelo agrietado de seis casillas: debajo, un hueco de dos de alto (se rompe golpeando hacia abajo desde el aire)
   const bajo=(x,y,a)=>{for(let xx=x-a-1;xx<=x+a+2;xx++)for(let yy=y+1;yy<=y+3;yy++)if(M(xx,yy)!==1)return false;
     for(let xx=x-a;xx<=x+a+1;xx++)if(M(xx,y)!==0||M(xx,y-1)!==0||M(xx,y-2)===2)return false;return true};
-  for(let y=5;y<H-5;y++)for(let x=8;x<W-8;x++){
+  for(let y=5;y<ocuH()-5;y++)for(let x=8;x<W-8;x++){
     if(M(x,y)!==0||M(x,y-1)!==0||M(x,y+1)!==1||M(x-1,y+1)===2||M(x+1,y+1)===2||M(x,y-2)===2)continue;
     if(!ocuEnReg(x,y)||!zoneAt(x,y)||enArena(x,y)||evitar.some(([a,b])=>Math.abs(a-x)<4&&Math.abs(b-y)<3))continue;
     const lejos=cerca.some(([a,b])=>Math.abs(a-x)<7&&Math.abs(b-y)<5)?-1:cerca.some(([a,b])=>Math.abs(a-x)<14&&Math.abs(b-y)<7)?0:1;if(lejos<0)continue;
@@ -6628,19 +6633,31 @@ function ocuGen(){
 // los secretos de las regiones añadidas (la zona ampliada de cada parte y los capítulos): escondites enterrados,
 // un pasadizo de mecanismo y puertas con llave, dentro de sus zonas. Van detrás de los del mapa de siempre,
 // la ampliación primero y luego los capítulos en orden: así los números guardados no cambian.
+// los faroles que cuentan para la semilla de una región: no los de capítulos que llegaron después (desde el sexto),
+// para que añadir un capítulo no cambie de sitio los escondites de los anteriores (ni los ya guardados en las partidas)
+const ocuLant=()=>OCU_REG&&OCU_REG.lant||LANT;
+// el alto que cuenta para la semilla y el barrido: el de cuando se colocaron (al crecer el mapa hacia abajo no se mueven)
+const ocuH=()=>OCU_REG&&OCU_REG.h0||(typeof OCU_H0==='number'?OCU_H0:H);
 function capSecretos(){
   const L=[];
   if(typeof AMP!=='undefined'&&AMP&&AMP.zonas)L.push(['amp',AMP.zonas,AMP.secretos||{ocu:2,pas:1,ll:{c:1,r:1,j:0}}]);
-  if(typeof CAPS!=='undefined')for(const C of CAPS)L.push([C.id,C.zonas,C.secretos||{ocu:3,pas:1,ll:{c:1,r:1,j:1}}]);
-  const no=[...(typeof AMP!=='undefined'&&AMP&&AMP.puertas||[]),...(typeof CAPS!=='undefined'?CAPS.flatMap(K=>K.puertas):[])].map(P=>P.r);
-  // ni junto a los vecinos de estas regiones ni donde se pelea con el guardián menor
-  const veci=V=>V&&V.tx!=null&&no.push([V.tx-2,V.ty-3,4,4]);
-  if(typeof AMP!=='undefined'&&AMP){veci(AMP.vecino);const m=AMP.menor;if(m&&m.caja)no.push([m.caja[0],m.ty-9,m.caja[1]-m.caja[0],16])}
-  if(typeof CAPS!=='undefined')for(const C of CAPS)veci(C.vecino);
-  for(const[id,z,cfg]of L){if(!z||!z.length)continue;
+  if(typeof CAPS!=='undefined')CAPS.forEach((C,k)=>L.push([C.id,C.zonas,C.secretos||{ocu:3,pas:1,ll:{c:1,r:1,j:1}},k,C.H0]));
+  const enZ=(l,z)=>z.some(q=>{const x=l.x/T,y=l.y/T;return x>=q[1]&&x<=q[1]+q[3]&&y>=q[2]&&y<=q[2]+q[4]});
+  for(const[id,z,cfg,k=-1,h0]of L){if(!z||!z.length)continue;
+    // lo que llegó después (desde el sexto capítulo) no cuenta para colocar los escondites de una región anterior
+    const ant=typeof CAPS!=='undefined'?CAPS.filter((C,j)=>j<=Math.max(k,4)):[],tarde=typeof CAPS!=='undefined'?CAPS.filter((C,j)=>j>Math.max(k,4)):[];
+    const lant=LANT.filter(l=>!tarde.some(C=>enZ(l,C.zonas||[])));
+    const no=[...(typeof AMP!=='undefined'&&AMP&&AMP.puertas||[]),...ant.flatMap(K=>K.puertas)].map(P=>P.r);
+    // ni junto a los vecinos de estas regiones ni donde se pelea con el guardián menor
+    const veci=V=>V&&V.tx!=null&&no.push([V.tx-2,V.ty-3,4,4]);
+    if(typeof AMP!=='undefined'&&AMP){veci(AMP.vecino);const m=AMP.menor;if(m&&m.caja)no.push([m.caja[0],m.ty-9,m.caja[1]-m.caja[0],16])}
+    for(const C of ant)veci(C.vecino);
     let sal=0;for(const ch of id)sal=sal*131+ch.charCodeAt(0)>>>0;
-    OCU_REG={sal,zonas:z,no,ocu:cfg.ocu,pas:cfg.pas,ll:cfg.ll};
+    OCU_REG={sal,zonas:z,no,ocu:cfg.ocu,pas:cfg.pas,ll:cfg.ll,lant,h0:h0||null};
+    // y sin lo que tallaron los capítulos posteriores: se deshace un momento, del último al primero
+    const guard=[];for(const C of tarde.slice().reverse()){const c=C.celdas||[],g=[];for(let i=0;i<c.length;i+=2){g.push(c[i],map[c[i]]);map[c[i]]=c[i+1]}guard.push(g)}
     try{ocuGen()}catch(e){console.warn(e)}try{if(typeof pasGen==='function')pasGen()}catch(e){console.warn(e)}try{if(typeof llCrear==='function')llCrear()}catch(e){console.warn(e)}
+    for(const g of guard.reverse())for(let i=0;i<g.length;i+=2)map[g[i]]=g[i+1];
     OCU_REG=null}
   OCU_REG=null;chunks.clear();chunkLights.clear();if(typeof veloSucio!=='undefined')veloSucio=true}
 function ocuCargar(a){(a||[]).forEach((v,i)=>{if(ocultos[i])ocultos[i].got=!!v})}
@@ -6861,7 +6878,7 @@ const PAS_N={palanca:'una palanca escondida',losa:'una losa suelta',candil:'un c
 function pasEstado(){return dest.pas||(dest.pas={a:{},g:{}})}
 function pasCrear(){
   if(!OCU_REG)PAS=[];
-  let seed=W*48611+H*15485863;for(const l of LANT)seed=seed*37+(l.x|0)*3+(l.y|0)>>>0;
+  let seed=W*48611+ocuH()*15485863;for(const l of ocuLant())seed=seed*37+(l.x|0)*3+(l.y|0)>>>0;
   if(OCU_REG)seed=(seed^OCU_REG.sal)>>>0;
   const R=ocuRng(seed^0x5a17),evitar=[],maxP=OCU_REG?OCU_REG.pas:5;
   for(const m of PAS)evitar.push([m.px,m.py,8],[m.mx,m.my,3]);
@@ -6889,7 +6906,7 @@ function pasCrear(){
   const bajo=(x,y)=>{for(let xx=x-3;xx<=x+5;xx++)for(let yy=y+1;yy<=y+4;yy++){const t=M(xx,yy);if(!S(t)||(xx>x-3&&xx<x+5&&yy<y+4&&t!==1))return false}
     for(let xx=x-1;xx<=x+2;xx++)if(M(xx,y)!==0||M(xx,y-1)!==0)return false;return true};
   const cand=[];
-  for(let y=6;y<H-6;y++)for(let x=10;x<W-10;x++){
+  for(let y=6;y<ocuH()-6;y++)for(let x=10;x<W-10;x++){
     if(!ocuEnReg(x,y)||!suelo(x,y)||!zoneAt(x,y)||enArena(x,y)||!libre(x,y))continue;
     for(const d of[-1,1])if(cabe(x,y,d))cand.push([x,y,d,R()*.7,'lado']);
     // en las regiones añadidas, sólo en la pared: una trampilla que se abre al pisar el mecanismo no puede quedar en el camino
@@ -8116,7 +8133,7 @@ function llRecoger(o){const E=llEstado();E[o.k]=(E[o.k]||0)+1;hitstop=.1;flash=M
 /* ---------- puertas ---------- */
 function llCrear(){
   if(!OCU_REG){PUERTAS=[];LLP=[]}
-  let seed=W*92821+H*2711;for(const l of LANT)seed=seed*41+(l.x|0)*5+(l.y|0)>>>0;
+  let seed=W*92821+ocuH()*2711;for(const l of ocuLant())seed=seed*41+(l.x|0)*5+(l.y|0)>>>0;
   if(OCU_REG)seed=(seed^OCU_REG.sal)>>>0;
   const R=ocuRng(seed^0x77e1),evitar=[];
   for(const l of LANT)evitar.push([l.x/T,l.y/T,OCU_REG?9:6]);
@@ -8141,7 +8158,7 @@ function llCrear(){
   // en el suelo: trampilla de 2 y cámara de 4×2 debajo
   const bajo=(x,y)=>suelo(x+1,y)&&roca(x-2,x+3,y+1,y+4);
   const cand=[];
-  for(let y=6;y<H-6;y++)for(let x=10;x<W-10;x++){
+  for(let y=6;y<ocuH()-6;y++)for(let x=10;x<W-10;x++){
     if(!ocuEnReg(x,y)||!suelo(x,y)||!zoneAt(x,y)||enArena(x,y)||!libre(x,y))continue;
     for(const d of[-1,1])if(cabe(x,y,d))cand.push([x,y,d,R(),'lado'])
     if(bajo(x,y))cand.push([x,y,1,R()+.15,'suelo'])}

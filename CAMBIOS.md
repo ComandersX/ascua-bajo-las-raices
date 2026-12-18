@@ -148,7 +148,12 @@ Cambios que ya se pueden probar en la web y que entrarán en la próxima versió
   - Ascua lanza Llama Oscura, que ralentiza a las criaturas y al guardián.
   - Pavesa suelta un Enjambre de Chispas, un señuelo que las criaturas persiguen y que deshace los proyectiles.
   - Tea pone el Escudo de Cera, que la protege del siguiente golpe a ella y a las llamas de al lado.
-- Escenas de combate: al lanzar tu hechizo en plena pelea (la primera vez de cada combate, y luego con espera), el tiempo casi se para y tu llama entra en grande con el nombre del hechizo. Cada una tiene la suya: el eclipse violeta de Ascua, el remolino de chispas de Pavesa, y el panal y el escudo de cera de Tea. Al rematar a un guardián, «¡Golpe final!» a cámara lenta. En compañía sale una franja que no para a nadie. Se quitan en Opciones → «Escenas de combate».
+- Escenas de combate: al lanzar tu hechizo en plena pelea (la primera vez de cada combate, y luego con espera), sale una escena de cine de casi tres segundos, en tres actos.
+  - Primero, la cámara se echa encima de tu llama y sus ojos llenan una franja de la pantalla.
+  - Luego entra en grande con el nombre del hechizo: el eclipse violeta de Ascua, el remolino de chispas de Pavesa, o el panal y el escudo de cera de Tea.
+  - Al final, el hechizo estalla a cámara lenta, con ondas y el eco de su nombre.
+  - Al rematar a un guardián, «¡Golpe final!» a cámara lenta, con rayos de luz y un segundo estallido cuando se rompe.
+  - Con salto o Intro se acortan. En compañía sale una franja que no para a nadie. Se quitan en Opciones → «Escenas de combate».
 
 **Cambiado (en el ordenador)**
 - Debajo del juego ya no salen los botones de sonido, el volumen ni el texto de ayuda: todo eso está en Opciones, dentro del juego.

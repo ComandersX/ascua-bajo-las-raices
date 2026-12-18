@@ -5682,18 +5682,21 @@ function orbeAdornos(cx,cy,r){const lc=hudColsLlama();if(p.ess<healCost())return
 /* ---------- escenas de combate ----------
    (va detrás de hechizos.js: envuelve hzLanzar) Al lanzar el hechizo en combate sale una escena corta dibujada en el
    lienzo, distinta para cada llama; al rematar a un guardián, la del golpe final.
-     · A solas («cine», 1,3 s): el mundo casi se para y se acerca, bandas negras, la llama entra en grande con el nombre
-       del hechizo y, al cerrarse la escena, el hechizo sale.
+     · A solas («cine», 2,7 s), en tres actos: el preludio (la cámara se echa encima de la llama, la luz se le junta y
+       sus ojos llenan una franja), la presentación (la llama en grande con el nombre del hechizo) y el estallido (el
+       hechizo sale a cámara lenta, con ondas, la cámara que se aparta de golpe y el eco del nombre).
        Ascua: un eclipse violeta que se lo traga todo. Pavesa: un remolino de chispas y rayos de sol, en viñeta.
        Tea: la franja cae como un bloque de cera, panal que se enciende y un escudo hexagonal que se cierra.
      · En compañía («corte», 1,1 s): el hechizo sale en el acto y la escena es una franja abajo que no para a nadie.
-     · Golpe final a un guardián («remate»): para a todas por igual, porque la pelea ya ha acabado.
+     · Golpe final a un guardián («remate», 2,9 s): para a todas por igual, porque la pelea ya ha acabado. Tajo,
+       ondas, rayos de luz que salen del guardián, el letrero y un segundo estallido al romperse.
+     · Salto o Intro las acortan: la de a solas salta al estallido y la del golpe final, a su cierre.
    Sale la primera vez de cada combate (con guardián, o con criaturas cerca) y luego con espera. Se quita en Opciones.
    En línea sólo las decide la anfitriona: viajan en la foto y el invitado nunca las dispara. */
 let escOn=true;try{if(localStorage.getItem('ascua-escenas')==='0')escOn=false}catch(e){}
 let esc=null,escReloj=0,escUlt=-99,escN=0,escHz0=null;
 const escComb={id:0,ult:-99,jefe:null},escVistos=new Set();
-const ESC_D={cine:1.32,corte:1.1,remate:1.25},ESC_L=1.02;
+const ESC_D={cine:2.72,corte:1.45,remate:2.9},ESC_P=.6,ESC_BL=1.02,ESC_L=ESC_P+ESC_BL;   // preludio, presentación, y el estallido desde ESC_L
 const escC=x=>x<0?0:x>1?1:x,escEo=x=>1-Math.pow(1-escC(x),3),escEi=x=>Math.pow(escC(x),3),
   escBack=x=>{x=escC(x);const c=1.9;return 1+(c+1)*Math.pow(x-1,3)+c*Math.pow(x-1,2)},
   escBote=x=>{x=escC(x);const n=7.5625,d=2.75;if(x<1/d)return n*x*x;if(x<2/d)return n*(x-=1.5/d)*x+.75;if(x<2.5/d)return n*(x-=2.25/d)*x+.9375;return n*(x-=2.625/d)*x+.984375},
@@ -5728,11 +5731,12 @@ function escEmpezar(modo,ch,q,x){
   esc=Object.assign({modo,ch,t:0,d:ESC_D[modo],q,id:++escN,n:q&&typeof numJ==='function'?numJ(q):1,
     x:q?q.x+q.w/2:0,y:q?q.y+q.h/2:0,f:q&&q.face<0?-1:1,lk:escLook(ch)},x||{});
   escUlt=escReloj;escVistos.add(escComb.id+':'+ch);
+  if(modo==='cine')snd('escSube');
   snd(modo==='remate'?'escRemate':modo==='corte'?'escCorte':ch==='pavesa'?'escPavesa':ch==='tea'?'escTea':'escAscua')}
 // a solas el hechizo sale al cerrarse la escena; la espera ya está puesta desde que se pulsó
 function escLanzar(E){E.lanzado=1;const q=E.q;if(!q||q.down||!escHz0){if(q)q.hzCd=0;return}
   const p0=p,c0=chId;try{p=q;chId=E.ch;q.hzCd=0;escHz0()}catch(e){}finally{p=p0;chId=c0}
-  shake=Math.max(shake,9)}
+  shake=Math.max(shake,15);snd('escSuelta')}
 function escFin(E){if(E&&E.modo==='cine'&&!E.lanzado&&E.q)E.q.hzCd=0;esc=null}
 {const f0=hzLanzar;escHz0=f0;hzLanzar=function(){
   let modo=null;
@@ -5750,10 +5754,10 @@ function escFin(E){if(E&&E.modo==='cine'&&!E.lanzado&&E.q)E.q.hzCd=0;esc=null}
 function escEscala(E){
   if(E.modo==='corte'||hitstop>0)return 1;
   const t=E.t;
-  if(E.modo==='remate'){const fin=E.d-.32;return t<fin?.16:.16+.84*escEo((t-fin)/.32)}
+  if(E.modo==='remate'){const fin=E.d-.4;return t<.1?.02:t<fin?.14:.14+.86*escEo((t-fin)/.4)}
   if(t<.07)return 0;
-  if(!E.lanzado)return .035;
-  return .15+.85*escC((t-ESC_L)/(E.d-ESC_L))}
+  if(!E.lanzado)return t<ESC_P?.06:.03;
+  return .08+.92*escEi((t-ESC_L)/(E.d-ESC_L))}
 {const f0=step;step=function(dt){
   escReloj+=dt;const E=esc;
   if(!E){if(state==='play'&&!paused&&!escRedInv())try{escCombTick()}catch(e){}return f0.apply(this,arguments)}
@@ -5766,6 +5770,7 @@ function escEscala(E){
   if(E.modo==='corte')return f0.apply(this,arguments);
   // mientras dura no se juega (sólo se puede pausar): los botones vuelven al acabar
   const k=escEscala(E),h=hit,d=down;hit={};if(h.p)hit.p=true;down={};
+  if((h.j||h.e)&&E.t>.45){if(E.modo==='cine'&&!E.lanzado){E.t=ESC_L;escLanzar(E)}else if(E.modo==='remate'&&E.t<E.d-.5)E.t=E.d-.5}
   try{return f0.call(this,dt*k)}finally{hit=h;down=d}}}
 {const f0=newGame;newGame=function(){esc=null;escVistos.clear();escUlt=-99;return f0.apply(this,arguments)}}
 /* ---- en línea: la escena viaja en la foto ---- */
@@ -5780,22 +5785,33 @@ if(typeof aplicarFoto==='function'){const f0=aplicarFoto;aplicarFoto=function(s)
     else if(e&&esc&&esc.rid===e.id&&Math.abs(esc.t-e.t)>.25)esc.t=e.t}catch(_){}
   return r}}
 /* ---- los sonidos (también suenan en el invitado: viajan como los demás) ---- */
-S.escAscua=function(){const t=ac.currentTime;
+S.escAscua=function(){const t=ac.currentTime+ESC_P;
   tone('sine',72,t,.004,.42,.9,A.sfx,A.sfxRev,.6,30);noiseHit(t,.9,.1,'bandpass',260,2.2,A.sfx,A.sfxRev,.9,2600);
   tone('sawtooth',55,t+.05,.35,.05,1,A.sfx,A.sfxRev,.5,40,700);
   [0,3,7,10].forEach((n,i)=>tone('triangle',mtof(50+n),t+.28+i*.07,.18,.032,1.3,A.sfx,A.sfxRev,1.1,0,1500))};
-S.escPavesa=function(){const t=ac.currentTime;
+S.escPavesa=function(){const t=ac.currentTime+ESC_P;
   noiseHit(t,.32,.11,'bandpass',700,1.2,A.sfx,A.sfxRev,.4,5200);
   [0,4,7,12,16,19,24].forEach((n,i)=>tone('triangle',mtof(76+n),t+.14+i*.042,.003,.045,.4,A.sfx,A.sfxRev,.9));
   for(let i=0;i<12;i++)noiseHit(t+.2+Math.random()*.7,.03,.05,'highpass',5200,1,A.sfx,A.sfxRev,.5)};
-S.escTea=function(){const t=ac.currentTime;
+S.escTea=function(){const t=ac.currentTime+ESC_P;
   tone('sine',96,t+.2,.003,.5,.6,A.sfx,A.sfxRev,.5,36);noiseHit(t+.2,.45,.22,'lowpass',700,.8,A.sfx,A.sfxRev,.5,110);
   noiseHit(t+.36,.22,.12,'lowpass',500,.8,A.sfx,A.sfxRev,.4,120);noiseHit(t+.5,.22,.12,'lowpass',500,.8,A.sfx,A.sfxRev,.4,120);
   tone('triangle',880,t+.46,.002,.05,1.5,A.sfx,A.sfxRev,1.2);tone('triangle',1318,t+.46,.002,.03,1.1,A.sfx,A.sfxRev,1.2);
   [0,4,7,12].forEach(n=>tone('triangle',mtof(55+n),t+.42,.25,.034,1.5,A.sfx,A.sfxRev,1,0,1500))};
 S.escRemate=function(){const t=ac.currentTime;
   noiseHit(t,.55,.17,'highpass',2800,.7,A.sfx,A.sfxRev,1,9500);tone('sine',1760,t,.002,.06,1,A.sfx,A.sfxRev,1.4,880);
-  tone('sine',62,t+.02,.002,.5,1.2,A.sfx,A.sfxRev,.6,24);[0,7,12].forEach(n=>tone('triangle',mtof(62+n),t+.25,.06,.03,1.4,A.sfx,A.sfxRev,1.2,0,2200))};
+  tone('sine',62,t+.02,.002,.5,1.2,A.sfx,A.sfxRev,.6,24);[0,7,12].forEach(n=>tone('triangle',mtof(62+n),t+.25,.06,.03,1.4,A.sfx,A.sfxRev,1.2,0,2200));
+  // el guardián se rompe: segundo estallido y un acorde que se abre
+  tone('sine',48,t+1.2,.003,.6,1.6,A.sfx,A.sfxRev,.6,22);noiseHit(t+1.2,1.1,.2,'lowpass',1400,.7,A.sfx,A.sfxRev,.8,160);
+  [0,4,7,12,16,19].forEach((n,i)=>tone('triangle',mtof(55+n),t+1.26+i*.05,.3,.026,1.9,A.sfx,A.sfxRev,1.4,0,2400))};
+// el preludio: un latido y algo que sube, y una nota que se sostiene
+S.escSube=function(){const t=ac.currentTime;
+  tone('sine',55,t,.004,.38,.28,A.sfx,A.sfxRev,.4,30);tone('sine',55,t+.3,.004,.34,.28,A.sfx,A.sfxRev,.4,30);
+  noiseHit(t,.6,.05,'bandpass',300,3,A.sfx,A.sfxRev,.7,3800);tone('sawtooth',110,t+.05,.5,.025,.2,A.sfx,A.sfxRev,.8,440,900)};
+// el estallido del hechizo
+S.escSuelta=function(){const t=ac.currentTime;
+  tone('sine',70,t,.002,.55,1.1,A.sfx,A.sfxRev,.6,26);noiseHit(t,.9,.22,'lowpass',2200,.6,A.sfx,A.sfxRev,.9,120);
+  noiseHit(t,.35,.1,'highpass',3600,.8,A.sfx,A.sfxRev,.7,8000)};
 S.escCorte=function(){const t=ac.currentTime;
   noiseHit(t,.25,.08,'bandpass',900,1.4,A.sfx,A.sfxRev,.4,4200);[0,7,12].forEach((n,i)=>tone('triangle',mtof(72+n),t+.08+i*.05,.003,.035,.5,A.sfx,A.sfxRev,.9))};
 /* ---- el dibujo ---- */
@@ -5814,20 +5830,89 @@ function escDibujar(E){const t=E.t;
   if(E.modo==='corte'){ctx.setTransform(RS,0,0,RS,0,0);escCorte(E,t);return}
   escZoom(E,t);ctx.setTransform(RS,0,0,RS,0,0);
   if(E.modo==='remate'){escRemate(E,t);return}
-  (E.ch==='pavesa'?escPavesa:E.ch==='tea'?escTea:escAscua)(E,t)}
+  const col=escCol(E.ch);
+  if(t<ESC_P+.02)escPreludio(E,t,col);
+  if(t>=ESC_P&&t<ESC_L+.4)(E.ch==='pavesa'?escPavesa:E.ch==='tea'?escTea:escAscua)(E,t-ESC_P);
+  if(t>=ESC_L)escEstallido(E,t-ESC_L,col);
+  escBandas2(t,58,col,E.d-.32,.3)}
+// bandas de cine de toda la escena (las de cada presentación quedan debajo)
+function escBandas2(t,alto,col,sal,dur){
+  const h=alto*escEo(t/.14)*(1-escEo((t-sal)/dur));if(h<=.5)return;
+  ctx.fillStyle='#000';ctx.fillRect(0,0,VW,h);ctx.fillRect(0,VH-h,VW,h);
+  ctx.fillStyle=col;ctx.globalAlpha=.85;ctx.fillRect(0,h-2,VW,2);ctx.fillRect(0,VH-h,VW,2);ctx.globalAlpha=1}
+/* ---- primer acto: la luz se le junta a la llama y sus ojos llenan la pantalla ---- */
+function escPreludio(E,t,col){
+  const X=E.x-cam.x,Y=E.y-cam.y,c=h2r(col);
+  // viñeta: todo se oscurece menos la llama
+  {const v=escEo(t/.3),g=ctx.createRadialGradient(X,Y,40,X,Y,620);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(.5,`rgba(0,0,0,${.45*v})`);g.addColorStop(1,`rgba(0,0,0,${.85*v})`);ctx.fillStyle=g;ctx.fillRect(0,0,VW,VH)}
+  ctx.globalCompositeOperation='lighter';
+  // la luz de alrededor corre hacia ella
+  for(let i=0;i<90;i++){const t0=escH(i,31)*.3,u=escC((t-t0)/(.22+escH(i,32)*.14));if(u<=0||u>=1)continue;
+    const an=escH(i,33)*TAU,R0=180+escH(i,34)*420,r=R0*(1-escEi(u)),r2=r+30+60*(1-u);
+    ctx.strokeStyle=i%4?rgba(c,.75*Math.sin(u*Math.PI)):`rgba(255,255,255,${.85*Math.sin(u*Math.PI)})`;ctx.lineWidth=1.2+escH(i,35)*2.4;
+    ctx.beginPath();ctx.moveTo(X+Math.cos(an)*r2,Y+Math.sin(an)*r2);ctx.lineTo(X+Math.cos(an)*r,Y+Math.sin(an)*r);ctx.stroke()}
+  // anillos que se cierran sobre ella
+  for(const t0 of[.02,.16,.3]){const k=escC((t-t0)/.26);if(k<=0||k>=1)continue;ctx.strokeStyle=rgba(c,.9*k);ctx.lineWidth=2+6*k;ctx.beginPath();ctx.arc(X,Y,300*(1-escEo(k))+14,0,TAU);ctx.stroke()}
+  glow(X,Y,60+90*escEo(t/.45),col,.5+.4*escEo(t/.45));
+  ctx.globalCompositeOperation='source-over';
+  // la franja de los ojos
+  const k0=escEo((t-.2)/.12),k1=escEi((t-(ESC_P-.06))/.08);if(k0<=0)return;
+  const cy=VH/2-6,hh=62*k0*(1-k1)+2,wx=VW*escEo((t-.2)/.16);
+  ctx.save();ctx.beginPath();ctx.rect(E.f<0?VW-wx:0,cy-hh,wx,hh*2);ctx.clip();
+  {const g=ctx.createLinearGradient(0,cy-hh,0,cy+hh);g.addColorStop(0,'#050308');g.addColorStop(.5,rgba(h2r(col),.35));g.addColorStop(1,'#050308');ctx.fillStyle='#07050a';ctx.fillRect(0,cy-hh,VW,hh*2);ctx.fillStyle=g;ctx.fillRect(0,cy-hh,VW,hh*2)}
+  ctx.globalCompositeOperation='lighter';
+  for(let i=0;i<26;i++){const u=(escH(i,41)+escReloj*(1.4+escH(i,42)))%1,y=cy-hh+escH(i,43)*hh*2,x=E.f<0?u*(VW+300)-300:VW-u*(VW+300);ctx.fillStyle=rgba(c,.18+.3*escH(i,44));ctx.fillRect(x,y,120+escH(i,45)*200,1.5)}
+  ctx.globalCompositeOperation='source-over';
+  const P=escPJ(E.ch),s=12.5+1.2*escC((t-.2)/.4),ex=VW/2+(E.f<0?120:-120)+(1-escEo((t-.2)/.4))*(E.f<0?-60:60);
+  escLlama(E.ch,E.lk,ex,cy+27.3*s*P.sy,s,{face:E.f,trail:0,oreja:0});
+  // el brillo en la mirada
+  const fl=escEo((t-.36)/.06)*(1-escC((t-.46)/.12));
+  if(fl>0){const[gx,gy]=escPunto(E.ch,ex,cy+27.3*s*P.sy,s,3.8,-27.5,E.f);ctx.globalCompositeOperation='lighter';
+    const gl=ctx.createLinearGradient(gx-420*fl,0,gx+420*fl,0);gl.addColorStop(0,'rgba(255,255,255,0)');gl.addColorStop(.5,'rgba(255,255,255,.95)');gl.addColorStop(1,'rgba(255,255,255,0)');
+    ctx.fillStyle=gl;ctx.fillRect(gx-420*fl,gy-1.5,840*fl,3);glow(gx,gy,70*fl,col,.9*fl);escEstrella(gx,gy,34*fl,'rgba(255,255,255,.95)');ctx.globalCompositeOperation='source-over'}
+  ctx.restore();
+  ctx.fillStyle=col;ctx.globalAlpha=.9*(1-k1);ctx.fillRect(E.f<0?VW-wx:0,cy-hh-2,wx,2);ctx.fillRect(E.f<0?VW-wx:0,cy+hh,wx,2);ctx.globalAlpha=1;
+  escSub(escPJ(E.ch).n.toUpperCase(),E.f<0?VW-36:36,cy+hh-12,escC((t-.3)/.1)*(1-k1),'rgba(255,255,255,.7)',E.f<0?'right':'left')}
+/* ---- tercer acto: el hechizo sale ---- */
+function escEstallido(E,tr,col){
+  const X=E.x-cam.x,Y=E.y-cam.y,c=h2r(col),fin=E.d-ESC_L,a=1-escC((tr-(fin-.35))/.35);
+  ctx.globalCompositeOperation='lighter';
+  // ondas de choque (en Tea, hexágonos)
+  for(const[t0,v,w]of[[0,1150,16],[.07,820,9],[.16,560,5]]){const k=escC((tr-t0)/.62);if(k<=0||k>=1)continue;const r=30+v*escEo(k);
+    ctx.strokeStyle=rgba(c,.85*(1-k));ctx.lineWidth=w*(1-k)+1;
+    if(E.ch==='tea'){escHex(X,Y,r,Math.PI/6+k*.3);ctx.stroke()}else{ctx.beginPath();ctx.ellipse(X,Y,r,r*(E.ch==='pavesa'?.62:.8),0,0,TAU);ctx.stroke()}
+    ctx.strokeStyle=`rgba(255,255,255,${.7*(1-k)*(1-k)})`;ctx.lineWidth=2;ctx.stroke()}
+  // rayos que salen de la llama
+  {const k=escC(tr/.5);if(k<1)for(let i=0;i<64;i++){const an=i/64*TAU+escH(i,51)*.08,r0=40+escH(i,52)*60+700*escEo(k)*escH(i,53),l=120+escH(i,54)*260;
+    ctx.strokeStyle=i%3?rgba(c,.6*(1-k)):`rgba(255,255,255,${.7*(1-k)})`;ctx.lineWidth=1+escH(i,55)*3*(1-k);
+    ctx.beginPath();ctx.moveTo(X+Math.cos(an)*r0,Y+Math.sin(an)*r0);ctx.lineTo(X+Math.cos(an)*(r0+l),Y+Math.sin(an)*(r0+l));ctx.stroke()}}
+  // chispas que vuelan y caen
+  for(let i=0;i<70;i++){const an=escH(i,61)*TAU,v=260+escH(i,62)*620,tt=Math.min(tr,1.2),d=v*(1-Math.exp(-tt*2.6))/2.6,
+    x=X+Math.cos(an)*d,y=Y+Math.sin(an)*d*.8+90*tt*tt,al=(1-escC(tr/(.6+escH(i,63)*.6)));if(al<=0)continue;
+    ctx.fillStyle=i%3?rgba(c,al):`rgba(255,255,255,${al})`;ctx.beginPath();ctx.arc(x,y,1.4+escH(i,64)*2.6,0,TAU);ctx.fill()}
+  glow(X,Y,260*(1-escC(tr/.5))+20,col,.8*(1-escC(tr/.5)));
+  ctx.globalCompositeOperation='source-over';
+  if(E.ch==='ascua'){const k=escC(tr/.9);if(k<1){ctx.globalCompositeOperation='multiply';ctx.fillStyle=`rgba(90,60,160,${.5*(1-k)})`;ctx.fillRect(0,0,VW,VH);ctx.globalCompositeOperation='source-over'}}
+  // el eco del nombre, enorme, detrás de todo lo que pasa
+  {const k=escC(tr/(fin-.1));if(k<1&&a>0){const H=hzDe(E.ch).n;ctx.save();ctx.translate(VW/2,VH/2+20);const sc=1+.28*escEo(k);ctx.scale(sc,sc);
+    ctx.font='112px "IM Fell English SC",serif';ctx.textAlign='center';ctx.textBaseline='middle';const w=ctx.measureText(H).width;if(w>VW-120){const f=(VW-120)/w;ctx.scale(f,f)}
+    ctx.globalAlpha=.42*(1-escEi(k))*a;ctx.lineWidth=2;ctx.strokeStyle=col;ctx.strokeText(H,0,0);ctx.globalAlpha=.16*(1-k)*a;ctx.fillStyle='#ffffff';ctx.fillText(H,0,0);ctx.restore()}}
+  escSub(`${escPJ(E.ch).n.toUpperCase()}  ·  ${hzDe(E.ch).n.toUpperCase()}`,VW/2,VH-74,escC((tr-.1)/.2)*a*.9,'rgba(255,255,255,.85)','center')}
 // la cámara se acerca: se copia el fotograma y se vuelve a pintar más grande, con el punto de interés quieto
 function escZoom(E,t){
   const W=cv.width,H=cv.height;if(!W||!H)return;
   if(escB.width!==W||escB.height!==H){escB.width=W;escB.height=H}
   escBx.setTransform(1,0,0,1,0,0);escBx.globalCompositeOperation='copy';escBx.drawImage(cv,0,0);escBx.globalCompositeOperation='source-over';
-  const rem=E.modo==='remate',sal=rem?E.d-.32:ESC_L,Z=rem?.28:.2;
-  const z=1+Z*escEo(t/.22)*(1-escEo((t-sal)/(E.d-sal)));
+  const rem=E.modo==='remate';let z;
+  if(rem){const sal=E.d-.4;z=(1+.26*escEo(t/.2)+.16*escC(t/sal))*(1-escEo((t-sal)/.4))+escEo((t-sal)/.4)}
+  else if(t<ESC_L)z=1+.55*escEo(t/.5)+.08*escC((t-.5)/(ESC_L-.5));
+  else{const k=(t-ESC_L)/.42;z=1+.63*(1-escEo(k))-.06*Math.sin(Math.PI*escC(k))}   // se aparta de golpe y se pasa un poco
   const wx=rem?E.bx:E.x,wy=rem?E.by:E.y,fx=Math.max(0,Math.min(W,(wx-cam.x)*RS)),fy=Math.max(0,Math.min(H,(wy-cam.y)*RS));
   const sw=W/z,sh=H/z,sx=Math.max(0,Math.min(W-sw,fx*(1-1/z))),sy=Math.max(0,Math.min(H-sh,fy*(1-1/z)));
   // el fotograma del impacto: en negativo y sin color; luego el mundo se apaga mientras dura la escena
   let f='none';
-  if(rem)f=t<.06?'grayscale(1) invert(1) contrast(2)':t<.13?'grayscale(1) contrast(1.7) brightness(1.2)':t<E.d-.32?'saturate(.45) contrast(1.15)':'none';
-  else f=t<.06?'grayscale(1) invert(1) contrast(1.8)':t<ESC_L?'saturate(.5) brightness(.72)':'none';
+  if(rem)f=t<.06?'grayscale(1) invert(1) contrast(2)':t<.13?'grayscale(1) contrast(1.7) brightness(1.2)':(t>1.2&&t<1.25)?'grayscale(1) invert(1) contrast(1.6)':t<E.d-.4?'saturate(.45) contrast(1.15)':'none';
+  else{const tr=t-ESC_L;f=t<.06?'grayscale(1) invert(1) contrast(1.8)':t<ESC_P?`saturate(${1-.6*escC(t/.4)}) brightness(${1-.4*escC(t/.4)})`:t<ESC_L?'saturate(.5) brightness(.72)':tr<.05?'grayscale(1) invert(1) contrast(1.6)':tr<.12?'contrast(1.5) brightness(1.4)':'none'}
   ctx.setTransform(1,0,0,1,0,0);try{ctx.filter=f}catch(e){}
   ctx.drawImage(escB,sx,sy,sw,sh,0,0,W,H);try{ctx.filter='none'}catch(e){}}
 function escBandas(t,alto,col,sal,dur){
@@ -5884,7 +5969,7 @@ function escFondoTea(TX,TY,y0,y1,ola,R){
     escHex(x,y,R-2,Math.PI/6);ctx.fillStyle=`rgba(255,176,112,${.04+.24*I})`;ctx.fill();ctx.strokeStyle=`rgba(255,200,140,${.1+.5*Math.min(1,I)})`;ctx.stroke()}}
 /* ---- Ascua: Llama Oscura ---- */
 function escAscua(E,t){
-  const L=ESC_L,col='#8a6ad8',lk=E.lk,ab=1-escEo((t-(L-.05))/.1);
+  const L=ESC_BL,col='#8a6ad8',lk=E.lk,ab=1-escEo((t-(L-.05))/.1);
   ctx.globalCompositeOperation='multiply';ctx.fillStyle=`rgba(120,92,205,${.6*escEo(t/.12)*(1-escC((t-L)/.3))})`;ctx.fillRect(0,0,VW,VH);ctx.globalCompositeOperation='source-over';
   if(ab>0){const cy=280,h0=150*ab,sl=44,EX=300,EY=cy,wx=(VW+60)*escEo(t/.15);
     ctx.save();ctx.beginPath();ctx.moveTo(-10,cy-h0+sl);ctx.lineTo(VW+10,cy-h0-sl);ctx.lineTo(VW+10,cy+h0-sl);ctx.lineTo(-10,cy+h0+sl);ctx.closePath();ctx.clip();
@@ -5923,7 +6008,7 @@ function escAscua(E,t){
   escBandas(t,58,col,L,.28);escDestello(t,L,'#efe6ff',.75);escDestello(t,0,'#ffffff',.5)}
 /* ---- Pavesa: Enjambre de Chispas ---- */
 function escPavesa(E,t){
-  const L=ESC_L,col='#ffd25a',lk=E.lk,ab=1-escEo((t-(L-.05))/.1);
+  const L=ESC_BL,col='#ffd25a',lk=E.lk,ab=1-escEo((t-(L-.05))/.1);
   ctx.globalCompositeOperation='multiply';ctx.fillStyle=`rgba(255,175,70,${.55*escEo(t/.12)*(1-escC((t-L)/.3))})`;ctx.fillRect(0,0,VW,VH);ctx.globalCompositeOperation='source-over';
   const cy=276,h0=150*ab,sl=40,PX=660,s=5*(1+.05*escEo((t-.34)/.66));
   // dónde está Pavesa: llega de abajo a la derecha dando una voltereta
@@ -5960,7 +6045,7 @@ function escPavesa(E,t){
   escBandas(t,58,col,L,.28);escDestello(t,L,'#fff4c8',.8);escDestello(t,0,'#ffffff',.45)}
 /* ---- Tea: Escudo de Cera ---- */
 function escTea(E,t){
-  const L=ESC_L,col='#ffb070',lk=E.lk,ab=1-escEo((t-(L-.05))/.1);
+  const L=ESC_BL,col='#ffb070',lk=E.lk,ab=1-escEo((t-(L-.05))/.1);
   ctx.globalCompositeOperation='multiply';ctx.fillStyle=`rgba(205,135,75,${.6*escEo(t/.12)*(1-escC((t-L)/.3))})`;ctx.fillRect(0,0,VW,VH);ctx.globalCompositeOperation='source-over';
   if(ab>0){
     // la franja cae de golpe, como un bloque de cera, y tiembla al llegar
@@ -6007,30 +6092,46 @@ function escTea(E,t){
   escBandas(t,58,col,L,.28);escDestello(t,.2,'#ffd8b0',.3);escDestello(t,L,'#ffe4c4',.75);escDestello(t,0,'#ffffff',.4)}
 /* ---- el golpe final a un guardián ---- */
 function escRemate(E,t){
-  const col=escCol(E.ch),fin=E.d-.32,a=1-escC((t-fin)/.3),bx=E.bx-cam.x,by=E.by-cam.y;
+  const col=escCol(E.ch),fin=E.d-.4,a=1-escC((t-fin)/.38),bx=E.bx-cam.x,by=E.by-cam.y,c=h2r(col);
+  // rayos de luz que salen del guardián y giran despacio
+  {const k=escEo((t-.25)/.6)*a;if(k>0){ctx.globalCompositeOperation='lighter';
+    for(let i=0;i<20;i++){const an=i/20*TAU+escReloj*.25+escH(i,71),da=.03+.05*escH(i,72),l=(500+escH(i,73)*500)*k;
+      const g=ctx.createRadialGradient(bx,by,0,bx,by,l);g.addColorStop(0,i%2?`rgba(255,255,255,${.35*k})`:rgba(c,.4*k));g.addColorStop(1,'rgba(0,0,0,0)');ctx.fillStyle=g;
+      ctx.beginPath();ctx.moveTo(bx,by);ctx.lineTo(bx+Math.cos(an-da)*l,by+Math.sin(an-da)*l);ctx.lineTo(bx+Math.cos(an+da)*l,by+Math.sin(an+da)*l);ctx.closePath();ctx.fill()}
+    ctx.globalCompositeOperation='source-over'}}
+  // ondas: al tajo y al romperse
+  ctx.globalCompositeOperation='lighter';
+  for(const[t0,v,w]of[[.02,900,14],[.14,600,7],[1.2,1300,20],[1.3,800,9]]){const k=escC((t-t0)/.7);if(k<=0||k>=1)continue;const r=20+v*escEo(k);
+    ctx.strokeStyle=rgba(c,.85*(1-k));ctx.lineWidth=w*(1-k)+1;ctx.beginPath();ctx.arc(bx,by,r,0,TAU);ctx.stroke();ctx.strokeStyle=`rgba(255,255,255,${.6*(1-k)*(1-k)})`;ctx.lineWidth=2;ctx.stroke()}
+  // al romperse: luz y pedazos de luz que suben
+  {const tb=t-1.2;if(tb>0){glow(bx,by,320*(1-escC(tb/.5))+30,col,.9*(1-escC(tb/.6)));
+    for(let i=0;i<60;i++){const an=escH(i,81)*TAU,v=200+escH(i,82)*500,d=v*(1-Math.exp(-tb*3))/3,al=(1-escC(tb/(.8+escH(i,83)*.7)))*a;if(al<=0)continue;
+      ctx.fillStyle=i%3?rgba(c,al):`rgba(255,255,255,${al})`;ctx.beginPath();ctx.arc(bx+Math.cos(an)*d,by+Math.sin(an)*d*.8-60*tb,1.5+escH(i,84)*3,0,TAU);ctx.fill()}}}
+  ctx.globalCompositeOperation='source-over';
+  if(t>1.2&&t<1.26){ctx.fillStyle=`rgba(255,255,255,${.75*(1-(t-1.2)/.06)})`;ctx.fillRect(0,0,VW,VH)}
   // líneas de velocidad hacia el guardián
   if(a>0){const fr=Math.floor(escReloj*24);
     for(let i=0;i<96;i++){const an=i/96*TAU+escH(i,fr%3)*.04,rin=150+escH(i,1+fr%4)*140,da=.004+.012*escH(i,2);
       ctx.fillStyle=i%2?`rgba(0,0,0,${.5*a})`:`rgba(255,255,255,${.32*a})`;ctx.beginPath();ctx.moveTo(bx+Math.cos(an)*rin,by+Math.sin(an)*rin);
       ctx.lineTo(bx+Math.cos(an-da)*1200,by+Math.sin(an-da)*1200);ctx.lineTo(bx+Math.cos(an+da)*1200,by+Math.sin(an+da)*1200);ctx.closePath();ctx.fill()}}
   // el tajo que lo cruza
-  const kt=escEo((t-.03)/.1),ka=1-escC((t-.5)/.35);
+  const kt=escEo((t-.03)/.1),ka=1-escC((t-.9)/.4);
   if(kt>0&&ka>0){const an=-.42,ux=Math.cos(an),uy=Math.sin(an),l=1100*kt;
     ctx.globalCompositeOperation='lighter';ctx.lineCap='round';ctx.globalAlpha=ka;
     ctx.strokeStyle=col;ctx.lineWidth=28*ka;ctx.globalAlpha=ka*.45;ctx.beginPath();ctx.moveTo(bx-ux*l/2,by-uy*l/2);ctx.lineTo(bx+ux*l/2,by+uy*l/2);ctx.stroke();
     ctx.globalAlpha=ka;ctx.strokeStyle='#ffffff';ctx.lineWidth=2+8*(1-kt*.6)*ka;ctx.stroke();
     ctx.globalCompositeOperation='source-over';ctx.strokeStyle='rgba(0,0,0,.85)';ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(bx-ux*l/2,by-uy*l/2+3);ctx.lineTo(bx+ux*l/2,by+uy*l/2+3);ctx.stroke();ctx.globalAlpha=1}
-  escBandas(t,64,col,fin,.3);
+  escBandas(t,64,col,fin,.38);
   // una sombra abajo, para que el letrero se lea siempre
   {const ks=escEo((t-.12)/.15)*a;if(ks>0){const gb=ctx.createLinearGradient(0,VH-220,0,VH-64);gb.addColorStop(0,'rgba(0,0,0,0)');gb.addColorStop(.45,`rgba(0,0,0,${.72*ks})`);gb.addColorStop(1,`rgba(0,0,0,${.85*ks})`);ctx.fillStyle=gb;ctx.fillRect(0,VH-220,VW,156)}}
   // la llama que remata, pequeña abajo a la izquierda
   const kp=escEo((t-.1)/.22)*a;
   if(kp>0){const x0=-260*(1-kp);ctx.save();ctx.globalAlpha=kp;ctx.fillStyle='rgba(6,4,8,.82)';ctx.beginPath();ctx.moveTo(x0,VH-64);ctx.lineTo(x0+300,VH-64);ctx.lineTo(x0+250,VH-190);ctx.lineTo(x0,VH-190);ctx.closePath();ctx.fill();
     ctx.strokeStyle=col;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x0+300,VH-64);ctx.lineTo(x0+250,VH-190);ctx.stroke();
-    ctx.beginPath();ctx.rect(0,0,VW,VH-64);ctx.clip();escLlama(E.ch,E.lk||escLook(E.ch),x0+120,VH-60,3.4,{trail:6});ctx.restore()}
+    ctx.beginPath();ctx.rect(0,0,VW,VH-64);ctx.clip();escLlama(E.ch,E.lk||escLook(E.ch),x0+120,VH-60,3.4*(1+.1*escC(t/fin)),{trail:6,borde:rgba(c,.7),bw:2});ctx.restore()}
   // el letrero
   const kx=escC((t-.16)/.12);
-  if(kx>0&&a>0){ctx.save();ctx.globalAlpha=a;const sc=1.9-.9*escEo(kx);ctx.translate(VW/2+60,VH-104);ctx.scale(sc,sc);ctx.font='76px "IM Fell English SC",serif';ctx.textAlign='center';
+  if(kx>0&&a>0){ctx.save();ctx.globalAlpha=a;const sh=t>1.2?Math.max(0,1-(t-1.2)/.35)*7:0,sc=(1.9-.9*escEo(kx))*(1+.07*escC(t/fin))+(t>1.2?.12*Math.max(0,1-(t-1.2)/.2):0);ctx.translate(VW/2+60+(escH(Math.floor(escReloj*60),9)-.5)*sh,VH-104+(escH(Math.floor(escReloj*60),10)-.5)*sh);ctx.scale(sc,sc);ctx.font='76px "IM Fell English SC",serif';ctx.textAlign='center';
     ctx.lineJoin='round';ctx.lineWidth=7;ctx.strokeStyle='#120804';ctx.strokeText('¡Golpe final!',0,0);ctx.shadowColor=col;ctx.shadowBlur=26;ctx.fillStyle='#fff6e8';ctx.fillText('¡Golpe final!',0,0);ctx.restore();
     escSub(`${escPJ(E.ch).n.toUpperCase()}${E.bn?'  ·  '+E.bn.toUpperCase():''}`,VW/2+60,VH-172,escC((t-.26)/.16)*a,'rgba(255,236,210,.9)','center')}
   if(t<.05){ctx.fillStyle=`rgba(255,255,255,${.9*(1-t/.05)})`;ctx.fillRect(0,0,VW,VH)}}

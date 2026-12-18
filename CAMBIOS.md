@@ -88,6 +88,20 @@ Cambios que ya se pueden probar en la web y que entrarán en la próxima versió
     - **La cuerda:** si te quedas en el eje, le da cuerda al reloj y el eje te despide. Salta cuando suene el trinquete.
     - **La prisa**, en la segunda mitad: la aguja larga corre el triple un momento, y la corta cambia de sentido.
     - Ningún otro jefe usa estos ataques. Probada con teclas: en Brasa tranquila se gana en 40-60 s; en Llama firme, entre 45 y 180 s, y no siempre; en Rescoldo final el jugador automático todavía no la ha vencido. Es un escalón más difícil que la Docena.
+- **Capítulo VII: Los Fanales.** Al vencer a la Horaria se para el gran reloj, su péndulo cae y hunde el suelo del pasillo junto a la Sala de las Horas. Debajo está el Encierro: las llamas que no se apagaban a su hora no se podían dejar sueltas, y la Carcelera las tapaba con un fanal de vidrio. Sin aire, cada una se iba apagando sola.
+  - **Camino principal:** El Pozo del Péndulo, La Galería de los Fanales (baldas y baldas de fanales vacíos), El Patio de Ronda, La Bajada de la Ronda, La Ronda Baja y la Sala del Manojo.
+  - **Ramales:** Las Celdas, debajo de la Galería, con barrotes colgando del techo; Las Mazmorras, debajo de la Ronda Baja, con un foso de pinchos. Y un atajo: desde lo alto del Patio de Ronda, una losa que sólo cede empujándola desde abajo da a la Cripta de los Cabos.
+  - Tiene tres faroles, cuatro tablillas, criaturas nuevas, su tarjeta de capítulo y sus propios escondites, llaves y puertas. Los de los capítulos I a VI siguen donde estaban.
+  - **Resuello, la que aguantó la respiración:** hija del Faro y de la Ceniza. No se apagó a su hora, la taparon con un fanal y sobrevivió ardiendo muy despacio, con el aire de una rendija. Habla muy bajito hasta que vences a la Carcelera. Su misión, «Los fanales», pide sacar de sus fanales a tres llamitas dormidas en Las Celdas, vencer a la Carcelera y volver con ella. Tiene cuatro finales.
+  - **La Carcelera, jefe mediano:** lleva los ojos vendados y una trompetilla en el oído. No ve nada, pero lo oye todo. En la pantalla se ven los anillos de cada ruido.
+    - **El oído:** acude a cualquier ruido: un aterrizaje fuerte, un golpe, tus pasos si estás cerca. Mientras va hacia un ruido sólo oye los fuertes.
+    - **Los fanales de la sala:** si golpeas uno vacío, canta, y ella va allí a golpear. Sirve de señuelo.
+    - **El escudo:** por delante lleva una puerta de celda. Un golpe de frente sólo suena, te empuja y la hace volverse. Sólo se le hace daño por la espalda.
+    - **El manojo:** levanta su llavero enorme y lo deja caer donde oyó el ruido. Después se queda sorda un momento por su propio estruendo: es la ocasión de pegarle por la espalda.
+    - **El molinete:** cuando nota los golpes hace girar el manojo alrededor. Si le pegas mientras está sorda, gira cuando se le pasa; apártate a tiempo.
+    - **El grillete:** si hay ruido lejos, lanza un grillete en arco. Si te alcanza, te encadena a la argolla más cercana: no puedes alejarte, y mientras arrastras la cadena te oye vayas donde vayas. La argolla se rompe a golpes.
+    - **Las rejas**, en la segunda mitad: caen barrotes del techo y parten la sala un rato. Tampoco ella los cruza. Y la argolla aguanta dos golpes.
+    - Ningún otro jefe usa estos ataques. Probada con teclas: en Brasa tranquila se gana en menos de un minuto; en Llama firme, en unos tres minutos; en Rescoldo final el jugador automático la deja casi sin vida, pero todavía no la ha vencido.
 - **Los escondites de cada capítulo no se mueven al añadir otro.** Los escondites, pasadizos y puertas se colocan a partir de los faroles. Ahora no cuentan los faroles ni las puertas de los capítulos que llegan después, así que los de los capítulos I a V siguen exactamente donde estaban, también en las partidas guardadas.
 
 - **Más difícil desde el principio.** En Llama firme y Rescoldo final:

@@ -3953,7 +3953,10 @@ function avisoIconoEn(m,yT,ySub){
    de capítulo (etapa) y su objetivo en la guía. Sus jefes se escriben con capJefe(k,{...}).
    Mecánicas de jefe ya usadas (no repetir ninguna, ni sus animaciones):
      · el Apagavelas (cap. I, principal): caperuza que caza desde el techo y atrapa (se sale aporreando el golpe);
-       apaga los candelabros de su sala y la deja a oscuras; los candelabros se encienden golpeándolos. */
+       apaga los candelabros de su sala y la deja a oscuras; los candelabros se encienden golpeándolos.
+     · el Copista (cap. II, principal): calcos de tinta que repiten con retraso el camino de cada llama (se borran a golpes);
+       cajones que salen de las paredes (empujan, aplastan y sirven de plataforma); tinta que sube desde el suelo;
+       se mueve en una escalera de biblioteca con ruedas por un riel y baja al suelo a afilar la pluma (ahí es vulnerable). */
 const CAPS=[];
 const capEn=(C,z)=>C.zonas.some(q=>q[0]===z);
 const capZona=id=>{const C=CAPS.find(c=>c.id===id);return!!(C&&capEn(C,zone))};
@@ -4010,8 +4013,14 @@ function capPuertasDibujar(){
   for(const C of CAPS)for(const P of C.puertas){const[x,y,w,h]=P.r;if(!solid(get(x,y)))continue;const X=x*T,Y=y*T,Wp=w*T,Hp=h*T;
     if(X+Wp<cam.x-40||X>cam.x+VW+40||Y+Hp<cam.y-40||Y>cam.y+VH+40)continue;
     ctx.save();ctx.fillStyle='#0e0a0c';ctx.fillRect(X+2,Y+2,Wp-4,Hp-4);ctx.strokeStyle=P.col||'#6a4a3a';ctx.lineWidth=2;
+    if(P.dib==='lacre'){
+      // un muro de ladrillo sellado con un gran disco de lacre
+      ctx.strokeStyle='#2a1e18';for(let j=0;j<Hp;j+=12)for(let i=(j/12)%2?-10:0;i<Wp;i+=20)ctx.strokeRect(X+i+2,Y+j+2,20,12);
+      const cx=X+Wp/2,cy=Y+Hp/2;ctx.fillStyle=P.col||'#a83a2a';ctx.beginPath();for(let k=0;k<14;k++){const a=k/14*TAU,r=k%2?18:22;ctx.lineTo(cx+Math.cos(a)*r,cy+Math.sin(a)*r)}ctx.closePath();ctx.fill();
+      ctx.strokeStyle='#5a1a12';ctx.lineWidth=2;ctx.beginPath();ctx.arc(cx,cy,13,0,TAU);ctx.stroke();ctx.beginPath();ctx.moveTo(cx-6,cy+6);ctx.lineTo(cx,cy-8);ctx.lineTo(cx+6,cy+6);ctx.stroke()}
+    else{
     // raíces secas trenzadas que tapan el paso
-    for(let i=0;i<5;i++){ctx.beginPath();const o=i/4;ctx.moveTo(X+Wp*o,Y);ctx.bezierCurveTo(X+Wp*(1-o),Y+Hp*.33,X+Wp*o,Y+Hp*.66,X+Wp*(1-o),Y+Hp);ctx.stroke()}
+    for(let i=0;i<5;i++){ctx.beginPath();const o=i/4;ctx.moveTo(X+Wp*o,Y);ctx.bezierCurveTo(X+Wp*(1-o),Y+Hp*.33,X+Wp*o,Y+Hp*.66,X+Wp*(1-o),Y+Hp);ctx.stroke()}}
     ctx.restore()}}
 {const f0=drawEnemies;drawEnemies=function(){try{capPuertasDibujar()}catch(e){}return f0.apply(this,arguments)}}
 

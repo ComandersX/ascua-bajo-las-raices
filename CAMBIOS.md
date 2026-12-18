@@ -22,7 +22,14 @@ Cambios que ya se pueden probar en la web y que entrarán en la próxima versió
   - Se desliza por el techo, su sombra crece en el suelo y cae a plomo. Si te pilla debajo, te atrapa: sales aporreando el golpe (las demás llamas pueden ayudar golpeándolo). Si falla, se queda clavado y mareado.
   - Tapa los candeleros de la sala uno a uno y la deja a oscuras. Un golpe o una Chispa los vuelve a encender, y si le pegas mientras tapa uno, se le escapa.
   - En la segunda mitad lanza su gancho: si te engancha, te arrastra debajo de él. Embestir te suelta.
-- La guía marca el capítulo en su sitio de la historia, entre la Raíz Sedienta y Nevisca.
+- La guía marca los capítulos en su sitio de la historia, entre la Raíz Sedienta y Nevisca.
+- **Capítulo II: El Archivo de Sebo.** Al vencer al Apagavelas se agrieta el sello de lacre de la pared oeste de la Ciudad de los Candiles. Detrás hay otra región nueva con forma de cueva: el Pasillo del Lacre, el Archivo de Sebo (una cueva alta llena de estanterías con libros, que se sube de balda en balda), la Escalera de los Nombres (una sima con nombres grabados en cada balda) y la Sala del Copista. Tiene dos faroles, tres tablillas, criaturas nuevas en su sitio y su tarjeta de capítulo. Todo se sube con salto sencillo.
+- **Rúbrica, la aprendiza:** pasaba a limpio las listas del Consejo, nombre, color y era de cada llama, hasta que empezó a «caérsele la pluma» encima de algunos nombres. Te da una misión, «Los nombres tachados»: recoger las tres hojas que arrancó y escondió por el Archivo, y vencer al Copista. Tiene cuatro finales.
+- **El Copista, segundo jefe mediano:** el que escribía las listas sin preguntar para qué eran. Ningún otro guardián pelea así:
+  - Escribe copias de tinta de cada llama que repiten, con un segundo de retraso, el camino exacto que hiciste. Se ve por dónde van a pasar. Tocarlas quema y un golpe de aguja las borra. Si te quedas quieta, tu propia copia te alcanza.
+  - Rueda su escalera de biblioteca hasta una pared y tira de un cajón del archivo, que sale a lo ancho de la sala. Antes de salir tiembla en la pared. El frente golpea, pero encima del cajón te puedes subir, y desde ahí llegas a él.
+  - Vuelca su tintero y la tinta sube desde el suelo. Sólo te libras en alto, en las repisas o encima de un cajón. Cuando baja ya no quema.
+  - Cada pocas acciones baja de la escalera a afilar la pluma: es el momento de pegarle. Desde el suelo también se le alcanza saltando y golpeando hacia arriba, pero si te quedas debajo, se aparta rodando.
 
 **Cambiado (en el ordenador)**
 - Debajo del juego ya no salen los botones de sonido, el volumen ni el texto de ayuda: todo eso está en Opciones, dentro del juego.

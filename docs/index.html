@@ -145,7 +145,7 @@ footer{color:#5d6a7c;font-size:14px;margin-top:18px}
 <script>
 {
 const cv=document.getElementById('c'),ctx=cv.getContext('2d',{alpha:false});
-const VW=960,VH=540,T=32,W=300,H=100;
+const VW=960,VH=540,T=32,W=300,H=140;
 const MOVIL=matchMedia('(pointer:coarse)').matches;
 if(MOVIL)document.body.classList.add('movil');
 let RS=1,hiRes=true;try{if(localStorage.getItem('ascua-nitidez')==='0')hiRes=false}catch(e){}
@@ -3986,7 +3986,11 @@ function avisoIconoEn(m,yT,ySub){
        apaga los candelabros de su sala y la deja a oscuras; los candelabros se encienden golpeándolos.
      · el Copista (cap. II, principal): calcos de tinta que repiten con retraso el camino de cada llama (se borran a golpes);
        cajones que salen de las paredes (empujan, aplastan y sirven de plataforma); tinta que sube desde el suelo;
-       se mueve en una escalera de biblioteca con ruedas por un riel y baja al suelo a afilar la pluma (ahí es vulnerable). */
+       se mueve en una escalera de biblioteca con ruedas por un riel y baja al suelo a afilar la pluma (ahí es vulnerable).
+     · el Fiel (cap. III, principal): una balanza viva. Los platillos son plataformas que suben y bajan según el peso de
+       las llamas; deja caer pesas sobre el platillo donde estás (aplasta) y el otro platillo sale disparado hacia arriba
+       y lanza a quien está encima hasta su cabeza (la única forma de llegar a él); tira anillas de lastre que hacen
+       pesar a la llama (salta menos y hunde más el platillo); mece la balanza y los platillos aplastan lo que hay debajo. */
 const CAPS=[];
 const capEn=(C,z)=>C.zonas.some(q=>q[0]===z);
 const capZona=id=>{const C=CAPS.find(c=>c.id===id);return!!(C&&capEn(C,zone))};
@@ -4043,7 +4047,12 @@ function capPuertasDibujar(){
   for(const C of CAPS)for(const P of C.puertas){const[x,y,w,h]=P.r;if(!solid(get(x,y)))continue;const X=x*T,Y=y*T,Wp=w*T,Hp=h*T;
     if(X+Wp<cam.x-40||X>cam.x+VW+40||Y+Hp<cam.y-40||Y>cam.y+VH+40)continue;
     ctx.save();ctx.fillStyle='#0e0a0c';ctx.fillRect(X+2,Y+2,Wp-4,Hp-4);ctx.strokeStyle=P.col||'#6a4a3a';ctx.lineWidth=2;
-    if(P.dib==='lacre'){
+    if(P.dib==='losa'){
+      // una losa de piedra en el suelo, con un aro de hierro en el centro
+      ctx.fillStyle='#3a3430';ctx.fillRect(X+1,Y,Wp-2,Hp);ctx.strokeStyle='#15110e';ctx.lineWidth=2;ctx.strokeRect(X+1,Y,Wp-2,Hp);
+      ctx.beginPath();ctx.moveTo(X+Wp*.35,Y);ctx.lineTo(X+Wp*.45,Y+Hp);ctx.stroke();
+      ctx.strokeStyle='#7a6a58';ctx.lineWidth=3;ctx.beginPath();ctx.ellipse(X+Wp/2,Y+Hp*.45,9,5,0,0,TAU);ctx.stroke()}
+    else if(P.dib==='lacre'){
       // un muro de ladrillo sellado con un gran disco de lacre
       ctx.strokeStyle='#2a1e18';for(let j=0;j<Hp;j+=12)for(let i=(j/12)%2?-10:0;i<Wp;i+=20)ctx.strokeRect(X+i+2,Y+j+2,20,12);
       const cx=X+Wp/2,cy=Y+Hp/2;ctx.fillStyle=P.col||'#a83a2a';ctx.beginPath();for(let k=0;k<14;k++){const a=k/14*TAU,r=k%2?18:22;ctx.lineTo(cx+Math.cos(a)*r,cy+Math.sin(a)*r)}ctx.closePath();ctx.fill();
@@ -9427,7 +9436,9 @@ capitulo({
         devolver:['Cada hoja con su nombre. Si alguien baja preguntando por el suyo, aquí lo tiene. Sin cruz.'],
         mecha:['Mecha Gris vino a por el Censo. Lo abrió por la mitad y se puso a leer en voz alta. Todavía sigue.'],
         firmar:['Tu nombre está al final, con los suyos. Sin color al lado. Lo he dejado sin color a propósito.']}[misSt('c2_hojas').v]||['…'];
-      if(beaten.copista)return['¿Ha soltado la pluma? ¿Él?','Cuarenta tomos de nombres, y ya nadie los va a copiar.','Me quedaré un tiempo. Alguien tiene que leerlos. Despacio. Uno a uno.'];
+      if(beaten.copista&&!beaten.fiel)return['¿Ha soltado la pluma? ¿Él?','Cuarenta tomos de nombres, y ya nadie los va a copiar.',
+        'Al pie de la Escalera se ha soltado la losa del aro. Por ahí bajaban las llamas de las listas. Nunca supe adónde.','Si bajas… mira si alguna sigue ardiendo.'];
+      if(beaten.copista)return['Me quedaré un tiempo. Alguien tiene que leerlos. Despacio. Uno a uno.','¿Has visto a Colada? Dicen que guardaba algo de cada llama que pesaban.'];
       if(dest.f.ru_hablo)return['La Escalera de los Nombres sale por lo alto del Archivo, hacia el oeste. Al fondo está su sala.',
         'Ojo con lo que escribe: te copia. Si te quedas quieta, tu propia copia te alcanza.','Y cuando baje de la escalera a afilar la pluma… ese es tu momento.'];
       dest.f.ru_hablo=1;
@@ -9719,6 +9730,396 @@ function c2Decorado(){
   C2_ESC.forEach(([x,y,w],i)=>{const X=x*T,Y=y*T;if(!vis(X,Y,w*T,12))return;for(let k=0;k<3;k++)ctx.fillText(C2_NOMBRES[(i*3+k)%C2_NOMBRES.length],X+10+k*w*T/3,Y+11)});
   ctx.restore()}
 {const f0=drawEnemies;drawEnemies=function(){try{c2Decorado()}catch(e){}return f0.apply(this,arguments)}}
+/* ---------- Capítulo III: La Casa del Peso ----------
+   Al caer el Copista tiembla todo el Archivo, y al pie de la Escalera de los Nombres se suelta una losa con un aro.
+   Por ahí bajaban las llamas de las listas: a la Casa del Peso, donde el Fiel las pesaba una a una.
+   La que no daba el peso de su era (las hijas de dos fuegos nunca lo dan) iba a los crisoles: se fundía, se le
+   arrancaba la mecha y su cera se volvía a colar en los moldes, de un solo color. Colada, la fundidora, guardó las mechas.
+   Formas de cueva (no cajas): manchas de borde roto y túneles que serpentean, como en los capítulos de antes. */
+const C3={x0:46,x1:149,y0:94,y1:136};
+function c3Mancha(cx,cy,rx,ry,s){
+  for(let y=Math.floor(cy-ry-2);y<=cy+ry+2;y++)for(let x=Math.floor(cx-rx-2);x<=cx+rx+2;x++){
+    if(x<C3.x0||x>C3.x1||y<C3.y0||y>C3.y1)continue;
+    const dx=(x-cx)/rx,dy=(y-cy)/ry,d=dx*dx+dy*dy,n=hr(x*4.37+y*9.91+s)*.36+.2*Math.sin(x*.75+s)*Math.cos(y*.8+s*.5);
+    if(d<.78+n)set(x,y,0)}}
+function c3Tunel(x0,y0,x1,y1,r,s){const n=Math.max(2,Math.ceil(Math.hypot(x1-x0,y1-y0)));
+  for(let i=0;i<=n;i++){const t=i/n,o=Math.sin(t*Math.PI*2+s)*1.1*Math.sin(t*Math.PI);c3Mancha(x0+(x1-x0)*t,y0+(y1-y0)*t+o,r,r*.9,s+i*.23)}}
+const c3Piso=(x0,x1,y,d=4)=>{for(let j=y;j<y+d;j++)for(let x=x0;x<=x1;x++)set(x,j,1)};
+// el objeto de misión: mechas sueltas, arrancadas a las llamas antes de fundirlas
+OBJ_MIS.mecha=['Mecha suelta','#ffb860'];
+{const f0=dibObjMis;dibObjMis=function(k,x,y,t){if(k!=='mecha')return f0.apply(this,arguments);
+  ctx.save();ctx.globalCompositeOperation='lighter';glow(x,y-4,24,'#ffb860',.35+.2*Math.sin(t*5));ctx.restore();
+  ctx.save();ctx.translate(x,y+Math.sin(t*2.2)*2);ctx.strokeStyle='#2a1a10';ctx.lineWidth=2.6;ctx.lineCap='round';
+  // la mecha, rizada, con la punta todavía encendida (muy poco)
+  ctx.beginPath();ctx.moveTo(0,8);ctx.bezierCurveTo(-7,4,6,-1,-1,-6);ctx.stroke();
+  ctx.strokeStyle='#e8d8b8';ctx.lineWidth=1;ctx.stroke();
+  ctx.fillStyle='#ffd080';ctx.beginPath();ctx.ellipse(-1,-8,1.8,2.6+Math.sin(t*9)*.6,0,0,TAU);ctx.fill();ctx.restore()}}
+capitulo({
+  id:'c3',nivel:1.6,
+  tallar(){
+    // la losa del aro: un hueco en el suelo de la Escalera de los Nombres, con una repisa dentro para volver a subir
+    rect(56,91,4,3,0);
+    // el Pozo de las Pesas: una sima con repisas en zigzag, de tres en tres casillas
+    rect(53,94,10,14,0);c3Mancha(57.5,101,6.5,7.5,1);c3Mancha(55,97,3,2.5,2);
+    // un túnel al este, hasta Los Crisoles
+    c3Tunel(62,106,76,106.5,2,3);rect(62,105,16,3,0);
+    // Los Crisoles: una cueva alta y caliente, con dos fosos de cera fundida en el suelo
+    c3Mancha(92,103,16,8,4);c3Mancha(80,107,6,4,5);c3Mancha(104,106,7,5,6);rect(76,108,34,3,0);
+    // la salida del este baja en escalones hasta la Galería de los Moldes
+    rect(109,105,10,12,0);
+    // la Galería de los Moldes: larga y baja, con moldes de vela vacíos en las paredes
+    c3Mancha(128,112,13,5,8);c3Mancha(137,113,6,4.5,9);rect(115,112,25,5,0);
+    // la bajada al Canal de la Colada
+    rect(140,110,8,19,0);
+    // el Canal de la Colada: corre hacia el oeste, con dos fosos y techo alto encima de cada uno
+    c3Tunel(146,126.5,97,126.8,2.4,10);rect(95,126,50,3,0);c3Mancha(123,123.5,5,2.5,11);c3Mancha(109.5,123.5,4.5,2.5,12);rect(97,123,43,3,0);
+    // la Sala del Fiel, con la cúpula rota, y su entrada desde el canal
+    rect(60,118,34,14,0);c3Mancha(77,119,15,3.5,13);rect(93,126,3,3,0);
+    // suelos macizos (sin huecos sueltos debajo)
+    c3Piso(50,75,108);c3Piso(76,110,111);c3Piso(111,114,114);c3Piso(115,139,117);c3Piso(94,148,129);c3Piso(58,95,132);
+    // los fosos de cera: un hueco con cera hirviendo en el fondo
+    rect(109,115,2,2,1);
+    for(const[x,w]of[[88,4],[99,4]]){rect(x,111,w,1,0);rect(x,112,w,1,2)}
+    for(const[x,w]of[[121,4],[108,3]]){rect(x,129,w,1,0);rect(x,130,w,1,2)}
+    // repisas del Pozo, en zigzag y montadas una casilla sobre la siguiente: se baja dejándose caer y se sube
+    // con un salto sencillo, atravesando desde abajo la repisa de arriba
+    plat(57,93,3);plat(53,96,5);plat(57,99,5);plat(53,102,5);plat(57,105,5);
+    // los crisoles colgados del techo de Los Crisoles: sus bordes sirven de repisa
+    plat(92,107,4);plat(95,104,3);plat(89,101,3);plat(103,107,3);
+    // la Galería: baldas de moldes en dos alturas
+    plat(120,114,4);plat(126,111,4);plat(132,114,4);plat(137,111,3);
+    // la bajada al canal, en zigzag (también montadas una casilla)
+    plat(140,120,5);plat(143,123,5);plat(140,126,5);
+    // la repisa de la entrada de la Sala del Fiel
+    plat(89,129,5)},
+  zonas:[['Pozo de las Pesas',48,92,18,20,'pesas'],['Los Crisoles',66,94,43,20,'crisoles'],['Galería de los Moldes',109,105,39,16,'moldes'],
+    ['Canal de la Colada',95,121,53,10,'canal'],['Sala del Fiel',59,116,36,17,'fiel']],
+  temas:{
+    pesas:{pal:{skyT:'#2c2a26',skyB:'#0b0a08',far:'#302c26',mid:'#201d18',near:'#12100c',fog:'#b8a888',ray:'#f0e0c0',dark:'#050404',moss:'#a89878',rim:'#4a4238',acc:'#d0b070'},base:'raiz',fam:'piedra'},
+    crisoles:{pal:{skyT:'#4a2210',skyB:'#140804',far:'#4a2412',mid:'#30180c',near:'#1c0e06',fog:'#ff9a50',ray:'#ffd090',dark:'#080302',moss:'#e0a060',rim:'#7a3a18',acc:'#ffb040'},
+      musica:{root:45,sc:'phr',bpm:64,ch:[[0,2,4],[1,3,5],[0,2,4],[6,1,3]],mel:'bell',den:.18,bass:'ost',pad:.06,choir:.1},base:'cera',fam:'cera'},
+    moldes:{pal:{skyT:'#34302c',skyB:'#0d0b0a',far:'#38322c',mid:'#26221e',near:'#161310',fog:'#c8b8a0',ray:'#f4e8d4',dark:'#060505',moss:'#b8a890',rim:'#544a40',acc:'#e0c090'},base:'cera',fam:'cera'},
+    canal:{pal:{skyT:'#3a2614',skyB:'#0e0804',far:'#3a2816',mid:'#28190c',near:'#170f06',fog:'#e0a060',ray:'#ffe0a8',dark:'#060302',moss:'#d0a070',rim:'#5e3a1c',acc:'#ffa040'},base:'cera',fam:'cera'},
+    fiel:{pal:{skyT:'#2e2618',skyB:'#0a0804',far:'#30281a',mid:'#211b10',near:'#130f08',fog:'#d8c080',ray:'#fff0c0',dark:'#050402',moss:'#c8b070',rim:'#5a4a28',acc:'#ffd060'},base:'cera',fam:'cera'}},
+  lant:[[78,110],[136,116]],
+  tabs:[[58,107,'Grabado en la pared, a la altura de una vela pequeña: «Bajamos atadas de dos en dos. A mí me tocó con una que no conocía. Me dijo su nombre. Se lo repito para no olvidarlo».'],
+    [95,110,'Una tabla de medidas: «Era del Faro, siete onzas. Era de la Cera, nueve. Era de la Ceniza, cuatro». Al pie, en otra letra: «¿Y las de dos fuegos?». Nadie lo contestó.'],
+    [128,116,'En cada molde de la pared hay una vela recién colada, toda de un color. Ninguna tiene mecha. Alguien escribió con el dedo en el polvo: «Una mecha recuerda su fuego».']],
+  carteles:[['↓ Se ha soltado la losa del aro: aire caliente desde abajo',53,88.4]],
+  // ninguna criatura al lado de un farol ni de Colada: descansar y hablar tiene que ser seguro
+  enem:[['f',58,100],['c',69,107],['c',95,110],['f',96,102],['s',107,110],['c',122,116],['f',127,113],['j',125,116],['s',127,110],
+    ['c',135,128],['f',128,126],['j',116,128],['c',104,128],['f',100,126]],
+  puertas:[{r:[56,90,4,1],abierta:()=>!!beaten.copista,col:'#7a6a58',dib:'losa',
+    aviso:['La losa del aro','Al caer el Copista tembló todo el Archivo: al pie de la Escalera de los Nombres se ha soltado una losa con un aro de hierro. Por debajo sube aire caliente.']}],
+  vecino:{id:'colada',name:'Colada, la fundidora',tx:82,ty:110,voz:{g:'f',e:'adulta'},
+    spec:{e:'cera',cera:'#d8a070',ropa:'#5a3a22',ropa2:'#2a1a10',acc:'mazo',extra:'delantal',ojo:'#6a3a1a',esc:1.05},
+    bark:['(Remueve un crisol vacío por costumbre.)','Aquí abajo hace calor siempre. Por eso nadie bajaba a mirar.','Tengo las manos duras de tanta tenaza.'],
+    lineas(){
+      if(hecha('c3_mechas'))return{velas:['Ya tienen cera nueva, cada una de su color. Dos de ellas, de dos colores. Arden torcidas. Arden bien.'],
+        guardar:['Las tengo en el delantal, envueltas en paño. Por la noche les hablo. Creo que me oyen.'],
+        rubrica:['Rúbrica bajó a por ellas. Les ha puesto nombre a las tres. Uno se lo ha inventado; dice que ya lo tendría.'],
+        soltar:['Las dejé apagarse junto al crisol frío. Sin prisa. Se fueron como se va el humo de una vela buena.']}[misSt('c3_mechas').v]||['…'];
+      if(beaten.fiel)return['¿El Fiel, partido en dos? ¿Y los platillos en el suelo?','Ya no hay peso que dar. Ninguna llama tiene que pesar lo que diga nadie.','Las mechas… tráemelas, si no lo has hecho ya.'];
+      if(dest.f.co_hablo)return['La Galería de los Moldes sigue al este, bajando. Al final, el canal por donde corría la cera hasta la Sala del Fiel.',
+        'Te va a echar pesas encima. Donde tú estés, ahí cae. Pero la balanza tiene dos platillos: si cae en uno, el otro sale volando.',
+        'Súbete al otro platillo y deja que te lance. Arriba está su cabeza. Ah, y rompe las anillas que tira: pesan.'];
+      dest.f.co_hablo=1;
+      return['¿Bajas de la Escalera? ¿Con la llama entera? Hace mucho que no veía eso.','Soy Colada. Fundía aquí. Lo que el Fiel no daba por bueno venía a mis crisoles.',
+        'Las llamas de dos fuegos nunca daban el peso. Ni una. La balanza estaba hecha así.','Yo fundía la cera. Y antes, les arrancaba la mecha. Esa parte… esa parte no la tiraba.']}},
+  mision:MB('c3_mechas','colada',{t:'Las mechas sueltas',cond:()=>!!dest.f.co_hablo,
+    res:'Colada, la fundidora de la Casa del Peso, arrancaba la mecha a las llamas que el Fiel mandaba fundir. No las tiró: las escondió en los moldes de la Galería.',
+    of:['Escucha. Las mechas que arranqué, las escondí en los moldes de la Galería, donde nadie mira dos veces.',
+      'Una mecha recuerda su fuego. Si la juntas con cera, vuelve a ser alguien. O eso dicen.','Tráeme tres. Y si te cruzas con el Fiel… no le dejes pesarte.'],
+    pasos:[{buscar:'Galería de los Moldes',n:3,o:'mecha',txt:'Recoge las mechas sueltas en la Galería de los Moldes'},
+      {txt:'Vence al Fiel, al fondo del Canal de la Colada',ok:()=>!!beaten.fiel},
+      {txt:'Vuelve con Colada, en Los Crisoles',ok:()=>zone==='Los Crisoles'}],
+    cie:['Tres mechas. Y todavía tibias.','Mira esta: está rizada de dos colores. Era de una hija de dos fuegos. La recuerdo.',
+      'Ya no hay Fiel que las pese. ¿Qué hacemos con ellas?'],
+    q:'Colada sostiene las tres mechas en la palma de la mano. ¿Qué le dices?',
+    fin:[['Hazles velas nuevas, del color que quieran','velas',{cera:1,faro:1},90,1],
+      ['Guárdalas tú, que las cuidaste','guardar',{cera:2},90],
+      ['Súbeselas a Rúbrica: que les ponga nombre','rubrica',{faro:2},90,1],
+      ['Déjalas apagarse en paz','soltar',{ceniza:2},90]]}),
+  etapa:{n:'Capítulo III',t:'La Casa del Peso',ep:'«Lo que no pesa, se funde.»',au:'Ley del Contraste del Consejo',
+    r:'Las llamas de las listas no bajaban sólo a la Hondura. Primero las llevaban, atadas de dos en dos, a la Casa del Peso, bajo el Archivo. Allí el Fiel, una balanza viva, las pesaba una a una. La que no daba el peso de su era iba a los crisoles: se fundía, se le arrancaba la mecha y su cera se colaba otra vez en los moldes, toda de un color. Las hijas de dos fuegos nunca daban el peso, porque la balanza estaba hecha así. La fundidora, Colada, no tiró ninguna mecha.'},
+  abierto:()=>!!beaten.copista,
+  hecho:()=>!!beaten.fiel,
+  antes:()=>!beaten.nevisca,
+  objetivo(){
+    if(!dest.f.cap_c3)return['Al pie de la Escalera de los Nombres se ha soltado una losa: baja por ella',57,89];
+    if(!dest.f.co_hablo)return['Busca quién trabaja en Los Crisoles',82,110];
+    return['Cruza la Galería de los Moldes y sigue el Canal de la Colada hasta la Sala del Fiel',96,128]},
+  entra:1
+});
+ECHO.fiel=[64,131];
+NPC_BARK.colada=NPC_BARK.colada||[];
+
+/* ---------- el Fiel: jefe mediano del capítulo III ----------
+   Una balanza viva: una figura de latón y sebo, con los ojos vendados, sentada en lo alto de una columna,
+   con el astil de la balanza sobre los hombros y un platillo colgando de cada punta.
+   Mecánicas propias (ningún otro jefe las usa):
+   · los platillos son plataformas que suben y bajan según lo que pesan: cada llama encima hunde el suyo y sube el otro.
+   · la pesa: suelta una pesa sobre el platillo donde estás (una plomada roja marca dónde cae). Aplasta lo que hay
+     encima y debajo, y el otro platillo sale disparado hacia arriba: quien está en él sale lanzado hasta su cabeza.
+     Es la única forma de llegar a él; mientras la pesa sigue puesta, desde el platillo alto también se le alcanza saltando.
+   · el lastre: tira anillas de latón por el aire. La llama a la que alcanza pesa: salta menos, hunde más el platillo
+     y sale lanzada más baja. Las anillas se rompen de un golpe de aguja.
+   · el vaivén: mece el astil y los platillos suben y bajan; lo que esté debajo cuando bajan, queda aplastado.
+   En la segunda mitad se le cae la venda: las pesas caen antes, y cuando una cae, la siguiente ya va hacia el otro platillo.
+   Animaciones propias: el astil se inclina con el peso, las cadenas tintinean y se tensan, los platillos gotean cera,
+   la plomada oscila antes de la pesa, las anillas giran en el aire, la venda ondea y se cae, y al morir el astil se parte. */
+const FI={x0:60,x1:94,suelo:132};
+const FIX0=FI.x0*T,FIX1=FI.x1*T,FIFL=FI.suelo*T,FICX=77*T;
+const FI_REST=FIFL-3*T,FI_D=1.8*T,FI_BRAZO=5*T,FI_PANW=5*T,FI_VIGA=FIFL-8*T,FI_CAD=FI_REST-FI_VIGA,FI_LANZA=1100;
+const fiJug=()=>typeof jugadores==='function'?jugadores():[p];
+// la cima de cada platillo (0 el del oeste, 1 el del este) según la inclinación del astil
+const fiLado=i=>i?1:-1;
+const fiPanX=i=>FICX+fiLado(i)*FI_BRAZO;
+const fiPanTop=(b,i)=>FI_REST-fiLado(i)*(b?b.tau:0)*FI_D;
+const fiPanCaja=(b,i)=>({x:fiPanX(i)-FI_PANW/2,y:fiPanTop(b,i),w:FI_PANW,h:12});
+function fiAtk(l,caja){const o=p;p=l;try{return ov(atkBox(),caja)}catch(e){return false}finally{p=o}}
+capJefe('fiel',{
+  nombre:'el Fiel',voz:{g:'m',e:'adulta'},
+  arena:{gx:94,gy:126,gh:3,x0:60,x1:94,y0:117,y1:132,name:'El Fiel, el que pesa las llamas'},
+  intro:['(Las cadenas tintinean. En lo alto de la columna, una figura vendada levanta la cabeza.)',
+    'Una llama más. Súbete al platillo. No duele: sólo se pesa.','Cada era tiene su peso. El Faro, siete onzas. La Cera, nueve. La Ceniza, cuatro.',
+    'Y tú… tú no pesas lo que deberías. Lo noto sin mirar.'],
+  corto:['(El astil cruje.)','Otra vez tú. Sigues sin dar el peso.'],
+  crear(A){for(const l of fiJug())if(l){l.lastre=0;l._fiPan=-1;l._lanz=0;l._fiPb=l._fiPt=null}
+    return{x:FICX-64,y:FIFL-11.5*T,w:128,h:3*T,max:26,st:'mira',k:1.8,tau:0,tRate:2.2,top:[FI_REST,FI_REST],pv:[0,0],
+    pes:[],ani:[],bal:null,sinPesa:1,f2:0,muerto:0,venda:1,mano:0,clk:0}},
+  ia(b,dt){
+    const f2=b.hp<=b.max/2,J=fiJug().filter(l=>l&&!l.down);b.clk+=dt;b.mano=Math.max(0,b.mano-dt);
+    if(!b.guia){b.guia=1;if(typeof gtip==='function'&&typeof guideOn==='function'&&guideOn())gtip('boss_fiel','Cuando caiga una pesa, ponte en el otro platillo: te lanzará hasta su cabeza. Rompe las anillas de un golpe.')}
+    if(f2&&!b.f2){b.f2=1;b.st='venda';b.k=1.2;b.pes.forEach(q=>{if(q.st==='alza')q.t=Math.min(q.t,.6)});
+      say('El Fiel','¡Fuera la venda! Ya no hace falta: te veo, y no das el peso.',2.6);shake=Math.max(shake,9);snd('toll',46)}
+    // el peso de cada platillo: las llamas que tiene encima (más si llevan lastre) y la pesa, si está puesta
+    const w=[0,0];for(const l of J)if(l._fiPan===0||l._fiPan===1)w[l._fiPan]+=l.lastre>0?2.5:1;
+    for(const q of b.pes)if(q.st==='puesta')w[q.lado]+=4;
+    let tt=Math.max(-1,Math.min(1,(w[0]-w[1])/2));
+    b.tRate=Math.max(2.2,b.tRate-dt*30);
+    // en el vaivén también tira anillas: hay que moverse, y moverse bajo un platillo es peligroso
+    if(b.bal&&b.hp<=b.max*.75){const B=b.bal,t0=B.t,t1=B.t+dt;for(const m of b.f2?[1,2.4]:[1.6])if(t0<m*B.T/1.5&&t1>=m*B.T/1.5){fiLastre(b,J,b.f2,1);b.mano=.3}}
+    if(b.bal){const B=b.bal;B.t+=dt;const env=Math.min(1,B.t/.35)*Math.min(1,Math.max(0,(B.dur-B.t)/.35));
+      tt=Math.max(-1,Math.min(1,tt*.3+Math.sin(B.t/B.T*TAU)*env));b.tRate=12;if(B.t>=B.dur){b.bal=null;b.st='mira';b.k=f2?.6:.9}}
+    const d=tt-b.tau;b.tau+=Math.sign(d)*Math.min(Math.abs(d),b.tRate*dt);
+    const top0=b.top.slice();b.top=[fiPanTop(b,0),fiPanTop(b,1)];b.pv=[0,1].map(i=>(b.top[i]-top0[i])/Math.max(dt,1e-4));
+    // la figura: dónde está la cabeza (lo que se puede golpear)
+    b.x=FICX-64;b.y=FIFL-11.5*T;b.face=1;
+    const elegir=()=>{
+      const pesando=b.pes.length>0;
+      if(!pesando&&(b.sinPesa>=1||Math.random()<.45)){b.st='pesa';b.k=.45;b.sinPesa=0;return}
+      b.sinPesa++;
+      if(b.hp<=b.max*.85&&Math.random()<.5&&!b.bal&&!pesando){b.st='mece';b.k=.8;sfx(110,.8,'sawtooth',.04,70);return}
+      b.st='lanza';b.k=.5;b.tiros=f2?1:2};
+    // con una pesa en juego, en la primera mitad espera a que acabe antes de hacer otra cosa
+    // desde los tres cuartos de vida, mientras la plomada avisa, también tira anillas (una vez por pesa)
+    const qa=b.pes.find(q=>q.st==='alza'&&!q.tiro);
+    if(b.st==='mira'&&qa&&b.hp<=b.max*.75&&qa.t<(f2?.9:1.2)){qa.tiro=1;fiAnillaA(b,1-qa.lado,f2);b.mano=.3}
+    // con una pesa puesta, la ocasión es de las llamas: no hace otra cosa hasta que la recoge
+    if(b.st==='mira'){if(!(b.pes.length&&(!f2||b.pes.some(q=>q.st==='puesta')))&&(b.k-=dt)<=0)elegir()}
+    else if(b.st==='venda'){if((b.k-=dt)<=0){b.venda=0;b.st='mira';b.k=.6}}
+    else if(b.st==='pesa'){if((b.k-=dt)<=0){fiSoltarPesa(b,fiBlanco(b,J),f2);b.st='mira';b.k=f2?.7:.9}}
+    else if(b.st==='lanza'){if((b.k-=dt)<=0){fiLastre(b,J,f2);b.mano=.3;if(--b.tiros>0)b.k=.65;else{b.st='mira';b.k=f2?.8:1}}}
+    else if(b.st==='mece'){if((b.k-=dt)<=0){b.st='balancea';const T2=f2?1.15:1.5;b.bal={t:0,T:T2,dur:T2*3};if(!b.dijoB){b.dijoB=1;say('El vaivén','¡No te quedes debajo de los platillos!',2)}}}
+    // las pesas: la plomada avisa, la pesa cae, aplasta su platillo y lanza el de enfrente; luego se recoge
+    for(const q of b.pes){q.t-=dt;
+      if(q.st==='espera'){if(q.t<=0){q.st='alza';q.t=f2?1:1.4;sfx(600,.2,'triangle',.03,900)}}
+      else if(q.st==='alza'){q.y=FI_VIGA-fiLado(q.lado)*b.tau*FI_D+14;if(q.t<=0){q.st='cae';q.v=0}}
+      else if(q.st==='cae'){q.v+=3400*dt;q.y+=q.v*dt;const tope=b.top[q.lado]-34;if(q.y>=tope){q.y=tope;q.st='puesta';q.t=f2?1.6:2;fiImpacto(b,q,J,f2)}}
+      else if(q.st==='puesta'){q.y=b.top[q.lado]-34;if(q.t<=0){q.st='recoge'}}
+      else if(q.st==='recoge'){const meta=FI_VIGA-fiLado(q.lado)*b.tau*FI_D+14;q.y=Math.max(meta,q.y-420*dt);if(q.y<=meta+1)q.st='fin'}}
+    b.pes=b.pes.filter(q=>q.st!=='fin');
+    // al Fiel sólo se le llega cuando él suelta una pesa: no se recupera con el tiempo (ver jefes_recuperan.js)
+    b._calma=0;
+    // las anillas de lastre: vuelan en arco; pesan a quien tocan; un golpe de aguja las rompe
+    for(const a of b.ani){a.t+=dt;a.vy+=900*dt;a.x+=a.vx*dt;a.y+=a.vy*dt;
+      for(const l of J){const cx=l.x+l.w/2,cy=l.y+l.h/2;
+        if(l.atk>.04&&fiAtk(l,{x:a.x-12,y:a.y-12,w:24,h:24})){a.roto=1;burst(a.x,a.y,'#e0c070',14,220);sfx(1500,.1,'square',.03,800);break}
+        if(a.t>.3&&!(l._lanz>0)&&Math.hypot(a.x-FICX,a.y-FI_VIGA-30)>90&&Math.hypot(cx-a.x,cy-a.y)<20&&!(l.inv>0)){a.roto=1;golpeJ=l;b.ult='lastre';hurt(a.x);l.lastre=5;burst(a.x,a.y,'#c8a040',10,160);
+          if(!b.dijoL){b.dijoL=1;say('El lastre','Pesas más: saltas menos y el platillo te hunde. Se te pasa en un rato.',2.6)}break}}
+      if(!a.roto){if(a.y>FIFL-8||a.x<FIX0-20||a.x>FIX1+20)a.roto=1;
+        for(const i of[0,1]){const k=fiPanCaja(b,i);if(a.x>k.x&&a.x<k.x+k.w&&a.y>k.y-(a.alto?-2:6)&&a.y<k.y+14&&a.vy>0)a.roto=1}
+        if(a.roto){burst(a.x,Math.min(a.y,FIFL-6),'#a08040',8,140);sfx(900,.08,'square',.025,400)}}}
+    b.ani=b.ani.filter(a=>!a.roto&&a.t<4);
+    fiPlatillos(b,dt,J)},
+  muere(b,dt){b.muerto+=dt;b.tau+=(0-b.tau)*Math.min(1,dt*2);b.ani.length=0;b.pes.length=0;b.bal=null;
+    for(const l of fiJug())if(l){l.lastre=0;l._fiPan=-1;l._lanz=0}
+    if(Math.random()<.5)parts.push({x:FICX+rnd(-30,30),y:FI_VIGA+rnd(-40,10),vx:rnd(-160,160),vy:rnd(-220,-60),life:1.4,max:1.4,col:'#e0c070',s:rnd(2,4),g:500})},
+  limpiar(b){b.ani=[];b.pes=[];b.bal=null;for(const l of fiJug())if(l){l.lastre=0;l._fiPan=-1;l._lanz=0}},
+  fin(b){if(typeof ambarSoltar==='function')ambarSoltar(FICX,FIFL-40,30);
+    startTalk('El Fiel',['El astil… se me ha partido el astil.','Pesé a cuantas me trajeron. Nunca me pregunté quién había marcado las medidas.',
+      'Las de dos fuegos no pesaban menos. Pesaban distinto. La balanza no sabía qué hacer con eso.','…Dile a Colada que ya no hay nada que fundir.'],
+      ()=>{flash=.5;say('Capítulo III','El Fiel se ha partido en dos. Colada querrá saberlo',5);saveGame()})},
+  dibujar(b){fiDibujar(b)},
+  encima(b){fiEncima(b)}
+});
+// ¿a qué platillo va la pesa? Al que tiene más llamas encima; si no hay ninguna, al más cercano a la llama más cercana
+function fiBlanco(b,J){const n=[0,0];for(const l of J)if(l._fiPan===0||l._fiPan===1)n[l._fiPan]++;
+  if(n[0]!==n[1])return n[0]>n[1]?0:1;
+  if(n[0]>0)return Math.random()<.5?0:1;
+  let best=null,bd=1e9;for(const l of J){const cx=l.x+l.w/2;for(const i of[0,1]){const d=Math.abs(cx-fiPanX(i));if(d<bd){bd=d;best=i}}}
+  return best==null?(Math.random()<.5?0:1):best}
+function fiSoltarPesa(b,lado,f2){b.pes.push({lado,st:'alza',t:f2?1:1.4,y:FI_VIGA+14,v:0});sfx(600,.2,'triangle',.03,900);
+  if(!b.dijoP){b.dijoP=1;say('La pesa','La plomada roja marca dónde cae. Ponte en el otro platillo',2.4)}}
+function fiImpacto(b,q,J,f2){
+  const o=1-q.lado,k=fiPanCaja(b,q.lado);b.tRate=10;shake=Math.max(shake,10);snd('boom');sfx(70,.5,'sawtooth',.07,40);
+  burst(fiPanX(q.lado),b.top[q.lado]-10,'#e0c070',22,260,-60);
+  for(const l of J){const enX=l.x+l.w>k.x+2&&l.x<k.x+k.w-2;
+    // encima del platillo que recibe la pesa: aplastada
+    if(enX&&(l._fiPan===q.lado||(l.y+l.h<=k.y+14&&l.y+l.h>k.y-70))&&!(l.inv>0)){golpeJ=l;b.ult='pesa';hurt(fiPanX(q.lado))}
+    // en el platillo de enfrente: sale lanzada hacia arriba
+    else if(l._fiPan===o){l.vy=-FI_LANZA*(l.lastre>0?.72:1);l._lv=l.vy;l._lanz=1.4;l._fiPan=-1;l.onG=false;l.y-=2;
+      parts.push({x:l.x+l.w/2,y:l.y+l.h,vx:0,vy:200,life:.4,max:.4,col:'#ffe0a0',s:4,g:0,add:1})}}
+  // en la segunda mitad, la siguiente pesa ya va hacia el otro platillo
+  if(f2&&!q.doble){b.pes.push({lado:o,st:'espera',t:.35,y:FI_VIGA+14,v:0,doble:1})}}
+// apunta adonde vas: una anilla adonde estás y otra adonde llegarás si sigues corriendo (en la segunda mitad, tres)
+// mientras una llama está a la altura de su cabeza no tira: se la está ganando
+const fiCerca=J=>J.some(l=>l&&!l.down&&Math.hypot(l.x+l.w/2-FICX,l.y+l.h/2-FI_VIGA)<4*T);
+function fiLastre(b,J,f2,solo){const vivos=J.filter(l=>!l.down);if(!vivos.length||fiCerca(vivos))return;
+  const ox=FICX,oy=FI_VIGA+30,tv=.95;
+  for(const l of vivos){const v=l.vx||0,base=l.x+l.w/2,ys=l.y+l.h/2;
+    for(const off of solo?[v*.95]:f2?[-2*T+v*.4,v*.8,2*T+v*.4]:[0,v*.95+(v?0:(Math.random()<.5?-1:1)*2*T)]){const tx=Math.max(FIX0+20,Math.min(FIX1-20,base+off));
+      b.ani.push({x:ox,y:oy,vx:(tx-ox)/tv,vy:(ys-oy)/tv-.5*900*tv,t:0,rot:Math.random()*TAU})}}
+  sfx(1100,.15,'square',.035,600)}
+// sabe adónde vas: mientras la plomada avisa, tira anillas al platillo de enfrente (hay que romperlas para subir)
+function fiAnillaA(b,i,f2){if(fiCerca(fiJug()))return;const ox=FICX,oy=FI_VIGA+30,tv=1.05,ty=fiPanTop(b,i)-16;
+  for(const o of f2?[1.2,2.2]:[1.7]){const tx=fiPanX(i)-fiLado(i)*o*T;b.ani.push({x:ox,y:oy,vx:(tx-ox)/tv,vy:(ty-oy)/tv-.5*900*tv,t:0,rot:Math.random()*TAU,alto:1})}
+  sfx(1100,.15,'square',.035,600)}
+// los platillos y las llamas: encima se está de pie (y el platillo te lleva), por debajo se choca, y al bajar aplastan
+function fiPlatillos(b,dt,J){
+  for(const l of J){
+    const pb=l._fiPb!=null?l._fiPb:l.y+l.h,pt=l._fiPt!=null?l._fiPt:l.y,was=l._fiPan;let now=-1;
+    // el lanzamiento: sube igual se suelte o no el salto, y arriba, al lado de su cabeza, flota un momento
+    if(l._lanz>0){l._lanz-=dt;if(l.vy>=-1||l.kb>0||l.dash>0||l._lv>=0)l._lanz=0;else{l._lv+=G*dt*(l._lv>-260?.35:1);l.vy=l._lv}}
+    // el lastre: salta menos (y se le ve la anilla)
+    if(l.lastre>0){l.lastre-=dt;if(!(l._lanz>0)&&l.vy<0&&!l.onG)l.vy+=G*dt*.35}
+    for(const i of[0,1]){const k=fiPanCaja(b,i),enX=l.x+l.w>k.x+3&&l.x<k.x+k.w-3;if(!enX)continue;
+      const top0=k.y-b.pv[i]*dt;
+      if(l.vy>=0&&(was===i||(pb<=top0+10&&l.y+l.h>=k.y-2))){l.y=k.y-l.h;l.vy=0;l.onG=true;now=i;continue}
+      const dentro=l.y<k.y+k.h&&l.y+l.h>k.y+3;if(!dentro)continue;
+      // por debajo: si el platillo baja con fuerza, aplasta; si no, sólo aparta
+      if(b.pv[i]>120&&!(l.inv>0)){golpeJ=l;b.ult='aplasta';hurt(fiPanX(i))}
+      if(l.vy<0&&pt>=top0+k.h-8){l.y=k.y+k.h;l.vy=0;continue}
+      const izq=l.x+l.w/2<fiPanX(i),dx=izq?k.x-(l.x+l.w)-1:k.x+k.w-l.x+1;
+      if(typeof empujar==='function')empujar(l,dx,0);else l.x+=dx}
+    l._fiPan=now;l._fiPb=l.y+l.h;l._fiPt=l.y}}
+// el decorado de la sala: la columna, y fuera del combate la balanza quieta (o partida, si ya se venció)
+function fiColumna(){const y0=FI_VIGA+16;ctx.save();
+  const g=ctx.createLinearGradient(FICX-20,0,FICX+20,0);g.addColorStop(0,'#3a3020');g.addColorStop(.5,'#8a7448');g.addColorStop(1,'#2a2214');
+  ctx.fillStyle=g;ctx.fillRect(FICX-18,y0,36,FIFL-y0);ctx.strokeStyle='#16120a';ctx.lineWidth=2;ctx.strokeRect(FICX-18,y0,36,FIFL-y0);
+  // las marcas de medida grabadas, con sus números
+  ctx.strokeStyle='rgba(255,230,160,.35)';ctx.fillStyle='rgba(255,230,160,.35)';ctx.font='9px "Alegreya Sans",serif';ctx.lineWidth=1;
+  for(let y=y0+16,n=1;y<FIFL-8;y+=22,n++){ctx.beginPath();ctx.moveTo(FICX-14,y);ctx.lineTo(FICX-(n%2?4:8),y);ctx.stroke();if(n%2)ctx.fillText(String(n),FICX+2,y+3)}
+  ctx.fillStyle='#2a2214';ctx.fillRect(FICX-26,FIFL-10,52,10);ctx.restore()}
+function fiQuieta(){if(FICX<cam.x-260||FICX>cam.x+VW+260||FIFL<cam.y-40||FI_VIGA-120>cam.y+VH)return;
+  fiColumna();ctx.save();
+  if(beaten.fiel){
+    // el astil partido en el suelo y los platillos volcados
+    ctx.fillStyle='#6a5428';ctx.save();ctx.translate(FICX-90,FIFL-8);ctx.rotate(-.12);ctx.fillRect(-70,-5,140,10);ctx.restore();
+    ctx.save();ctx.translate(FICX+80,FIFL-6);ctx.rotate(.2);ctx.fillRect(-60,-5,120,10);ctx.restore();
+    for(const i of[0,1]){ctx.save();ctx.translate(fiPanX(i)+fiLado(i)*30,FIFL-8);ctx.rotate(fiLado(i)*.5);fiPlatillo(0,0,.9);ctx.restore()}}
+  else{fiAstil(0,1);for(const i of[0,1])fiCadenas(i,FI_VIGA,FI_REST,0),fiPlatillo(fiPanX(i),FI_REST,1)}
+  ctx.restore()}
+{const f0=drawEnemies;drawEnemies=function(){const r=f0.apply(this,arguments);
+  try{if(!(boss&&boss.kind==='fiel'))fiQuieta()}catch(e){}return r}}
+function fiAstil(tau,a){const dy=tau*FI_D,ang=Math.atan2(dy,FI_BRAZO);ctx.save();ctx.globalAlpha=a;ctx.translate(FICX,FI_VIGA);ctx.rotate(ang);
+  ctx.fillStyle='#7a6030';ctx.strokeStyle='#1a140a';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-FI_BRAZO-8,-4);ctx.lineTo(0,-9);ctx.lineTo(FI_BRAZO+8,-4);ctx.lineTo(FI_BRAZO+8,4);ctx.lineTo(0,7);ctx.lineTo(-FI_BRAZO-8,4);ctx.closePath();ctx.fill();ctx.stroke();
+  ctx.fillStyle='#c8a050';for(const s of[-1,1]){ctx.beginPath();ctx.arc(s*FI_BRAZO,0,6,0,TAU);ctx.fill();ctx.stroke()}
+  // el fiel: la aguja del centro, que marca hacia dónde se inclina
+  ctx.strokeStyle='#e8c870';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(0,-6);ctx.lineTo(0,-34);ctx.stroke();ctx.restore()}
+function fiCadenas(i,yA,yB,tiembla){const x=fiPanX(i);ctx.save();ctx.strokeStyle='#8a7448';ctx.lineWidth=1.6;
+  for(const o of[-FI_PANW/2+8,0,FI_PANW/2-8]){const x1=x+o,sw=tiembla?Math.sin(time*30+o)*3:0;
+    for(let y=yA+4,n=0;y<yB-4;y+=9,n++){const t=(y-yA)/(yB-yA),xx=x+(x1-x)*t+sw*Math.sin(t*Math.PI);ctx.beginPath();ctx.ellipse(xx,y,n%2?1.6:3,4,0,0,TAU);ctx.stroke()}}
+  ctx.restore()}
+function fiPlatillo(x,y,a){ctx.save();ctx.globalAlpha=a;
+  const g=ctx.createLinearGradient(0,y,0,y+26);g.addColorStop(0,'#c8a050');g.addColorStop(1,'#4a3818');
+  ctx.fillStyle=g;ctx.strokeStyle='#1a140a';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x-FI_PANW/2,y);ctx.lineTo(x+FI_PANW/2,y);ctx.quadraticCurveTo(x+FI_PANW/2-10,y+26,x,y+26);ctx.quadraticCurveTo(x-FI_PANW/2+10,y+26,x-FI_PANW/2,y);ctx.fill();ctx.stroke();
+  ctx.strokeStyle='#f0d890';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(x-FI_PANW/2+4,y+2);ctx.lineTo(x+FI_PANW/2-4,y+2);ctx.stroke();
+  // gotas de cera que cuelgan del borde
+  ctx.fillStyle='#e8d0a0';for(let k=0;k<4;k++){const xx=x-30+k*20,l=4+4*Math.abs(Math.sin(time*1.3+k*2.1));ctx.beginPath();ctx.ellipse(xx,y+22+l*.5,1.8,l*.6,0,0,TAU);ctx.fill()}
+  ctx.restore()}
+// la figura: alta y delgada, de latón y sebo, con el astil sobre los hombros, vendada (hasta la segunda mitad)
+function fiCuerpo(b){
+  const cx=FICX,by=FI_VIGA+50,dorm=b.dormido,cae=!b.alive,ang=Math.atan2(b.tau*FI_D,FI_BRAZO),st=b.st;
+  ctx.save();ctx.translate(cx,by);ctx.scale(1.35,1.35);
+  if(st==='mece'||st==='balancea')ctx.rotate(Math.sin(time*8)*.04);
+  if(cae)ctx.translate(0,Math.min(40,b.muerto*30));
+  // el cuerpo: una vela larga de sebo con una armadura de latón en el pecho
+  ctx.fillStyle='#d8c8a0';ctx.strokeStyle='#1e180e';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-16,0);ctx.lineTo(-14,-58);ctx.quadraticCurveTo(0,-66,14,-58);ctx.lineTo(16,0);ctx.closePath();ctx.fill();ctx.stroke();
+  ctx.fillStyle='#8a6a30';ctx.beginPath();ctx.moveTo(-15,-44);ctx.lineTo(15,-44);ctx.lineTo(12,-14);ctx.lineTo(-12,-14);ctx.closePath();ctx.fill();ctx.stroke();
+  // la ranura del pecho, por donde salen las anillas (brilla al tirar)
+  ctx.fillStyle=b.mano>0||st==='lanza'?'#ffd070':'#20180c';ctx.fillRect(-7,-32,14,3);
+  // los brazos sujetan el astil, que se inclina
+  ctx.save();ctx.rotate(ang);ctx.strokeStyle='#c8b890';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(-12,-50);ctx.lineTo(-30,-64);ctx.moveTo(12,-50);ctx.lineTo(30,-64);ctx.stroke();ctx.restore();
+  // la cabeza: mecha encendida, cara de sebo y la venda roja (ondea; en la segunda mitad ya no está)
+  const hy=-78+(dorm?8:0);ctx.fillStyle='#e8dcc0';ctx.beginPath();ctx.ellipse(0,hy,12,15,0,0,TAU);ctx.fill();ctx.stroke();
+  if(!cae)flame(ctx,0,hy-16,.36,dorm?.35:1);
+  if(b.venda){ctx.fillStyle='#a02a20';ctx.fillRect(-13,hy-4,26,7);ctx.beginPath();ctx.moveTo(12,hy-3);ctx.quadraticCurveTo(26,hy+2+Math.sin(time*5)*4,34,hy-2+Math.sin(time*6)*6);ctx.lineTo(30,hy+6);ctx.quadraticCurveTo(22,hy+6,12,hy+4);ctx.fill()}
+  else{ctx.fillStyle='#ff9a30';ctx.beginPath();ctx.ellipse(0,hy-1,5,4,0,0,TAU);ctx.fill();ctx.fillStyle='#2a0a04';ctx.beginPath();ctx.arc(0,hy-1,2,0,TAU);ctx.fill();
+    ctx.save();ctx.globalCompositeOperation='lighter';glow(0,hy-1,18,'#ff9a30',.4);ctx.restore()}
+  ctx.restore()}
+function fiDibujar(b){
+  fiColumna();
+  const tau=b.tau||0;
+  if(!b.alive&&b.muerto>.3){
+    // el astil se parte por el centro: cada mitad cae hacia su lado
+    const k=Math.min(1,(b.muerto-.3)*1.2);for(const s of[-1,1]){ctx.save();ctx.translate(FICX+s*FI_BRAZO*.5,FI_VIGA+k*k*(FIFL-FI_VIGA-14));ctx.rotate(s*k*.6);
+      ctx.fillStyle='#7a6030';ctx.fillRect(-FI_BRAZO*.5,-4,FI_BRAZO,8);ctx.restore()}
+    for(const i of[0,1])fiPlatillo(fiPanX(i),Math.min(FIFL-26,fiPanTop(b,i)+k*k*200),1)}
+  else{
+    fiAstil(tau,1);
+    const tiembla=b.st==='mece'||b.st==='balancea';
+    for(const i of[0,1]){const yA=FI_VIGA-fiLado(i)*tau*FI_D,top=fiPanTop(b,i);fiCadenas(i,yA,top,tiembla);fiPlatillo(fiPanX(i),top,1)}}
+  if(b.fl>0)ctx.filter='brightness(2.2)';
+  fiCuerpo(b);ctx.filter='none';
+  // las pesas: de latón, con su número; la plomada roja marca adónde caen
+  for(const q of b.pes||[]){const x=fiPanX(q.lado);
+    if(q.st==='alza'||q.st==='espera'){const yA=FI_VIGA-fiLado(q.lado)*tau*FI_D,top=fiPanTop(b,q.lado),sw=Math.sin(time*7)*6;
+      ctx.save();ctx.strokeStyle='rgba(255,70,50,.85)';ctx.setLineDash([6,5]);ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x+sw*.3,yA);ctx.lineTo(x+sw,top);ctx.stroke();ctx.setLineDash([]);
+      ctx.fillStyle='#ff5a40';ctx.beginPath();ctx.moveTo(x+sw-5,top-12);ctx.lineTo(x+sw+5,top-12);ctx.lineTo(x+sw,top-2);ctx.closePath();ctx.fill();
+      // el platillo marcado parpadea
+      if(Math.sin(time*16)>0){ctx.globalAlpha=.25;ctx.fillStyle='#ff6040';ctx.fillRect(x-FI_PANW/2,top-60,FI_PANW,60)}ctx.restore()}
+    if(q.st!=='espera'){const y=q.st==='alza'?FI_VIGA-fiLado(q.lado)*tau*FI_D+14:q.y;
+      ctx.save();ctx.translate(x,y);if(q.st==='alza')ctx.rotate(Math.sin(time*7)*.08);
+      ctx.strokeStyle='#8a7448';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(0,-Math.max(0,y-(FI_VIGA-fiLado(q.lado)*tau*FI_D)));ctx.stroke();
+      ctx.fillStyle='#a08040';ctx.strokeStyle='#2a200c';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-14,4);ctx.lineTo(14,4);ctx.lineTo(20,34);ctx.lineTo(-20,34);ctx.closePath();ctx.fill();ctx.stroke();
+      ctx.beginPath();ctx.arc(0,0,5,0,TAU);ctx.stroke();ctx.fillStyle='#2a200c';ctx.font='bold 12px serif';ctx.textAlign='center';ctx.fillText('IV',0,26);ctx.restore()}}
+  // las anillas de lastre, girando en el aire
+  for(const a of b.ani||[]){ctx.save();ctx.translate(a.x,a.y);ctx.rotate(a.rot+a.t*9);ctx.scale(1,.55+.45*Math.abs(Math.sin(a.t*7)));
+    ctx.strokeStyle='#d8b050';ctx.lineWidth=4;ctx.beginPath();ctx.arc(0,0,10,0,TAU);ctx.stroke();ctx.strokeStyle='#fff0b0';ctx.lineWidth=1;ctx.beginPath();ctx.arc(0,0,10,-.6,.3);ctx.stroke();ctx.restore()}
+  if(!b.dormido&&b.alive)light(FICX,FI_VIGA-60,90,.45,'#ffd080')}
+// encima de las llamas: la anilla del lastre en las llamas que pesan
+function fiEncima(b){
+  if(!b||b.kind!=='fiel')return;
+  ctx.save();ctx.setTransform(RS,0,0,RS,Math.round(-cam.x)*RS,Math.round(-cam.y)*RS);
+  for(const l of fiJug()){if(!l||!(l.lastre>0))continue;const x=l.x+l.w/2,y=l.y+l.h-6;
+    ctx.strokeStyle='#d8b050';ctx.lineWidth=3;ctx.beginPath();ctx.ellipse(x,y,14,4,0,0,TAU);ctx.stroke();
+    ctx.strokeStyle='#8a7448';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(x+12,y);ctx.quadraticCurveTo(x+18,y+8,x+10,y+12);ctx.stroke();
+    if(Math.random()<.2)parts.push({x:x+rnd(-12,12),y:y+4,vx:0,vy:rnd(40,90),life:.3,max:.3,col:'#d8b050',s:2,g:300})}
+  ctx.restore()}
+// la Casa del Peso se ve como una fundición: crisoles con cera brillando, moldes en la Galería y cera en los fosos
+function c3Decorado(){
+  if(!(cam.x<150*T&&cam.x+VW>46*T&&cam.y<136*T&&cam.y+VH>90*T))return;
+  const vis=(x,y,w,h)=>x+w>cam.x-20&&x<cam.x+VW+20&&y+h>cam.y-20&&y<cam.y+VH+20;
+  ctx.save();
+  // la cera hirviendo de los fosos (encima de los pinchos del fondo)
+  for(const[x,y,w]of[[88,112,4],[99,112,4],[121,130,4],[108,130,3]]){const X=x*T,Y=y*T;if(!vis(X,Y-10,w*T,T+10))continue;
+    const g=ctx.createLinearGradient(0,Y-6,0,Y+T);g.addColorStop(0,'#ffd070');g.addColorStop(.4,'#ff8a30');g.addColorStop(1,'#7a2a08');ctx.fillStyle=g;
+    ctx.beginPath();ctx.moveTo(X,Y+T);for(let xx=X;xx<=X+w*T;xx+=8)ctx.lineTo(xx,Y-2+Math.sin(xx*.15+time*3)*3);ctx.lineTo(X+w*T,Y+T);ctx.closePath();ctx.fill();
+    if(Math.random()<.15)parts.push({x:X+rnd(4,w*T-4),y:Y-2,vx:0,vy:rnd(-90,-40),life:.6,max:.6,col:'#ffb040',s:rnd(2,3),g:200,add:1});
+    ctx.save();ctx.globalCompositeOperation='lighter';glow(X+w*T/2,Y,w*T*.8,'#ff8a30',.25);ctx.restore()}
+  // los crisoles colgados: ollas de hierro con el borde como repisa y cera brillante dentro
+  for(const[x,y,w]of[[92,107,4],[95,104,3],[89,101,3],[103,107,3]]){const X=x*T,Y=y*T,Wp=w*T;if(!vis(X,Y-160,Wp,200))continue;
+    ctx.strokeStyle='#2a2018';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(X+6,Y);ctx.lineTo(X+Wp/2,Y-120);ctx.lineTo(X+Wp-6,Y);ctx.stroke();
+    ctx.fillStyle='#2a221c';ctx.beginPath();ctx.moveTo(X,Y+2);ctx.lineTo(X+Wp,Y+2);ctx.quadraticCurveTo(X+Wp-6,Y+34,X+Wp/2,Y+36);ctx.quadraticCurveTo(X+6,Y+34,X,Y+2);ctx.fill();
+    ctx.fillStyle='#ffb050';ctx.fillRect(X+5,Y+3,Wp-10,3)}
+  // los moldes de la Galería: huecos con forma de vela en la pared, algunos con una vela colada sin mecha
+  for(let x=116;x<139;x+=3){const X=x*T+8,Y=115*T-8;if(!vis(X,Y-40,20,50))continue;const h=hr(x*3.3);
+    ctx.fillStyle='#120e0a';ctx.beginPath();ctx.moveTo(X,Y);ctx.lineTo(X,Y-30);ctx.quadraticCurveTo(X+8,Y-40,X+16,Y-30);ctx.lineTo(X+16,Y);ctx.closePath();ctx.fill();
+    if(h<.6){ctx.fillStyle=['#c8b0d8','#e0c890','#a8c8d8','#d8a0a0'][(h*7|0)%4];ctx.fillRect(X+3,Y-26,10,26)}}
+  ctx.restore()}
+{const f0=drawEnemies;drawEnemies=function(){try{c3Decorado()}catch(e){}return f0.apply(this,arguments)}}
 /* ---------- bucle ---------- */
 newGame();state='title';syncAudioUI();
 window._t={get,ZONES,ENEM,dest:()=>dest,quedan,coop:()=>coop,P1,P2,unirJ2,dejarJ2,golpear:q=>{golpeJ=q;return hurt(q.x+q.w/2+10)},hablar:(n,l,e)=>startTalk(n,l,e),pregunta,hit2:()=>hit2,down2:()=>down2,killBoss:()=>{if(boss&&boss.alive){boss.hp=0;killBoss()}},loadGame,newGame,setState:v=>state=v,getState:()=>state,talk:()=>talk,story:()=>story,msg:()=>msg,zone:()=>zone,interact:()=>0,openCron,openWard,toggleMap,openOpts,titleItems,pauseItems,aTitulo,TABS,NPCS,LANT,CHESTS,ECHO,ARENA,setPaused:v=>paused=v,optOpen:()=>optOpen,objective:typeof objective==='function'?objective:null};

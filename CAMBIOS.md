@@ -30,6 +30,15 @@ Cambios que ya se pueden probar en la web y que entrarán en la próxima versió
   - Rueda su escalera de biblioteca hasta una pared y tira de un cajón del archivo, que sale a lo ancho de la sala. Antes de salir tiembla en la pared. El frente golpea, pero encima del cajón te puedes subir, y desde ahí llegas a él.
   - Vuelca su tintero y la tinta sube desde el suelo. Sólo te libras en alto, en las repisas o encima de un cajón. Cuando baja ya no quema.
   - Cada pocas acciones baja de la escalera a afilar la pluma: es el momento de pegarle. Desde el suelo también se le alcanza saltando y golpeando hacia arriba, pero si te quedas debajo, se aparta rodando.
+- **Capítulo III: La Casa del Peso.** Al caer el Copista tiembla todo el Archivo y, al pie de la Escalera de los Nombres, se suelta una losa con un aro de hierro. Debajo hay otra región con forma de cueva, más honda: el Pozo de las Pesas (una sima con repisas en zigzag), Los Crisoles (una cueva caliente con fosos de cera hirviendo y crisoles colgados del techo), la Galería de los Moldes (con moldes de vela en las paredes), el Canal de la Colada y la Sala del Fiel. Tiene dos faroles, tres tablillas, criaturas nuevas en su sitio y su tarjeta de capítulo. Todo se sube con salto sencillo. El mapa de la historia principal crece hacia abajo otra vez, y las partidas guardadas siguen valiendo.
+- **Colada, la fundidora:** fundía en los crisoles las llamas que el Fiel no daba por buenas y les arrancaba la mecha, pero nunca tiró ninguna. Te da una misión, «Las mechas sueltas»: recoger tres mechas escondidas en los moldes de la Galería y vencer al Fiel. Tiene cuatro finales.
+- **El Fiel, tercer jefe mediano:** una balanza viva, vendada, sentada en lo alto de una columna con un platillo colgando de cada punta del astil. Ningún otro guardián pelea así:
+  - Los platillos son plataformas que suben y bajan según lo que pesan: cada llama encima hunde el suyo y sube el otro.
+  - Suelta una pesa sobre el platillo donde estás, y una plomada roja marca dónde va a caer. Aplasta lo que hay encima y debajo, y el otro platillo sale disparado: quien esté en él sale lanzada hasta su cabeza. Es la única forma de llegar a él. Mientras la pesa sigue puesta, desde el platillo alto también se le alcanza saltando.
+  - Tira anillas de latón en arco, también hacia el platillo al que tienes que subir. La llama a la que alcanza pesa durante unos segundos: salta menos, hunde más el platillo y sale lanzada más baja. Las anillas se rompen de un golpe de aguja.
+  - Mece el astil: los platillos suben y bajan, y lo que haya debajo cuando bajan queda aplastado.
+  - En la segunda mitad se le cae la venda: las pesas caen antes y, cuando cae una, la siguiente ya va hacia el otro platillo.
+  - Como sólo se le alcanza cuando él suelta una pesa, no recobra vida con el tiempo.
 
 **Cambiado (en el ordenador)**
 - Debajo del juego ya no salen los botones de sonido, el volumen ni el texto de ayuda: todo eso está en Opciones, dentro del juego.

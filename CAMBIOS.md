@@ -44,6 +44,15 @@ Cambios que ya se pueden probar en la web y que entrarán en la próxima versió
   - **Ramales opcionales, en cualquier orden:** Los Telares Viejos, una galería alta con su propio farol, y El Hondo del Ovillo, una hondonada bajo La Devanadera. Cada uno tiene su tablilla.
   - **Segunda entrada:** una grieta en el suelo de la Galería de las Mechas Cortas, del capítulo I, baja directamente a Los Tendederos. Todo se sube con salto sencillo.
   - Tiene tres faroles, cuatro tablillas, criaturas nuevas en su sitio y su tarjeta de capítulo. Colada, en Los Crisoles, cuenta adónde iba la cera.
+- **Más difícil desde el principio.** En Llama firme y Rescoldo final:
+  - Las criaturas aguantan un golpe más.
+  - Ya en la primera zona casi un tercio son curtidas o feroces.
+  - Todo se mueve algo más rápido.
+  - Tras un golpe quedas protegida menos rato.
+  - Curarse cuesta más brillo.
+  - Los guardianes tienen más vida: ×1,4 en Llama firme, ×1,75 en Rescoldo final.
+  
+  Brasa tranquila se queda como estaba. Las partidas guardadas recogen el cambio al cargar.
 - **Los altares de las pruebas, bien colocados.** Cada altar se colocaba solo y a veces caía en mal sitio. En las tres partes:
   - Algunos quedaban sobre suelo agrietado, que se rompe a golpes y los dejaba flotando: la Cera en la principal, y la Ceniza y los dos fuegos en la víspera.
   - Otros caían junto a fosos de pinchos o al borde del mapa.

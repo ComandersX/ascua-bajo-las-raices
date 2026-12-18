@@ -389,8 +389,8 @@ function placePlayer(){
 /* ---------- dificultad ---------- */
 const DIFF=[
   {n:'Brasa tranquila',d:'Para disfrutar de la historia, con una guía que te dice adónde ir.',bhp:.85,spd:.92,inv:1.6,heal:27,ehp:0},
-  {n:'Llama firme',d:'El desafío pensado para el juego: enemigos duros y guardianes rápidos.',bhp:1.2,spd:1.1,inv:1.1,heal:38,ehp:1},
-  {n:'Rescoldo final',d:'Cada golpe quita dos ascuas y los guardianes no perdonan.',bhp:1.5,spd:1.22,inv:.85,heal:50,ehp:2,dmg:2}];
+  {n:'Llama firme',d:'El desafío pensado para el juego: criaturas curtidas desde el principio, guardianes rápidos y curarse cuesta.',bhp:1.4,spd:1.18,inv:.9,heal:46,ehp:2},
+  {n:'Rescoldo final',d:'Cada golpe quita dos ascuas, curarse cuesta caro y los guardianes no perdonan.',bhp:1.75,spd:1.3,inv:.75,heal:58,ehp:3,dmg:2}];
 let diff=1;try{const v=+localStorage.getItem('ascua-diff');if(v>=0&&v<=3&&localStorage.getItem('ascua-diff')!==null)diff=Math.min(v,DIFF.length-1)}catch(e){}
 const D=()=>DIFF[diff];
 function changeDiff(d){diff=(diff+d+DIFF.length)%DIFF.length;try{localStorage.setItem('ascua-diff',diff)}catch(e){}snd('blip',420+diff*120);
@@ -3414,7 +3414,9 @@ function enemigoAjustar(e,a){
   const [t,tx,ty]=a;
   // rango: más curtidos y feroces cuanto más avanzada está la zona
   const z=zoneAt(tx,ty),zi=z?ZONES.indexOf(z):0,f=ZONES.length>1?Math.min(1,zi/(ZONES.length-1)):0,h=hr(tx*7.31+ty*13.17);
-  e.rango=h<.04+.16*f?2:h<.16+.32*f?1:0;e.hp+=e.rango*2;e.hp0=e.hp;
+  // fuera de Brasa tranquila hay curtidas ya desde la primera zona (casi un tercio) y feroces desde el principio
+  const r2=diff>0?.08+.16*f:.04+.16*f,r1=diff>0?.30+.30*f:.16+.32*f;
+  e.rango=h<r2?2:h<r1?1:0;e.hp+=e.rango*2;e.hp0=e.hp;
   // en el suelo: que pise algo
   if(SUELO_T[t]&&!pisable(tx,ty)){for(let d=1;d<=5;d++){const c=[tx-d,tx+d].find(x=>pisable(x,ty));if(c!=null){e.x+=(c-tx)*T;break}}}
   // lejos de los faroles: el farol es un sitio seguro

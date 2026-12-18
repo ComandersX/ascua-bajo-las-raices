@@ -5445,18 +5445,25 @@ if(typeof drawVentisca==='function')drawVentisca=function(b){
     ctx.fillStyle='#e8f6ff';ctx.fillRect(cx-5.8,cy-11,1.6,1.6);ctx.fillRect(cx+4.2,cy-11,1.6,1.6)});
 };
 /* ---------- hechizos: uno propio de cada llama (tecla E) ----------
-   Cuestan brillo y tienen su espera. Están pensados para ayudarse entre llamas (y para el jefe final de las tres):
-     · Ascua, Llama Oscura: una onda de sombra que ralentiza a las criaturas y al guardián que alcanza.
-     · Pavesa, Enjambre de Chispas: un señuelo de chispas; las criaturas de alrededor lo persiguen a él y no a las llamas,
-       y los proyectiles que lo tocan se deshacen.
-     · Tea, Escudo de Cera: Tea y las llamas que tiene al lado quedan protegidas del siguiente golpe un rato.
+   Cuestan brillo (lo de unos tres golpes, o casi una cura) y tienen su espera. Hacen daño y se pueden fallar:
+     · Ascua, Llama Oscura: una bola de sombra que vuela, estalla al tocar algo (o la pared) y deja lentas a las
+       criaturas y al guardián que pilla. Si no toca nada, se deshace.
+     · Pavesa, Enjambre de Chispas: lo lanza en arco y se queda donde cae (o pegado a lo que toca). Las criaturas de
+       alrededor lo persiguen a él y no a las llamas, pica a lo que tiene dentro y deshace los proyectiles.
+     · Tea, Escudo de Cera: levanta un muro de cera delante (o encima, mirando arriba). Al salir empuja y hace daño;
+       luego para los golpes y los proyectiles que vienen por ese lado, a ella y a las llamas que tenga detrás.
+       Lo que llega por el otro lado sí da. Las criaturas no lo cruzan y el guardián lo rompe.
+   Apuntar: por sí solo va a lo más cercano que se vea (por delante mejor). Para dirigirlo: mantener ↑/↓ (con ←/→ para
+   las diagonales), la palanca derecha del mando, o el ratón si se acaba de mover sobre el juego.
    En compañía cada llama lanza el suyo con su botón (la segunda en el teclado, con B; en línea también). */
 const HZ={
-  ascua:{n:'Llama Oscura',d:'Una onda de sombra: las criaturas que alcanza van mucho más lentas, y el guardián, algo más',col:'#8a6ad8',coste:30,cd:9},
-  pavesa:{n:'Enjambre de Chispas',d:'Un señuelo de chispas: las criaturas lo persiguen y los proyectiles que lo tocan se deshacen',col:'#ffd25a',coste:30,cd:9},
-  tea:{n:'Escudo de Cera',d:'Tú y las llamas que tengas al lado aguantáis el siguiente golpe sin daño',col:'#ffb070',coste:30,cd:10}};
-const HZ_R_OSCURA=240,HZ_LENTO=.4,HZ_LENTO_J=.65,HZ_R_SEN=330,HZ_R_ESC=150;
-let hzSen=[],hzOndas=[];
+  ascua:{n:'Llama Oscura',d:'Una bola de sombra que va a lo más cercano (o adonde apuntes): hace daño y deja lento lo que pilla',col:'#8a6ad8',coste:30,cd:9,alc:600},
+  pavesa:{n:'Enjambre de Chispas',d:'Un enjambre que se queda donde cae: las criaturas lo persiguen, les pica y deshace los proyectiles',col:'#ffd25a',coste:30,cd:9,alc:380},
+  tea:{n:'Escudo de Cera',d:'Un muro de cera que empuja y hace daño, y para lo que te llega por ese lado',col:'#ffb070',coste:30,cd:10,alc:240}};
+const HZ_B={v:760,r:14,ex:92,dano:3,salp:1.5},HZ_LENTO=.4,HZ_LENTO_J=.65;
+const HZ_S={v:560,g:1100,r:250,pica:.5,cada:.4,radio:52,d:4.5};
+const HZ_M={d:6,golpes:3,dano:3,emp:84};
+let hzSen=[],hzOndas=[],hzBolas=[],hzMuros=[];
 // la tecla: E (y se puede cambiar en Opciones, como las demás)
 BIND_DEF.g=['KeyE',null];
 {let v=null;try{v=JSON.parse(localStorage.getItem('ascua-teclas')||'null')}catch(e){}BIND.g=v&&Array.isArray(v.g)?[v.g[0]||null,v.g[1]||null]:BIND_DEF.g.slice();buildKM()}
@@ -5470,30 +5477,93 @@ TOUCH_LBL.g='«Hechizo»';
 if(typeof KM2!=='undefined')KM2.KeyB='g';
 const hzDe=ch=>HZ[ch]||HZ.ascua;
 const hzListo=q=>!(q.hzCd>0);
-function hzLanzar(){const H=hzDe(chId),q=p;
+/* ---- apuntar ---- */
+const hzRaton={t:-1e9};
+cv.addEventListener('pointermove',e=>{if(e.pointerType==='mouse')hzRaton.t=performance.now()},{passive:true});
+const hzRatonVivo=()=>typeof RT!=='undefined'&&RT.dentro&&performance.now()-hzRaton.t<3000;
+// el mando de cada llama: el de la primera es el primero que no tenga otra plaza
+function hzPadDe(q){const L=navigator.getGamepads?navigator.getGamepads():[];
+  if(typeof PLAZAS==='undefined'||q===P1){for(const g of L)if(g&&g.connected&&!(typeof PLAZAS!=='undefined'&&PLAZAS.some(s=>s.pad===g.index)))return g;return null}
+  const s=plazaDe(q);return s&&typeof s.pad==='number'&&s.pad>=0?L[s.pad]||null:null}
+function hzPalanca(q){const g=hzPadDe(q);if(!g)return null;const ax=g.axes[2]||0,ay=g.axes[3]||0,m=Math.hypot(ax,ay);return m>.55?{x:ax/m,y:ay/m}:null}
+// ¿se ve de un punto a otro? (las paredes tapan)
+function hzVista(x0,y0,x1,y1){const n=Math.ceil(Math.hypot(x1-x0,y1-y0)/12);
+  for(let i=1;i<n;i++){const x=x0+(x1-x0)*i/n,y=y0+(y1-y0)*i/n;if(solid(get(Math.floor(x/T),Math.floor(y/T))))return false}return true}
+function hzBlancos(){const L=[];for(const e of enemies)if(e&&!e.dead&&!e.lejos)L.push({e,x:e.x+e.w/2,y:e.y+e.h/2});
+  if(boss&&boss.alive&&!boss.hidden&&!boss.dormido)L.push({e:boss,x:boss.x+boss.w/2,y:boss.y+boss.h/2});return L}
+/* adónde va: a mano (↑/↓, palanca, ratón) o solo (lo más cercano que se vea). man=1 si lo ha dirigido la jugadora */
+function hzApuntar(q,alc){const cx=q.x+q.w/2,cy=q.y+q.h/2;
+  if(down.u||down.d){const x=down.l?-1:down.r?1:0,y=down.u?-1:1,k=Math.hypot(x,y);return{x:x/k,y:y/k,man:1}}
+  const pa=hzPalanca(q);if(pa)return{x:pa.x,y:pa.y,man:1};
+  if(q===P1&&hzRatonVivo()){const dx=cam.x+RT.x-cx,dy=cam.y+RT.y-cy,m=Math.hypot(dx,dy);if(m>8)return{x:dx/m,y:dy/m,man:1}}
+  const lado=down.l?-1:down.r?1:0;let best=null,bd=1e9;
+  for(const o of hzBlancos()){const dx=o.x-cx,dy=o.y-cy,d=Math.hypot(dx,dy);if(d>alc)continue;
+    if(lado&&Math.sign(dx)===-lado&&Math.abs(dx)>24)continue;               // corriendo hacia un lado, sólo lo de ese lado
+    const s=d*(Math.abs(dx)<24||Math.sign(dx)===(q.face||1)?1:1.6);if(s<bd&&hzVista(cx,cy,o.x,o.y)){bd=s;best=o}}
+  if(best){const dx=best.x-cx,dy=best.y-cy,m=Math.hypot(dx,dy)||1;return{x:dx/m,y:dy/m,man:0,o:best.e}}
+  return{x:lado||q.face||1,y:0,man:0}}
+// lo que hace un hechizo lo hace la llama que lo lanzó (para el golpe final y sus escenas)
+function hzComo(q,fn){if(!q||q===p||typeof plazaDe!=='function'){fn();return}const s=plazaDe(q);if(s&&typeof conJ==='function')conJ(s,fn);else fn()}
+const hzOv=(a,x,y,w,h)=>a.x<x+w&&a.x+a.w>x&&a.y<y+h&&a.y+a.h>y;
+/* ---- lanzar ---- */
+function hzLanzar(A){const H=hzDe(chId),q=p;
   if(!hzListo(q))return;
   if((q.ess||0)<H.coste){if(!q.hzNo||time-q.hzNo>.5){q.hzNo=time;snd('blip',180);flotar(q.x+q.w/2,q.y-26,'Falta brillo','#c8b8a0',13)}return}
-  q.ess-=H.coste;q.hzCd=H.cd;const cx=q.x+q.w/2,cy=q.y+q.h/2;
-  if(chId==='pavesa'){hzSen.push({x:cx+q.face*70,y:cy-10,t:0,d:4.5,de:q});snd('blip',990);snd('dash');burst(cx+q.face*40,cy,H.col,22,260)}
-  else if(chId==='tea'){for(const j of(typeof jugadores==='function'?jugadores():[q]))if(!j.down&&Math.hypot(j.x+j.w/2-cx,j.y+j.h/2-cy)<HZ_R_ESC){j.hzEsc=1;j.hzEscT=7}
-    q.hzEsc=1;q.hzEscT=7;hzOndas.push({x:cx,y:cy,t:0,d:.6,r:HZ_R_ESC,col:H.col});snd('heal');sfx(520,.3,'triangle',.05,780)}
-  else{for(const e of enemies)if(!e.dead&&Math.hypot(e.x+e.w/2-cx,e.y+e.h/2-cy)<HZ_R_OSCURA)e.hzLento=4.5;
-    if(boss&&boss.alive&&!boss.hidden&&Math.hypot(boss.x+boss.w/2-cx,boss.y+boss.h/2-cy)<HZ_R_OSCURA+boss.w/2)boss.hzLento=3;
-    hzOndas.push({x:cx,y:cy,t:0,d:.7,r:HZ_R_OSCURA,col:H.col});shake=Math.max(shake,6);snd('toll',30);sfx(110,.5,'sawtooth',.05,60)}
-  flotar(cx,q.y-30,H.n,H.col,15)}
+  q.ess-=H.coste;q.hzCd=H.cd;const ap=A||hzApuntar(q,H.alc);
+  if(ap.x)q.face=ap.x>0?1:-1;
+  if(chId==='pavesa')hzEnjambre(q,ap);else if(chId==='tea')hzMuro(q,ap);else hzBola(q,ap);
+  flotar(q.x+q.w/2,q.y-30,H.n,H.col,15)}
+// Ascua: la bola de sombra
+function hzBola(q,ap){const cx=q.x+q.w/2,cy=q.y+q.h/2-4;
+  hzBolas.push({x:cx+ap.x*14,y:cy+ap.y*14,vx:ap.x*HZ_B.v,vy:ap.y*HZ_B.v,t:0,d:HZ.ascua.alc/HZ_B.v,de:q,o:ap.man?null:ap.o||null});
+  burst(cx+ap.x*20,cy+ap.y*20,HZ.ascua.col,14,200);snd('dash');sfx(90,.35,'sawtooth',.05,180)}
+function hzEstalla(b,blanco){b.fin=1;const R=HZ_B.ex;
+  hzComo(b.de,()=>{
+    for(const e of enemies)if(!e.dead){const d=Math.hypot(e.x+e.w/2-b.x,e.y+e.h/2-b.y);
+      if(e===blanco||d<R){e.hzLento=4.5;hurtEnemy(e,e===blanco?HZ_B.dano:HZ_B.salp,Math.sign(e.x+e.w/2-b.x)||1)}}
+    const B=boss;if(B&&B.alive&&!B.hidden){const d=Math.hypot(B.x+B.w/2-b.x,B.y+B.h/2-b.y);
+      if(blanco===B||d<R+B.w/2){B.hzLento=3;hurtBoss(blanco===B?HZ_B.dano:HZ_B.salp)}}});
+  hzOndas.push({x:b.x,y:b.y,t:0,d:.5,r:R,col:HZ.ascua.col});burst(b.x,b.y,'#8a6ad8',26,320);burst(b.x,b.y,'#1a0d2e',12,160);
+  if(typeof anillo==='function')anillo(b.x,b.y,'#e8dcff',50,.25,3);shake=Math.max(shake,blanco?7:4);snd('toll',30);sfx(110,.5,'sawtooth',.05,60)}
+// Pavesa: el enjambre, en arco; si va a un blanco, el tiro llega a él
+function hzEnjambre(q,ap){const cx=q.x+q.w/2,cy=q.y+q.h/2-6;let vx,vy;
+  if(ap.o){const o=ap.o,dx=o.x+o.w/2-cx,dy=o.y+o.h/2-cy,tau=Math.max(.22,Math.min(.6,Math.hypot(dx,dy)/620));vx=dx/tau;vy=dy/tau-.5*HZ_S.g*tau}
+  else{vx=ap.x*HZ_S.v;vy=ap.y*HZ_S.v;if(Math.abs(ap.y)<.5)vy-=260}
+  hzSen.push({x:cx,y:cy,vx,vy,vuela:1,t:0,d:HZ_S.d,de:q,pc:0,peg:null});snd('blip',990);snd('dash');burst(cx+(q.face||1)*20,cy,HZ.pavesa.col,16,220)}
+// Tea: el muro de cera, delante (o encima, si mira arriba)
+function hzMuro(q,ap){const cx=q.x+q.w/2,arriba=ap.y<-.7;
+  const d=arriba?{x:0,y:-1}:{x:Math.abs(ap.x)>.05?Math.sign(ap.x):(q.face||1),y:0};
+  const M=arriba?{x:cx-42,y:q.y-36,w:84,h:16}:{x:cx+d.x*30-8,y:q.y+q.h-66,w:16,h:66};
+  // el muro no se mete en la roca: se arrima hasta donde cabe
+  if(!arriba){for(let k=0;k<4&&hzRoca(M);k++)M.x-=d.x*6}
+  const m=Object.assign(M,{d,t:0,dur:HZ_M.d,golpes:HZ_M.golpes,de:q});hzMuros.push(m);
+  const E=arriba?{x:M.x-10,y:M.y-HZ_M.emp,w:M.w+20,h:HZ_M.emp}:{x:d.x>0?M.x+M.w:M.x-HZ_M.emp,y:M.y-12,w:HZ_M.emp,h:M.h+12};
+  hzComo(q,()=>{for(const e of enemies)if(!e.dead&&hzOv(e,E.x,E.y,E.w,E.h))hurtEnemy(e,HZ_M.dano,d.x||Math.sign(e.x+e.w/2-cx)||1);
+    const B=boss;if(B&&B.alive&&!B.hidden&&hzOv(B,E.x,E.y,E.w,E.h))hurtBoss(HZ_M.dano)});
+  burst(M.x+M.w/2,M.y+M.h/2,HZ.tea.col,22,260);burst(M.x+M.w/2,M.y+M.h,'#f6dcb0',12,180);shake=Math.max(shake,6);
+  snd('heal');sfx(140,.3,'sine',.07,60);sfx(520,.3,'triangle',.05,780)}
+function hzRoca(M){for(let x=M.x+2;x<M.x+M.w-1;x+=6)for(let y=M.y+2;y<M.y+M.h-2;y+=8)if(solid(get(Math.floor(x/T),Math.floor(y/T))))return true;return false}
+// ¿algún muro tapa a esta llama de un golpe que viene de sx?
+function hzMuroCubre(q,sx){const qx=q.x+q.w/2,qy=q.y+q.h/2;
+  for(const m of hzMuros){if(m.golpes<=0||m.t<.08||!m.d.x)continue;const x0=m.x+m.w/2;
+    if(qy<m.y-24||qy>m.y+m.h+10||Math.abs(qx-x0)>170)continue;
+    if(Math.sign(qx-x0)===-m.d.x&&Math.sign(sx-x0)===m.d.x)return m}
+  return null}
+function hzMuroGolpe(m,x,y){m.golpes--;burst(x,y,'#f6dcb0',12,220);sfx(300,.12,'triangle',.05,180);
+  if(m.golpes<=0){burst(m.x+m.w/2,m.y+m.h/2,HZ.tea.col,26,300);sfx(160,.35,'sawtooth',.05,70)}}
 // cada llama lo lanza con su botón (en compañía, updatePlayer corre con la llama de cada plaza)
 {const f0=updatePlayer;updatePlayer=function(dt){const r=f0.apply(this,arguments);
-  if(p.hzCd>0)p.hzCd-=dt;if(p.hzEscT>0){p.hzEscT-=dt;if(p.hzEscT<=0)p.hzEsc=0}
+  if(p.hzCd>0)p.hzCd-=dt;
   if(hit.g&&state==='play'&&!paused&&!talk&&!p.down&&!(p.dive>0))try{hzLanzar()}catch(e){}
   return r}}
-// el escudo para el golpe (antes que los objetos de los guardianes)
-{const f0=escudoJefe;escudoJefe=function(q){if(q&&q.hzEsc>0&&q.hzEscT>0){q.hzEsc=0;q.hzEscT=0;const cx=q.x+q.w/2,cy=q.y+q.h/2;
-    anillo(cx,cy,HZ.tea.col,90,.5,5);burst(cx,cy,HZ.tea.col,18,260);flotar(cx,q.y-30,'¡Escudo de Cera!',HZ.tea.col,16);sfx(880,.25,'triangle',.05,440);return true}
+// el muro para el golpe que llega por su lado
+{const f0=hurt;hurt=function(sx){const q=golpeJ||p;
+  try{if(q&&!q.down&&!(q.inv>0)&&state==='play'&&typeof sx==='number'){const m=hzMuroCubre(q,sx);
+    if(m){golpeJ=null;q.inv=.4;hzMuroGolpe(m,m.x+m.w/2,q.y+q.h/2);flotar(q.x+q.w/2,q.y-30,'¡Cera!',HZ.tea.col,15);return false}}}catch(e){}
   return f0.apply(this,arguments)}}
 // las criaturas: las lentas van a su paso, y las que están cerca de un señuelo lo persiguen a él
 const hzFalso=s=>({x:s.x-9,y:s.y-14,w:18,h:28,vx:0,vy:0,onG:true,hp:9,maxHp:9,inv:99,down:0,face:1,ess:0});
-const hzSenDe=e=>{const s=hzSen.length?hzSen[hzSen.length-1]:null;return s&&e&&e!==boss&&!e.dead&&Math.hypot(e.x+e.w/2-s.x,e.y+e.h/2-s.y)<HZ_R_SEN?s:null};
-// las criaturas persiguen a la llama más cercana (cercano, del cooperativo): cerca de un señuelo, el señuelo es esa llama
+const hzSenDe=e=>{for(let i=hzSen.length-1;i>=0;i--){const s=hzSen[i];if(!s.vuela&&e&&e!==boss&&!e.dead&&Math.hypot(e.x+e.w/2-s.x,e.y+e.h/2-s.y)<HZ_S.r)return s}return null};
 if(typeof cercano==='function'){const f0=cercano;cercano=function(e){const s=hzSenDe(e);if(s)return hzFalso(s);return f0.apply(this,arguments)}}
 // y mientras están distraídas no sueltan sus ataques de zona contra las llamas
 if(typeof enemigosZona==='function'){const f0=enemigosZona;enemigosZona=function(dt){for(const e of enemies)if(hzSenDe(e))e.zc=Math.max(e.zc||0,.5);return f0.apply(this,arguments)}}
@@ -5504,29 +5574,89 @@ if(typeof enemigosZona==='function'){const f0=enemigosZona;enemigosZona=function
   const all=enemies,L0=all.filter(e=>!(e.hzLento>0)),L1=all.filter(e=>e.hzLento>0),res=[];
   try{enemies=L0;f0.call(this,dt);res.push(...enemies);enemies=L1;f0.call(this,dt*HZ_LENTO);res.push(...enemies)}
   finally{const S=new Set(res);enemies=all.filter(e=>S.has(e)).concat(res.filter(e=>!all.includes(e)))}}}
-{const f0=updateBoss;updateBoss=function(dt){const b=boss;if(b&&b.hzLento>0){b.hzLento-=dt;return f0.call(this,dt*HZ_LENTO_J)}return f0.apply(this,arguments)}}
-// señuelos y ondas: pasan con el juego; los proyectiles que tocan el señuelo se deshacen
+// las criaturas no cruzan un muro de cera
+{const f0=updateEnemies;updateEnemies=function(dt){
+  if(!hzMuros.length)return f0.apply(this,arguments);
+  const x0=new Map();for(const e of enemies)x0.set(e,e.x);
+  const r=f0.apply(this,arguments);
+  for(const m of hzMuros){if(m.golpes<=0||!m.d.x)continue;const mx=m.x+m.w/2;
+    for(const e of enemies){if(e.dead||!x0.has(e))continue;if(e.y+e.h<=m.y||e.y>=m.y+m.h)continue;
+      const a=x0.get(e)+e.w/2,b=e.x+e.w/2;
+      if(Math.sign(a-mx)!==Math.sign(b-mx)||hzOv(e,m.x,m.y,m.w,m.h)){e.x=a<mx?m.x-e.w:m.x+m.w;if(e.vx)e.vx=0;if(e.kbv)e.kbv=0}}}
+  return r}}
+{const f0=updateBoss;updateBoss=function(dt){const b=boss;let r;
+  if(b&&b.hzLento>0){b.hzLento-=dt;r=f0.call(this,dt*HZ_LENTO_J)}else r=f0.apply(this,arguments);
+  // el guardián rompe el muro que toca
+  if(boss&&boss.alive&&!boss.hidden)for(const m of hzMuros)if(m.golpes>0&&m.t>.1&&hzOv(boss,m.x,m.y,m.w,m.h)){m.golpes=1;hzMuroGolpe(m,m.x+m.w/2,m.y+m.h/2)}
+  return r}}
+/* ---- lo que vuela, lo que se queda y lo que se rompe ---- */
+function hzPicar(e,n){if(e.hp-n<=0){hurtEnemy(e,n,0);return}e.hp-=n;e.fl=.08;burst(e.x+e.w/2,e.y+e.h/2,'#ffe28a',5,140);sfx(1800,.04,'square',.025,1200)}
 function hzTick(dt){
+  // la bola: si va sola sigue a su blanco (un poco), y estalla con lo primero que toca
+  for(const b of hzBolas){b.t+=dt;const o=b.o;
+    if(o&&!o.dead&&(o!==boss||(boss&&boss.alive))){const tx=o.x+o.w/2-b.x,ty=o.y+o.h/2-b.y,a0=Math.atan2(b.vy,b.vx);let da=Math.atan2(ty,tx)-a0;da=Math.atan2(Math.sin(da),Math.cos(da));
+      const a=a0+Math.max(-5*dt,Math.min(5*dt,da)),v=Math.hypot(b.vx,b.vy);b.vx=Math.cos(a)*v;b.vy=Math.sin(a)*v}
+    for(let i=0;i<3&&!b.fin;i++){b.x+=b.vx*dt/3;b.y+=b.vy*dt/3;
+      if(solid(get(Math.floor(b.x/T),Math.floor(b.y/T)))){hzEstalla(b,null);break}
+      const e=enemies.find(e=>!e.dead&&b.x>e.x-HZ_B.r&&b.x<e.x+e.w+HZ_B.r&&b.y>e.y-HZ_B.r&&b.y<e.y+e.h+HZ_B.r);if(e){hzEstalla(b,e);break}
+      const B=boss;if(B&&B.alive&&!B.hidden&&b.x>B.x-6&&b.x<B.x+B.w+6&&b.y>B.y-6&&b.y<B.y+B.h+6){hzEstalla(b,B);break}}
+    if(!b.fin&&b.t>=b.d){b.fin=1;b.fallo=1;burst(b.x,b.y,'#8a6ad8',10,90);burst(b.x,b.y,'#3a2a58',8,60)}
+    if(!b.fin&&Math.random()<.8)parts.push({x:b.x+rnd(-4,4),y:b.y+rnd(-4,4),vx:-b.vx*.08+rnd(-20,20),vy:-b.vy*.08+rnd(-20,20),life:.35,max:.35,col:Math.random()<.5?'#6a4aa8':'#20142e',s:rnd(2.5,4.5),g:0,add:0})}
+  hzBolas=hzBolas.filter(b=>!b.fin);
+  // el enjambre: vuela en arco hasta que toca algo; luego pica y deshace proyectiles
   for(const s of hzSen){s.t+=dt;
-    for(const o of proj){if(!(o.life>0))continue;const ox=o.x+(o.w||0)/2,oy=o.y+(o.h||0)/2;if(Math.hypot(ox-s.x,oy-s.y)<50){o.life=0;burst(ox,oy,HZ.pavesa.col,10,200)}}}
-  hzSen=hzSen.filter(s=>s.t<s.d);for(const o of hzOndas)o.t+=dt;hzOndas=hzOndas.filter(o=>o.t<o.d)}
+    if(s.vuela){s.vy+=HZ_S.g*dt;const nx=s.x+s.vx*dt,ny=s.y+s.vy*dt;
+      const B=boss,e=enemies.find(e=>!e.dead&&hzOv(e,nx-10,ny-10,20,20));
+      if(e||(B&&B.alive&&!B.hidden&&hzOv(B,nx-10,ny-10,20,20))){s.vuela=0;s.peg=e||B;s.px=nx-(s.peg.x+s.peg.w/2);s.py=ny-(s.peg.y+s.peg.h/2);s.x=nx;s.y=ny;burst(nx,ny,HZ.pavesa.col,16,240)}
+      else if(solid(get(Math.floor(nx/T),Math.floor(ny/T)))){s.vuela=0;if(!solid(get(Math.floor(s.x/T),Math.floor(ny/T))))s.y=ny;else if(!solid(get(Math.floor(nx/T),Math.floor(s.y/T))))s.x=nx;s.y-=6;burst(s.x,s.y,HZ.pavesa.col,14,220)}
+      else{s.x=nx;s.y=ny;if(s.t>1.4){s.vuela=0}}}
+    else if(s.peg){const o=s.peg;if(o.dead||(o===boss&&!(boss&&boss.alive))||(o!==boss&&!enemies.includes(o)))s.peg=null;else{s.x=o.x+o.w/2+s.px*.6;s.y=o.y+o.h/2+s.py*.6}}
+    for(const o of proj){if(!(o.life>0))continue;const ox=o.x+(o.w||0)/2,oy=o.y+(o.h||0)/2;if(Math.hypot(ox-s.x,oy-s.y)<50){o.life=0;burst(ox,oy,HZ.pavesa.col,10,200)}}
+    if(!s.vuela){s.pc+=dt;if(s.pc>=HZ_S.cada){s.pc-=HZ_S.cada;
+      hzComo(s.de,()=>{for(const e of enemies)if(!e.dead&&Math.hypot(e.x+e.w/2-s.x,e.y+e.h/2-s.y)<HZ_S.radio+Math.max(e.w,e.h)/2)hzPicar(e,HZ_S.pica);
+        const B=boss;if(B&&B.alive&&!B.hidden&&hzOv(B,s.x-HZ_S.radio/2,s.y-HZ_S.radio/2,HZ_S.radio,HZ_S.radio)){B.hp-=HZ_S.pica;B.fl=.08;if(B.hp<=0)killBoss()}})}}}
+  hzSen=hzSen.filter(s=>s.t<s.d);
+  // el muro: para los proyectiles que lo tocan; se acaba con el tiempo o a golpes
+  for(const m of hzMuros){m.t+=dt;if(m.golpes<=0)continue;
+    for(const o of proj){if(!(o.life>0))continue;const r=o.r||0,ox=o.x+(o.w||0)/2,oy=o.y+(o.h||0)/2;
+      if(ox+r+4>m.x&&ox-r-4<m.x+m.w&&oy+r+4>m.y&&oy-r-4<m.y+m.h){o.life=0;hzMuroGolpe(m,ox,oy);if(m.golpes<=0)break}}
+    if(m.t>=m.dur&&m.golpes>0){m.golpes=0;burst(m.x+m.w/2,m.y+m.h/2,'#f6dcb0',16,160)}}
+  hzMuros=hzMuros.filter(m=>m.golpes>0);
+  for(const o of hzOndas)o.t+=dt;hzOndas=hzOndas.filter(o=>o.t<o.d)}
 {const f0=step;step=function(dt){const r=f0.apply(this,arguments);if(state==='play'&&!paused)try{hzTick(dt)}catch(e){}
   if(!hzRedListo&&typeof RED_TECLAS!=='undefined'){hzRedListo=true;if(!RED_TECLAS.includes('g'))RED_TECLAS.push('g')}
   return r}}
 let hzRedListo=false;
-{const f0=newGame;newGame=function(){hzSen=[];hzOndas=[];const r=f0.apply(this,arguments);p.hzCd=0;p.hzEsc=0;return r}}
-// cómo se ve
+{const f0=newGame;newGame=function(){hzSen=[];hzOndas=[];hzBolas=[];hzMuros=[];const r=f0.apply(this,arguments);p.hzCd=0;return r}}
+/* ---- cómo se ve ---- */
+function hzDibujarMuro(m){const k=escEoH(m.t/.14),a=Math.min(1,(m.dur-m.t)*2),h=m.d.x?m.h*k:m.h,w=m.d.x?m.w:m.w*k,x=m.d.x?m.x:m.x+(m.w-w)/2,y=m.d.x?m.y+m.h-h:m.y;
+  ctx.save();ctx.globalAlpha=a;ctx.globalCompositeOperation='lighter';glow(m.x+m.w/2,m.y+m.h/2,70,HZ.tea.col,.25);ctx.globalCompositeOperation='source-over';
+  const g=m.d.x?ctx.createLinearGradient(x,0,x+w,0):ctx.createLinearGradient(0,y,0,y+h);g.addColorStop(0,'#fbe8c4');g.addColorStop(.55,'#e2ad70');g.addColorStop(1,'#a8682e');
+  ctx.fillStyle=g;ctx.beginPath();ctx.roundRect(x,y,w,h,5);ctx.fill();ctx.strokeStyle='rgba(90,44,10,.7)';ctx.lineWidth=1.5;ctx.stroke();
+  // gotas y grietas
+  ctx.fillStyle='#f3d3a2';for(let i=0;i<3;i++){const gx=m.d.x?x+3+i*5:x+10+i*(w-20)/2,gy=m.d.x?y+4+i*3:y+h,l=4+3*Math.sin(time*2+i);ctx.beginPath();ctx.ellipse(gx,gy+l,2,3,0,0,TAU);ctx.fill()}
+  ctx.strokeStyle='rgba(70,32,8,.8)';ctx.lineWidth=1.2;for(let i=0;i<HZ_M.golpes-m.golpes;i++){ctx.beginPath();const cx=x+w/2,cy=y+h*(.3+i*.25);ctx.moveTo(cx-w*.4,cy-4);ctx.lineTo(cx,cy+3);ctx.lineTo(cx+w*.35,cy-2);ctx.stroke()}
+  ctx.restore();light(m.x+m.w/2,m.y+m.h/2,120,.5*a,'#ffc880')}
+const escEoH=x=>{x=x<0?0:x>1?1:x;return 1-Math.pow(1-x,3)};
 function hzDibujar(){
   for(const o of hzOndas){const k=o.t/o.d;ctx.save();ctx.globalAlpha=(1-k)*.8;ctx.strokeStyle=o.col;ctx.lineWidth=6*(1-k)+1;
     ctx.beginPath();ctx.arc(o.x,o.y,o.r*Math.min(1,k*1.6),0,TAU);ctx.stroke();ctx.restore()}
+  for(const b of hzBolas){ctx.save();ctx.globalCompositeOperation='lighter';glow(b.x,b.y,46,HZ.ascua.col,.6);ctx.globalCompositeOperation='source-over';
+    ctx.fillStyle='#0c0616';ctx.beginPath();ctx.arc(b.x,b.y,9+1.5*Math.sin(time*20),0,TAU);ctx.fill();ctx.strokeStyle='#d8c8ff';ctx.lineWidth=2;ctx.stroke();ctx.restore();light(b.x,b.y,110,.5,'#b89aff')}
   for(const s of hzSen){const a=Math.min(1,s.t*4,(s.d-s.t)*2);ctx.save();ctx.globalCompositeOperation='lighter';glow(s.x,s.y,60,'#ffb84a',.5*a);
-    for(let i=0;i<7;i++){const an=time*(3+i*.4)+i*TAU/7,r=14+6*Math.sin(time*5+i);ctx.fillStyle=i%2?'#fff4c0':'#ffd25a';ctx.globalAlpha=a;
-      ctx.beginPath();ctx.arc(s.x+Math.cos(an)*r,s.y+Math.sin(an)*r*.8,2.6,0,TAU);ctx.fill()}ctx.restore();light(s.x,s.y,150,.7*a,'#ffc860')}
+    for(let i=0;i<7;i++){const an=time*(3+i*.4)+i*TAU/7,r=(s.vuela?8:14)+6*Math.sin(time*5+i);ctx.fillStyle=i%2?'#fff4c0':'#ffd25a';ctx.globalAlpha=a;
+      ctx.beginPath();ctx.arc(s.x+Math.cos(an)*r,s.y+Math.sin(an)*r*.8,2.6,0,TAU);ctx.fill()}
+    if(!s.vuela){ctx.globalAlpha=.25*a;ctx.strokeStyle='#ffd25a';ctx.lineWidth=1;ctx.setLineDash([3,6]);ctx.beginPath();ctx.arc(s.x,s.y,HZ_S.radio,time,time+TAU);ctx.stroke();ctx.setLineDash([])}
+    ctx.restore();light(s.x,s.y,150,.7*a,'#ffc860')}
+  for(const m of hzMuros)hzDibujarMuro(m);
   for(const e of enemies)if(!e.dead&&e.hzLento>0&&Math.random()<.3)parts.push({x:e.x+rnd(0,e.w),y:e.y+rnd(0,e.h),vx:rnd(-10,10),vy:rnd(-40,-10),life:.6,max:.6,col:'#6a4aa8',s:rnd(2,3.5),g:0,add:0});
   if(boss&&boss.alive&&boss.hzLento>0&&Math.random()<.5)parts.push({x:boss.x+rnd(0,boss.w),y:boss.y+rnd(0,boss.h),vx:rnd(-10,10),vy:rnd(-40,-10),life:.7,max:.7,col:'#6a4aa8',s:rnd(2,4),g:0,add:0});
-  for(const j of(typeof jugadores==='function'?jugadores():[p]))if(j.hzEsc>0&&j.hzEscT>0&&!j.down){const cx=j.x+j.w/2,cy=j.y+j.h/2,a=Math.min(1,j.hzEscT)*.75;
-    ctx.save();ctx.globalAlpha=a;ctx.strokeStyle=HZ.tea.col;ctx.lineWidth=2;ctx.beginPath();
-    for(let i=0;i<=6;i++){const an=i/6*TAU+time*.6;ctx.lineTo(cx+Math.cos(an)*24,cy+Math.sin(an)*26)}ctx.stroke();ctx.restore()}}
+  // apuntando a mano con la palanca o el ratón: una flecha corta delante de la llama
+  try{if(state==='play'&&typeof P1!=='undefined'&&!P1.down){const q=P1,H=hzDe(chId),cx=q.x+q.w/2,cy=q.y+q.h/2;let v=hzPalanca(q);
+    if(!v&&hzRatonVivo()){const dx=cam.x+RT.x-cx,dy=cam.y+RT.y-cy,m=Math.hypot(dx,dy);if(m>8)v={x:dx/m,y:dy/m}}
+    if(v){const ok=hzListo(q)&&(q.ess||0)>=H.coste;ctx.save();ctx.globalAlpha=ok?.75:.3;ctx.strokeStyle=H.col;ctx.fillStyle=H.col;ctx.lineWidth=2;ctx.setLineDash([4,5]);
+      ctx.beginPath();ctx.moveTo(cx+v.x*22,cy+v.y*22);ctx.lineTo(cx+v.x*64,cy+v.y*64);ctx.stroke();ctx.setLineDash([]);
+      const tx=cx+v.x*72,ty=cy+v.y*72,an=Math.atan2(v.y,v.x);ctx.beginPath();ctx.moveTo(tx,ty);ctx.lineTo(tx-Math.cos(an-.5)*10,ty-Math.sin(an-.5)*10);ctx.lineTo(tx-Math.cos(an+.5)*10,ty-Math.sin(an+.5)*10);ctx.closePath();ctx.fill();ctx.restore()}}}catch(e){}}
 {const f0=drawEnemies;drawEnemies=function(){const r=f0.apply(this,arguments);try{hzDibujar()}catch(e){}return r}}
 // en el marcador: el hechizo de tu llama, con su espera
 {const f0=hud;hud=function(){const r=f0.apply(this,arguments);if(state!=='play'||typeof P1==='undefined')return r;
@@ -5540,7 +5670,8 @@ function hzDibujar(){
 {let visto={};try{visto=JSON.parse(localStorage.getItem('ascua-hechizo-visto')||'{}')||{}}catch(e){}
   const f0=step;step=function(dt){const r=f0.apply(this,arguments);
     if(state==='play'&&!paused&&!talk&&!msg&&!visto[chId]&&typeof P1!=='undefined'&&(P1.ess||0)>=hzDe(chId).coste){visto[chId]=1;
-      try{localStorage.setItem('ascua-hechizo-visto',JSON.stringify(visto))}catch(e){}const H=hzDe(chId);say(`Hechizo: ${H.n}`,`${H.d}. Pulsa ${kn('g')}.`,6)}
+      try{localStorage.setItem('ascua-hechizo-visto',JSON.stringify(visto))}catch(e){}const H=hzDe(chId);
+      say(`Hechizo: ${H.n}`,`${H.d}. Pulsa ${kn('g')}; para dirigirlo, mantén ↑ o ↓, o apunta con el ratón o la palanca derecha.`,7)}
     return r}}
 // en el móvil, un botón más
 {const tc=document.getElementById('touch');if(tc&&!tc.querySelector('button[data-k="g"]')){const b=document.createElement('button');
@@ -5728,13 +5859,14 @@ function escEmpezar(modo,ch,q,x){
   snd(modo==='remate'?'escRemate':modo==='corte'?'escCorte':ch==='pavesa'?'escPavesa':ch==='tea'?'escTea':'escAscua')}
 // a solas el hechizo sale al cerrarse la escena; la espera ya está puesta desde que se pulsó
 function escLanzar(E){E.lanzado=1;const q=E.q;if(!q||q.down||!escHz0){if(q)q.hzCd=0;return}
-  const p0=p,c0=chId;try{p=q;chId=E.ch;q.hzCd=0;escHz0()}catch(e){}finally{p=p0;chId=c0}
+  // apuntado a mano: va adonde se apuntó al pulsar; solo, busca su blanco ahora
+  const p0=p,c0=chId;try{p=q;chId=E.ch;q.hzCd=0;escHz0(E.ap&&E.ap.man?E.ap:undefined)}catch(e){}finally{p=p0;chId=c0}
   shake=Math.max(shake,15);snd('escSuelta')}
 function escFin(E){if(E&&E.modo==='cine'&&!E.lanzado&&E.q)E.q.hzCd=0;esc=null}
 {const f0=hzLanzar;escHz0=f0;hzLanzar=function(){
   let modo=null;
   try{const H=hzDe(chId),q=p;if(hzListo(q)&&(q.ess||0)>=H.coste&&escPuede(q))modo=escCoop()?'corte':'cine'}catch(e){}
-  if(modo==='cine'){p.hzCd=hzDe(chId).cd;escEmpezar('cine',chId,p);return}
+  if(modo==='cine'){p.hzCd=hzDe(chId).cd;let ap=null;try{ap=hzApuntar(p,hzDe(chId).alc)}catch(e){}escEmpezar('cine',chId,p,{ap});return}
   const r=f0.apply(this,arguments);
   if(modo==='corte'&&p.hzCd>0)escEmpezar('corte',chId,p);
   return r}}

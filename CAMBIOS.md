@@ -39,6 +39,19 @@ Cambios que ya se pueden probar en la web y que entrarán en la próxima versió
   - Mece el astil: los platillos suben y bajan, y lo que haya debajo cuando bajan queda aplastado.
   - En la segunda mitad se le cae la venda: las pesas caen antes y, cuando cae una, la siguiente ya va hacia el otro platillo.
   - Como sólo se le alcanza cuando él suelta una pesa, no recobra vida con el tiempo.
+- **Capítulo IV: El Hilado.** Al partirse el Fiel se suelta el contrapeso de la compuerta del Canal de la Colada, y el canal sigue al este, seco, hasta el Hilado, bajo la Hondura. Es la región más grande hasta ahora y está pensada para explorarla libremente:
+  - **Camino principal:** la Acequia Seca, Los Tendederos (una cueva altísima donde se secaban las madejas), La Devanadera (con fosos de hilo enredado) y la Sala de la Hilandera.
+  - **Ramales opcionales, en cualquier orden:** Los Telares Viejos, una galería alta con su propio farol, y El Hondo del Ovillo, una hondonada bajo La Devanadera. Cada uno tiene su tablilla.
+  - **Segunda entrada:** una grieta en el suelo de la Galería de las Mechas Cortas, del capítulo I, baja directamente a Los Tendederos. Todo se sube con salto sencillo.
+  - Tiene tres faroles, cuatro tablillas, criaturas nuevas en su sitio y su tarjeta de capítulo. Colada, en Los Crisoles, cuenta adónde iba la cera.
+- **Torzal, el aprendiz:** cardaba para la Hilandera las mechas que llegaban de la Casa del Peso, pero escondió las de colores. Te da una misión, «Las madejas de color»: recoger tres madejas escondidas por Los Tendederos y vencer a la Hilandera. Tiene cuatro finales.
+- **La Hilandera, cuarto jefe mediano:** una hilandera de cera pálida con seis brazos, colgada de un hilo en lo alto de su sala. Ningún otro guardián pelea así:
+  - Mientras cuelga no se le puede hacer daño. La sujetan tres hilos atados a tres carretes: dos en las paredes y uno alto, en una estalactita. Cada golpe de aguja a un carrete lo desenrolla; al soltarse los tres, cae al suelo enredada en un capullo y ése es el momento de pegarle. Después trepa por un hilo y se vuelve a atar. Si pasa un rato sin que cortes ninguno, vuelve a atar los que has soltado.
+  - Tiende cuerdas de pared a pared que sirven de plataforma y se hunden con el peso de quien está encima. El carrete alto sólo se alcanza desde una cuerda. Con ↓ y salto te bajas de la cuerda.
+  - La lanzadera corre por la cuerda donde estás: antes, la cuerda tiembla y se pone roja. Hay que saltarla.
+  - El telar teje una tela que baja desde el techo por toda la sala menos un hueco, que brilla en el suelo.
+  - En la segunda mitad cada carrete necesita dos golpes, el hueco del telar se mueve mientras baja y, con las tijeras, corta la cuerda que tienes debajo.
+  - Como sólo se le alcanza cuando cae, no recobra vida con el tiempo.
 
 **Cambiado (en el ordenador)**
 - Debajo del juego ya no salen los botones de sonido, el volumen ni el texto de ayuda: todo eso está en Opciones, dentro del juego.

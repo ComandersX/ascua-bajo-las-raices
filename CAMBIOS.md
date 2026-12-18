@@ -164,7 +164,7 @@ Cambios que ya se pueden probar en la web y que entrarán en la próxima versió
   - Solos van al enemigo visible más cercano, mejor el que tienes delante. Para dirigirlos tú, mantén ↑ o ↓ (con ← o → para las diagonales), apunta con el ratón o con la palanca derecha del mando. Si apuntas mal, no le dan a nada.
   - Ascua lanza Llama Oscura, una bola de sombra que estalla al tocar: hace daño al blanco y algo menos a los de alrededor, y los ralentiza (al guardián, menos rato).
   - Pavesa lanza un Enjambre de Chispas en parábola: se pega al enemigo que toca o cae al suelo. Allí pica a lo que tenga cerca, atrae a las criaturas y deshace los proyectiles.
-  - Tea levanta un Muro de Cera delante (con ↑, un techo encima). Al salir empuja y hace daño. Para golpes, criaturas y proyectiles a las llamas que se cubren detrás, hasta que se gasta o aguanta tres golpes. Los guardianes lo rompen al tocarlo.
+  - Tea levanta su Escudo de Cera, un muro de cera delante (con ↑, un techo encima). Al salir empuja y hace daño. Para golpes, criaturas y proyectiles a las llamas que se cubren detrás, hasta que se gasta o aguanta tres golpes. Los guardianes lo rompen al tocarlo.
 - Escenas de combate: al lanzar tu hechizo en plena pelea (la primera vez de cada combate, y luego con espera), sale una escena de cine de casi tres segundos, en tres actos.
   - Primero, la cámara se echa encima de tu llama y sus ojos llenan una franja de la pantalla.
   - Luego entra en grande con el nombre del hechizo: el eclipse violeta de Ascua, el remolino de chispas de Pavesa, o el panal y el escudo de cera de Tea.

@@ -141,6 +141,15 @@ Cambios que ya se pueden probar en la web y que entrarán en la próxima versió
   - En la segunda mitad cada carrete necesita dos golpes, el hueco del telar se mueve mientras baja y, con las tijeras, corta la cuerda que tienes debajo.
   - Como sólo se le alcanza cuando cae, no recobra vida con el tiempo.
 
+**Añadido (cada llama, a su manera)**
+- Al entrar se elige llama: Ascua, Pavesa o Tea. Cada una tiene sus tres partidas propias, y el menú solo enseña las suyas, con «Cambiar de llama». Las partidas viejas de Pavesa o Tea pasan a las suyas sin perderse. Una partida nueva ya no vuelve a pedir la llama.
+- Cada llama tendrá su propia historia. La elección de llama marca «✓ Historia completa» en las que ya la han terminado, y al completarla sale el aviso «Historia de X completada». Queda guardado en el dispositivo, aparte de las partidas.
+- Cada llama tiene su hechizo (tecla E; en el mando, clic de la palanca derecha; la segunda llama del teclado, B).
+  - Ascua lanza Llama Oscura, que ralentiza a las criaturas y al guardián.
+  - Pavesa suelta un Enjambre de Chispas, un señuelo que las criaturas persiguen y que deshace los proyectiles.
+  - Tea pone el Escudo de Cera, que la protege del siguiente golpe a ella y a las llamas de al lado.
+- Escenas de combate: al lanzar tu hechizo en plena pelea (la primera vez de cada combate, y luego con espera), el tiempo casi se para y tu llama entra en grande con el nombre del hechizo. Cada una tiene la suya: el eclipse violeta de Ascua, el remolino de chispas de Pavesa, y el panal y el escudo de cera de Tea. Al rematar a un guardián, «¡Golpe final!» a cámara lenta. En compañía sale una franja que no para a nadie. Se quitan en Opciones → «Escenas de combate».
+
 **Cambiado (en el ordenador)**
 - Debajo del juego ya no salen los botones de sonido, el volumen ni el texto de ayuda: todo eso está en Opciones, dentro del juego.
 

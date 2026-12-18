@@ -2352,7 +2352,7 @@ function drawOpts(){
     centerText(o.cap?'Pulsa la tecla nueva   ·   Esc cancelar':'↑ ↓ acción   ·   ← → principal o alternativa   ·   Enter cambiar   ·   Esc volver',VH-20,14,'rgba(205,214,226,.55)','"Alegreya Sans",sans-serif');return}
   if(o.view==='mando'){drawPadHelp();return}
   centerText('Opciones',96,44,'#f6e8d2',null,'rgba(255,150,60,.6)');ornament(120,180);
-  optRows().forEach((t,i)=>{const y=150+i*34,on=i===o.sel;centerText(t,y,on?26:21,on?'#ffd59a':'rgba(205,214,226,.72)',null,on?'rgba(255,140,40,.7)':null);
+  optRows().forEach((t,i)=>{const y=146+i*31,on=i===o.sel;centerText(t,y,on?26:21,on?'#ffd59a':'rgba(205,214,226,.72)',null,on?'rgba(255,140,40,.7)':null);
     if(on){const w=ctx.measureText(t).width;flame(ctx,VW/2-w/2-24,y-4,.45,1);flame(ctx,VW/2+w/2+24,y-4,.45,1)}});
   if(OPT_ID[o.sel]==='act')centerText(actAyuda(),VH-48,14,'rgba(224,168,104,.75)','"Alegreya Sans",sans-serif');
   if(OPT_ID[o.sel]==='guia')centerText('La guía marca tu siguiente objetivo y te da consejos la primera vez que los necesitas',VH-48,14,'rgba(224,168,104,.75)','"Alegreya Sans",sans-serif');
@@ -3979,7 +3979,17 @@ function avisoIconoEn(m,yT,ySub){
        gira y es una pasarela que te sube y te deja resbalar hasta el eje; la corta gira al revés y quema por la punta;
        las campanadas (los números de la hora salen despedidos por la tangente del cuadrante); el mediodía (todo quema
        menos la sombra que la aguja larga echa en el suelo); atrasar (cada llama vuelve a donde estaba hace dos segundos);
-       la cuerda (el eje gira y despide a quien se queda); la prisa (la aguja larga corre el triple). */
+       la cuerda (el eje gira y despide a quien se queda); la prisa (la aguja larga corre el triple).
+     · la Carcelera (cap. VII, principal): ciega, caza por el oído (anillos de ruido: aterrizajes, golpes, pasos cerca);
+       fanales que cantan al golpearlos (señuelo); escudo de puerta de celda (de frente sólo suena, daño por la espalda);
+       el manojo (alza el llavero y lo deja caer donde oyó; después se queda sorda); el molinete (gira el manojo al
+       notar los golpes); el grillete (te encadena a una argolla de la pared, que se rompe a golpes, y la cadena suena);
+       las rejas (barrotes que caen del techo y parten la sala);
+     · la Espejera (cap. VIII, principal): escondida, sólo dispara luz desde una lámpara y la rebota en espejos que
+       gira hacia la llama (línea punteada de aviso, después el rayo); golpear el espejo a tiempo devuelve la luz y
+       la deslumbra (sólo entonces recibe golpes); golpearlo mientras gira lo tuerce; el prisma (abanico de colores
+       que barre); cruza los espejos (se hunde en uno y sale por otro soltando esquirlas que se rompen a golpes);
+       el cono del revés (izquierda y derecha cambiadas un rato). */
 const CAPS=[];
 const capEn=(C,z)=>C.zonas.some(q=>q[0]===z);
 const capZona=id=>{const C=CAPS.find(c=>c.id===id);return!!(C&&capEn(C,zone))};
@@ -4350,7 +4360,7 @@ function unirJ2(idx){
   burst(s.q.x+s.q.w/2,s.q.y+s.q.h/2,JCOL[s.n],30,220,-60);flash=.3;snd('rest');
   const N=unidas().length+1,qui=['','','La segunda llama','La tercera llama','La cuarta llama'][s.n];
   say(idx==='red'?`${qui} llega desde lejos`:qui,idx==='red'?`Sois ${N} llamas · dificultad ×${coop.mult}. Si una llama se apaga, otra tiene unos segundos para reavivarla`
-    :idx<0?`Jugador ${s.n} en el teclado: J L I K para moverse, U saltar, O golpear, Y embestir, H sanar, N chispa`
+    :idx<0?`Jugador ${s.n} en el teclado: J L I K para moverse, U saltar, O golpear, Y embestir, H sanar, N chispa, B hechizo`
     :`Jugador ${s.n} se une con su mando · sois ${N} llamas · dificultad ×${coop.mult}`,7);
   if(typeof lanAnunciar==='function')lanAnunciar();
   return s;
@@ -4634,6 +4644,107 @@ function hudDestino(){
     ctx.globalAlpha=velo(tx,y-16,tx+tw,y+6);ctx.fillText(tt,MOVIL?VW-24:22,y);ctx.shadowBlur=0;y+=24}
   ctx.textAlign='left';ctx.globalAlpha=1;
 }
+/* ---------- elegir llama al entrar ----------
+   Lo primero al abrir el juego es elegir con qué llama se juega: Ascua, Pavesa o Tea. Cada una tiene sus tres
+   partidas propias: Ascua las ranuras 0–2 (las de siempre), Pavesa la 3–5 y Tea la 6–8 (slotKey ya sabe nombrarlas).
+   «Continuar», «Partidas» y «Comenzar» del menú son sólo los de la llama elegida, y «Cambiar de llama» vuelve aquí.
+   Una partida nueva ya no pregunta la llama otra vez: va de la dificultad al armario.
+   Las partidas viejas de Pavesa o de Tea que estaban en las ranuras de siempre pasan a las suyas, con una copia. */
+const ELG_N=NSLOT;
+const elgIdx=id=>Math.max(0,CHARS.findIndex(c=>c.id===id));
+const elgBase=(id=chId)=>elgIdx(id)*ELG_N;
+const elgRanuras=(id=chId)=>{const b=elgBase(id),r=[];for(let i=0;i<ELG_N;i++)r.push(b+i);return r};
+const elgPartidas=(id=chId)=>elgRanuras(id).map(n=>readSave(n)).filter(Boolean);
+function elgReciente(id=chId){let best=-1,bt=-1;for(const n of elgRanuras(id)){const d=readSave(n);if(d&&(d.t||0)>bt){bt=d.t||0;best=n}}return best}
+function elgLibre(id=chId){const n=elgRanuras(id).find(n=>!readSave(n));return n==null?-1:n}
+// las partidas viejas: cada una con la llama con que se jugó (las que no dicen ninguna son de Ascua)
+try{for(let i=0;i<ELG_N;i++){const k=slotKey(i),raw=localStorage.getItem(k);if(!raw)continue;let d=null;try{d=JSON.parse(raw)}catch(e){}
+  if(!d||!d.ch||d.ch==='ascua'||!CHARS.some(c=>c.id===d.ch))continue;
+  const n=elgLibre(d.ch);if(n<0)continue;
+  localStorage.setItem(slotKey(n),raw);localStorage.setItem(k+'-copia',raw);localStorage.removeItem(k)}}catch(e){}
+// «hay partida» es de la llama elegida
+anySave=function(){return elgPartidas(chId).length>0};
+hasSave=anySave();
+let eleccion={sel:elgIdx(chId),desde:null};
+function elgElegir(id){
+  if(id!==chId){if(typeof pjCambiar==='function')pjCambiar(id);else chId=id;try{saveWard()}catch(e){}}
+  try{localStorage.setItem('ascua-pj',id)}catch(e){}
+  const r=elgReciente(id);slot=r>=0?r:Math.max(elgBase(id),elgLibre(id));
+  hasSave=anySave();menuSel=0;eleccion=null;snd('rest')}
+function eleccionPaso(){const e=eleccion,n=CHARS.length;
+  if(hit.l||hit.u){e.sel=(e.sel+n-1)%n;snd('blip',600)}
+  if(hit.r||hit.d){e.sel=(e.sel+1)%n;snd('blip',600)}
+  if(hit.o){openOpts('title');return}
+  if(hit.p&&e.desde){eleccion=null;snd('page');return}
+  if(hit.e||hit.j||hit.a)elgElegir(CHARS[e.sel].id)}
+// el menú: «Cambiar de llama» justo después de lo de jugar
+{const f0=titleItems;titleItems=function(){const it=f0.apply(this,arguments),i=it.indexOf(hasSave?'Partidas':'Comenzar');it.splice(i+1,0,'Cambiar de llama');return it}}
+const elgMenuLibre=()=>state==='title'&&!optOpen&&!slotUI&&!wardOpen&&!(typeof logrosOpen!=='undefined'&&logrosOpen)&&!(typeof triOpen!=='undefined'&&triOpen)&&!(typeof codigoAbierto==='function'&&codigoAbierto())&&!(typeof nvVisible==='function'&&nvVisible())&&!(typeof red!=='undefined'&&red&&red.rol!=='anfitrion');
+const elgSoltar=()=>{for(const k in hit)hit[k]=false};
+{const f0=step;step=function(dt){
+  if(eleccion&&state!=='title')eleccion=null;
+  if(eleccion&&elgMenuLibre()){eleccionPaso();elgSoltar()}
+  else if(!eleccion&&elgMenuLibre()&&(hit.e||hit.j||hit.a)){const TM=titleItems(),it=TM[Math.min(menuSel,TM.length-1)];
+    if(it==='Cambiar de llama'){eleccion={sel:elgIdx(chId),desde:'menu'};snd('page');elgSoltar()}
+    else if(it==='Partidas'){slotUI={sel:Math.max(0,Math.min(ELG_N-1,slot-elgBase())),del:false};snd('page');elgSoltar()}
+    else if(it==='Continuar'){if(!elgRanuras().includes(slot)||!readSave(slot))slot=elgReciente();elgSoltar();
+      if(slot>=0&&loadGame()){snd('rest');say('Recuperas tu llama',`Ranura ${slot-elgBase()+1}: despiertas junto al último farol donde descansaste`,4)}}
+    else if(it==='Comenzar'){const n=elgLibre();elgSoltar();if(n<0){slotUI={sel:0,del:false};snd('page')}else{slot=n;startSetup()}}}
+  return f0.apply(this,arguments)}}
+// las partidas: las tres de la llama elegida
+updateSlots=function(){const u=slotUI,b=elgBase();
+  if(u.del){if(hit.e||hit.j){localStorage.removeItem(slotKey(b+u.sel));u.del=false;hasSave=anySave();snd('hurt');if(!hasSave){slotUI=null;menuSel=0}}else if(hit.p||hit.a||hit.s){u.del=false;snd('blip',300)}return}
+  if(hit.u){u.sel=(u.sel+ELG_N-1)%ELG_N;snd('blip',520)}if(hit.d){u.sel=(u.sel+1)%ELG_N;snd('blip',520)}
+  if(hit.p){slotUI=null;snd('page');return}
+  if(hit.s&&readSave(b+u.sel)){u.del=true;snd('blip',300);return}
+  if(hit.e||hit.j){slot=b+u.sel;slotUI=null;try{localStorage.setItem('ascua0-ranura',slot)}catch(e){}
+    if(readSave(slot)){if(loadGame()){snd('rest');say('Recuperas tu llama',`Ranura ${u.sel+1}: despiertas junto al último farol donde descansaste`,4)}}
+    else startSetup()}};
+{const f0=drawSlots;drawSlots=function(){const r0=readSave,b=elgBase();readSave=function(n=slot){return r0(n>=0&&n<ELG_N?b+n:n)};
+  try{f0.apply(this,arguments)}finally{readSave=r0}
+  centerText(`de ${PJ().n}`,112,16,'rgba(224,168,104,.85)','"Alegreya Sans",sans-serif')}}
+// crear sala: con la partida más reciente de la llama elegida, o una nueva en una ranura suya
+if(typeof crearSala==='function')crearSala=function(){salaPend=true;
+  if(hasSave){if(!elgRanuras().includes(slot)||!readSave(slot))slot=elgReciente();
+    if(slot>=0&&loadGame()){snd('rest');say('Recuperas tu llama',`Ranura ${slot-elgBase()+1}: la sala se abre ahora mismo`,3);return}}
+  const n=elgLibre();if(n<0){salaPend=false;slotUI={sel:0,del:false};snd('page');return}
+  slot=n;say('Crear sala','Elige cómo empezar: la sala se abre en cuanto empieces a jugar',4);startSetup()};
+// partida nueva: de la dificultad al armario (la llama ya está elegida)
+updateSetup=function(){const s=setup;if(s.step!==0){s.step=0;return}
+  if(hit.u){diff=(diff+DIFF.length-1)%DIFF.length;snd('blip',420+diff*120)}if(hit.d){diff=(diff+1)%DIFF.length;snd('blip',420+diff*120)}
+  if(hit.e||hit.j){try{localStorage.setItem('ascua-diff',diff)}catch(e){}s.step=1;openWard('setup')}
+  else if(hit.p||hit.a){state='title';setup=null;snd('page')}};
+{const f0=drawSetup;drawSetup=function(){if(setup&&setup.step!==0)setup.step=0;return f0.apply(this,arguments)}}
+// la pantalla
+function drawEleccion(){const e=eleccion;
+  const g=ctx.createRadialGradient(VW/2,VH/2,60,VW/2,VH/2,VW*.7);g.addColorStop(0,'rgba(5,7,11,.97)');g.addColorStop(1,'rgba(2,3,6,.99)');ctx.fillStyle=g;ctx.fillRect(0,0,VW,VH);
+  centerText('¿Con qué llama juegas?',66,40,'#f6e8d2',null,'rgba(255,150,60,.6)');ornament(88,170);
+  CHARS.forEach((c,i)=>{const cx=VW/2+(i-1)*290,on=i===e.sel,x=cx-125,y=112,w=250,h=330;panel(x,y,w,h,on);
+    const lk=typeof pjLook==='function'?pjLook(c.id):outfit();
+    if(on){ctx.globalCompositeOperation='lighter';glow(cx,y+130,120,llamaCols(lk.llama)[3],.2);ctx.globalCompositeOperation='source-over'}
+    ctx.fillStyle='rgba(0,0,0,.5)';ctx.beginPath();ctx.ellipse(cx,y+182,42,6,0,0,TAU);ctx.fill();
+    ctx.globalAlpha=on?1:.55;drawAvatarAt(cx,y+182,2.5,c.id,lk,1);ctx.globalAlpha=1;
+    ctx.textAlign='center';ctx.font=`${on?28:24}px "IM Fell English SC",serif`;ctx.fillStyle=on?'#ffd59a':'rgba(220,210,190,.75)';ctx.fillText(c.n,cx,y+220);
+    ['Vida','Rapidez','Fuerza'].forEach((n,k)=>{const yy=y+246+k*20;ctx.textAlign='left';ctx.font='14px "Alegreya Sans",sans-serif';ctx.fillStyle='rgba(205,214,226,.7)';ctx.fillText(n,x+26,yy+5);
+      for(let j=0;j<5;j++){ctx.fillStyle=j<c.st[k]?(on?'#ff9a3c':'rgba(200,130,70,.6)'):'rgba(90,100,115,.4)';ctx.beginPath();ctx.arc(x+118+j*22,yy,6,0,TAU);ctx.fill()}});
+    // sus partidas
+    const L=elgPartidas(c.id),r=elgReciente(c.id),d=r>=0?readSave(r):null;
+    ctx.textAlign='center';ctx.font='italic 14px "Alegreya Sans",sans-serif';ctx.fillStyle=L.length?'rgba(224,168,104,.9)':'rgba(205,214,226,.5)';
+    ctx.fillText(L.length?`${L.length} ${L.length===1?'partida':'partidas'}  ·  ${fmtT(d&&d.playT)}`:'Sin partidas todavía',cx,y+316)});
+  const D=wrapText(CHARS[e.sel].d,720).slice(0,2);D.forEach((l,k)=>centerText(l,474+k*21,16,'#cdd6e2','"Alegreya Sans",sans-serif'));
+  centerText(`← → elegir   ·   Enter o Z jugar con ella${e.desde?'   ·   Esc volver':''}   ·   ${kn('o')} opciones`,VH-12,14,'rgba(205,214,226,.55)','"Alegreya Sans",sans-serif')}
+{const f0=overlays;overlays=function(){const r=f0.apply(this,arguments);if(eleccion&&state==='title'&&!optOpen&&!slotUI)try{drawEleccion()}catch(e){}return r}}
+// en el título, la llama elegida, arriba a la izquierda
+{const f0=overlays;overlays=function(){const r=f0.apply(this,arguments);
+  if(!eleccion&&state==='title'&&!optOpen&&!slotUI&&!wardOpen)try{const lk=typeof pjLook==='function'?pjLook(chId):outfit();
+    ctx.save();ctx.fillStyle='rgba(0,0,0,.45)';ctx.beginPath();ctx.ellipse(62,118,22,4,0,0,TAU);ctx.fill();drawAvatarAt(62,118,1.4,chId,lk,1);
+    ctx.textAlign='left';ctx.font='22px "IM Fell English SC",serif';ctx.fillStyle='#ffd59a';ctx.fillText(PJ().n,96,96);
+    ctx.font='13px "Alegreya Sans",sans-serif';ctx.fillStyle='rgba(205,214,226,.6)';ctx.fillText(hasSave?`${elgPartidas().length} de ${ELG_N} partidas`:'Sin partidas todavía',96,116);ctx.restore()}catch(e){ctx.restore()}
+  return r}}
+// con el ratón y el dedo, como el resto de menús
+if(typeof rtModo==='function'){const m0=rtModo;rtModo=function(){const m=m0.apply(this,arguments);return m==='titulo'&&eleccion?'eleccion':m}}
+if(typeof rtOpciones==='function'){const o0=rtOpciones;rtOpciones=function(m){if(m!=='eleccion')return o0.apply(this,arguments);
+  return CHARS.map((c,i)=>rtCuadro(VW/2+(i-1)*290-125,112,250,330,()=>!!eleccion&&eleccion.sel===i,()=>{if(eleccion&&eleccion.sel!==i){eleccion.sel=i;snd('blip',600)}},()=>pulsar('e')))}}
 /* ---------- cámara al recibir daño, animación de los guardianes y voces ---------- */
 let camFx={kx:0,ky:0,vx:0,vy:0,z:1,zv:0},fxCv=null,vozT={jefe:0,golpe:0,ataque:0},jefeFx={kind:null,ent:0,rug:0,vivo:true,fl:0};
 
@@ -5328,6 +5439,173 @@ if(typeof drawVentisca==='function')drawVentisca=function(b){
   emis.push(()=>{ctx.globalCompositeOperation='lighter';glow(cx,cy-6,arm?40:56,arm?'#cfe8ff':'#8ac4ff',arm?.22:.45+.15*Math.sin(time*6));glow(cx-5,cy-10,8,'#bfe6ff',.6);glow(cx+5,cy-10,8,'#bfe6ff',.6);ctx.globalCompositeOperation='source-over';
     ctx.fillStyle='#e8f6ff';ctx.fillRect(cx-5.8,cy-11,1.6,1.6);ctx.fillRect(cx+4.2,cy-11,1.6,1.6)});
 };
+/* ---------- hechizos: uno propio de cada llama (tecla E) ----------
+   Cuestan brillo y tienen su espera. Están pensados para ayudarse entre llamas (y para el jefe final de las tres):
+     · Ascua, Llama Oscura: una onda de sombra que ralentiza a las criaturas y al guardián que alcanza.
+     · Pavesa, Enjambre de Chispas: un señuelo de chispas; las criaturas de alrededor lo persiguen a él y no a las llamas,
+       y los proyectiles que lo tocan se deshacen.
+     · Tea, Escudo de Cera: Tea y las llamas que tiene al lado quedan protegidas del siguiente golpe un rato.
+   En compañía cada llama lanza el suyo con su botón (la segunda en el teclado, con B; en línea también). */
+const HZ={
+  ascua:{n:'Llama Oscura',d:'Una onda de sombra: las criaturas que alcanza van mucho más lentas, y el guardián, algo más',col:'#8a6ad8',coste:30,cd:9},
+  pavesa:{n:'Enjambre de Chispas',d:'Un señuelo de chispas: las criaturas lo persiguen y los proyectiles que lo tocan se deshacen',col:'#ffd25a',coste:30,cd:9},
+  tea:{n:'Escudo de Cera',d:'Tú y las llamas que tengas al lado aguantáis el siguiente golpe sin daño',col:'#ffb070',coste:30,cd:10}};
+const HZ_R_OSCURA=240,HZ_LENTO=.4,HZ_LENTO_J=.65,HZ_R_SEN=330,HZ_R_ESC=150;
+let hzSen=[],hzOndas=[];
+// la tecla: E (y se puede cambiar en Opciones, como las demás)
+BIND_DEF.g=['KeyE',null];
+{let v=null;try{v=JSON.parse(localStorage.getItem('ascua-teclas')||'null')}catch(e){}BIND.g=v&&Array.isArray(v.g)?[v.g[0]||null,v.g[1]||null]:BIND_DEF.g.slice();buildKM()}
+{const i=ACTS.findIndex(a=>a[0]==='f');ACTS.splice(i+1,0,['g','Hechizo de tu llama'])}
+// el mando: clic de la palanca derecha
+for(const t in PBIND_DEF)if(!PBIND_DEF[t].g)PBIND_DEF[t].g=[11];
+PACTS.splice(PACTS.findIndex(a=>a[0]==='f')+1,0,['g','Hechizo']);
+{const f0=padPlayMap;padPlayMap=function(){const m=f0.apply(this,arguments);if(!Object.values(m).includes('g')&&!m[11])m[11]='g';return m}}
+TOUCH_LBL.g='«Hechizo»';
+// la segunda llama en el mismo teclado
+if(typeof KM2!=='undefined')KM2.KeyB='g';
+const hzDe=ch=>HZ[ch]||HZ.ascua;
+const hzListo=q=>!(q.hzCd>0);
+function hzLanzar(){const H=hzDe(chId),q=p;
+  if(!hzListo(q))return;
+  if((q.ess||0)<H.coste){if(!q.hzNo||time-q.hzNo>.5){q.hzNo=time;snd('blip',180);flotar(q.x+q.w/2,q.y-26,'Falta brillo','#c8b8a0',13)}return}
+  q.ess-=H.coste;q.hzCd=H.cd;const cx=q.x+q.w/2,cy=q.y+q.h/2;
+  if(chId==='pavesa'){hzSen.push({x:cx+q.face*70,y:cy-10,t:0,d:4.5,de:q});snd('blip',990);snd('dash');burst(cx+q.face*40,cy,H.col,22,260)}
+  else if(chId==='tea'){for(const j of(typeof jugadores==='function'?jugadores():[q]))if(!j.down&&Math.hypot(j.x+j.w/2-cx,j.y+j.h/2-cy)<HZ_R_ESC){j.hzEsc=1;j.hzEscT=7}
+    q.hzEsc=1;q.hzEscT=7;hzOndas.push({x:cx,y:cy,t:0,d:.6,r:HZ_R_ESC,col:H.col});snd('heal');sfx(520,.3,'triangle',.05,780)}
+  else{for(const e of enemies)if(!e.dead&&Math.hypot(e.x+e.w/2-cx,e.y+e.h/2-cy)<HZ_R_OSCURA)e.hzLento=4.5;
+    if(boss&&boss.alive&&!boss.hidden&&Math.hypot(boss.x+boss.w/2-cx,boss.y+boss.h/2-cy)<HZ_R_OSCURA+boss.w/2)boss.hzLento=3;
+    hzOndas.push({x:cx,y:cy,t:0,d:.7,r:HZ_R_OSCURA,col:H.col});shake=Math.max(shake,6);snd('toll',30);sfx(110,.5,'sawtooth',.05,60)}
+  flotar(cx,q.y-30,H.n,H.col,15)}
+// cada llama lo lanza con su botón (en compañía, updatePlayer corre con la llama de cada plaza)
+{const f0=updatePlayer;updatePlayer=function(dt){const r=f0.apply(this,arguments);
+  if(p.hzCd>0)p.hzCd-=dt;if(p.hzEscT>0){p.hzEscT-=dt;if(p.hzEscT<=0)p.hzEsc=0}
+  if(hit.g&&state==='play'&&!paused&&!talk&&!p.down&&!(p.dive>0))try{hzLanzar()}catch(e){}
+  return r}}
+// el escudo para el golpe (antes que los objetos de los guardianes)
+{const f0=escudoJefe;escudoJefe=function(q){if(q&&q.hzEsc>0&&q.hzEscT>0){q.hzEsc=0;q.hzEscT=0;const cx=q.x+q.w/2,cy=q.y+q.h/2;
+    anillo(cx,cy,HZ.tea.col,90,.5,5);burst(cx,cy,HZ.tea.col,18,260);flotar(cx,q.y-30,'¡Escudo de Cera!',HZ.tea.col,16);sfx(880,.25,'triangle',.05,440);return true}
+  return f0.apply(this,arguments)}}
+// las criaturas: las lentas van a su paso, y las que están cerca de un señuelo lo persiguen a él
+const hzFalso=s=>({x:s.x-9,y:s.y-14,w:18,h:28,vx:0,vy:0,onG:true,hp:9,maxHp:9,inv:99,down:0,face:1,ess:0});
+const hzSenDe=e=>{const s=hzSen.length?hzSen[hzSen.length-1]:null;return s&&e&&e!==boss&&!e.dead&&Math.hypot(e.x+e.w/2-s.x,e.y+e.h/2-s.y)<HZ_R_SEN?s:null};
+// las criaturas persiguen a la llama más cercana (cercano, del cooperativo): cerca de un señuelo, el señuelo es esa llama
+if(typeof cercano==='function'){const f0=cercano;cercano=function(e){const s=hzSenDe(e);if(s)return hzFalso(s);return f0.apply(this,arguments)}}
+// y mientras están distraídas no sueltan sus ataques de zona contra las llamas
+if(typeof enemigosZona==='function'){const f0=enemigosZona;enemigosZona=function(dt){for(const e of enemies)if(hzSenDe(e))e.zc=Math.max(e.zc||0,.5);return f0.apply(this,arguments)}}
+// las lentas van a su paso: se actualizan aparte, con el tiempo más corto
+{const f0=updateEnemies;updateEnemies=function(dt){
+  for(const e of enemies)if(e.hzLento>0)e.hzLento-=dt;
+  if(!enemies.some(e=>e.hzLento>0))return f0.apply(this,arguments);
+  const all=enemies,L0=all.filter(e=>!(e.hzLento>0)),L1=all.filter(e=>e.hzLento>0),res=[];
+  try{enemies=L0;f0.call(this,dt);res.push(...enemies);enemies=L1;f0.call(this,dt*HZ_LENTO);res.push(...enemies)}
+  finally{const S=new Set(res);enemies=all.filter(e=>S.has(e)).concat(res.filter(e=>!all.includes(e)))}}}
+{const f0=updateBoss;updateBoss=function(dt){const b=boss;if(b&&b.hzLento>0){b.hzLento-=dt;return f0.call(this,dt*HZ_LENTO_J)}return f0.apply(this,arguments)}}
+// señuelos y ondas: pasan con el juego; los proyectiles que tocan el señuelo se deshacen
+function hzTick(dt){
+  for(const s of hzSen){s.t+=dt;
+    for(const o of proj){if(!(o.life>0))continue;const ox=o.x+(o.w||0)/2,oy=o.y+(o.h||0)/2;if(Math.hypot(ox-s.x,oy-s.y)<50){o.life=0;burst(ox,oy,HZ.pavesa.col,10,200)}}}
+  hzSen=hzSen.filter(s=>s.t<s.d);for(const o of hzOndas)o.t+=dt;hzOndas=hzOndas.filter(o=>o.t<o.d)}
+{const f0=step;step=function(dt){const r=f0.apply(this,arguments);if(state==='play'&&!paused)try{hzTick(dt)}catch(e){}
+  if(!hzRedListo&&typeof RED_TECLAS!=='undefined'){hzRedListo=true;if(!RED_TECLAS.includes('g'))RED_TECLAS.push('g')}
+  return r}}
+let hzRedListo=false;
+{const f0=newGame;newGame=function(){hzSen=[];hzOndas=[];const r=f0.apply(this,arguments);p.hzCd=0;p.hzEsc=0;return r}}
+// cómo se ve
+function hzDibujar(){
+  for(const o of hzOndas){const k=o.t/o.d;ctx.save();ctx.globalAlpha=(1-k)*.8;ctx.strokeStyle=o.col;ctx.lineWidth=6*(1-k)+1;
+    ctx.beginPath();ctx.arc(o.x,o.y,o.r*Math.min(1,k*1.6),0,TAU);ctx.stroke();ctx.restore()}
+  for(const s of hzSen){const a=Math.min(1,s.t*4,(s.d-s.t)*2);ctx.save();ctx.globalCompositeOperation='lighter';glow(s.x,s.y,60,'#ffb84a',.5*a);
+    for(let i=0;i<7;i++){const an=time*(3+i*.4)+i*TAU/7,r=14+6*Math.sin(time*5+i);ctx.fillStyle=i%2?'#fff4c0':'#ffd25a';ctx.globalAlpha=a;
+      ctx.beginPath();ctx.arc(s.x+Math.cos(an)*r,s.y+Math.sin(an)*r*.8,2.6,0,TAU);ctx.fill()}ctx.restore();light(s.x,s.y,150,.7*a,'#ffc860')}
+  for(const e of enemies)if(!e.dead&&e.hzLento>0&&Math.random()<.3)parts.push({x:e.x+rnd(0,e.w),y:e.y+rnd(0,e.h),vx:rnd(-10,10),vy:rnd(-40,-10),life:.6,max:.6,col:'#6a4aa8',s:rnd(2,3.5),g:0,add:0});
+  if(boss&&boss.alive&&boss.hzLento>0&&Math.random()<.5)parts.push({x:boss.x+rnd(0,boss.w),y:boss.y+rnd(0,boss.h),vx:rnd(-10,10),vy:rnd(-40,-10),life:.7,max:.7,col:'#6a4aa8',s:rnd(2,4),g:0,add:0});
+  for(const j of(typeof jugadores==='function'?jugadores():[p]))if(j.hzEsc>0&&j.hzEscT>0&&!j.down){const cx=j.x+j.w/2,cy=j.y+j.h/2,a=Math.min(1,j.hzEscT)*.75;
+    ctx.save();ctx.globalAlpha=a;ctx.strokeStyle=HZ.tea.col;ctx.lineWidth=2;ctx.beginPath();
+    for(let i=0;i<=6;i++){const an=i/6*TAU+time*.6;ctx.lineTo(cx+Math.cos(an)*24,cy+Math.sin(an)*26)}ctx.stroke();ctx.restore()}}
+{const f0=drawEnemies;drawEnemies=function(){const r=f0.apply(this,arguments);try{hzDibujar()}catch(e){}return r}}
+// en el marcador: el hechizo de tu llama, con su espera
+{const f0=hud;hud=function(){const r=f0.apply(this,arguments);if(state!=='play'||typeof P1==='undefined')return r;
+  try{const q=P1,H=hzDe(chId),x=120,y=100,k=q.hzCd>0?q.hzCd/H.cd:0,ok=k<=0&&(q.ess||0)>=H.coste;
+    ctx.save();ctx.fillStyle='rgba(8,6,4,.55)';ctx.beginPath();ctx.arc(x,y,13,0,TAU);ctx.fill();
+    ctx.strokeStyle=ok?H.col:'rgba(150,140,130,.5)';ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,y,13,0,TAU);ctx.stroke();
+    if(k>0){ctx.fillStyle='rgba(0,0,0,.55)';ctx.beginPath();ctx.moveTo(x,y);ctx.arc(x,y,13,-Math.PI/2,-Math.PI/2+TAU*k);ctx.fill()}
+    ctx.fillStyle=ok?H.col:'rgba(200,190,175,.6)';ctx.font='bold 13px "Alegreya Sans",sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(kn('g'),x,y+1);ctx.restore()}catch(e){ctx.restore()}
+  return r}}
+// la primera vez que se puede lanzar, un aviso (sin parar el juego)
+{let visto={};try{visto=JSON.parse(localStorage.getItem('ascua-hechizo-visto')||'{}')||{}}catch(e){}
+  const f0=step;step=function(dt){const r=f0.apply(this,arguments);
+    if(state==='play'&&!paused&&!talk&&!msg&&!visto[chId]&&typeof P1!=='undefined'&&(P1.ess||0)>=hzDe(chId).coste){visto[chId]=1;
+      try{localStorage.setItem('ascua-hechizo-visto',JSON.stringify(visto))}catch(e){}const H=hzDe(chId);say(`Hechizo: ${H.n}`,`${H.d}. Pulsa ${kn('g')}.`,6)}
+    return r}}
+// en el móvil, un botón más
+{const tc=document.getElementById('touch');if(tc&&!tc.querySelector('button[data-k="g"]')){const b=document.createElement('button');
+  b.dataset.k='g';b.className='sm';b.style.cssText='right:41vmin;bottom:22vmin';b.setAttribute('aria-label','Hechizo');
+  b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.2 5.6L20 9.5l-4.5 3.8L17 19l-5-3.2L7 19l1.5-5.7L4 9.5l5.8-.9z"/></svg>';tc.appendChild(b);
+  b.addEventListener('pointerdown',e=>{e.preventDefault();try{b.setPointerCapture(e.pointerId)}catch(_){}au();lastInput='touch';b.classList.add('on');if(!down.g)hit.g=true;down.g=true});
+  for(const ev of['pointerup','pointercancel','lostpointercapture'])b.addEventListener(ev,()=>{down.g=false;b.classList.remove('on')});
+  b.addEventListener('contextmenu',e=>e.preventDefault())}}
+/* ---------- hilos: la historia propia de cada llama ----------
+   Cada llama puede tener su hilo, que se escribe con hilo('pavesa',{...}) en un archivo de la parte:
+     id        nombre del hilo; si cambia, la marca de «historia completa» de antes deja de contar
+     inicio    {farol:i}: dónde despierta en una partida nueva (índice en LANT)
+     prologo   las páginas del principio, en lugar de la intro de siempre; despertar: [título, texto] del primer aviso
+     objetivo  ()=>[texto,x,y] o null: su guía, en lugar de la de siempre
+     hecho     ()=>true cuando su historia está completa
+     entradas  [[x,y,w,h],…]: los pasos a su región, que en las partidas de las otras llamas quedan cerrados con roca
+     alCompletar  ()=>{}: lo que pasa al completarla (por ejemplo, su final)
+   La llama que no tiene hilo propio juega la historia de siempre (el hilo «comun»), que se completa cuando la guía
+   ya no tiene nada que pedir después de la campana. Así es Ascua: su hilo es la historia de siempre.
+   Las historias completadas se guardan en este dispositivo, fuera de las partidas: el jefe final de las tres
+   llamas se abrirá cuando las tres estén completas (hilosTodos()). */
+const HILOS={};
+function hilo(llama,H){H.llama=llama;H.id=H.id||llama;HILOS[llama]=H;return H}
+let hiloCh=chId;   // la llama de la partida en curso (en compañía, chId cambia un momento para cada llama)
+const hiloDe=(ch=hiloCh)=>HILOS[ch]||null;
+const hiloId=(ch=hiloCh)=>(HILOS[ch]&&HILOS[ch].id)||'comun';
+const HILO_KEY=slotKey(0)+'-hilos';
+const hilosMarcas=()=>{try{return JSON.parse(localStorage.getItem(HILO_KEY)||'{}')||{}}catch(e){return{}}};
+// completa = la marca de esa llama es de su hilo de ahora
+const hiloCompleto=ch=>{const m=hilosMarcas()[ch];return!!m&&m.hilo===hiloId(ch)};
+const hilosTodos=()=>CHARS.every(c=>hiloCompleto(c.id));
+function hiloMarcar(ch){const M=hilosMarcas();M[ch]={hilo:hiloId(ch),t:Date.now()};try{localStorage.setItem(HILO_KEY,JSON.stringify(M))}catch(e){}}
+// la partida nueva: cada llama despierta en su sitio
+{const f0=newGame;newGame=function(){hiloCh=chId;const r=f0.apply(this,arguments);const H=hiloDe();
+  if(H&&H.inicio&&LANT[H.inicio.farol]){curL=H.inicio.farol;const L=LANT[curL];cp={x:L.x,y:L.y};placePlayer();cam.x=p.x-VW/2;cam.y=p.y-VH/2;clampCam()}
+  hiloAviso=hiloCompleto(hiloCh);return r}}
+// y con su prólogo
+{const f0=beginJourney;beginJourney=function(){const H=hiloDe(chId);if(!H||!H.prologo)return f0.apply(this,arguments);
+  wardOpen=null;saveWard();setup=null;newGame();
+  const d=H.despertar||['Despiertas en el último rescoldo','Alguien te observa desde la penumbra…'];
+  startStory(H.prologo.slice(),()=>{state='play';fade=1;saveGame();say(d[0],d[1],4)})}}
+/* lo que tiene que envolver a todo lo demás (la guía y el mapa, que los capítulos de cada parte también envuelven)
+   se pone al dar el primer paso, cuando ya se han cargado todas las partes */
+let hilosListo=false,hiloObjBase=null,hiloCeldas=[];
+function hilosInstalar(){if(hilosListo)return;hilosListo=true;
+  hiloObjBase=objective;
+  objective=function(){const H=hiloDe();if(H&&H.objetivo)return H.objetivo();return hiloObjBase.apply(this,arguments)};
+  // las entradas a las regiones de las otras llamas: roca (y los escondites y pasadizos no la ven)
+  {const f0=buildMap;buildMap=function(){f0.apply(this,arguments);hiloCeldas=[];
+    for(const c in HILOS){if(c===hiloCh)continue;for(const[x,y,w,h]of HILOS[c].entradas||[])
+      for(let j=y;j<y+h;j++)for(let i=x;i<x+w;i++){const n=j*W+i;if(n<0||n>=map.length)continue;hiloCeldas.push(n,map[n]);map[n]=1}}
+    if(hiloCeldas.length){chunks.clear();chunkLights.clear()}}}
+  const tapar=f0=>function(){const L=hiloCeldas,ahora=[];for(let j=0;j<L.length;j+=2){ahora.push(map[L[j]]);map[L[j]]=L[j+1]}
+    try{return f0.apply(this,arguments)}finally{for(let j=0;j<L.length;j+=2)map[L[j]]=ahora[j/2]}};
+  if(typeof ocultosCrear==='function')ocultosCrear=tapar(ocultosCrear);
+  if(typeof pasCrear==='function')pasCrear=tapar(pasCrear)}
+// ¿está completa la historia de la partida en curso?
+function hiloHecho(){const H=hiloDe();if(H&&H.hecho)return!!H.hecho();return!!bossDone&&!(hiloObjBase||objective)()}
+let hiloAviso=false,hiloT=0;
+{const f0=step;step=function(dt){if(!hilosListo)hilosInstalar();const r=f0.apply(this,arguments);
+  if(state==='play'&&!paused&&!talk&&!boss&&++hiloT%60===0&&!hiloAviso&&!(typeof redInv==='function'&&redInv()))try{
+    if(hiloHecho()){hiloAviso=true;if(!hiloCompleto(hiloCh)){hiloMarcar(hiloCh);const n=(CHARS.find(c=>c.id===hiloCh)||PJ()).n;
+      say(`Historia de ${n} completada`,hilosTodos()?'Las tres llamas han terminado su historia':'Queda guardado en este dispositivo',5);snd('chime');
+      const H=hiloDe();if(H&&H.alCompletar)H.alCompletar()}}}catch(e){}
+  return r}}
+// en la elección de llama, la marca de las que ya la completaron
+{const f0=drawEleccion;drawEleccion=function(){const r=f0.apply(this,arguments);
+  CHARS.forEach((c,i)=>{if(!hiloCompleto(c.id))return;const cx=VW/2+(i-1)*290,on=i===eleccion.sel;
+    ctx.save();ctx.textAlign='center';ctx.font='13px "Alegreya Sans",sans-serif';ctx.fillStyle=on?'#ffd59a':'rgba(255,213,154,.6)';
+    ctx.fillText('✓ Historia completa',cx,112+22);ctx.restore()});return r}}
 /* ---------- llamas de vida y esfera de brillo, con vida propia ----------
    Llamas de vida: del color de la llama que lleves puesta, cada una con su propio vaivén y respiración. Cada pocos
    segundos pasa una ola que las levanta una tras otra, y sueltan alguna chispa. Con una sola de vida, la última
@@ -5371,6 +5649,387 @@ function orbeAdornos(cx,cy,r){const lc=hudColsLlama();if(p.ess<healCost())return
   ctx.strokeStyle=rgba(h2r(lc[3]||lc[1]),.35+.25*Math.sin(time*5));ctx.lineWidth=2;ctx.beginPath();ctx.arc(cx,cy,r+2+Math.sin(time*5)*1.2,0,TAU);ctx.stroke();
   for(let i=0;i<3;i++){const a=time*2.2+i*TAU/3;ctx.fillStyle=lc[2];ctx.beginPath();ctx.arc(cx+Math.cos(a)*(r+7),cy+Math.sin(a)*(r+7),1.8,0,TAU);ctx.fill();glow(cx+Math.cos(a)*(r+7),cy+Math.sin(a)*(r+7),6,lc[1],.5)}
   ctx.restore()}
+/* ---------- escenas de combate ----------
+   (va detrás de hechizos.js: envuelve hzLanzar) Al lanzar el hechizo en combate sale una escena corta dibujada en el
+   lienzo, distinta para cada llama; al rematar a un guardián, la del golpe final.
+     · A solas («cine», 1,3 s): el mundo casi se para y se acerca, bandas negras, la llama entra en grande con el nombre
+       del hechizo y, al cerrarse la escena, el hechizo sale.
+       Ascua: un eclipse violeta que se lo traga todo. Pavesa: un remolino de chispas y rayos de sol, en viñeta.
+       Tea: la franja cae como un bloque de cera, panal que se enciende y un escudo hexagonal que se cierra.
+     · En compañía («corte», 1,1 s): el hechizo sale en el acto y la escena es una franja abajo que no para a nadie.
+     · Golpe final a un guardián («remate»): para a todas por igual, porque la pelea ya ha acabado.
+   Sale la primera vez de cada combate (con guardián, o con criaturas cerca) y luego con espera. Se quita en Opciones.
+   En línea sólo las decide la anfitriona: viajan en la foto y el invitado nunca las dispara. */
+let escOn=true;try{if(localStorage.getItem('ascua-escenas')==='0')escOn=false}catch(e){}
+let esc=null,escReloj=0,escUlt=-99,escN=0,escHz0=null;
+const escComb={id:0,ult:-99,jefe:null},escVistos=new Set();
+const ESC_D={cine:1.32,corte:1.1,remate:1.25},ESC_L=1.02;
+const escC=x=>x<0?0:x>1?1:x,escEo=x=>1-Math.pow(1-escC(x),3),escEi=x=>Math.pow(escC(x),3),
+  escBack=x=>{x=escC(x);const c=1.9;return 1+(c+1)*Math.pow(x-1,3)+c*Math.pow(x-1,2)},
+  escBote=x=>{x=escC(x);const n=7.5625,d=2.75;if(x<1/d)return n*x*x;if(x<2/d)return n*(x-=1.5/d)*x+.75;if(x<2.5/d)return n*(x-=2.25/d)*x+.9375;return n*(x-=2.625/d)*x+.984375},
+  escH=(i,k)=>{const s=Math.sin(i*127.1+(k||0)*311.7)*43758.5453;return s-Math.floor(s)};   // azar fijo para cada índice
+const escRedInv=()=>typeof redInv==='function'&&redInv();
+const escCoop=()=>!!(typeof coop!=='undefined'&&coop&&typeof unidas==='function'&&unidas().length);
+const escPJ=ch=>CHARS.find(c=>c.id===ch)||CHARS[0];
+const escLook=ch=>{try{return typeof pjLook==='function'?pjLook(ch):outfit()}catch(e){return outfit()}};
+const escCol=ch=>(typeof HZ!=='undefined'&&HZ[ch]||{col:'#ffb45a'}).col;
+const escMay=s=>s?s[0].toUpperCase()+s.slice(1):'';
+/* ---- cuándo sale ---- */
+function escEnCombate(q){
+  if(boss&&boss.alive&&!boss.dormido&&!boss.hidden)return 2;
+  if(!q)return 0;const cx=q.x+q.w/2,cy=q.y+q.h/2;
+  for(const e of enemies)if(e&&!e.dead&&!e.lejos&&Math.abs(e.x+e.w/2-cx)<430&&Math.abs(e.y+e.h/2-cy)<280)return 1;
+  return 0}
+// un combate dura mientras haya pelea; tras 6 s sin ella, o con otro guardián, empieza otro
+function escCombTick(){
+  let k=0;for(const q of typeof jugadores==='function'?jugadores():[p])if(!q.down&&(k=escEnCombate(q)))break;
+  if(!k)return;const jefe=k===2?boss:null;
+  if(escReloj-escComb.ult>6||jefe!==escComb.jefe){escComb.id++;escComb.jefe=jefe;escVistos.clear()}
+  escComb.ult=escReloj}
+function escPuede(q){
+  if(!escOn||esc||escRedInv())return false;
+  if(state!=='play'||paused||talk||(typeof cerem!=='undefined'&&cerem))return false;
+  if(!escEnCombate(q))return false;
+  escCombTick();
+  const g=escReloj-escUlt,co=escCoop();
+  if(g<(co?12:5))return false;
+  return !escVistos.has(escComb.id+':'+chId)||g>(co?60:40)}
+function escEmpezar(modo,ch,q,x){
+  esc=Object.assign({modo,ch,t:0,d:ESC_D[modo],q,id:++escN,n:q&&typeof numJ==='function'?numJ(q):1,
+    x:q?q.x+q.w/2:0,y:q?q.y+q.h/2:0,f:q&&q.face<0?-1:1,lk:escLook(ch)},x||{});
+  escUlt=escReloj;escVistos.add(escComb.id+':'+ch);
+  snd(modo==='remate'?'escRemate':modo==='corte'?'escCorte':ch==='pavesa'?'escPavesa':ch==='tea'?'escTea':'escAscua')}
+// a solas el hechizo sale al cerrarse la escena; la espera ya está puesta desde que se pulsó
+function escLanzar(E){E.lanzado=1;const q=E.q;if(!q||q.down||!escHz0){if(q)q.hzCd=0;return}
+  const p0=p,c0=chId;try{p=q;chId=E.ch;q.hzCd=0;escHz0()}catch(e){}finally{p=p0;chId=c0}
+  shake=Math.max(shake,9)}
+function escFin(E){if(E&&E.modo==='cine'&&!E.lanzado&&E.q)E.q.hzCd=0;esc=null}
+{const f0=hzLanzar;escHz0=f0;hzLanzar=function(){
+  let modo=null;
+  try{const H=hzDe(chId),q=p;if(hzListo(q)&&(q.ess||0)>=H.coste&&escPuede(q))modo=escCoop()?'corte':'cine'}catch(e){}
+  if(modo==='cine'){p.hzCd=hzDe(chId).cd;escEmpezar('cine',chId,p);return}
+  const r=f0.apply(this,arguments);
+  if(modo==='corte'&&p.hzCd>0)escEmpezar('corte',chId,p);
+  return r}}
+// el golpe final: lo da la llama que remata
+{const f0=killBoss;killBoss=function(){const b=boss,q=p,ch=chId,r=f0.apply(this,arguments);
+  try{if(escOn&&b&&q&&!escRedInv()&&state==='play'){if(esc){if(esc.modo==='cine'&&!esc.lanzado)escLanzar(esc);esc=null}
+    escEmpezar('remate',ch,q,{bk:b.kind,bx:b.x+b.w/2,by:b.y+b.h/2,bn:escMay(typeof BOSSN!=='undefined'&&BOSSN[b.kind]||'')})}}catch(e){}
+  return r}}
+/* ---- el tiempo: a solas, casi parado; en el golpe final, cámara lenta; en compañía, nada ---- */
+function escEscala(E){
+  if(E.modo==='corte'||hitstop>0)return 1;
+  const t=E.t;
+  if(E.modo==='remate'){const fin=E.d-.32;return t<fin?.16:.16+.84*escEo((t-fin)/.32)}
+  if(t<.07)return 0;
+  if(!E.lanzado)return .035;
+  return .15+.85*escC((t-ESC_L)/(E.d-ESC_L))}
+{const f0=step;step=function(dt){
+  escReloj+=dt;const E=esc;
+  if(!E){if(state==='play'&&!paused&&!escRedInv())try{escCombTick()}catch(e){}return f0.apply(this,arguments)}
+  if(escRedInv()){E.t+=dt;if(E.t>=E.d)esc=null;return f0.apply(this,arguments)}
+  if(paused||optOpen||mapOpen||wardOpen||cronOpen)return f0.apply(this,arguments);
+  if(state!=='play'){escFin(E);return f0.apply(this,arguments)}
+  E.t+=dt;
+  if(E.modo==='cine'&&!E.lanzado&&E.t>=ESC_L)escLanzar(E);
+  if(E.t>=E.d){esc=null;return f0.apply(this,arguments)}
+  if(E.modo==='corte')return f0.apply(this,arguments);
+  // mientras dura no se juega (sólo se puede pausar): los botones vuelven al acabar
+  const k=escEscala(E),h=hit,d=down;hit={};if(h.p)hit.p=true;down={};
+  try{return f0.call(this,dt*k)}finally{hit=h;down=d}}}
+{const f0=newGame;newGame=function(){esc=null;escVistos.clear();escUlt=-99;return f0.apply(this,arguments)}}
+/* ---- en línea: la escena viaja en la foto ---- */
+if(typeof foto==='function'){const f0=foto;foto=function(){const s=f0.apply(this,arguments);
+  try{const E=esc;s.es=E?{m:E.modo,ch:E.ch,t:Math.round(E.t*100)/100,id:E.id,n:E.n,x:Math.round(E.x),y:Math.round(E.y),f:E.f,
+    bx:E.bx!=null?Math.round(E.bx):null,by:E.by!=null?Math.round(E.by):null,bn:E.bn||'',bk:E.bk||''}:null}catch(e){}
+  return s}}
+if(typeof aplicarFoto==='function'){const f0=aplicarFoto;aplicarFoto=function(s){const r=f0.apply(this,arguments);
+  try{const e=s&&s.es;
+    if(e&&ESC_D[e.m]&&!(esc&&esc.rid===e.id)&&e.t<ESC_D[e.m]-.2)
+      esc={modo:e.m,ch:e.ch,t:e.t,d:ESC_D[e.m],id:e.id,rid:e.id,n:e.n,x:e.x,y:e.y,f:e.f,bx:e.bx,by:e.by,bn:e.bn,bk:e.bk,lk:escLook(e.ch),lanzado:1};
+    else if(e&&esc&&esc.rid===e.id&&Math.abs(esc.t-e.t)>.25)esc.t=e.t}catch(_){}
+  return r}}
+/* ---- los sonidos (también suenan en el invitado: viajan como los demás) ---- */
+S.escAscua=function(){const t=ac.currentTime;
+  tone('sine',72,t,.004,.42,.9,A.sfx,A.sfxRev,.6,30);noiseHit(t,.9,.1,'bandpass',260,2.2,A.sfx,A.sfxRev,.9,2600);
+  tone('sawtooth',55,t+.05,.35,.05,1,A.sfx,A.sfxRev,.5,40,700);
+  [0,3,7,10].forEach((n,i)=>tone('triangle',mtof(50+n),t+.28+i*.07,.18,.032,1.3,A.sfx,A.sfxRev,1.1,0,1500))};
+S.escPavesa=function(){const t=ac.currentTime;
+  noiseHit(t,.32,.11,'bandpass',700,1.2,A.sfx,A.sfxRev,.4,5200);
+  [0,4,7,12,16,19,24].forEach((n,i)=>tone('triangle',mtof(76+n),t+.14+i*.042,.003,.045,.4,A.sfx,A.sfxRev,.9));
+  for(let i=0;i<12;i++)noiseHit(t+.2+Math.random()*.7,.03,.05,'highpass',5200,1,A.sfx,A.sfxRev,.5)};
+S.escTea=function(){const t=ac.currentTime;
+  tone('sine',96,t+.2,.003,.5,.6,A.sfx,A.sfxRev,.5,36);noiseHit(t+.2,.45,.22,'lowpass',700,.8,A.sfx,A.sfxRev,.5,110);
+  noiseHit(t+.36,.22,.12,'lowpass',500,.8,A.sfx,A.sfxRev,.4,120);noiseHit(t+.5,.22,.12,'lowpass',500,.8,A.sfx,A.sfxRev,.4,120);
+  tone('triangle',880,t+.46,.002,.05,1.5,A.sfx,A.sfxRev,1.2);tone('triangle',1318,t+.46,.002,.03,1.1,A.sfx,A.sfxRev,1.2);
+  [0,4,7,12].forEach(n=>tone('triangle',mtof(55+n),t+.42,.25,.034,1.5,A.sfx,A.sfxRev,1,0,1500))};
+S.escRemate=function(){const t=ac.currentTime;
+  noiseHit(t,.55,.17,'highpass',2800,.7,A.sfx,A.sfxRev,1,9500);tone('sine',1760,t,.002,.06,1,A.sfx,A.sfxRev,1.4,880);
+  tone('sine',62,t+.02,.002,.5,1.2,A.sfx,A.sfxRev,.6,24);[0,7,12].forEach(n=>tone('triangle',mtof(62+n),t+.25,.06,.03,1.4,A.sfx,A.sfxRev,1.2,0,2200))};
+S.escCorte=function(){const t=ac.currentTime;
+  noiseHit(t,.25,.08,'bandpass',900,1.4,A.sfx,A.sfxRev,.4,4200);[0,7,12].forEach((n,i)=>tone('triangle',mtof(72+n),t+.08+i*.05,.003,.035,.5,A.sfx,A.sfxRev,.9))};
+/* ---- el dibujo ---- */
+const escB=document.createElement('canvas'),escBx=escB.getContext('2d');
+function escVisible(){return escOn&&state==='play'&&!paused&&!optOpen&&!mapOpen&&!wardOpen&&!cronOpen&&!(typeof red!=='undefined'&&red&&(red.menu||red.espera||red.paH))}
+{const f0=draw;draw=function(){const E=esc;
+  if(!E||!escVisible())return f0.apply(this,arguments);
+  let r;if(E.modo!=='corte'){const h0=hud;hud=function(){};try{r=f0.apply(this,arguments)}finally{hud=h0}}   // sin marcador: es cine
+  else r=f0.apply(this,arguments);
+  ctx.save();try{escDibujar(E)}catch(e){if(!escDibujar.err){escDibujar.err=1;console.error(e)}}
+  ctx.restore();ctx.setTransform(RS,0,0,RS,0,0);ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';ctx.shadowBlur=0;try{ctx.filter='none'}catch(e){}
+  return r}}
+function escDibujar(E){const t=E.t;
+  // el guardián se mueve al morir: la cámara y el tajo lo siguen mientras se vea
+  if(E.modo==='remate'){const b=boss;if(b&&b.kind===E.bk&&b.w){E.bx=b.x+b.w/2;E.by=b.y+b.h/2}}
+  if(E.modo==='corte'){ctx.setTransform(RS,0,0,RS,0,0);escCorte(E,t);return}
+  escZoom(E,t);ctx.setTransform(RS,0,0,RS,0,0);
+  if(E.modo==='remate'){escRemate(E,t);return}
+  (E.ch==='pavesa'?escPavesa:E.ch==='tea'?escTea:escAscua)(E,t)}
+// la cámara se acerca: se copia el fotograma y se vuelve a pintar más grande, con el punto de interés quieto
+function escZoom(E,t){
+  const W=cv.width,H=cv.height;if(!W||!H)return;
+  if(escB.width!==W||escB.height!==H){escB.width=W;escB.height=H}
+  escBx.setTransform(1,0,0,1,0,0);escBx.globalCompositeOperation='copy';escBx.drawImage(cv,0,0);escBx.globalCompositeOperation='source-over';
+  const rem=E.modo==='remate',sal=rem?E.d-.32:ESC_L,Z=rem?.28:.2;
+  const z=1+Z*escEo(t/.22)*(1-escEo((t-sal)/(E.d-sal)));
+  const wx=rem?E.bx:E.x,wy=rem?E.by:E.y,fx=Math.max(0,Math.min(W,(wx-cam.x)*RS)),fy=Math.max(0,Math.min(H,(wy-cam.y)*RS));
+  const sw=W/z,sh=H/z,sx=Math.max(0,Math.min(W-sw,fx*(1-1/z))),sy=Math.max(0,Math.min(H-sh,fy*(1-1/z)));
+  // el fotograma del impacto: en negativo y sin color; luego el mundo se apaga mientras dura la escena
+  let f='none';
+  if(rem)f=t<.06?'grayscale(1) invert(1) contrast(2)':t<.13?'grayscale(1) contrast(1.7) brightness(1.2)':t<E.d-.32?'saturate(.45) contrast(1.15)':'none';
+  else f=t<.06?'grayscale(1) invert(1) contrast(1.8)':t<ESC_L?'saturate(.5) brightness(.72)':'none';
+  ctx.setTransform(1,0,0,1,0,0);try{ctx.filter=f}catch(e){}
+  ctx.drawImage(escB,sx,sy,sw,sh,0,0,W,H);try{ctx.filter='none'}catch(e){}}
+function escBandas(t,alto,col,sal,dur){
+  const h=alto*escEo(t/.16)*(1-escEo((t-sal)/dur));if(h<=.5)return;
+  ctx.fillStyle='#000';ctx.fillRect(0,0,VW,h);ctx.fillRect(0,VH-h,VW,h);
+  ctx.fillStyle=col;ctx.globalAlpha=.85;ctx.fillRect(0,h-2,VW,2);ctx.fillRect(0,VH-h,VW,2);ctx.globalAlpha=1}
+// la llama en grande, con su ropa; se dibuja con su propio reloj para que se mueva aunque el mundo esté parado
+function escLlama(ch,lk,x,y,s,o){o=o||{};const P=escPJ(ch),t0=time,ow=typeof orejaW!=='undefined'?orejaW:0;time=escReloj;
+  ctx.save();ctx.translate(x,y);if(o.rot){ctx.translate(0,-22*s);ctx.rotate(o.rot);ctx.translate(0,22*s)}
+  ctx.scale(s*(o.face||1)*P.sx*(o.sx||1),s*P.sy*(o.sy||1));orejaW=o.oreja||0;
+  try{if(o.borde){ctx.fillStyle=o.borde;const d=(o.bw||2.6)/s;for(let i=0;i<8;i++){const a=i*Math.PI/4;ctx.save();ctx.translate(Math.cos(a)*d,Math.sin(a)*d);cuerpoPath(ch,0,!!o.air,o.trail==null?3:o.trail);ctx.fill();ctx.beginPath();ctx.arc(0,-27,headR(ch)+.6,0,TAU);ctx.fill();ctx.restore()}}
+    if(o.sil){ctx.fillStyle=o.sil;cuerpoPath(ch,0,!!o.air,o.trail||0);ctx.fill();ctx.beginPath();ctx.arc(0,-27,headR(ch)+1,0,TAU);ctx.fill()}
+    else{avatarBody(Math.sin(escReloj*3)*1.5,!!o.air,o.trail==null?3:o.trail,false,true,ch,lk);avatarGlow(lk,ch)}}
+  finally{ctx.restore();time=t0;orejaW=ow}}
+// dónde cae un punto de la llama (en sus medidas) en la pantalla
+const escPunto=(ch,x,y,s,px,py,face)=>{const P=escPJ(ch);return[x+px*s*P.sx*(face||1),y+py*s*P.sy]};
+// letras que entran una a una; fn(letra,cx,y,k,i) dibuja cada una ya colocada
+function escLetras(txt,x,y,size,t,t0,dl,dur,fn,maxW){
+  ctx.font=`${size}px "IM Fell English SC",serif`;if(maxW){const w=ctx.measureText(txt).width;if(w>maxW){size=Math.floor(size*maxW/w);ctx.font=`${size}px "IM Fell English SC",serif`}}ctx.textAlign='center';ctx.textBaseline='alphabetic';
+  for(let i=0;i<txt.length;i++){const c=txt[i];if(c===' ')continue;const k=escC((t-t0-i*dl)/dur);if(k<=0)continue;
+    const cx=x+ctx.measureText(txt.slice(0,i)).width+ctx.measureText(c).width/2;ctx.save();fn(c,cx,y,k,i);ctx.restore()}
+  return ctx.measureText(txt).width}
+function escSub(txt,x,y,a,col,align){ctx.save();ctx.globalAlpha=a;ctx.font='bold 15px "Alegreya Sans",sans-serif';ctx.textAlign=align||'left';
+  try{ctx.letterSpacing='5px'}catch(e){}ctx.fillStyle=col;ctx.fillText(txt,x,y);ctx.restore()}
+function escDestello(t,t0,col,a){if(t<t0)return;const k=1-escC((t-t0)/.24);if(k<=0)return;ctx.fillStyle=col;ctx.globalAlpha=k*k*(a||.8);ctx.fillRect(0,0,VW,VH);ctx.globalAlpha=1}
+function escEstrella(x,y,r,col){ctx.fillStyle=col;ctx.beginPath();for(let i=0;i<8;i++){const a=i*Math.PI/4,rr=i%2?r*.22:r;ctx.lineTo(x+Math.cos(a)*rr,y+Math.sin(a)*rr)}ctx.closePath();ctx.fill()}
+function escHex(x,y,r,rot){ctx.beginPath();for(let i=0;i<6;i++){const a=rot+i*Math.PI/3;ctx.lineTo(x+Math.cos(a)*r,y+Math.sin(a)*r)}ctx.closePath()}
+/* fondos de cada llama (también los usa la franja pequeña) */
+function escFondoAscua(EX,EY,sc){
+  const g=ctx.createRadialGradient(EX,EY,10*sc,EX,EY,620*sc);g.addColorStop(0,'#2c1a52');g.addColorStop(.45,'#0d0719');g.addColorStop(1,'#030208');ctx.fillStyle=g;ctx.fillRect(0,0,VW,VH);
+  ctx.globalCompositeOperation='lighter';
+  for(let i=0;i<28;i++){const r=(50+i*13+6*Math.sin(escReloj*3+i))*sc,a0=i*2.4+escReloj*(1.6-i*.035);
+    ctx.strokeStyle=`rgba(138,106,216,${.32*(1-i/28)+.04})`;ctx.lineWidth=(1.5+(i%4)*2.2)*sc;ctx.beginPath();ctx.ellipse(EX,EY,r,r*.8,0,a0,a0+1.1+.4*Math.sin(i));ctx.stroke()}
+  for(let i=0;i<80;i++){const u=(escH(i)+escReloj*(.5+escH(i,1)*.6))%1,R=(30+470*Math.pow(1-u,1.6))*sc,an=escH(i,2)*TAU+u*2.6,R2=R+(18+30*(1-u))*sc,an2=an-.12,a=Math.min(1,u*(1-u)*3.4);
+    ctx.strokeStyle=i%3?`rgba(205,185,255,${a})`:`rgba(255,255,255,${a*.8})`;ctx.lineWidth=(1+u*2)*sc;
+    ctx.beginPath();ctx.moveTo(EX+Math.cos(an2)*R2,EY+Math.sin(an2)*R2*.75);ctx.lineTo(EX+Math.cos(an)*R,EY+Math.sin(an)*R*.75);ctx.stroke()}
+  ctx.globalCompositeOperation='source-over'}
+function escFondoPavesa(PX,PY,sc,y0,y1){
+  const g=ctx.createRadialGradient(PX,PY,0,PX,PY,640*sc);g.addColorStop(0,'#fff2b8');g.addColorStop(.3,'#ffb83e');g.addColorStop(.7,'#c4501a');g.addColorStop(1,'#4a1404');ctx.fillStyle=g;ctx.fillRect(0,0,VW,VH);
+  ctx.globalCompositeOperation='lighter';ctx.fillStyle='rgba(255,250,215,.17)';
+  for(let i=0;i<22;i+=2){const a=i/22*TAU+escReloj*.9;ctx.beginPath();ctx.moveTo(PX,PY);ctx.arc(PX,PY,1400,a,a+TAU/22);ctx.closePath();ctx.fill()}
+  ctx.globalCompositeOperation='source-over';
+  // trama de puntos, como en las viñetas
+  ctx.fillStyle='rgba(90,28,4,.2)';for(let x=6;x<380;x+=16)for(let y=y0;y<y1;y+=16){const r=(1-x/380)*5.5*sc;if(r>.4){ctx.beginPath();ctx.arc(x+((y/16)%2)*8,y,r,0,TAU);ctx.fill()}}
+  ctx.globalCompositeOperation='lighter';
+  for(let i=0;i<46;i++){const u=(escH(i,1)+escReloj*(1.8+escH(i,2)*1.6))%1,x=VW+200-u*(VW+520),y=y0+escH(i)*(y1-y0),l=(60+escH(i,3)*220)*sc;
+    ctx.strokeStyle=`rgba(255,255,255,${.15+.35*escH(i,4)})`;ctx.lineWidth=(1+escH(i,5)*2.5)*sc;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+l,y);ctx.stroke()}
+  ctx.globalCompositeOperation='source-over'}
+function escFondoTea(TX,TY,y0,y1,ola,R){
+  const g=ctx.createLinearGradient(0,y0,0,y1);g.addColorStop(0,'#3e200c');g.addColorStop(.5,'#170a04');g.addColorStop(1,'#2e1608');ctx.fillStyle=g;ctx.fillRect(0,y0-20,VW,y1-y0+40);
+  const w=Math.sqrt(3)*R,hh=1.5*R;ctx.lineWidth=1.5;
+  for(let r=-1,y=y0-R;y<y1+R;r++,y+=hh)for(let x=(r&1?w/2:0)-w;x<VW+w;x+=w){
+    const d=Math.hypot(x-TX,y-TY),I=Math.max(0,1-Math.abs(d-ola)/110)+(d<ola?.14:0);
+    escHex(x,y,R-2,Math.PI/6);ctx.fillStyle=`rgba(255,176,112,${.04+.24*I})`;ctx.fill();ctx.strokeStyle=`rgba(255,200,140,${.1+.5*Math.min(1,I)})`;ctx.stroke()}}
+/* ---- Ascua: Llama Oscura ---- */
+function escAscua(E,t){
+  const L=ESC_L,col='#8a6ad8',lk=E.lk,ab=1-escEo((t-(L-.05))/.1);
+  ctx.globalCompositeOperation='multiply';ctx.fillStyle=`rgba(120,92,205,${.6*escEo(t/.12)*(1-escC((t-L)/.3))})`;ctx.fillRect(0,0,VW,VH);ctx.globalCompositeOperation='source-over';
+  if(ab>0){const cy=280,h0=150*ab,sl=44,EX=300,EY=cy,wx=(VW+60)*escEo(t/.15);
+    ctx.save();ctx.beginPath();ctx.moveTo(-10,cy-h0+sl);ctx.lineTo(VW+10,cy-h0-sl);ctx.lineTo(VW+10,cy+h0-sl);ctx.lineTo(-10,cy+h0+sl);ctx.closePath();ctx.clip();
+    ctx.beginPath();ctx.rect(0,0,wx,VH);ctx.clip();
+    escFondoAscua(EX,EY,1);
+    // el eclipse: corona de rayos y un sol negro detrás de Ascua
+    const er=(84+6*Math.sin(escReloj*4))*escBack((t-.05)/.32);
+    if(er>1){ctx.globalCompositeOperation='lighter';glow(EX,EY,er*2.5,col,.65);
+      for(let j=0;j<56;j++){const an=j/56*TAU+escReloj*.35,l=er*(1.15+.5*escH(j)+.25*Math.sin(escReloj*6+j*1.7));
+        ctx.strokeStyle=`rgba(205,180,255,${.25+.35*escH(j,3)})`;ctx.lineWidth=1+escH(j,4)*2.4;ctx.beginPath();ctx.moveTo(EX+Math.cos(an)*er,EY+Math.sin(an)*er);ctx.lineTo(EX+Math.cos(an)*l,EY+Math.sin(an)*l);ctx.stroke()}
+      ctx.globalCompositeOperation='source-over';{const gs=ctx.createRadialGradient(EX-er*.3,EY-er*.3,er*.1,EX,EY,er);gs.addColorStop(0,'#1c1030');gs.addColorStop(.8,'#06030c');gs.addColorStop(1,'#000');ctx.fillStyle=gs}ctx.beginPath();ctx.arc(EX,EY,er,0,TAU);ctx.fill();
+      ctx.strokeStyle='rgba(236,226,255,.92)';ctx.lineWidth=2.2;ctx.stroke()}
+    // Ascua entra por la izquierda dejando sombras
+    const s=4.8*(1+.06*escEo((t-.3)/.7)),yb=cy+120+Math.sin(escReloj*2.2)*4,xA=k=>-150+(EX+150)*escBack((k-.03)/.28);
+    ctx.globalCompositeOperation='lighter';
+    for(const[dk,a]of[[.12,.14],[.08,.24],[.04,.36]]){const k=t-dk,x=xA(k);if(t<.42&&x<EX-4)escLlama('ascua',lk,x,yb,s,{sil:`rgba(106,74,168,${a})`,trail:10})}
+    ctx.globalCompositeOperation='source-over';
+    const xa=xA(t);ctx.globalCompositeOperation='lighter';glow(xa,yb-22*s,150,col,.45);ctx.globalCompositeOperation='source-over';
+    escLlama('ascua',lk,xa,yb,s,{trail:5+5*(1-escC(t/.4)),oreja:-.2*Math.sin(escReloj*2),borde:'rgba(205,184,255,.9)',bw:3});
+    // la mirada: un destello que cruza los ojos
+    const fl=escEo((t-.45)/.1)*(1-escC((t-.82)/.22));
+    if(fl>0){const[ex,ey]=escPunto('ascua',xa,yb,s,3.8,-27.5);ctx.globalCompositeOperation='lighter';
+      const gl=ctx.createLinearGradient(ex-330*fl,0,ex+330*fl,0);gl.addColorStop(0,'rgba(232,220,255,0)');gl.addColorStop(.5,'rgba(255,255,255,.95)');gl.addColorStop(1,'rgba(232,220,255,0)');
+      ctx.fillStyle=gl;ctx.fillRect(ex-330*fl,ey-1.6,660*fl,3.2);glow(ex,ey,46*fl+10,'#e8dcff',.85*fl);escEstrella(ex,ey,26*fl,'rgba(255,255,255,.9)');ctx.globalCompositeOperation='source-over'}
+    // el nombre
+    escSub('ASCUA  ·  HECHIZO',548,cy-74,escC((t-.22)/.18),'rgba(214,198,255,.85)');
+    const w=escLetras('Llama Oscura',540,cy+8,72,t,.3,.032,.2,(c,x,y,k)=>{
+      const sc=1.35-.35*escEo(k);ctx.translate(x,y-12*(1-k));ctx.scale(sc,sc);
+      if(k<1){ctx.globalAlpha=(1-k)*.7;ctx.fillStyle='#8a6ad8';ctx.fillText(c,4,0)}
+      ctx.globalAlpha=k;ctx.shadowColor=col;ctx.shadowBlur=16+26*(1-k);ctx.fillStyle='#f3edff';ctx.fillText(c,0,0)},VW-580);
+    const lw=w*escEo((t-.62)/.28);if(lw>0){const gl=ctx.createLinearGradient(540,0,540+w,0);gl.addColorStop(0,'rgba(138,106,216,0)');gl.addColorStop(.3,'#b49cff');gl.addColorStop(1,'rgba(138,106,216,0)');ctx.fillStyle=gl;ctx.fillRect(540,cy+26,lw,2.5)}
+    ctx.restore();
+    // los bordes de la franja
+    ctx.strokeStyle=col;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(0,cy-h0+sl);ctx.lineTo(Math.min(VW,wx),cy-h0+sl-2*sl*Math.min(VW,wx)/VW);ctx.moveTo(0,cy+h0+sl);ctx.lineTo(Math.min(VW,wx),cy+h0+sl-2*sl*Math.min(VW,wx)/VW);ctx.stroke()}
+  if(t>L-.14&&t<L){ctx.fillStyle=`rgba(0,0,0,${.35*escC((t-(L-.14))/.14)})`;ctx.fillRect(0,0,VW,VH)}   // toma aire
+  escBandas(t,58,col,L,.28);escDestello(t,L,'#efe6ff',.75);escDestello(t,0,'#ffffff',.5)}
+/* ---- Pavesa: Enjambre de Chispas ---- */
+function escPavesa(E,t){
+  const L=ESC_L,col='#ffd25a',lk=E.lk,ab=1-escEo((t-(L-.05))/.1);
+  ctx.globalCompositeOperation='multiply';ctx.fillStyle=`rgba(255,175,70,${.55*escEo(t/.12)*(1-escC((t-L)/.3))})`;ctx.fillRect(0,0,VW,VH);ctx.globalCompositeOperation='source-over';
+  const cy=276,h0=150*ab,sl=40,PX=660,s=5*(1+.05*escEo((t-.34)/.66));
+  // dónde está Pavesa: llega de abajo a la derecha dando una voltereta
+  const k=escC((t-.02)/.3),xp=860-200*escEo(k),yb=cy+126-Math.sin(k*Math.PI)*150*(1-k*.3),rot=-(1-escEo(k))*TAU,tl=t-.32;
+  const sq=tl>0?.2*Math.exp(-tl*9)*Math.cos(tl*28):0,cxp=xp,cyp=yb-22*s*escPJ('pavesa').sy;
+  if(ab>0){const wx=(VW+60)*escEo(t/.14);
+    ctx.save();ctx.beginPath();ctx.moveTo(VW+10,cy-h0+sl);for(let x=VW+10;x>=-10;x-=20)ctx.lineTo(x,cy-h0+sl*(2*x/VW-1)+((Math.round(x/20))%2?7:-7));
+    for(let x=-10;x<=VW+10;x+=20)ctx.lineTo(x,cy+h0+sl*(2*x/VW-1)+((Math.round(x/20))%2?7:-7));ctx.closePath();ctx.clip();
+    ctx.beginPath();ctx.rect(VW-wx,0,wx,VH);ctx.clip();
+    escFondoPavesa(PX,cy,1,cy-h0-sl,cy+h0+sl);
+    // el enjambre: chispas en órbita alrededor de Pavesa (las de detrás, antes que ella)
+    const gr=escEo((t-.08)/.3),ex=1+escEi((t-(L-.1))/.15)*7;
+    const chispas=delante=>{ctx.globalCompositeOperation='lighter';
+      for(let i=0;i<64;i++){const rx=(110+escH(i)*95)*gr*ex,ry=rx*.36,a=escH(i,1)*TAU+escReloj*(3.2+escH(i,2)*2.4),fr=Math.sin(a)>0;if(fr!==delante)continue;
+        const tilt=-.28,pt=an=>{const x0=Math.cos(an)*rx,y0=Math.sin(an)*ry;return[cxp+x0*Math.cos(tilt)-y0*Math.sin(tilt),cyp+x0*Math.sin(tilt)+y0*Math.cos(tilt)]};
+        ctx.strokeStyle=i%3?'rgba(255,214,100,.95)':'rgba(255,140,30,.9)';ctx.lineWidth=fr?3.4:2;ctx.beginPath();
+        for(let j=0;j<=5;j++){const[x,y]=pt(a-.42+j*.084);j?ctx.lineTo(x,y):ctx.moveTo(x,y)}ctx.stroke();
+        const[hx,hy]=pt(a);ctx.fillStyle='#fff8e0';ctx.beginPath();ctx.arc(hx,hy,fr?2.8:1.8,0,TAU);ctx.fill()}
+      ctx.globalCompositeOperation='source-over'};
+    ctx.globalCompositeOperation='lighter';glow(cxp,cyp,190*gr,'#ffe9a0',.55);ctx.globalCompositeOperation='source-over';chispas(false);
+    escLlama('pavesa',lk,xp,yb,s,{borde:'rgba(255,250,225,.95)',bw:3,rot,air:k<1,trail:k<1?14:8+3*Math.sin(escReloj*6),face:-1,sy:1-sq,sx:1+sq*.6,oreja:-.3*(1-k)});
+    chispas(true);
+    if(tl>0&&tl<.3){ctx.globalCompositeOperation='lighter';for(let i=0;i<14;i++){const a=Math.PI+escH(i,8)*Math.PI,d=tl*(260+escH(i,9)*200);ctx.fillStyle=`rgba(255,240,190,${1-tl/.3})`;ctx.beginPath();ctx.arc(xp+Math.cos(a)*d,yb+Math.sin(a)*d*.35,2.4,0,TAU);ctx.fill()}ctx.globalCompositeOperation='source-over'}
+    // el nombre, en viñeta: cada letra salta y se queda
+    escSub('PAVESA  ·  HECHIZO',74,cy-84,escC((t-.2)/.16),'rgba(90,30,6,.9)');
+    const letra=(c,x,y,kk,i)=>{const sc=escBack(kk),r=(escH(i,7)-.5)*.6*(1-kk);ctx.translate(x,y);ctx.rotate(r);ctx.scale(sc,sc);
+      ctx.lineJoin='round';ctx.lineWidth=7;ctx.strokeStyle='#5a2408';ctx.strokeText(c,0,0);ctx.shadowColor='#ff8a20';ctx.shadowBlur=14;ctx.fillStyle=i%2?'#ffd25a':'#fff6d8';ctx.fillText(c,0,0)};
+    escLetras('Enjambre',70,cy-10,68,t,.26,.03,.16,letra);escLetras('de Chispas',112,cy+56,56,t,.26+8*.03,.03,.16,letra);
+    ctx.globalCompositeOperation='lighter';
+    for(const[tx,ty,t0]of[[360,cy-78,.5],[96,cy+70,.62],[452,cy+20,.74]]){const q=escC((t-t0)/.22);if(q>0&&q<1)escEstrella(tx,ty,30*Math.sin(q*Math.PI),'rgba(255,255,235,.95)')}
+    ctx.globalCompositeOperation='source-over';ctx.restore();
+    ctx.save();ctx.beginPath();ctx.rect(VW-wx,0,wx,VH);ctx.clip();ctx.strokeStyle='#3a1404';ctx.lineWidth=3;ctx.lineJoin='round';
+    for(const sg of[-1,1]){ctx.beginPath();for(let x=-10;x<=VW+10;x+=20)ctx.lineTo(x,cy+sg*h0+sl*(2*x/VW-1)+((Math.round(x/20))%2?7:-7));ctx.stroke()}ctx.restore()}
+  escBandas(t,58,col,L,.28);escDestello(t,L,'#fff4c8',.8);escDestello(t,0,'#ffffff',.45)}
+/* ---- Tea: Escudo de Cera ---- */
+function escTea(E,t){
+  const L=ESC_L,col='#ffb070',lk=E.lk,ab=1-escEo((t-(L-.05))/.1);
+  ctx.globalCompositeOperation='multiply';ctx.fillStyle=`rgba(205,135,75,${.6*escEo(t/.12)*(1-escC((t-L)/.3))})`;ctx.fillRect(0,0,VW,VH);ctx.globalCompositeOperation='source-over';
+  if(ab>0){
+    // la franja cae de golpe, como un bloque de cera, y tiembla al llegar
+    const cae=escBote(t/.26),ti=t-.2,tb=ti>0?Math.max(0,1-ti/.28)*9:0,ox=(escH(Math.floor(escReloj*60),3)-.5)*tb,oy=-(VH*.9)*(1-cae)+(escH(Math.floor(escReloj*60),4)-.5)*tb;
+    const cy=272+oy,h0=148*ab,y0=cy-h0,y1=cy+h0,TX=290+ox,yb=cy+124,s=4.3*(1+.05*escEo((t-.3)/.7));
+    ctx.save();ctx.beginPath();ctx.rect(-10,y0,VW+20,y1-y0);ctx.clip();
+    escFondoTea(TX,cy,y0,y1,Math.max(0,ti)*1000,24);
+    // Tea se agacha al caer y se planta
+    const sq=ti>0?.14*Math.exp(-ti*7)*Math.cos(ti*18):0,sy=1-sq+Math.sin(escReloj*2.4)*.012;
+    const[bx,by]=escPunto('tea',TX,yb,s,0,-21);
+    // el escudo: un hexágono que se cierra lado a lado
+    const R=124*(1+escEi((t-(L-.08))/.14)*3.5),aS=1-escC((t-(L-.08))/.14),ok=escC((t-.7)/.12);
+    if(ok>0){escHex(bx,by,R,Math.PI/6);ctx.fillStyle=`rgba(255,176,112,${(.1+.05*Math.sin(escReloj*5))*ok*aS})`;ctx.fill();
+      escHex(bx,by,R*.8,Math.PI/6+escReloj*.4);ctx.strokeStyle=`rgba(255,214,160,${.4*ok*aS})`;ctx.lineWidth=2;ctx.stroke()}
+    ctx.globalCompositeOperation='lighter';glow(bx,by,170,col,.35);
+    for(let i=0;i<34;i++){const u=(escH(i,11)+escReloj*(.25+escH(i,12)*.35))%1,x=escH(i,13)*VW+Math.sin(escReloj*2+i)*10,y=y1-u*(y1-y0);ctx.fillStyle=`rgba(255,190,120,${Math.sin(u*Math.PI)*.8})`;ctx.beginPath();ctx.arc(x,y,1.4+escH(i,14)*2.2,0,TAU);ctx.fill()}
+    ctx.globalCompositeOperation='source-over';
+    escLlama('tea',lk,TX,yb,s,{sy,sx:1+sq*.5,trail:2,borde:'rgba(255,214,160,.85)',bw:2.6});
+    ctx.lineCap='round';ctx.shadowColor='#ff9a40';ctx.shadowBlur=22;ctx.strokeStyle=`rgba(255,216,160,${aS})`;ctx.lineWidth=6;
+    for(let j=0;j<6;j++){const ke=escEo((t-.4-j*.045)/.09);if(ke<=0)continue;const a1=Math.PI/6+j*Math.PI/3,a2=a1+Math.PI/3,x1=bx+Math.cos(a1)*R,y1_=by+Math.sin(a1)*R;
+      ctx.beginPath();ctx.moveTo(x1,y1_);ctx.lineTo(x1+(Math.cos(a2)*R+bx-x1)*ke,y1_+(Math.sin(a2)*R+by-y1_)*ke);ctx.stroke()}
+    ctx.shadowBlur=0;
+    if(ok>0){ctx.globalCompositeOperation='lighter';for(let j=0;j<6;j++){const a=Math.PI/6+j*Math.PI/3;glow(bx+Math.cos(a)*R,by+Math.sin(a)*R,22,col,.7*ok*aS)}ctx.globalCompositeOperation='source-over'}
+    // el nombre: cada palabra cae como un sello
+    escSub('TEA  ·  HECHIZO',534,cy-78,escC((t-.22)/.16),'rgba(255,214,170,.85)');
+    ctx.font='72px "IM Fell English SC",serif';ctx.textAlign='left';
+    for(const[txt,x,y,sz,tw]of[['Escudo',528,cy-6,72,.36],['de Cera',596,cy+64,62,.5]]){const kk=escC((t-tw)/.09);if(kk<=0)continue;
+      const sc=2.6-1.6*escEi(kk),sh=(1-escC((t-tw-.09)/.14))*5*(kk>=1?1:0);ctx.save();ctx.font=`${sz}px "IM Fell English SC",serif`;const w=ctx.measureText(txt).width;
+      ctx.translate(x+w/2+(escH(Math.floor(escReloj*60),5)-.5)*sh,y);ctx.scale(sc,sc);ctx.globalAlpha=kk;ctx.textAlign='center';
+      ctx.lineJoin='round';ctx.lineWidth=5;ctx.strokeStyle='#3a1a08';ctx.strokeText(txt,0,0);ctx.shadowColor='#ff9a40';ctx.shadowBlur=18;ctx.fillStyle='#fff1dc';ctx.fillText(txt,0,0);ctx.restore();
+      const tp=t-tw-.09;if(tp>0&&tp<.45){for(let i=0;i<12;i++){const d=(i%2?-1:1),v=60+escH(i,6)*160;ctx.globalCompositeOperation='lighter';ctx.fillStyle=`rgba(255,200,130,${.9*(1-tp/.45)})`;ctx.beginPath();
+        ctx.arc(x+w/2+d*(w/2+tp*v),y+4-tp*(30+escH(i,7)*40)+tp*tp*120,1.5+escH(i,8)*2.5,0,TAU);ctx.fill()}ctx.globalCompositeOperation='source-over'}}
+    ctx.restore();
+    // los bordes de cera, con gotas que caen
+    const gc=ctx.createLinearGradient(0,y0-6,0,y0+10);gc.addColorStop(0,'#fbe6bc');gc.addColorStop(1,'#d69a58');ctx.fillStyle=gc;
+    ctx.beginPath();ctx.moveTo(-10,y0-6);for(let x=-10;x<=VW+10;x+=24)ctx.lineTo(x,y0+5+Math.sin(x*.07)*3);ctx.lineTo(VW+10,y0-6);ctx.closePath();ctx.fill();
+    for(let i=0;i<16;i++){const x=escH(i)*VW,w=5+escH(i,3)*6,l=(10+escH(i,1)*46)*escEo((t-.22-escH(i,2)*.3)/.7);if(l<1)continue;
+      ctx.beginPath();ctx.roundRect(x-w/2,y0,w,l,w/2);ctx.arc(x,y0+l,w*.72,0,TAU);ctx.fill();ctx.fillStyle='rgba(255,255,255,.35)';ctx.fillRect(x-w/4,y0+4,1.6,Math.max(0,l-6));ctx.fillStyle=gc}
+    ctx.beginPath();ctx.moveTo(-10,y1+6);for(let x=-10;x<=VW+10;x+=24)ctx.lineTo(x,y1-5+Math.sin(x*.07+2)*3);ctx.lineTo(VW+10,y1+6);ctx.closePath();ctx.fill();
+    if(ti>0&&ti<.5){ctx.globalCompositeOperation='lighter';
+      for(let i=0;i<40;i++){const x0=escH(i,21)*VW,d=escH(i,22)<.5?-1:1,v=120+escH(i,23)*380,x=x0+d*v*ti,y=y1-ti*(60+escH(i,24)*120)+ti*ti*420;
+        ctx.fillStyle=`rgba(255,${200+escH(i,25)*40|0},150,${.85*(1-ti/.5)})`;ctx.beginPath();ctx.arc(x,y,1.5+escH(i,26)*2.8,0,TAU);ctx.fill()}
+      ctx.fillStyle=`rgba(255,230,190,${.6*(1-ti/.18)})`;if(ti<.18)ctx.fillRect(0,y1-3,VW,6);ctx.globalCompositeOperation='source-over'}}
+  escBandas(t,58,col,L,.28);escDestello(t,.2,'#ffd8b0',.3);escDestello(t,L,'#ffe4c4',.75);escDestello(t,0,'#ffffff',.4)}
+/* ---- el golpe final a un guardián ---- */
+function escRemate(E,t){
+  const col=escCol(E.ch),fin=E.d-.32,a=1-escC((t-fin)/.3),bx=E.bx-cam.x,by=E.by-cam.y;
+  // líneas de velocidad hacia el guardián
+  if(a>0){const fr=Math.floor(escReloj*24);
+    for(let i=0;i<96;i++){const an=i/96*TAU+escH(i,fr%3)*.04,rin=150+escH(i,1+fr%4)*140,da=.004+.012*escH(i,2);
+      ctx.fillStyle=i%2?`rgba(0,0,0,${.5*a})`:`rgba(255,255,255,${.32*a})`;ctx.beginPath();ctx.moveTo(bx+Math.cos(an)*rin,by+Math.sin(an)*rin);
+      ctx.lineTo(bx+Math.cos(an-da)*1200,by+Math.sin(an-da)*1200);ctx.lineTo(bx+Math.cos(an+da)*1200,by+Math.sin(an+da)*1200);ctx.closePath();ctx.fill()}}
+  // el tajo que lo cruza
+  const kt=escEo((t-.03)/.1),ka=1-escC((t-.5)/.35);
+  if(kt>0&&ka>0){const an=-.42,ux=Math.cos(an),uy=Math.sin(an),l=1100*kt;
+    ctx.globalCompositeOperation='lighter';ctx.lineCap='round';ctx.globalAlpha=ka;
+    ctx.strokeStyle=col;ctx.lineWidth=28*ka;ctx.globalAlpha=ka*.45;ctx.beginPath();ctx.moveTo(bx-ux*l/2,by-uy*l/2);ctx.lineTo(bx+ux*l/2,by+uy*l/2);ctx.stroke();
+    ctx.globalAlpha=ka;ctx.strokeStyle='#ffffff';ctx.lineWidth=2+8*(1-kt*.6)*ka;ctx.stroke();
+    ctx.globalCompositeOperation='source-over';ctx.strokeStyle='rgba(0,0,0,.85)';ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(bx-ux*l/2,by-uy*l/2+3);ctx.lineTo(bx+ux*l/2,by+uy*l/2+3);ctx.stroke();ctx.globalAlpha=1}
+  escBandas(t,64,col,fin,.3);
+  // una sombra abajo, para que el letrero se lea siempre
+  {const ks=escEo((t-.12)/.15)*a;if(ks>0){const gb=ctx.createLinearGradient(0,VH-220,0,VH-64);gb.addColorStop(0,'rgba(0,0,0,0)');gb.addColorStop(.45,`rgba(0,0,0,${.72*ks})`);gb.addColorStop(1,`rgba(0,0,0,${.85*ks})`);ctx.fillStyle=gb;ctx.fillRect(0,VH-220,VW,156)}}
+  // la llama que remata, pequeña abajo a la izquierda
+  const kp=escEo((t-.1)/.22)*a;
+  if(kp>0){const x0=-260*(1-kp);ctx.save();ctx.globalAlpha=kp;ctx.fillStyle='rgba(6,4,8,.82)';ctx.beginPath();ctx.moveTo(x0,VH-64);ctx.lineTo(x0+300,VH-64);ctx.lineTo(x0+250,VH-190);ctx.lineTo(x0,VH-190);ctx.closePath();ctx.fill();
+    ctx.strokeStyle=col;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x0+300,VH-64);ctx.lineTo(x0+250,VH-190);ctx.stroke();
+    ctx.beginPath();ctx.rect(0,0,VW,VH-64);ctx.clip();escLlama(E.ch,E.lk||escLook(E.ch),x0+120,VH-60,3.4,{trail:6});ctx.restore()}
+  // el letrero
+  const kx=escC((t-.16)/.12);
+  if(kx>0&&a>0){ctx.save();ctx.globalAlpha=a;const sc=1.9-.9*escEo(kx);ctx.translate(VW/2+60,VH-104);ctx.scale(sc,sc);ctx.font='76px "IM Fell English SC",serif';ctx.textAlign='center';
+    ctx.lineJoin='round';ctx.lineWidth=7;ctx.strokeStyle='#120804';ctx.strokeText('¡Golpe final!',0,0);ctx.shadowColor=col;ctx.shadowBlur=26;ctx.fillStyle='#fff6e8';ctx.fillText('¡Golpe final!',0,0);ctx.restore();
+    escSub(`${escPJ(E.ch).n.toUpperCase()}${E.bn?'  ·  '+E.bn.toUpperCase():''}`,VW/2+60,VH-172,escC((t-.26)/.16)*a,'rgba(255,236,210,.9)','center')}
+  if(t<.05){ctx.fillStyle=`rgba(255,255,255,${.9*(1-t/.05)})`;ctx.fillRect(0,0,VW,VH)}}
+/* ---- en compañía: una franja abajo, sin parar a nadie ---- */
+function escCorte(E,t){
+  const D=E.d,ch=E.ch,col=escCol(ch),izq=E.n%2===1,ki=escEo(t/.16),ko=escEi((t-(D-.22))/.22),w=470,y0=VH-196,y1=VH-96;
+  const off=(1-ki)*(w+80)+ko*(w+80),X0=izq?-off:VW-w+off,sl=26;
+  ctx.save();ctx.beginPath();
+  if(izq){ctx.moveTo(X0,y0);ctx.lineTo(X0+w,y0);ctx.lineTo(X0+w-sl,y1);ctx.lineTo(X0,y1)}else{ctx.moveTo(X0+sl,y0);ctx.lineTo(X0+w,y0);ctx.lineTo(X0+w,y1);ctx.lineTo(X0,y1)}
+  ctx.closePath();ctx.globalAlpha=.94;ctx.save();ctx.clip();
+  const cx=izq?X0+100:X0+w-100,cy=(y0+y1)/2;
+  if(ch==='pavesa')escFondoPavesa(cx,cy,.45,y0,y1);else if(ch==='tea')escFondoTea(cx,cy,y0,y1,t*700,14);else escFondoAscua(cx,cy,.45);
+  ctx.restore();ctx.strokeStyle=col;ctx.lineWidth=2.5;ctx.stroke();ctx.globalAlpha=1;
+  // la llama asoma por encima de la franja
+  ctx.beginPath();ctx.rect(0,0,VW,y1);ctx.clip();
+  escLlama(ch,E.lk||escLook(ch),cx,y1+6,3.1,{face:izq?1:-1,trail:6});ctx.restore();
+  const tx=izq?X0+196:X0+w-196,al=izq?'left':'right',kt=escC((t-.12)/.18)*(1-ko);
+  if(kt>0){ctx.save();ctx.globalAlpha=kt;ctx.font='40px "IM Fell English SC",serif';ctx.textAlign=al;ctx.lineJoin='round';ctx.lineWidth=5;ctx.strokeStyle='rgba(10,6,4,.9)';
+    const H=hzDe(ch).n;ctx.strokeText(H,tx,cy+16);ctx.shadowColor=col;ctx.shadowBlur=16;ctx.fillStyle='#fff4e4';ctx.fillText(H,tx,cy+16);ctx.restore();
+    escSub(`J${E.n}  ·  ${escPJ(ch).n.toUpperCase()}`,tx,cy-22,kt,typeof JCOL!=='undefined'&&JCOL[E.n]||'#ffd59a',al)}}
+/* ---- en Opciones: «Escenas de combate» ---- */
+OPT_ID.splice(Math.max(0,OPT_ID.indexOf('full')),0,'esc');
+{const f0=optRows;optRows=function(){const r=f0.apply(this,arguments);r.splice(OPT_ID.indexOf('esc'),0,`Escenas de combate: ‹ ${escOn?'Sí':'No'} ›`);return r}}
+{const f0=updateOpts;updateOpts=function(){const o=optOpen;
+  if(o&&o.view==='menu'&&!o.cap&&OPT_ID[o.sel]==='esc'&&(hit.l||hit.r||hit.e||hit.j)){escOn=!escOn;if(!escOn)escFin(esc);try{localStorage.setItem('ascua-escenas',escOn?1:0)}catch(e){}snd('blip',600);return}
+  return f0.apply(this,arguments)}}
+{const f0=drawOpts;drawOpts=function(){const r=f0.apply(this,arguments);const o=optOpen;
+  if(o&&o.view==='menu'&&OPT_ID[o.sel]==='esc')centerText('Una escena corta al lanzar el hechizo en combate y al rematar a un guardián',VH-48,14,'rgba(224,168,104,.75)','"Alegreya Sans",sans-serif');
+  return r}}
 /* ---------- combates sin agobios ----------
    · Los avisos en mitad del combate (una llama que se apaga, otra que vuelve a arder…) salen y se van solos:
      no detienen el juego ni piden pulsar nada.

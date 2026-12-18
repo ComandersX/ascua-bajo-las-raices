@@ -3989,7 +3989,12 @@ function avisoIconoEn(m,yT,ySub){
        gira hacia la llama (línea punteada de aviso, después el rayo); golpear el espejo a tiempo devuelve la luz y
        la deslumbra (sólo entonces recibe golpes); golpearlo mientras gira lo tuerce; el prisma (abanico de colores
        que barre); cruza los espejos (se hunde en uno y sale por otro soltando esquirlas que se rompen a golpes);
-       el cono del revés (izquierda y derecha cambiadas un rato). */
+       el cono del revés (izquierda y derecha cambiadas un rato).
+     · la Sopladora (cap. IX, principal): un fuelle; sólo hinchada (al tomar aire) se le puede pegar, y mientras toma
+       aire arrastra hacia la boquilla lo que tiene delante a ras de suelo; la bocanada (suelta de golpe lo tomado por
+       delante, a ras de suelo, hasta la pared); la ráfaga (viento que empuja y pavesas bajas o altas); anillos de aire;
+       el impulso (se mueve soplando hacia atrás; el chorro quema); la coz de los mangos a quien se queda detrás; el humo
+       que ahoga (se deshace a golpes) y el remolino que corre por el suelo y levanta. */
 const CAPS=[];
 const capEn=(C,z)=>C.zonas.some(q=>q[0]===z);
 const capZona=id=>{const C=CAPS.find(c=>c.id===id);return!!(C&&capEn(C,zone))};
@@ -5553,6 +5558,8 @@ function hzDibujar(){
      hecho     ()=>true cuando su historia está completa
      entradas  [[x,y,w,h],…]: los pasos a su región, que en las partidas de las otras llamas quedan cerrados con roca
      alCompletar  ()=>{}: lo que pasa al completarla (por ejemplo, su final)
+     etapas    ['cap_…']: sus tarjetas de la Crónica (sólo salen en su partida; con hilo propio no salen las de siempre)
+     vecinos   ['id',…]: sus vecinos (el logro de hablar con todos cuenta sólo los de tu historia)
    La llama que no tiene hilo propio juega la historia de siempre (el hilo «comun»), que se completa cuando la guía
    ya no tiene nada que pedir después de la campana. Así es Ascua: su hilo es la historia de siempre.
    Las historias completadas se guardan en este dispositivo, fuera de las partidas: el jefe final de las tres
@@ -5591,7 +5598,14 @@ function hilosInstalar(){if(hilosListo)return;hilosListo=true;
   const tapar=f0=>function(){const L=hiloCeldas,ahora=[];for(let j=0;j<L.length;j+=2){ahora.push(map[L[j]]);map[L[j]]=L[j+1]}
     try{return f0.apply(this,arguments)}finally{for(let j=0;j<L.length;j+=2)map[L[j]]=ahora[j/2]}};
   if(typeof ocultosCrear==='function')ocultosCrear=tapar(ocultosCrear);
-  if(typeof pasCrear==='function')pasCrear=tapar(pasCrear)}
+  if(typeof pasCrear==='function')pasCrear=tapar(pasCrear);
+  // las etapas de la Crónica: las de un hilo (H.etapas) sólo salen en su partida; una llama con hilo propio no ve las de siempre
+  if(typeof ETAPAS!=='undefined')for(const E of ETAPAS){const c0=E.c,de=Object.keys(HILOS).find(c=>(HILOS[c].etapas||[]).includes(E.id));
+    E.c=function(){if(de)return de===hiloCh&&c0.apply(this,arguments);if(hiloDe())return false;return c0.apply(this,arguments)}}
+  // el logro de hablar con todos los vecinos cuenta sólo los de tu historia (H.vecinos)
+  if(typeof PRENDA_LOGRO!=='undefined'&&PRENDA_LOGRO.velo)PRENDA_LOGRO.velo.v=()=>{const V=NPCS.filter(n=>!hiloNpcAjeno(n.id));return V.length&&V.every(n=>talked[n.id])?1:0}}
+// ¿es este vecino de la historia de otra llama? (los de un hilo, en la partida de otra; los de siempre, en la de una llama con hilo propio)
+function hiloNpcAjeno(id){const de=Object.keys(HILOS).find(c=>(HILOS[c].vecinos||[]).includes(id));if(de)return de!==hiloCh;return!!hiloDe()}
 // ¿está completa la historia de la partida en curso?
 function hiloHecho(){const H=hiloDe();if(H&&H.hecho)return!!H.hecho();return!!bossDone&&!(hiloObjBase||objective)()}
 let hiloAviso=false,hiloT=0;

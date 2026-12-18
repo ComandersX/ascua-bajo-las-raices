@@ -115,6 +115,22 @@ Cambios que ya se pueden probar en la web y que entrarán en la próxima versió
     - **Cruzar los espejos:** se hunde en un espejo de pared y sale por el otro soltando esquirlas que te persiguen. Las esquirlas se rompen a golpes.
     - **El cono del revés**, en la segunda mitad: un espejo de pared brilla pálido y, si te alcanza su cono, izquierda y derecha se cambian un rato. Y a veces dispara dos luces seguidas desde espejos distintos.
     - Ningún otro jefe usa estos ataques. Probada con teclas: en Brasa tranquila se gana en menos de un minuto; en Llama firme, en un minuto y medio; en Rescoldo final, en unos dos minutos, y el jugador automático acaba con poca vida.
+- **Capítulo IX: El Soplo.** Al vencer a la Espejera, la losa del suelo de la Cámara Oscura suena hueca y cede. Debajo hay un buzón de latón: por él bajaban las listas de las «sin era» hasta las galerías del aire, donde las leía la Sopladora. Para apagar a una llama que no contaba bastaba un soplo. El mapa de la historia principal vuelve a crecer hacia abajo, y las partidas guardadas siguen valiendo.
+  - **Camino principal:** El Buzón (un pozo estrecho), Las Corrientes, El Pabilero (pabilos tibios colgados en hilera, cada uno con su nombre), El Hogar Frío, El Tiro y La Sala de los Fuelles.
+  - **El aire se mueve:** en Las Corrientes, a ratos, una corriente te empuja hacia el este. En Las Chimeneas, el tiro sube a ratos y te lleva hasta arriba; cuando descansa, se cae, y con ↓ te dejas caer aunque esté tirando.
+  - **Ramales:** lo alto de Las Chimeneas, con un nicho; y El Respiradero, debajo de Las Corrientes, con fosos de pinchos.
+  - **Atajos:** subiendo con el tiro hasta arriba del todo se empuja una losa que da al Taller del Azogue (la criatura del Taller que escupía junto a esa losa se ha apartado al otro lado del charco). Y tras vencer a la Sopladora se abre El Desahogo, que sube de la sala al Respiradero.
+  - Tiene cuatro faroles, tres tablillas, criaturas nuevas, su tarjeta de capítulo y sus propios escondites, llaves y puertas. Los de los capítulos I a VIII siguen donde estaban.
+  - **Humillo, el que aún humea:** estaba en la lista de la Espejera, «sin era». La Sopladora lo apagó de un soplo, pero le quedó una brasa dentro de la mecha y por eso humea. Su misión, «La yesca», pide traer tres puñados de yesca seca (arriba de Las Chimeneas, en el Hogar Frío y en el Respiradero), vencer a la Sopladora y volver con él. Tiene cuatro finales.
+  - **La Sopladora, jefe mediano:** un fuelle enorme tumbado en el suelo, con ojos pintados en las tablas. Sólo se le puede hacer daño mientras toma aire, cuando se hincha.
+    - **Tomar aire:** te arrastra hacia la boquilla. Es cuando la aguja le entra, pero si tocas la boquilla te escupe lejos y te quema.
+    - **La bocanada:** lo que toma lo suelta de golpe por delante, de la boquilla a la pared.
+    - **El soplo fuerte:** te empuja hacia la pared y suelta pavesas, unas a ras de suelo (se saltan) y otras altas (mejor quieta).
+    - **Los anillos de humo:** tres seguidos, a ras de suelo o en alto si estás arriba.
+    - **El impulso:** silba, sopla hacia atrás y sale disparada por la sala. El chorro de detrás quema.
+    - **La coz:** si te quedas detrás de ella, da una coz con los mangos.
+    - En la segunda mitad suelta nubes de humo que ahogan si no las deshaces a golpes, y hace un remolino que cruza la sala y te levanta.
+    - Ningún otro jefe usa estos ataques. Probada con teclas: en Brasa tranquila se gana en medio minuto sin recibir golpes; en Llama firme, en algo más de un minuto, y el jugador automático pierde dos o tres vidas; en Rescoldo final, con cinco vidas, el jugador automático todavía no la ha vencido.
 - **Los escondites de cada capítulo no se mueven al añadir otro.** Los escondites, pasadizos y puertas se colocan a partir de los faroles. Ahora no cuentan los faroles ni las puertas de los capítulos que llegan después, así que los de los capítulos I a V siguen exactamente donde estaban, también en las partidas guardadas.
 
 - **Más difícil desde el principio.** En Llama firme y Rescoldo final:

@@ -145,7 +145,7 @@ footer{color:#5d6a7c;font-size:14px;margin-top:18px}
 <script>
 {
 const cv=document.getElementById('c'),ctx=cv.getContext('2d',{alpha:false});
-const VW=960,VH=540,T=32,W=300,H=240,OCU_H0=185;
+const VW=960,VH=540,T=32,W=300,H=300,OCU_H0=185;
 const MOVIL=matchMedia('(pointer:coarse)').matches;
 if(MOVIL)document.body.classList.add('movil');
 let RS=1,hiRes=true;try{if(localStorage.getItem('ascua-nitidez')==='0')hiRes=false}catch(e){}
@@ -4019,7 +4019,12 @@ function avisoIconoEn(m,yT,ySub){
        gira hacia la llama (línea punteada de aviso, después el rayo); golpear el espejo a tiempo devuelve la luz y
        la deslumbra (sólo entonces recibe golpes); golpearlo mientras gira lo tuerce; el prisma (abanico de colores
        que barre); cruza los espejos (se hunde en uno y sale por otro soltando esquirlas que se rompen a golpes);
-       el cono del revés (izquierda y derecha cambiadas un rato). */
+       el cono del revés (izquierda y derecha cambiadas un rato).
+     · la Sopladora (cap. IX, principal): un fuelle; sólo hinchada (al tomar aire) se le puede pegar, y mientras toma
+       aire arrastra hacia la boquilla lo que tiene delante a ras de suelo; la bocanada (suelta de golpe lo tomado por
+       delante, a ras de suelo, hasta la pared); la ráfaga (viento que empuja y pavesas bajas o altas); anillos de aire;
+       el impulso (se mueve soplando hacia atrás; el chorro quema); la coz de los mangos a quien se queda detrás; el humo
+       que ahoga (se deshace a golpes) y el remolino que corre por el suelo y levanta. */
 const CAPS=[];
 const capEn=(C,z)=>C.zonas.some(q=>q[0]===z);
 const capZona=id=>{const C=CAPS.find(c=>c.id===id);return!!(C&&capEn(C,zone))};
@@ -5583,6 +5588,8 @@ function hzDibujar(){
      hecho     ()=>true cuando su historia está completa
      entradas  [[x,y,w,h],…]: los pasos a su región, que en las partidas de las otras llamas quedan cerrados con roca
      alCompletar  ()=>{}: lo que pasa al completarla (por ejemplo, su final)
+     etapas    ['cap_…']: sus tarjetas de la Crónica (sólo salen en su partida; con hilo propio no salen las de siempre)
+     vecinos   ['id',…]: sus vecinos (el logro de hablar con todos cuenta sólo los de tu historia)
    La llama que no tiene hilo propio juega la historia de siempre (el hilo «comun»), que se completa cuando la guía
    ya no tiene nada que pedir después de la campana. Así es Ascua: su hilo es la historia de siempre.
    Las historias completadas se guardan en este dispositivo, fuera de las partidas: el jefe final de las tres
@@ -5621,7 +5628,14 @@ function hilosInstalar(){if(hilosListo)return;hilosListo=true;
   const tapar=f0=>function(){const L=hiloCeldas,ahora=[];for(let j=0;j<L.length;j+=2){ahora.push(map[L[j]]);map[L[j]]=L[j+1]}
     try{return f0.apply(this,arguments)}finally{for(let j=0;j<L.length;j+=2)map[L[j]]=ahora[j/2]}};
   if(typeof ocultosCrear==='function')ocultosCrear=tapar(ocultosCrear);
-  if(typeof pasCrear==='function')pasCrear=tapar(pasCrear)}
+  if(typeof pasCrear==='function')pasCrear=tapar(pasCrear);
+  // las etapas de la Crónica: las de un hilo (H.etapas) sólo salen en su partida; una llama con hilo propio no ve las de siempre
+  if(typeof ETAPAS!=='undefined')for(const E of ETAPAS){const c0=E.c,de=Object.keys(HILOS).find(c=>(HILOS[c].etapas||[]).includes(E.id));
+    E.c=function(){if(de)return de===hiloCh&&c0.apply(this,arguments);if(hiloDe())return false;return c0.apply(this,arguments)}}
+  // el logro de hablar con todos los vecinos cuenta sólo los de tu historia (H.vecinos)
+  if(typeof PRENDA_LOGRO!=='undefined'&&PRENDA_LOGRO.velo)PRENDA_LOGRO.velo.v=()=>{const V=NPCS.filter(n=>!hiloNpcAjeno(n.id));return V.length&&V.every(n=>talked[n.id])?1:0}}
+// ¿es este vecino de la historia de otra llama? (los de un hilo, en la partida de otra; los de siempre, en la de una llama con hilo propio)
+function hiloNpcAjeno(id){const de=Object.keys(HILOS).find(c=>(HILOS[c].vecinos||[]).includes(id));if(de)return de!==hiloCh;return!!hiloDe()}
 // ¿está completa la historia de la partida en curso?
 function hiloHecho(){const H=hiloDe();if(H&&H.hecho)return!!H.hecho();return!!bossDone&&!(hiloObjBase||objective)()}
 let hiloAviso=false,hiloT=0;
@@ -12814,7 +12828,7 @@ const C8_MIS=capitulo({
   // ninguna criatura al lado de un farol, de Tornasol ni de donde se cae
   enem:[['c',150,226],['f',156,223],
     ['s',184,226],['f',182,214],['f',176,208],
-    ['c',182,235],['s',172,235],['f',192,232],
+    ['c',190,235],['s',182,235],['f',192,232],
     ['f',200,181],['c',224,184],['s',246,184],['f',258,181],['j',268,184],
     ['c',234,226],
     ['f',284,200],['f',282,212],['s',286,226]],
@@ -13164,6 +13178,433 @@ function c8Decorado(){
     ctx.restore()}}
   ctx.restore()}
 {const f0=drawEnemies;drawEnemies=function(){try{c8Decorado()}catch(e){}return f0.apply(this,arguments)}}
+/* ---------- Capítulo IX: El Soplo ----------
+   Debajo del Censo había un buzón de latón. Por él bajaban las listas de las «sin era», y abajo, en las galerías del
+   aire, las leía la Sopladora. No hacía falta fuego ni agua para apagar a una llama que no contaba: bastaba un soplo.
+   Sus pabilos, todavía tibios, se colgaban en hilera en el Pabilero.
+   Región nueva bajo el Censo (filas 229–297; la principal sube H a 300): la losa del suelo de la Cámara Oscura (se abre
+   al vencer a la Espejera) da al Buzón, un tiro que baja a Las Corrientes, donde el aire sopla a ratos de oeste a este.
+   Al oeste, el Pabilero. Ramales: Las Chimeneas (un tiro que respira y te sube; arriba, una losa da al Taller del
+   Azogue), el Hogar Frío (debajo del Pabilero) y El Respiradero (debajo de Las Corrientes, con pinchos). Del Hogar Frío,
+   El Tiro baja a la Sala de los Fuelles; detrás de la sala, El Desahogo sube al Respiradero. */
+const C9={x0:148,x1:297,y0:229,y1:297};
+function c9Mancha(cx,cy,rx,ry,s,ymin){
+  for(let y=Math.floor(cy-ry-2);y<=cy+ry+2;y++)for(let x=Math.floor(cx-rx-2);x<=cx+rx+2;x++){
+    if(x<C9.x0+2||x>C9.x1-1||y<(ymin||C9.y0+2)||y>C9.y1-1)continue;
+    const dx=(x-cx)/rx,dy=(y-cy)/ry,d=dx*dx+dy*dy,n=hr(x*4.71+y*9.13+s)*.32+.2*Math.sin(x*.61+s)*Math.cos(y*.79+s*.5);
+    if(d<.78+n)set(x,y,0)}}
+const c9Piso=(x0,x1,y,d=2)=>{for(let j=y;j<y+d;j++)for(let x=x0;x<=x1;x++)set(x,j,1)};
+// el objeto de misión: un puñado de yesca seca, que prende con una chispa
+OBJ_MIS.yesca=['Yesca seca','#d8a860'];
+{const f0=dibObjMis;dibObjMis=function(k,x,y,t){if(k!=='yesca')return f0.apply(this,arguments);
+  ctx.save();ctx.globalCompositeOperation='lighter';glow(x,y-2,16,'#ffc070',.14+.08*Math.sin(t*3));ctx.restore();
+  ctx.save();ctx.translate(x,y+6+Math.sin(t*2)*1.5);
+  ctx.fillStyle='#8a6a3a';ctx.beginPath();ctx.ellipse(0,0,11,6,0,0,TAU);ctx.fill();
+  ctx.fillStyle='#c89a5a';ctx.beginPath();ctx.ellipse(-2,-3,8,4.5,.2,0,TAU);ctx.fill();
+  ctx.strokeStyle='#e8c890';ctx.lineWidth=1;for(let i=-6;i<=6;i+=3){ctx.beginPath();ctx.moveTo(i,-6);ctx.quadraticCurveTo(i+2,-2,i-1,3);ctx.stroke()}
+  ctx.fillStyle='#ffb050';ctx.globalAlpha=.6+.4*Math.sin(t*9);ctx.beginPath();ctx.arc(4,-6,1.6,0,TAU);ctx.fill();
+  ctx.restore()}}
+// el viento de la región: Las Corrientes soplan a ratos hacia el este y la chimenea respira hacia arriba
+const c9Corre=()=>(time%5)<3;
+const c9Tira=()=>(time%5.5)<3.6;
+function c9Aire(l,dt){if(state!=='play'||!l)return;const cx=(l.x+l.w/2)/T,cy=(l.y+l.h/2)/T,fy=(l.y+l.h)/T;let wx=0,wy=0;
+  // el tiro de la chimenea: anula la caída y sube
+  if(cx>163&&cx<170&&cy>237.5&&cy<263.6&&c9Tira()){
+    // con ↓ pulsado te dejas caer a través del tiro
+    if(down&&down.d)l.vy=Math.min(l.vy,260);else{l.vy=Math.min(l.vy,40);wy=-420}
+    if(!dest.f.c9_tiro){dest.f.c9_tiro=1;say('La chimenea respira','Cuando tira, el aire te sube; con ↓ te dejas caer',3)}}
+  if(!dest.f.c9_atajo&&cx>165.6&&cx<169.4&&fy<240.6&&fy>237){dest.f.c9_atajo=1;shake=Math.max(shake,6);snd('boom');burst(167.5*T,238*T,'#8a8090',18,220)}
+  if(cx>245&&cx<276&&cy>249.5&&cy<260&&c9Corre()){wx+=140;
+    if(!dest.f.c9_corre){dest.f.c9_corre=1;say('Las Corrientes','El aire sopla a ratos hacia el este: espera a que pare o agáchate tras una roca',3)}}
+  if(l._soVx)wx+=l._soVx;
+  if((wx||wy)&&l.dash<=0){const vx=l.vx,vy=l.vy,g=l.onG;l.vx=wx;l.vy=wy;moveEnt(l,dt,l.drop>0);l.vx=vx;l.vy=vy;l.onG=wy<0?false:(g||l.onG)}}
+{const f0=updatePlayer;updatePlayer=function(dt){const r=f0.apply(this,arguments);try{c9Aire(p,dt)}catch(e){}return r}}
+const C9_MIS=capitulo({
+  id:'c9',nivel:2.8,H0:300,
+  tallar(){
+    // el Buzón: de la losa de la Cámara Oscura, abajo, hasta Las Corrientes
+    rect(293,229,5,21,0);
+    // Las Corrientes: una galería larga por la que el aire corre hacia el este
+    rect(232,250,66,10,0);c9Mancha(262,251,28,1.6,1,248);c9Mancha(240,252,5,2.5,2);
+    // el Pabilero: alto, con los pabilos apagados colgados en hilera
+    rect(196,248,36,16,0);c9Mancha(214,249,16,2.4,3,246);
+    // Las Chimeneas: el pasillo, el tiro que respira y el nicho de arriba; el tiro sigue hasta el Taller del Azogue
+    rect(170,258,26,6,0);rect(163,241,7,23,0);rect(150,241,13,4,0);c9Mancha(156,242,5,1.2,4,240);rect(166,238,3,3,0);
+    // el Hogar Frío, debajo del Pabilero, y el hueco que baja a él
+    rect(176,268,46,9,0);c9Mancha(198,269,20,2,5,266);rect(197,264,7,4,0);
+    // El Tiro: del Hogar Frío a la Sala de los Fuelles
+    rect(186,277,5,13,0);rect(186,290,20,5,0);
+    // El Respiradero, debajo de Las Corrientes, y su hueco (lejos del viento)
+    rect(248,266,44,10,0);c9Mancha(270,267,20,1.6,6,264);rect(287,260,3,6,0);
+    // la Sala de los Fuelles
+    rect(206,281,34,14,0);
+    // El Desahogo: detrás de la sala, sube al Respiradero (se abre al vencer a la Sopladora)
+    rect(241,290,18,5,0);rect(255,277,4,13,0);
+    // suelos macizos
+    c9Piso(232,297,260);c9Piso(196,231,264);c9Piso(170,195,264);c9Piso(176,221,277);c9Piso(248,291,276);c9Piso(186,205,295);c9Piso(206,239,295);c9Piso(241,258,295);
+    // los huecos, otra vez abiertos sobre el suelo macizo
+    rect(197,264,7,2,0);rect(186,277,5,2,0);rect(287,260,3,2,0);rect(166,238,3,3,0);
+    // pinchos en el Respiradero
+    for(const x of[270,277]){rect(x,276,3,1,0);rect(x,277,3,1,2)}
+    // repisas, una casilla sobre la siguiente
+    for(const[x,y,w]of[
+      // el Buzón
+      [293,257,3],[295,254,3],[293,251,3],[295,248,3],[293,245,3],[295,242,3],[293,239,3],[295,236,3],[293,233,3],[294,230,3],
+      // de Las Corrientes al Pabilero
+      [228,261,3],
+      // el hueco del Hogar Frío
+      [201,274,3],[197,271,3],[201,268,3],[197,265,3],
+      // El Tiro
+      [188,292,3],[186,289,3],[188,286,3],[186,283,3],[188,280,3],
+      // el hueco del Respiradero
+      [285,272,3],[288,269,3],[285,266,3],[287,263,3],
+      // El Desahogo
+      [255,292,3],[256,289,3],[255,286,3],[256,283,3],[255,280,3],[256,277,3],
+      // la Sala de los Fuelles
+      [208,292,3],[235,292,3],[220,289,4],
+      // el Pabilero y el Hogar Frío
+      [205,259,4],[216,256,4],[184,273,3]])plat(x,y,w)},
+  zonas:[['El Buzón',292,229,7,21,'buzon'],['Las Corrientes',231,246,68,15,'corrientes'],['El Pabilero',195,245,37,20,'pabilero'],
+    ['Las Chimeneas',149,238,46,27,'chimenea'],['El Hogar Frío',175,265,48,12,'hogar'],['El Tiro',185,277,21,19,'tiro'],
+    ['El Respiradero',247,261,46,16,'respira'],['La Sala de los Fuelles',206,280,34,16,'fuelles'],['El Desahogo',241,277,19,19,'tiro']],
+  temas:{
+    buzon:{pal:{skyT:'#2a2620',skyB:'#080706',far:'#302a22',mid:'#221e18',near:'#15120e',fog:'#c8b898',ray:'#f4ead8',dark:'#040303',moss:'#a89878',rim:'#4a4030',acc:'#e0c890'},base:'raiz',fam:'piedra'},
+    corrientes:{pal:{skyT:'#262a2c',skyB:'#070809',far:'#2c3234',mid:'#1e2426',near:'#121618',fog:'#b8c8cc',ray:'#eef6f8',dark:'#030405',moss:'#98aab0',rim:'#3c484c',acc:'#d0e4ea'},
+      musica:{root:38,sc:'dor',bpm:62,ch:[[0,2,4],[3,5,7],[4,6,8],[0,2,4]],mel:'flute',den:.08,bass:'drone',pad:.14,choir:.18},base:'raiz',fam:'piedra'},
+    pabilero:{pal:{skyT:'#2a2420',skyB:'#090706',far:'#322a24',mid:'#241e1a',near:'#161210',fog:'#c8b4a0',ray:'#f6ebe0',dark:'#040303',moss:'#a89888',rim:'#4a3c32',acc:'#e8c8a0'},
+      musica:{root:41,sc:'aeo',bpm:54,ch:[[0,2,4],[5,7,9],[3,5,7],[0,2,4]],mel:'box',den:.06,bass:'drone',pad:.16,choir:.24},base:'cera',fam:'piedra'},
+    chimenea:{pal:{skyT:'#262220',skyB:'#070606',far:'#2c2826',mid:'#1e1a18',near:'#121010',fog:'#b0a8a0',ray:'#ece6e0',dark:'#030303',moss:'#9a928a',rim:'#3e3834',acc:'#d8ccc0'},base:'raiz',fam:'piedra'},
+    hogar:{pal:{skyT:'#24262c',skyB:'#07070a',far:'#2a2c34',mid:'#1c1e24',near:'#111216',fog:'#a8b0c0',ray:'#e8eef8',dark:'#030304',moss:'#8a92a2',rim:'#383c48',acc:'#c0cce0'},base:'raiz',fam:'piedra'},
+    tiro:{pal:{skyT:'#262420',skyB:'#070706',far:'#2c2a24',mid:'#1e1c18',near:'#12110e',fog:'#b8b0a0',ray:'#f0ebe0',dark:'#030303',moss:'#a09a88',rim:'#403c32',acc:'#d8d0b8'},base:'raiz',fam:'piedra'},
+    respira:{pal:{skyT:'#28262a',skyB:'#080709',far:'#2e2c32',mid:'#201e24',near:'#141216',fog:'#c0b8c8',ray:'#f2eef8',dark:'#040304',moss:'#a09aaa',rim:'#423e4a',acc:'#dcd4e8'},base:'raiz',fam:'piedra'},
+    fuelles:{pal:{skyT:'#2c2622',skyB:'#090706',far:'#342c26',mid:'#26201c',near:'#181412',fog:'#d8c4b0',ray:'#fff4e8',dark:'#040303',moss:'#b8a490',rim:'#504236',acc:'#f0d0a8'},
+      musica:{root:36,sc:'phr',bpm:70,ch:[[0,2,4],[1,3,5],[4,6,8],[0,2,4]],mel:'pluck',den:.08,bass:'pulse',pad:.1,choir:.16},base:'cera',fam:'piedra'}},
+  lant:[[283,259],[224,263],[214,276],[285,275]],
+  tabs:[[295,259,'Una placa de latón junto a la boca del tiro: «Buzón. Sólo listas. Las de arriba bajan solas».'],
+    [208,263,'Una hilera de pabilos colgados de clavos, cada uno con su papelito: un nombre y, debajo, «sin era». Todos están tibios.'],
+    [204,276,'El hogar es tan grande como una casa. Nunca se encendió: era para que el aire bajara frío y limpio a las galerías.'],
+    [250,275,'Una tablilla de los fuelleros: «El aire baja por las chimeneas, corre por las galerías y sale por el Respiradero. Lo que el aire toca, se lo lleva».']],
+  carteles:[['↑ Las Chimeneas · ↓ El Hogar Frío',199,263.4]],
+  // ninguna criatura al lado de un farol, de Humillo ni de donde se cae
+  enem:[
+    ['c',276,259],['f',266,254],['s',250,259],['f',240,253],
+    ['f',204,253],['s',200,263],
+    ['c',184,263],['f',166,250],['c',155,244],
+    ['c',182,276],['f',192,271],['j',207,276],['s',220,276],
+    ['c',258,275],['f',254,269],['f',274,269],['s',264,275],['f',280,270],
+    ['c',196,294]],
+  puertas:[{r:[293,227,3,2],abierta:()=>!!beaten.espejera,col:'#8a8070',dib:'losa',
+      aviso:['El Buzón','La losa del suelo de la Cámara Oscura suena hueca. Debajo, un tiro baja hacia donde corre el aire.']},
+    {r:[166,236,3,2],abierta:()=>!!dest.f.c9_atajo,col:'#8a8090',dib:'losa',
+      aviso:['Un atajo','El aire de la chimenea levanta la losa: Las Chimeneas dan al Taller del Azogue.']},
+    {r:[255,276,4,1],abierta:()=>!!beaten.sopladora,col:'#8a8070',dib:'losa',
+      aviso:['El Desahogo','Sin la Sopladora, el aire ya no aprieta la losa del Respiradero: se abre hacia abajo.']},
+    {r:[240,290,1,5],abierta:()=>!!beaten.sopladora,col:'#8a7a6a',dib:'compuerta',
+      aviso:['El Desahogo','Detrás de los fuelles había una compuerta. Da al Desahogo, que sube al Respiradero.']}],
+  vecino:{id:'humillo',name:'Humillo, el que aún humea',tx:212,ty:263,voz:{g:'m',e:'menor'},
+    spec:{e:'cera',cera:'#c8c0b8',ropa:'#4a4440',ropa2:'#26221e',acc:'farol',extra:'bufanda',ojo:'#6a6460',esc:.7},
+    bark:['(Le sale un hilo de humo de la mecha.)','No soples, por favor.','Todavía estoy tibio.'],
+    lineas(){
+      if(hecha('c9_yescas'))return{encender:['Uno a uno, todos. El Pabilero huele a cera nueva.','Algunos no se acuerdan de su nombre. Les he dicho que lo elijan ellos.'],
+        contar:['Hemos hecho una lista nueva. En esta, al lado de cada nombre pone «cuenta».','La he colgado en el Buzón, del revés: para que suba.'],
+        guardar:['Guardo la yesca en la bufanda. Cuando alguno quiera volver a encenderse, que me lo diga.','No hay prisa. Ya nadie viene a soplar.'],
+        subir:['Mecha Gris se ha llevado a los más pequeños a la Hondura. Dice que allí el aire no corre.','Yo me quedo. Alguien tiene que cuidar de los que aún humean.']}[misSt('c9_yescas').v]||['…'];
+      if(beaten.sopladora)return['¿Ya no sopla? … Escucha. Las Corrientes están quietas.','Ahora sí, la yesca. ¿Lo hacemos?'];
+      if(dest.f.hu_hablo)return['La Sopladora está en la Sala de los Fuelles. Baja por el Hogar Frío y El Tiro.',
+        'Cuando toma aire, se hincha: es la única vez que la aguja le entra en el cuero. Pero lo que toma, lo suelta de golpe por delante.',
+        'Detrás de ella el soplo no llega. Aunque no te quedes mucho: da coces con los mangos.',
+        'Y cuando sople fuerte, mira las pavesas: las bajas se saltan; las altas, mejor quieto.'];
+      dest.f.hu_hablo=1;
+      return['¡No soples! … Ah. No eres ella.','Me llamo Humillo. Estaba en la lista de la Espejera: «sin era». Bajé por el Buzón con la lista, y la Sopladora me leyó.',
+        'Un soplo, y ya está. Pero me quedó una brasita dentro de la mecha, pequeña, pequeña. Por eso humeo.',
+        'Todos estos pabilos también están tibios. Si los prendo con yesca seca, a lo mejor vuelven.',
+        'Aquí abajo el aire se lo lleva todo. La yesca seca sólo queda en tres sitios: arriba del todo de Las Chimeneas, en el Hogar Frío y en el Respiradero.',
+        '¿Me la traes? Yo no puedo ir: si me da el aire, me apago.']}},
+  mision:MB('c9_yescas','humillo',{t:'La yesca',cond:()=>!!dest.f.hu_hablo,
+    res:'Humillo estaba en la lista de las «sin era» y la Sopladora lo apagó de un soplo, pero le quedó una brasa dentro. Con yesca seca quiere volver a prender los pabilos del Pabilero.',
+    of:['Una arriba del todo de Las Chimeneas, otra en el Hogar Frío y otra en el Respiradero.','Y luego, que no sople nadie.'],
+    pasos:[{buscar:'El Pabilero',n:3,o:'yesca',txt:'Tres yescas: Chimeneas, Hogar Frío y Respiradero'},
+      {txt:'Vence a la Sopladora, en la Sala de los Fuelles',ok:()=>!!beaten.sopladora},
+      {txt:'Vuelve con Humillo, en el Pabilero',ok:()=>zone==='El Pabilero'}],
+    cie:['Tres puñados de yesca, y ni una corriente.','Mira cómo humean los pabilos. Están esperando. ¿Qué hacemos?'],
+    q:'Humillo tiene la yesca. ¿Qué le dices?',
+    fin:[['Enciéndelos uno a uno, aquí mismo','encender',{ceniza:1,cera:1},150,1],
+      ['Haced una lista nueva, una en la que cuenten todos','contar',{faro:2},150],
+      ['Guárdala: que se encienda quien quiera, cuando quiera','guardar',{ceniza:2},150,1],
+      ['Súbelos a la Hondura, con Mecha Gris','subir',{cera:2},150]]}),
+  etapa:{n:'Capítulo IX',t:'El Soplo',ep:'«Un soplo, y ya no se cuenta.»',au:'Dicho de los fuelleros',
+    r:'Debajo del Censo había un buzón de latón. Por él bajaban las listas de las «sin era», y abajo, en las galerías del aire, las leía la Sopladora. No hacía falta fuego ni agua para apagar a una llama que no contaba: bastaba un soplo. Sus pabilos, todavía tibios, se colgaban en hilera en el Pabilero, para que el aire de la ciudad no oliera a humo.'},
+  abierto:()=>!!beaten.espejera,
+  hecho:()=>!!beaten.sopladora,
+  antes:()=>!beaten.nevisca,
+  objetivo(){
+    if(!dest.f.cap_c9)return['La losa del suelo de la Cámara Oscura suena hueca',294,226];
+    if(!dest.f.hu_hablo)return['Alguien humea en el Pabilero, al oeste de Las Corrientes',212,263];
+    return['Baja por el Hogar Frío y El Tiro hasta la Sala de los Fuelles',200,294]},
+  entra:1
+});
+// las yescas, una en cada ramal
+{const M=MISIONES.find(m=>m.id==='c9_yescas');if(M)M.pasos[0]._s=[[152,244],[179,276],[250,275]]}
+ECHO.sopladora=[222,294];
+NPC_BARK.humillo=NPC_BARK.humillo||[];
+
+/* ---------- la Sopladora: jefa mediana del capítulo IX ----------
+   Un fuelle enorme, de los que daban aire a la ciudad, con dos tablas, cuero en medio, boquilla de latón y dos mangos
+   que le hacen de cola. Mecánicas propias (ningún otro jefe las usa):
+   · tomar aire: se hincha y lo que tiene delante, a ras de suelo, se ve arrastrado hacia la boquilla (tocarla quema).
+     Sólo hinchada el cuero está tenso y la aguja le entra.
+   · la bocanada: lo que tomó, lo suelta de golpe por delante, a ras de suelo, hasta la pared. Detrás de ella, o en
+     una repisa, no llega.
+   · la ráfaga: sopla un rato hacia delante; el viento te empuja y trae pavesas, bajas (se saltan) o altas (quieto).
+   · los anillos: tres o cuatro anillos de aire que vuelan hacia la llama.
+   · el impulso: se mueve soplando hacia atrás y el chorro quema detrás de ella.
+   · la coz: si alguien se queda detrás, levanta los mangos y da una coz.
+   · segunda mitad: el humo (nubes que ahogan si te quedas dentro; dos golpes las deshacen) y el remolino, que corre
+     por el suelo hasta la pared y vuelve, y levanta por los aires a quien toca.
+   Animaciones propias: las tablas que se abren al tomar aire, los pliegues del cuero, la boquilla que se pone al rojo,
+   las cejas pintadas, el chorro, las pavesas con estela, los anillos, el humo, el remolino y la coz. */
+const SOX0=206*T,SOX1=240*T,SOFL=295*T,SOTE=281*T;
+const soJug=()=>typeof jugadores==='function'?jugadores():[p];
+const soSp=()=>{try{return D().spd||1}catch(e){return 1}};
+function soAtk(l,caja){const o=p;p=l;try{return ov(atkBox(),caja)}catch(e){return false}finally{p=o}}
+const soBoca=b=>[b.x+b.w/2+b.face*82,SOFL-28];
+const soToca=(l,x0,y0,x1,y1)=>l.x+l.w>x0&&l.x<x1&&l.y+l.h>y0&&l.y<y1;
+function soDanar(b,l,sx,ult){if(l.inv>0)return false;golpeJ=l;b.ult=ult;return hurt(sx)}
+capJefe('sopladora',{
+  nombre:'la Sopladora',voz:{g:'f',e:'mayor'},
+  arena:{gx:205,gy:290,gh:5,x0:206,x1:239,y0:281,y1:295,name:'La Sopladora, la que lee las listas'},
+  intro:['(Un fuelle enorme, tumbado en el suelo, abre despacio las tablas. El cuero cruje.)','Una lista nueva. A ver… Ascua. ¿Era?',
+    'No pone era. Entonces no cuenta.','Y lo que no cuenta, no hace falta guardarlo encendido.'],
+  corto:['(Las tablas se abren y el cuero cruje.)','Otra vez tú. Todavía no te has apagado. Qué pena.'],
+  crear(A){for(const l of soJug())if(l){l._soVx=0;l._soHumo=0}return{x:SOX0+(SOX1-SOX0)/2-50,y:SOFL-64,w:100,h:64,max:24,face:-1,st:'reposa',k:1.8,
+    inf:0,anil:[],pav:[],humo:[],remo:null,band:null,coz:0,tras:0,ultToma:0,muerto:0,tx:null,chorro:0,pavT:0,nAn:0}},
+  ia(b,dt){
+    const f2=b.hp<=b.max/2,J=soJug().filter(l=>l&&!l.down),sp=soSp();b._calma=0;b.ultToma+=dt;
+    for(const l of soJug())if(l)l._soVx=0;
+    if(!b.guia){b.guia=1;if(typeof gtip==='function'&&typeof guideOn==='function'&&guideOn())gtip('boss_sopladora','La Sopladora sólo se puede herir cuando toma aire y se hincha. Lo que toma, lo suelta por delante: ponte detrás o en una repisa.')}
+    if(f2&&!b.f2){b.f2=1;say('La Sopladora','¿Todavía ardes? Pues humo. Mucho humo.',2.4);shake=Math.max(shake,8);snd('toll',40)}
+    const cx=b.x+b.w/2,[Bx,By]=soBoca(b);
+    // sólo hinchada se le puede pegar
+    b.hidden=!(b.st==='toma'||b.st==='llena');
+    // los golpes de aguja: al humo
+    for(const l of J){const nuevo=l.atk>0&&!(l._soAt>0);l._soAt=l.atk;if(!nuevo)continue;
+      for(const h of b.humo)if(!h.fin&&soAtk(l,{x:h.x-h.r*.7,y:h.y-h.r*.7,w:h.r*1.4,h:h.r*1.4})){h.hp--;h.r*=.85;burst(h.x,h.y,'#9a9490',8,160);if(h.hp<=0){h.fin=1;burst(h.x,h.y,'#c8c0b8',16,220)}}
+      if(b.hidden&&soAtk(l,{x:b.x,y:b.y,w:b.w,h:b.h})){sfx(260,.12,'square',.03,200);burst(cx,b.y+30,'#a08060',6,120);
+        if(!b.dijoD){b.dijoD=1;say('Las tablas','Las tablas son duras: sólo el cuero hinchado se deja pinchar',2.4)}}}
+    soPavesas(b,dt,J);soAnillos(b,dt,J);soHumo(b,dt,J);soRemolino(b,dt,J);
+    // ¿quién se queda detrás?
+    const detras=J.some(l=>{const d=(l.x+l.w/2-cx)*b.face;return d<-40&&d>-190&&l.y+l.h>SOFL-90});
+    b.tras=detras?b.tras+dt:Math.max(0,b.tras-dt*2);
+    const cerca=J.reduce((a,q)=>!a||Math.abs(q.x+q.w/2-cx)<Math.abs(a.x+a.w/2-cx)?q:a,null);
+    const mirar=()=>{if(cerca)b.face=(cerca.x+cerca.w/2)>cx?1:-1};
+    if(b.st==='reposa'){b.k-=dt;b.inf=Math.max(0,b.inf-dt*1.5);if(b.k<=0)soElegir(b,f2,J,mirar)}
+    else if(b.st==='toma'){b.k-=dt;b.inf=Math.min(1,b.inf+dt/b.dur);
+      for(const l of J){const dx=(l.x+l.w/2-Bx)*b.face,dy=l.y+l.h/2-By;
+        if(dx>-14&&Math.abs(dy)<46&&l._soEsc!==b.nToma){l._soVx-=b.face*(f2?140:115)*(.5+.5*Math.max(0,1-dx/700));
+          // quien toca la boquilla se quema y sale escupido: ya no lo arrastra hasta la próxima vez
+          if(dx<14&&Math.abs(dy)<26&&soDanar(b,l,Bx,'boca')){l._soEsc=b.nToma;l.kb=.3;l.kbv=b.face*560;burst(Bx,By,'#ff8a40',12,200)}}}
+      if(Math.random()<.6)parts.push({x:Bx+b.face*rnd(60,260),y:By+rnd(-30,20),vx:-b.face*rnd(260,420),vy:0,life:.4,max:.4,col:'#d8d0c8',s:2,g:0,add:0,streak:1});
+      if(b.k<=0){b.st='llena';b.k=(f2?.5:.6)/sp;sfx(140,.6,'sawtooth',.03,90)}}
+    else if(b.st==='llena'){b.k-=dt;if(b.k<=0){b.st='bocanada';b.k=.42;b.band={hit:new Set(),t:0};shake=Math.max(shake,9);snd('boom');sfx(90,.5,'sawtooth',.06,40)}}
+    else if(b.st==='bocanada'){b.k-=dt;b.inf=Math.max(0,b.inf-dt*3);const B=b.band;B.t+=dt;
+      const x0=b.face>0?Bx:SOX0,x1=b.face>0?SOX1:Bx;
+      for(const l of J){if(!soToca(l,x0,SOFL-80,x1,SOFL))continue;l._soVx+=b.face*520;if(!B.hit.has(l)){B.hit.add(l);soDanar(b,l,Bx,'bocanada')}}
+      for(const h of b.humo)if(h.y>SOFL-120&&(h.x-Bx)*b.face>0)h.vx+=b.face*900*dt;
+      if(b.k<=0){b.band=null;b.st='reposa';b.k=(f2?.75:1.05)/sp;b.ultToma=0}}
+    else if(b.st==='sopla_av'){b.k-=dt;b.inf=Math.min(.55,b.inf+dt);if(b.k<=0){b.st='sopla';b.k=(f2?3:2.4);b.pavT=.3;b.pavAlto=Math.random()<.5;b.pavN=0;snd('toll',26)}}
+    else if(b.st==='sopla'){b.k-=dt;b.inf=Math.max(.1,b.inf-dt*.2);
+      for(const l of J){const dx=(l.x+l.w/2-cx)*b.face;if(dx>0)l._soVx+=b.face*(f2?185:150)}
+      for(const h of b.humo)h.vx+=b.face*120*dt;
+      b.pavT-=dt;if(b.pavT<=0){b.pavT=f2?.62:.78;if(++b.pavN>=2&&Math.random()<.6){b.pavAlto=!b.pavAlto;b.pavN=0;b.pavT+=.35}
+        b.pav.push({x:Bx,y:SOFL-(b.pavAlto?56:12),vx:b.face*390,t:0,alto:b.pavAlto})}
+      if(Math.random()<.8)parts.push({x:Bx+b.face*rnd(0,500),y:SOTE+rnd(20,400),vx:b.face*rnd(500,800),vy:0,life:.35,max:.35,col:'#e8e0d8',s:2,g:0,add:0,streak:1});
+      if(b.k<=0){b.st='reposa';b.k=(f2?.8:1.1)/sp}}
+    else if(b.st==='anillos'){b.k-=dt;b.inf=Math.max(0,b.inf-dt*.5);
+      if(b.k<=0){if(b.nAn>0){b.nAn--;soAnillo(b,J);b.k=f2?.8:.9}else{b.st='reposa';b.k=(f2?.7:1)/sp}}}
+    else if(b.st==='impulso_av'){b.k-=dt;if(Math.random()<.5)parts.push({x:Bx,y:By+rnd(-4,4),vx:b.face*rnd(60,140),vy:rnd(-20,20),life:.25,max:.25,col:'#ffd0a0',s:2,g:0,add:1});
+      if(b.k<=0){b.st='impulso';sfx(180,.5,'sawtooth',.03,260)}}
+    else if(b.st==='impulso'){const d=b.tx-cx,v=(f2?420:360)*sp;b.x+=Math.sign(d)*Math.min(Math.abs(d),v*dt);b.chorro=.15;
+      // el chorro, detrás: quema
+      const bx=b.x+b.w/2+b.face*82,x0=b.face>0?bx:bx-120,x1=b.face>0?bx+120:bx;
+      for(const l of J)if(soToca(l,x0,SOFL-56,x1,SOFL-6))soDanar(b,l,bx,'chorro');
+      if(Math.random()<.9)parts.push({x:bx,y:SOFL-28+rnd(-6,6),vx:b.face*rnd(300,500),vy:rnd(-40,40),life:.3,max:.3,col:'#ffb070',s:3,g:0,add:1});
+      if(Math.abs(d)<4){b.st='reposa';b.k=.5/sp;b.chorro=0;mirar()}}
+    else if(b.st==='coz_av'){b.k-=dt;b.coz=Math.min(1,b.coz+dt*2.5);if(b.k<=0){b.st='coz';b.k=.3;b.cozHit=new Set();shake=Math.max(shake,6);snd('land')}}
+    else if(b.st==='coz'){b.k-=dt;b.coz=-1;const bx=cx-b.face*50,x0=b.face>0?bx-110:bx,x1=b.face>0?bx:bx+110;
+      for(const l of J)if(!b.cozHit.has(l)&&soToca(l,x0,SOFL-74,x1,SOFL)){b.cozHit.add(l);if(soDanar(b,l,cx,'coz'))l.kbv=-b.face*520}
+      if(b.k<=0){b.st='reposa';b.k=.6/sp;b.coz=0;b.tras=0}}
+    else if(b.st==='humo'){b.k-=dt;b.inf=Math.max(0,b.inf-dt);if(b.k<=0){
+        for(let i=0;i<3;i++){const t=J.length?J[i%J.length]:null,tx=t?t.x+t.w/2:cx,ty=t?t.y:SOFL-100;
+          b.humo.push({x:Bx,y:By-10-i*14,vx:(tx-Bx)/5.5+rnd(-30,30),vy:(ty-By)/5.5+rnd(-20,10),r:20,t:0,hp:2,fin:0})}
+        sfx(120,.8,'sawtooth',.03,70);b.st='reposa';b.k=(f2?.7:1)/sp}}
+    else if(b.st==='remo_av'){b.k-=dt;if(b.k<=0){b.remo={x:Bx,dir:b.face,v:300*sp,vuelta:0,t:0,hit:new Set()};b.st='reposa';b.k=1.2/sp;snd('toll',22)}}
+  },
+  muere(b,dt){b.muerto+=dt;b.band=null;b.pav=[];b.anil=[];b.humo=[];b.remo=null;b.hidden=false;b.inf=Math.max(0,b.inf-dt);for(const l of soJug())if(l)l._soVx=0},
+  limpiar(b){b.band=null;b.pav=[];b.anil=[];b.humo=[];b.remo=null;for(const l of soJug())if(l)l._soVx=0},
+  fin(b){if(typeof ambarSoltar==='function')ambarSoltar(b.x+b.w/2,SOFL-40,42);
+    startTalk('La Sopladora',['(El cuero se raja de punta a punta y el aire sale, despacio, como un suspiro.)','… Ya no me queda aire.',
+      'Nunca leí un nombre entero, ¿sabes? Sólo miraba la última línea. «Sin era», y soplaba.','Era tan fácil. Un soplo no pesa nada.',
+      'Las listas venían de arriba. Siempre de arriba. Yo sólo era el aire.'],
+      ()=>{flash=.5;say('Capítulo IX','Las Corrientes se han quedado quietas. Humillo querrá saberlo',5);saveGame()})},
+  dibujar(b){soDibujar(b)},
+  encima(b){}
+});
+function soElegir(b,f2,J,mirar){const cx=b.x+b.w/2;b.tx=null;
+  if(b.tras>1.1){b.st='coz_av';b.k=.5/soSp();b.coz=0;sfx(300,.3,'square',.03,180);
+    if(!b.dijoC){b.dijoC=1;say('La coz','Si te quedas detrás, levanta los mangos y da una coz',2.2)}return}
+  mirar();
+  // demasiado pegada a una pared, o al azar: se mueve soplando hacia atrás
+  const r=Math.random(),pared=cx<SOX0+140||cx>SOX1-140;
+  if(b.ultToma>(f2?4.5:5.5)||r<(f2?.3:.38)){soToma(b,f2);return}
+  if(pared&&Math.random()<.5){soImpulso(b,J);return}
+  if(f2){
+    if(r<.46){soSopla(b);return}
+    if(r<.6){b.st='anillos';b.nAn=4;b.k=.5/soSp();soAvisoAn(b);return}
+    if(r<.74&&b.humo.length<2){b.st='humo';b.k=.6/soSp();b.inf=.6;return}
+    if(r<.88&&!b.remo){b.st='remo_av';b.k=.7/soSp();if(!b.dijoR){b.dijoR=1;say('El remolino','Corre por el suelo hasta la pared y vuelve: sáltalo',2.2)}return}
+    soImpulso(b,J);return}
+  if(r<.6){soSopla(b);return}
+  if(r<.82){b.st='anillos';b.nAn=3;b.k=.5/soSp();soAvisoAn(b);return}
+  soImpulso(b,J)}
+function soToma(b,f2){b.st='toma';b.nToma=(b.nToma||0)+1;b.dur=(f2?2.4:2.8)/soSp();b.k=b.dur;b.ultToma=0;sfx(200,b.dur,'sine',.03,90);
+  if(!b.dijoT){b.dijoT=1;say('Toma aire','Hinchada, el cuero se deja pinchar. Pero lo que toma lo soltará por delante',2.6)}}
+function soSopla(b){b.st='sopla_av';b.k=.8/soSp();
+  if(!b.dijoS){b.dijoS=1;say('La ráfaga','Salta las pavesas bajas; con las altas, quieto',2.4)}}
+function soAvisoAn(b){sfx(500,.4,'sine',.03,300);
+  // la tanda entera va a la misma altura: a ras de suelo si hay alguien en el suelo; si todos están en alto, hacia ellos
+  b.anAlto=soJug().filter(l=>l&&!l.down).every(l=>l.y+l.h<SOFL-24)}
+function soImpulso(b,J){const cx=b.x+b.w/2,mx=J.length?J.reduce((s,q)=>s+q.x+q.w/2,0)/J.length:cx,lado=mx<cx?1:-1;
+  // se aleja de las llamas: nunca pasa por encima de nadie
+  const tx=Math.max(SOX0+60+b.w/2,Math.min(SOX1-60-b.w/2,cx+lado*rnd(180,380)));
+  if(Math.abs(tx-cx)<60){soSopla(b);return}
+  // primero se gira (la boquilla hacia atrás) y sisea; luego sale disparada
+  b.face=tx>cx?-1:1;b.st='impulso_av';b.k=.5/soSp();b.tx=tx;sfx(900,.5,'sawtooth',.02,1400)}
+function soAnillo(b,J){if(!J.length)return;const [Bx,By]=soBoca(b),l=J[Math.floor(Math.random()*J.length)];
+  // a quien está en el suelo, a ras de suelo (se salta); a quien está en alto, hacia arriba
+  const base=b.face>0?0:Math.PI;let a=base;if(b.anAlto){let d=Math.atan2(Math.sin(Math.atan2(l.y+l.h/2-By,l.x+l.w/2-Bx)-base),Math.cos(Math.atan2(l.y+l.h/2-By,l.x+l.w/2-Bx)-base));d=Math.max(-.6,Math.min(.6,d));a=base+d}
+  b.anil.push({x:Bx,y:By,vx:Math.cos(a)*330,vy:Math.sin(a)*330,r:12,t:0,hit:new Set()});sfx(700,.2,'sine',.04,400);b.inf=Math.min(1,b.inf+.2)}
+function soPavesas(b,dt,J){for(const v of b.pav){v.t+=dt;v.x+=v.vx*dt;if(v.x<SOX0||v.x>SOX1||v.t>3){v.fin=1;continue}
+    for(const l of J)if(soToca(l,v.x-7,v.y-7,v.x+7,v.y+7)){v.fin=1;soDanar(b,l,v.x,'pavesa');break}}
+  b.pav=b.pav.filter(v=>!v.fin)}
+function soAnillos(b,dt,J){for(const a of b.anil){a.t+=dt;a.x+=a.vx*dt;a.y+=a.vy*dt;a.r=Math.min(24,12+a.t*14);
+    if(a.x<SOX0||a.x>SOX1||a.y<SOTE||a.y>SOFL){a.fin=1;continue}
+    for(const l of J)if(!a.hit.has(l)&&soToca(l,a.x-a.r*.6,a.y-a.r*.8,a.x+a.r*.6,a.y+a.r*.8)){a.hit.add(l);if(soDanar(b,l,a.x,'anillo'))l.kbv=Math.sign(a.vx)*460}}
+  b.anil=b.anil.filter(a=>!a.fin)}
+function soHumo(b,dt,J){for(const h of b.humo){h.t+=dt;h.x+=h.vx*dt;h.y+=h.vy*dt;h.vx*=Math.pow(.6,dt);h.vy*=Math.pow(.5,dt);h.r=Math.min(52,h.r+dt*20);
+    h.x=Math.max(SOX0+h.r*.5,Math.min(SOX1-h.r*.5,h.x));h.y=Math.max(SOTE+h.r*.5,Math.min(SOFL-h.r*.4,h.y));if(h.t>7.5)h.fin=1}
+  for(const l of J){const dentro=b.humo.some(h=>!h.fin&&Math.hypot(l.x+l.w/2-h.x,l.y+l.h/2-h.y)<h.r*.75);
+    l._soHumo=dentro?(l._soHumo||0)+dt:Math.max(0,(l._soHumo||0)-dt);
+    if(l._soHumo>.85){l._soHumo=0;soDanar(b,l,l.x+l.w/2+(Math.random()<.5?-20:20),'humo')}
+    if(dentro&&!b.dijoH){b.dijoH=1;say('El humo','Dentro del humo te ahogas: sal, o deshazlo con dos golpes',2.4)}}
+  b.humo=b.humo.filter(h=>!h.fin)}
+function soRemolino(b,dt,J){const R=b.remo;if(!R)return;R.t+=dt;R.x+=R.dir*R.v*dt;
+  if(!R.vuelta&&(R.x<SOX0+24||R.x>SOX1-24)){R.vuelta=1;R.dir*=-1;R.hit=new Set()}
+  else if(R.vuelta&&(R.x<SOX0+20||R.x>SOX1-20||R.t>7)){b.remo=null;return}
+  for(const l of J)if(!R.hit.has(l)&&soToca(l,R.x-20,SOFL-66,R.x+20,SOFL)){R.hit.add(l);if(soDanar(b,l,R.x,'remolino')){l.vy=-760;l.kbv=R.dir*200}}
+  if(Math.random()<.7)parts.push({x:R.x+rnd(-20,20),y:SOFL-rnd(0,60),vx:rnd(-80,80),vy:-rnd(80,200),life:.4,max:.4,col:'#b8a890',s:2,g:0,add:0})}
+// la sala es baja: la cámara sube el suelo para que el nombre de la jefa no la tape
+{const f0=clampCam;clampCam=function(){f0.apply(this,arguments);if(boss&&boss.alive&&boss.kind==='sopladora')cam.y=Math.min(H*T-VH,SOFL-462)}}
+/* --- dibujo --- */
+function soCuerpoDib(b,dorm,roto){const cx=b.x+b.w/2,f=b.face||-1,mu=b.muerto||0,inf=dorm?0:(b.inf||0);
+  const resp=dorm?.03*Math.sin(time*1.2):.03*Math.sin(time*3);
+  ctx.save();ctx.translate(cx,SOFL);if(mu>0){ctx.globalAlpha=Math.max(0,1-mu*.35)}ctx.scale(f,1);
+  // las patitas
+  ctx.fillStyle='#4a3420';for(const x of[-38,-14,16,40])ctx.fillRect(x-3,-7,6,7);
+  // la tabla de abajo
+  ctx.fillStyle='#7a5430';ctx.beginPath();ctx.moveTo(-50,-14);ctx.lineTo(48,-14);ctx.lineTo(54,-8);ctx.lineTo(-50,-6);ctx.closePath();ctx.fill();
+  ctx.strokeStyle='#3a2410';ctx.lineWidth=1.5;ctx.stroke();
+  // la tabla de arriba, que se abre al tomar aire (gira sobre la bisagra de atrás)
+  const a=roto?.05:.1+inf*.34+resp+(b.st==='llena'?Math.sin(time*40)*.02:0)+(b.st==='bocanada'?-.06:0);
+  const hx=-50,hy=-18,ex=hx+100*Math.cos(a),ey=hy-100*Math.sin(a);
+  // el cuero, con sus pliegues
+  ctx.fillStyle=roto?'#4a2a1e':'#8a3a26';ctx.beginPath();ctx.moveTo(hx,hy);
+  const n=6;for(let i=0;i<=n;i++){const k=i/n,x=hx+(ex-hx)*k,y=hy+(ey-hy)*k+4,yb=-14;const m=(y+yb)/2;ctx.lineTo(x+(i%2?4:-2)*(.4+inf),m+(i%2?6:0)*(.4+inf))}
+  ctx.lineTo(48,-14);ctx.lineTo(hx,-14);ctx.closePath();ctx.fill();
+  ctx.strokeStyle='rgba(40,16,10,.8)';ctx.lineWidth=1.2;for(let i=1;i<n;i++){const k=i/n,x=hx+(ex-hx)*k,y=hy+(ey-hy)*k+4;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+(i%2?4:-2)*(.4+inf),-14);ctx.stroke()}
+  if(roto){ctx.strokeStyle='#1a0c08';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-20,-16);ctx.lineTo(-6,-26);ctx.lineTo(8,-18);ctx.lineTo(22,-28);ctx.stroke()}
+  if(inf>.2&&!roto){ctx.save();ctx.globalCompositeOperation='lighter';ctx.fillStyle=`rgba(255,180,120,${.08+inf*.12})`;ctx.beginPath();ctx.ellipse(0,(hy+ey)/2-2,40,10+inf*8,-a/2,0,TAU);ctx.fill();ctx.restore()}
+  ctx.save();ctx.translate(hx,hy);ctx.rotate(-a);ctx.fillStyle='#8a6038';ctx.fillRect(0,-8,104,8);ctx.strokeStyle='#3a2410';ctx.lineWidth=1.5;ctx.strokeRect(0,-8,104,8);
+  // la cara pintada en la tabla de arriba: dos ojos y unas cejas que se fruncen
+  ctx.fillStyle='#f0e0c0';for(const x of[62,80]){ctx.beginPath();ctx.ellipse(x,-14,5,4,0,0,TAU);ctx.fill()}
+  ctx.fillStyle=dorm||roto?'#6a5a4a':'#2a1a10';for(const x of[63,81]){ctx.beginPath();if(dorm||roto)ctx.fillRect(x-4,-15,8,1.5);else ctx.arc(x+1,-14,2,0,TAU);ctx.fill()}
+  if(!dorm&&!roto){ctx.strokeStyle='#2a1a10';ctx.lineWidth=2;const c=b.st==='coz_av'||b.st==='llena'?4:2;ctx.beginPath();ctx.moveTo(56,-20-c);ctx.lineTo(67,-19);ctx.moveTo(75,-19);ctx.lineTo(86,-20-c);ctx.stroke()}
+  ctx.restore();
+  // la boquilla de latón, que se pone al rojo
+  const roja=b.st==='llena'?.6+.4*Math.sin(time*30):b.st==='bocanada'?1:inf*.4;
+  ctx.fillStyle=roto?'#5a4a2a':'#b08a3a';ctx.beginPath();ctx.moveTo(46,-22);ctx.lineTo(82,-31);ctx.lineTo(82,-25);ctx.lineTo(46,-10);ctx.closePath();ctx.fill();
+  ctx.strokeStyle='#5a4018';ctx.lineWidth=1.2;ctx.stroke();
+  if(roja>0&&!roto){ctx.save();ctx.globalCompositeOperation='lighter';glow(80,-28,18+roja*10,'#ff7a30',.25*roja);ctx.restore()}
+  // los mangos de atrás, que dan la coz
+  const cz=b.coz>0?b.coz*.5:b.coz<0?-.6:0;ctx.save();ctx.translate(-50,-16);ctx.rotate(cz);ctx.strokeStyle='#5a3a1e';ctx.lineWidth=5;
+  ctx.beginPath();ctx.moveTo(0,-4);ctx.lineTo(-34,-14);ctx.moveTo(0,2);ctx.lineTo(-34,6);ctx.stroke();ctx.fillStyle='#3a2410';ctx.beginPath();ctx.arc(-36,-14,5,0,TAU);ctx.arc(-36,6,5,0,TAU);ctx.fill();ctx.restore();
+  ctx.restore()}
+function soDibujar(b){const dorm=b.dormido,[Bx,By]=dorm?[0,0]:soBoca(b);
+  if(!dorm){ctx.save();
+    // la bocanada: un chorro blanco a ras de suelo hasta la pared
+    if(b.band){const x0=b.face>0?Bx:SOX0,x1=b.face>0?SOX1:Bx,k=Math.max(0,b.k/.42);ctx.globalCompositeOperation='lighter';
+      ctx.fillStyle=`rgba(240,230,215,${.25*k+.1})`;ctx.fillRect(x0,SOFL-80,x1-x0,80);
+      ctx.strokeStyle=`rgba(255,255,255,${.6*k})`;ctx.lineWidth=2;for(let i=0;i<9;i++){const y=SOFL-8-i*8,o=(time*900+i*137)%(x1-x0);ctx.beginPath();ctx.moveTo(x0+o,y);ctx.lineTo(x0+Math.min(x1-x0,o+90),y);ctx.stroke()}
+      ctx.globalCompositeOperation='source-over'}
+    // aviso de la bocanada: la franja a ras de suelo parpadea mientras está llena
+    if(b.st==='llena'){const x0=b.face>0?Bx:SOX0,x1=b.face>0?SOX1:Bx;ctx.fillStyle=`rgba(255,200,150,${.1+.08*Math.sin(time*30)})`;ctx.fillRect(x0,SOFL-80,x1-x0,80);
+      ctx.strokeStyle='rgba(255,220,180,.5)';ctx.setLineDash([8,7]);ctx.lineWidth=2;ctx.strokeRect(x0,SOFL-80,x1-x0,80);ctx.setLineDash([])}
+    // la coz: la franja de atrás
+    if(b.st==='coz_av'){const cx=b.x+b.w/2,bx=cx-b.face*50,x0=b.face>0?bx-110:bx;ctx.fillStyle=`rgba(255,190,140,${.1+.1*Math.sin(time*24)})`;ctx.fillRect(x0,SOFL-74,110,74)}
+    // la ráfaga: aviso (polvo) y viento
+    if(b.st==='sopla_av'){ctx.fillStyle=`rgba(220,210,190,${.15+.1*Math.sin(time*20)})`;for(let i=0;i<5;i++){ctx.beginPath();ctx.arc(Bx+b.face*(20+i*30),By+rnd(-6,6),4+i,0,TAU);ctx.fill()}}
+    // las pavesas, con estela
+    for(const v of b.pav){ctx.globalCompositeOperation='lighter';ctx.strokeStyle='rgba(255,140,60,.5)';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(v.x,v.y);ctx.lineTo(v.x-Math.sign(v.vx)*28,v.y);ctx.stroke();
+      glow(v.x,v.y,12,'#ff9a40',.5);ctx.fillStyle='#ffe0a0';ctx.beginPath();ctx.arc(v.x,v.y,4,0,TAU);ctx.fill();ctx.globalCompositeOperation='source-over'}
+    // los anillos de aire
+    for(const a of b.anil){ctx.strokeStyle='rgba(240,240,250,.85)';ctx.lineWidth=3;ctx.beginPath();ctx.ellipse(a.x,a.y,a.r*.45,a.r,Math.atan2(a.vy,a.vx),0,TAU);ctx.stroke();
+      ctx.strokeStyle='rgba(200,210,230,.4)';ctx.lineWidth=6;ctx.beginPath();ctx.ellipse(a.x-a.vx*.04,a.y-a.vy*.04,a.r*.4,a.r*.85,Math.atan2(a.vy,a.vx),0,TAU);ctx.stroke()}
+    // el remolino
+    if(b.st==='remo_av'){ctx.strokeStyle=`rgba(200,185,160,${.3+.2*Math.sin(time*20)})`;ctx.lineWidth=2;for(let i=0;i<3;i++){ctx.beginPath();ctx.ellipse(Bx+b.face*20,SOFL-6-i*6,14+i*6,3,0,0,TAU);ctx.stroke()}}
+    if(b.remo){const R=b.remo;ctx.strokeStyle='rgba(210,195,170,.75)';ctx.lineWidth=2.5;for(let i=0;i<8;i++){const y=SOFL-4-i*8,w=8+i*2.6,ph=time*14+i;ctx.beginPath();ctx.ellipse(R.x+Math.sin(ph)*4,y,w,3,0,0,TAU);ctx.stroke()}}
+    // la toma de aire: rayitas que van hacia la boquilla
+    if(b.st==='toma'){ctx.strokeStyle='rgba(230,225,215,.35)';ctx.lineWidth=1.5;for(let i=0;i<6;i++){const d=((time*420+i*90)%540),x=Bx+b.face*(540-d),y=By+Math.sin(i*1.7)*36*(1-d/540);ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x-b.face*18,y);ctx.stroke()}}
+    ctx.restore()}
+  soCuerpoDib(b,dorm,false);
+  // el humo, por encima
+  if(!dorm)for(const h of b.humo){const al=Math.min(1,h.t*2)*Math.min(1,(7.5-h.t)*1.5);ctx.save();ctx.globalAlpha=.82*al;
+    for(let i=0;i<5;i++){const a=i/5*TAU+h.t*.6,r=h.r*.42;ctx.fillStyle=i%2?'#3a3632':'#4a4540';ctx.beginPath();ctx.arc(h.x+Math.cos(a)*r,h.y+Math.sin(a)*r*.7,h.r*.6,0,TAU);ctx.fill()}
+    ctx.fillStyle='#2a2622';ctx.beginPath();ctx.arc(h.x,h.y,h.r*.55,0,TAU);ctx.fill();ctx.restore()}}
+// fuera del combate: dormida, con las tablas cerradas; vencida, con el cuero rajado
+function soQuieta(){if(SOX1<cam.x-40||SOX0>cam.x+VW+40||SOFL<cam.y-20||SOTE>cam.y+VH)return;
+  const b={dormido:1,x:SOX0+(SOX1-SOX0)/2-50,y:SOFL-64,w:100,h:64,face:-1};
+  if(beaten.sopladora){soCuerpoDib(b,true,true);return}
+  soCuerpoDib(b,true,false);
+  // ronca: polvillo por la boquilla
+  if(Math.sin(time*1.2)>.6&&Math.random()<.2)parts.push({x:b.x+b.w/2-82,y:SOFL-28,vx:-rnd(40,90),vy:-rnd(5,20),life:.8,max:.8,col:'#9a9088',s:2,g:0,add:0})}
+{const f0=drawEnemies;drawEnemies=function(){const r=f0.apply(this,arguments);
+  try{if(!(boss&&boss.kind==='sopladora'))soQuieta()}catch(e){}return r}}
+// la región se ve como tal: el buzón, el viento, los pabilos colgados, la chimenea, el hogar y los respiraderos
+function c9Decorado(){
+  if(!(cam.x<298*T&&cam.x+VW>148*T&&cam.y<298*T&&cam.y+VH>228*T))return;
+  const vis=(x,y,w,h)=>x+w>cam.x-20&&x<cam.x+VW+20&&y+h>cam.y-20&&y<cam.y+VH+20;
+  ctx.save();
+  // el Buzón: una boca de latón con papeles atascados
+  {const X=293*T,Y=229*T;if(vis(X,Y,5*T,60)){ctx.fillStyle='rgba(176,138,58,.5)';ctx.fillRect(X,Y,5*T,8);ctx.fillStyle='rgba(240,230,210,.6)';
+    for(let i=0;i<4;i++){ctx.save();ctx.translate(X+20+i*42,Y+14+hr(i)*20);ctx.rotate(hr(i+3)-.5);ctx.fillRect(-8,-5,16,10);ctx.restore()}}}
+  // Las Corrientes: rayas de viento cuando sopla
+  if(c9Corre()&&vis(245*T,250*T,31*T,10*T)){ctx.strokeStyle='rgba(220,230,235,.22)';ctx.lineWidth=1.5;
+    for(let i=0;i<14;i++){const y=250*T+12+hr(i*7.3)*(9*T),x=245*T+((time*520+hr(i)*900)%(31*T));ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+60,y);ctx.stroke()}}
+  // la chimenea: polvo que sube mientras tira
+  if(vis(163*T,238*T,7*T,26*T)){const on=c9Tira();ctx.fillStyle=`rgba(200,190,175,${on?.28:.08})`;
+    for(let i=0;i<12;i++){const x=163*T+8+hr(i*3.3)*(7*T-16),y=264*T-((time*(on?380:40)+hr(i)*800)%(26*T));ctx.fillRect(x,y,2,on?10:3)}}
+  // el Pabilero: pabilos apagados colgados de un listón, humeando un poco
+  for(let x=198*T;x<231*T;x+=46){const Y=250*T;if(!vis(x,Y,40,140))continue;
+    ctx.strokeStyle='rgba(90,70,50,.8)';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x-10,Y);ctx.lineTo(x+36,Y);ctx.stroke();
+    const l=60+hr(x)*60;ctx.strokeStyle='rgba(60,50,44,.9)';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x+12,Y);ctx.lineTo(x+12,Y+l);ctx.stroke();
+    ctx.fillStyle='rgba(230,220,200,.7)';ctx.fillRect(x+6,Y+l*.4,12,7);
+    ctx.fillStyle='rgba(170,160,150,.18)';ctx.beginPath();ctx.arc(x+12+Math.sin(time+x)*4,Y+l+6-((time*20+x)%30),4,0,TAU);ctx.fill()}
+  // el Hogar Frío: una boca de hogar enorme, con una reja sin fuego
+  {const X=200*T,Y=277*T;if(vis(X-140,Y-260,280,260)){ctx.strokeStyle='rgba(120,128,145,.45)';ctx.lineWidth=6;ctx.beginPath();ctx.moveTo(X-130,Y);ctx.lineTo(X-130,Y-200);ctx.quadraticCurveTo(X,Y-280,X+130,Y-200);ctx.lineTo(X+130,Y);ctx.stroke();
+    ctx.lineWidth=3;for(let i=-100;i<=100;i+=25){ctx.beginPath();ctx.moveTo(X+i,Y-40);ctx.lineTo(X+i,Y);ctx.stroke()}ctx.beginPath();ctx.moveTo(X-110,Y-40);ctx.lineTo(X+110,Y-40);ctx.stroke()}}
+  // el Respiradero: rejillas en el techo
+  for(let x=252*T;x<290*T;x+=160){const Y=266*T;if(!vis(x,Y,80,20))continue;ctx.fillStyle='rgba(60,58,66,.7)';ctx.fillRect(x,Y,70,10);ctx.strokeStyle='rgba(150,145,160,.6)';ctx.lineWidth=2;for(let k=6;k<70;k+=10){ctx.beginPath();ctx.moveTo(x+k,Y);ctx.lineTo(x+k,Y+10);ctx.stroke()}}
+  ctx.restore()}
+{const f0=drawEnemies;drawEnemies=function(){try{c9Decorado()}catch(e){}return f0.apply(this,arguments)}}
 /* ---------- bucle ---------- */
 newGame();state='title';syncAudioUI();
 window._t={get,ZONES,ENEM,dest:()=>dest,quedan,coop:()=>coop,P1,P2,unirJ2,dejarJ2,golpear:q=>{golpeJ=q;return hurt(q.x+q.w/2+10)},hablar:(n,l,e)=>startTalk(n,l,e),pregunta,hit2:()=>hit2,down2:()=>down2,killBoss:()=>{if(boss&&boss.alive){boss.hp=0;killBoss()}},loadGame,newGame,setState:v=>state=v,getState:()=>state,talk:()=>talk,story:()=>story,msg:()=>msg,zone:()=>zone,interact:()=>0,openCron,openWard,toggleMap,openOpts,titleItems,pauseItems,aTitulo,TABS,NPCS,LANT,CHESTS,ECHO,ARENA,setPaused:v=>paused=v,optOpen:()=>optOpen,objective:typeof objective==='function'?objective:null};

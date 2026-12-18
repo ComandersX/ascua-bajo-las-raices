@@ -7191,10 +7191,21 @@ const prHecha=id=>!!prDatos()[id];
 const nGuardP=()=>Object.keys(beaten).filter(k=>beaten[k]).length;
 function prAbierta(a){if(a.req<0)return['cera','ceniza','faro'].every(prHecha);return nGuardP()>=a.req}
 function prReqTxt(a){return a.req<0?'Supera antes las pruebas de la Cera, la Ceniza y el Faro.':`Vuelve cuando hayas vencido a ${a.req} guardi${a.req>1?'anes':'án'}.`}
-// suelo libre: hueco de 2 de ancho y 4 de alto sobre algo firme
-function prSuelo(tx,ty){if(!solid(get(tx,ty+1))||!solid(get(tx+1,ty+1))||!solid(get(tx-1,ty+1)))return false;for(let dy=0;dy<4;dy++)for(let dx=0;dx<2;dx++)if(get(tx+dx,ty-dy))return false;return true}
+// suelo libre: hueco de 2 de ancho y 4 de alto sobre roca de verdad (no grietas que se rompen ni compuertas),
+// con suelo llano a los lados y sin pinchos cerca
+const prRoca=(tx,ty)=>get(tx,ty)===1;
+function prPinchos(tx,ty,r){for(let dy=-1;dy<=3;dy++)for(let dx=-r;dx<=r;dx++)if(get(tx+dx,ty+dy)===2)return true;return false}
+function prLlano(tx,ty){let n=0;for(const d of[-1,1])for(let k=d>0?2:1;k<=10;k++){const x=tx+d*k;if(!prRoca(x,ty+1)||get(x,ty)||get(x,ty-1))break;n++}return n}
+function prGrieta(tx,ty){for(let dy=-4;dy<=2;dy++)for(let dx=-3;dx<=4;dx++){const t=get(tx+dx,ty+dy);if(t===6||t===7)return true}return false}
+// suave 0: llano amplio, lejos de pinchos y grietas; 1 y 2: cada vez menos exigente (nunca sobre algo que se rompe)
+function prHuecos(tx,ty){let n=0;for(let dx=-4;dx<=5;dx++)if(!solidish(get(tx+dx,ty+1)))n++;return n}
+function prSuelo(tx,ty,suave){const a=suave?1:2;for(let dx=-a+1;dx<=a;dx++)if(!(suave>1?solid(get(tx+dx,ty+1)):prRoca(tx+dx,ty+1)))return false;
+  for(let dx=-1;dx<=2;dx++){const t=get(tx+dx,ty+1);if(t===6||t===7)return false}
+  for(let dy=0;dy<4;dy++)for(let dx=0;dx<2;dx++)if(get(tx+dx,ty-dy))return false;
+  return suave>1||!prPinchos(tx,ty+1,suave?2:5)&&!prGrieta(tx,ty)}
 function prEnArena(tx,ty){for(const k in ARENA){const A=ARENA[k];if(tx>=A.x0-2&&tx<=A.x1+2&&ty>=A.y0-2&&ty<=A.y1+2)return true}return false}
 function prOcupado(tx,ty,suave){const x=tx*T,y=(ty+1)*T,fijo=(px,py,r)=>Math.abs(px-x)<r&&Math.abs(py-y)<r*.8,cerca=(px,py,r)=>fijo(px,py,r*(suave?.6:1));
+  if(suave===2){if(NPCS.some(n=>n.x>=0&&fijo(n.x,n.y,90))||LANT.some(l=>fijo(l.x-T,l.y,90)))return true;if(typeof TABS!=='undefined'&&TABS.some(t=>fijo(t.x-T,t.y,60)))return true;return prEnArena(tx,ty)}
   if(NPCS.some(n=>n.x>=0&&fijo(n.x,n.y,150)))return true;if(LANT.some(l=>fijo(l.x-T,l.y,170)))return true;
   if(typeof SIGNS!=='undefined'&&SIGNS.some(s=>cerca(s[1]*T,s[2]*T,90)))return true;
   if(typeof CHESTS!=='undefined'&&CHESTS.some(c=>cerca(c[0]*T,c[1]*T,110)))return true;
@@ -7206,24 +7217,33 @@ function prOcupado(tx,ty,suave){const x=tx*T,y=(ty+1)*T,fijo=(px,py,r)=>Math.abs
 function prAbierto(tx,ty){let n=0;for(let dy=0;dy<5;dy++)for(let dx=-6;dx<=6;dx++)if(!get(tx+dx,ty-dy))n++;return n}
 function colocarAltares(){
   altares=[];if(typeof ZONA_PRUEBA==='undefined')return;
-  for(const a of PRUEBAS_()){const zk=ZONA_PRUEBA[a.id];let mejor=null,mv=-1;
-    for(let suave=0;suave<2&&!mejor;suave++)
-    for(let ty=2;ty<H-2;ty++)for(let tx=2;tx<W-3;tx++){const z=zoneAt(tx,ty);if(!z||z[5]!==zk||!prSuelo(tx,ty)||prOcupado(tx,ty,suave))continue;
-      if(altares.some(o=>Math.abs(o.tx-tx)<10&&Math.abs(o.ty-ty)<6))continue;const v=prAbierto(tx,ty);if(v>mv){mv=v;mejor=[tx,ty]}}
+  for(const a of PRUEBAS_()){const zk=ZONA_PRUEBA[a.id];let mejor=null,mv=-Infinity;
+    // la parte puede fijar el sitio a mano cuando la zona está llena de vecinos (SITIO_PRUEBA)
+    if(typeof SITIO_PRUEBA!=='undefined'&&SITIO_PRUEBA[a.id]){mejor=SITIO_PRUEBA[a.id];mv=0}
+    // de más exigente a menos; un sitio con mala nota (junto a grietas, huecos o el borde) sólo vale si no hay otro
+    for(let suave=0;suave<4&&mv<0;suave++)
+    for(let ty=2;ty<H-2;ty++)for(let tx=2;tx<W-3;tx++){const z=zoneAt(tx,ty);if(!z||z[5]!==zk||!prSuelo(tx,ty,Math.min(suave,2))||prOcupado(tx,ty,suave>2?2:suave>0))continue;
+      if(altares.some(o=>Math.abs(o.tx-tx)<10&&Math.abs(o.ty-ty)<6))continue;const v=prAbierto(tx,ty)+4*prLlano(tx,ty)-(prGrieta(tx,ty)?60:0)-(prPinchos(tx,ty+1,4)?30:0)-12*prHuecos(tx,ty)-(tx<6||tx>W-8?40:0);if(v>mv){mv=v;mejor=[tx,ty]}}
     if(mejor)altares.push({...a,tx:mejor[0],ty:mejor[1],x:mejor[0]*T+T,y:(mejor[1]+1)*T,near:false})}}
 // sitios para recuerdos, balizas y criaturas: suelo cerca del altar, en su misma zona
-function prSitios(a,r,n,alto){const zk=zoneAt(a.tx,a.ty)[5],C=[];
-  for(let ty=a.ty-r;ty<=a.ty+r;ty++)for(let tx=a.tx-r*2;tx<=a.tx+r*2;tx++){if(Math.abs(tx-a.tx)<3&&Math.abs(ty-a.ty)<2)continue;const z=zoneAt(tx,ty);
-    if(!z||z[5]!==zk||!(solid(get(tx,ty+1))||get(tx,ty+1)===3)||get(tx,ty)||get(tx,ty-1)||get(tx,ty-2)||prEnArena(tx,ty))continue;C.push([tx,ty])}
-  const out=[];let last=[a.tx,a.ty];
-  while(out.length<n&&C.length){let bi=0,bd=-1;for(let i=0;i<C.length;i++){const d=Math.min(...[last,...out].map(o=>Math.hypot(C[i][0]-o[0],(C[i][1]-o[1])*1.6)));if(d>bd){bd=d;bi=i}}
-    const c=C.splice(bi,1)[0];out.push(c)}
+// sólo sitios a los que se llega desde el altar sin romper nada (relleno por huecos y plataformas)
+function prAlcance(a,r,R){const k=(x,y)=>x+','+y,v=new Set([k(a.tx,a.ty)]),q=[[a.tx,a.ty]];
+  while(q.length){const[x,y]=q.pop();for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]]){const nx=x+dx,ny=y+dy,t=get(nx,ny);
+    if(Math.abs(nx-a.tx)>R||Math.abs(ny-a.ty)>r||v.has(k(nx,ny))||!(t===0||t===3))continue;v.add(k(nx,ny));q.push([nx,ny])}}return v}
+function prSitios(a,r,n,alto){const zk=zoneAt(a.tx,a.ty)[5],C=[],R=16,al=a.alc&&a.alc.r===r?a.alc.v:(a.alc={r,v:prAlcance(a,r+1,R+1)}).v;
+  for(let ty=a.ty-r;ty<=a.ty+r;ty++)for(let tx=a.tx-R;tx<=a.tx+R;tx++){if(Math.abs(tx-a.tx)<3&&Math.abs(ty-a.ty)<2||Math.hypot(tx-a.tx,(ty-a.ty)*1.3)>16||!al.has(tx+','+ty))continue;const z=zoneAt(tx,ty);
+    const f=get(tx,ty+1);if(!z||z[5]!==zk||!(f===1||f===3)||get(tx,ty)||get(tx,ty-1)||get(tx,ty-2)||prPinchos(tx,ty+1,1)||prEnArena(tx,ty))continue;C.push([tx,ty])}
+  // repartidos: cada sitio, lo más lejos posible de los ya elegidos, sin pasarse de lejos del altar
+  const C0=C.slice();let out=[];const last=[a.tx,a.ty],lejos=c=>Math.hypot(c[0]-a.tx,(c[1]-a.ty)*1.6);
+  for(let sep=3;sep>=1&&out.length<n;sep--){out=[];C.length=0;C.push(...C0);
+  while(out.length<n&&C.length){let bi=0,bd=-1;for(let i=0;i<C.length;i++){const d=Math.min(...[last,...out].map(o=>Math.hypot(C[i][0]-o[0],(C[i][1]-o[1])*1.6)))-lejos(C[i])*.25;if(d>bd){bd=d;bi=i}}
+    const c=C.splice(bi,1)[0];out.push(c);for(let i=C.length-1;i>=0;i--)if(Math.abs(C[i][0]-c[0])<sep&&Math.abs(C[i][1]-c[1])<2)C.splice(i,1)}}
   return out.map(([tx,ty],i)=>({x:tx*T+T/2,y:(ty+1)*T-(alto?16+((i*37)%3)*26:16),tx,ty}))}
 function prEmpezar(a){
   const P={a,t:0,lim:a.id==='cera'?40:a.id==='ceniza'?75:a.id==='faro'?0:50,ok:0,ola:0,cria:[],chis:[],bal:[],bi:0,bt:7};
-  if(a.id==='cera')P.chis=prSitios(a,6,8,true);
-  if(a.id==='dos'){P.chis=prSitios(a,6,6,true);P.sp=2}
-  if(a.id==='faro')P.bal=prSitios(a,6,6,false);
+  if(a.id==='cera')P.chis=prSitios(a,8,8,true);
+  if(a.id==='dos'){P.chis=prSitios(a,8,6,true);P.sp=2}
+  if(a.id==='faro')P.bal=prSitios(a,8,6,false);
   if(a.id==='ceniza')P.olaT=.5;
   prueba=P;snd('chime');flash=Math.max(flash,.3);anillo(a.x,a.y-30,a.col,160,.6,5);say(a.n,a.d,4)}
 function prCriatura(a,t){const s=prSitios(a,5,12,false);const c=s[Math.floor(Math.random()*s.length)];if(!c)return;
@@ -9194,6 +9214,9 @@ MISIONES.push(
   ...(hecha('nombres','dos')?['En la plaza queda la tablilla de Lacre: «hija de Lacre, Cerero, y de Tizna, Errante». Es la primera con dos linajes. No será la última.']:[])]}
 // en qué zona va el altar de cada prueba (el sitio exacto se busca solo)
 const ZONA_PRUEBA={cera:'cera',ceniza:'refugio',faro:'raiz',dos:'galeria'};
+// la Escuela del Doble Latido está llena de vecinos: el altar, en la roca firme entre el muro agrietado y el suelo que se hunde
+// y la Plaza, de espejo, brasero, farol y tablillas: la Ceniza, en el trozo firme entre la tablilla del este y la fuente
+const SITIO_PRUEBA={dos:[8,51],ceniza:[81,51]};
 /* ---------- la Cripta de las Eras: donde la nación vieja enterraba a los suyos, cada era en su pasillo ----------
    Se entra por el oeste de la Raíz Honda, cuando la Raíz Joven se retira y suelta la reja. Primero la cripta,
    con Mecha, la enterradora; al fondo, los Nichos Apartados, donde pusieron a los hijos de dos fuegos,

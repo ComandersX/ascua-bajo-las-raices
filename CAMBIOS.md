@@ -44,6 +44,12 @@ Cambios que ya se pueden probar en la web y que entrarán en la próxima versió
   - **Ramales opcionales, en cualquier orden:** Los Telares Viejos, una galería alta con su propio farol, y El Hondo del Ovillo, una hondonada bajo La Devanadera. Cada uno tiene su tablilla.
   - **Segunda entrada:** una grieta en el suelo de la Galería de las Mechas Cortas, del capítulo I, baja directamente a Los Tendederos. Todo se sube con salto sencillo.
   - Tiene tres faroles, cuatro tablillas, criaturas nuevas en su sitio y su tarjeta de capítulo. Colada, en Los Crisoles, cuenta adónde iba la cera.
+- **Los altares de las pruebas, bien colocados.** Cada altar se colocaba solo y a veces caía en mal sitio. En las tres partes:
+  - Algunos quedaban sobre suelo agrietado, que se rompe a golpes y los dejaba flotando: la Cera en la principal, y la Ceniza y los dos fuegos en la víspera.
+  - Otros caían junto a fosos de pinchos o al borde del mapa.
+  - Ahora sólo se ponen sobre roca firme, en un tramo llano y lejos de pinchos, grietas y huecos.
+  - Los recuerdos y las balizas se reparten por la zona, ya no se amontonan, sin quedar tras un muro que haya que romper y siempre dentro de la distancia a la que la prueba te deja alejarte del altar. Antes algunos quedaban tan lejos que la prueba se daba por perdida al ir a cogerlos.
+  - En la víspera, la Plaza y la Escuela del Doble Latido están llenas de vecinos, así que esos dos altares tienen sitio fijo: la Ceniza, en la Plaza, entre la tablilla del este y la fuente; los dos fuegos, en la Escuela, en roca firme.
 - **Torzal, el aprendiz:** cardaba para la Hilandera las mechas que llegaban de la Casa del Peso, pero escondió las de colores. Te da una misión, «Las madejas de color»: recoger tres madejas escondidas por Los Tendederos y vencer a la Hilandera. Tiene cuatro finales.
 - **La Hilandera, cuarto jefe mediano:** una hilandera de cera pálida con seis brazos, colgada de un hilo en lo alto de su sala. Ningún otro guardián pelea así:
   - Mientras cuelga no se le puede hacer daño. La sujetan tres hilos atados a tres carretes: dos en las paredes y uno alto, en una estalactita. Cada golpe de aguja a un carrete lo desenrolla; al soltarse los tres, cae al suelo enredada en un capullo y ése es el momento de pegarle. Después trepa por un hilo y se vuelve a atar. Si pasa un rato sin que cortes ninguno, vuelve a atar los que has soltado.

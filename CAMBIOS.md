@@ -206,6 +206,19 @@ Cambios que ya se pueden probar en la web y que entrarán en la próxima versió
   - En la segunda mitad pone huevos, y las crías van a mordisquear las macetas. Un golpe las aplasta.
 - Al vencerla, Tea gana el agarre a las paredes y los brotes del Invernadero prenden. Liquen le da la vuelta a la etiqueta de la maceta de Tea y lee lo que nadie quiso apuntar en el registro. Con eso, la historia de Tea queda completa por ahora.
 
+**Cambiado (más difícil, sin repetir)**
+- **Caer cuesta.** Al caer, el brillo y la energía de la definitiva que llevabas se quedan en un **rescoldo**: una brasa que late en el último suelo firme que pisaste. Vuelves al farol sin ellos. Si llegas al rescoldo, lo recuperas todo, pero si caes otra vez antes de recogerlo, se apaga y se pierde. En Brasa tranquila no se pierde: se junta con lo nuevo. Si el rescoldo queda fuera de la pantalla, una flecha en el borde lo señala. Se guarda con la partida. (En compañía, de momento, caer sigue sin costar nada.)
+- **Las criaturas de siempre aprenden algo nuevo**, cada tipo lo suyo y siempre con un aviso antes:
+  - El **escarabajo** te ve a su altura, tiembla con un brillo rojo y un «!», y embiste.
+  - La **polilla** se para en el aire, marca con una línea adónde va y se lanza en picado.
+  - La **vela saltarina** a veces esquiva tu golpe saltando hacia atrás.
+  - La **planta** escupe adonde vas a estar, no adonde estás.
+  - El modo cambia cuánto lo hacen: en Rescoldo final embisten y pican más a menudo, la vela esquiva casi la mitad de las veces y la planta apunta del todo.
+- **Los tres modos suben.** Brasa tranquila deja de ser un paseo: las criaturas aguantan un golpe más, los guardianes tienen su vida y su velocidad normales, estás menos rato intocable tras un golpe y curarse cuesta algo más. Llama firme y Rescoldo final dan más vida a los guardianes y encarecen curarse.
+
+**Añadido (tu viaje)**
+- La **Crónica** abre ahora con «**Tu viaje**»: tiempo de juego y caídas, tiempo y caídas en cada parte de la historia (el camino de siempre y cada capítulo), los intentos y el tiempo contra cada guardián, y en qué intento cayó, y las zonas donde más tiempo has pasado. Arriba, en la Crónica, sale siempre el tiempo total y las caídas.
+
 **Cambiado (en el ordenador)**
 - Debajo del juego ya no salen los botones de sonido, el volumen ni el texto de ayuda: todo eso está en Opciones, dentro del juego.
 

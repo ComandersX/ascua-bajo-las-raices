@@ -145,7 +145,7 @@ footer{color:#5d6a7c;font-size:14px;margin-top:18px}
 <script>
 {
 const cv=document.getElementById('c'),ctx=cv.getContext('2d',{alpha:false});
-const VW=960,VH=540,T=32,W=300,H=345,OCU_H0=185;
+const VW=960,VH=540,T=32,W=300,H=420,OCU_H0=185;
 const MOVIL=matchMedia('(pointer:coarse)').matches;
 if(MOVIL)document.body.classList.add('movil');
 let RS=1,hiRes=true;try{if(localStorage.getItem('ascua-nitidez')==='0')hiRes=false}catch(e){}
@@ -4586,6 +4586,56 @@ function devolverCercanias(c){c.L.forEach((o,i)=>{if(o)o.near=c.v[i]})}
   for(const s of otrasActivas()){if(state!=='play')break;const ow=openWard,rc=revConf,c=cercanias();
     openWard=()=>{};try{conJ(s,()=>f0.call(this))}finally{openWard=ow;revConf=rc;devolverCercanias(c)}}
   return r}}
+/* ---------- las criaturas aprenden ----------
+   Cada tipo de criatura de siempre gana una conducta propia, distinta de las demás (y avisa antes, para que se
+   pueda leer y castigar). Lo que cambia el modo es cuánto y cada cuánto la usan:
+     · el escarabajo (c): la acometida. Si te ve a su altura, se encoge temblando un momento y embiste.
+     · la vela saltarina (j): el amago. Cuando vas a golpearla de cerca, a veces salta hacia atrás y te deja en el aire.
+     · la polilla (f): el picado. Se queda quieta batiendo las alas y se lanza en línea recta hacia donde estabas.
+     · la planta escupidora (s): la puntería. Apunta adonde vas a estar, no adonde estás (en Rescoldo final, del todo).
+   Además, los tres modos suben: también en Brasa tranquila las criaturas aguantan un golpe más. */
+Object.assign(DIFF[0],{bhp:1,spd:1,inv:1.35,heal:33,ehp:1,d:'Para disfrutar de la historia, con una guía que te dice adónde ir. Las criaturas ya plantan cara.'});
+Object.assign(DIFF[1],{bhp:1.5,heal:52});
+Object.assign(DIFF[2],{bhp:1.9,heal:66});
+const CV_MODO=[
+  {aco:5,picado:5.5,amago:.15,punteria:.35},
+  {aco:3.4,picado:3.8,amago:.3,punteria:.65},
+  {aco:2.4,picado:2.8,amago:.45,punteria:1}];
+const cvM=()=>CV_MODO[Math.max(0,Math.min(2,diff))];
+const cvVe=(e,q)=>hzVista(e.x+e.w/2,e.y+e.h/2,q.x+q.w/2,q.y+q.h/2);
+{const f0=updateEnemies;updateEnemies=function(dt){
+  const n0=proj.length,p0=p;const r=f0.apply(this,arguments);
+  try{const M=cvM();
+    for(const e of enemies){if(e.dead||e.sum||e.lejos)continue;const q=typeof cercano==='function'?cercano(e):P1;if(!q||q.down)continue;
+      const dx=q.x+q.w/2-(e.x+e.w/2),dy=q.y+q.h/2-(e.y+e.h/2);e.cvCd=(e.cvCd==null?rnd(1,2.5):e.cvCd)-dt;
+      if(e.t==='c'){
+        if(e.cvF==='aviso'){e.cvT-=dt;if(e.cvT<=0){e.cvF='carga';e.dir=e.cvD;e.kb=.75;e.kbv=e.cvD*230;sfx(140,.15,'sawtooth',.04,260)}}
+        else if(e.cvF==='carga'){if(e.kb<=0||e.hitWall){e.cvF=null;e.cvCd=M.aco*rnd(.8,1.2)}}
+        else if(e.cvCd<=0&&e.onG&&!(e.kb>0)&&Math.abs(dx)<250&&Math.abs(dy)<36&&state==='play'&&cvVe(e,q)){
+          e.cvF='aviso';e.cvT=.4;e.cvD=Math.sign(dx)||1;e.kb=.4;e.kbv=0;sfx(320,.12,'square',.03,180)}}
+      else if(e.t==='j'){
+        if(e.cvCd<=0&&e.onG&&q.atk>0&&!e.cvVio&&Math.abs(dx)<95&&Math.abs(dy)<60){e.cvVio=1;
+          if(Math.random()<M.amago){const a=-(Math.sign(dx)||1);e.vy=-330;e.vx=a*240;e.kb=.32;e.kbv=a*240;e.onG=false;e.cvCd=1.6;e.sq=1;
+            burst(e.x+e.w/2,e.y+e.h,'#cfc6b0',8,120);sfx(520,.08,'triangle',.03,760)}}
+        if(!(q.atk>0))e.cvVio=0}
+      else if(e.t==='f'){
+        if(e.cvF==='aviso'){e.cvT-=dt;e.vx*=.85;e.vy*=.85;if(e.cvT<=0){const ax=e.cvX-(e.x+e.w/2),ay=e.cvY-(e.y+e.h/2),m=Math.hypot(ax,ay)||1;
+            e.cvF='picado';e.vx=ax/m*440;e.vy=ay/m*440;e.kb=.5;sfx(700,.12,'sawtooth',.03,300)}}
+        else if(e.cvF==='picado'){if(!(e.kb>0)){e.cvF=null;e.cvCd=M.picado*rnd(.8,1.2)}}
+        else if(e.cvCd<=0&&Math.hypot(dx,dy)<290&&state==='play'&&cvVe(e,q)){e.cvF='aviso';e.cvT=.45;e.cvX=q.x+q.w/2;e.cvY=q.y+q.h/2}}}
+    // la planta apunta adonde vas: corrige las semillas recién escupidas con la velocidad de la llama
+    for(let i=n0;i<proj.length;i++){const o=proj[i];if(o.k!=='seed'||o.cvOk)continue;o.cvOk=1;const q=P1;
+      o.vx=Math.max(-430,Math.min(430,o.vx+(q.vx||0)*.86*M.punteria))}}catch(x){}
+  finally{p=p0}
+  return r}}
+// el aviso: el escarabajo tiembla con un brillo rojo; la polilla deja una línea fina hacia donde se lanzará
+{const f0=drawEnemies;drawEnemies=function(){const r=f0.apply(this,arguments);
+  try{for(const e of enemies){if(e.dead||e.cvF!=='aviso')continue;const cx=e.x+e.w/2,cy=e.y+e.h/2,k=.5+.5*Math.sin(time*40);ctx.save();
+    if(e.t==='c'){ctx.globalCompositeOperation='lighter';glow(cx+rnd(-2,2),cy,26,'#ff5a3a',.35+.3*k);ctx.globalCompositeOperation='source-over';
+      ctx.fillStyle='#ffdd88';ctx.font='bold 16px "Alegreya Sans",sans-serif';ctx.textAlign='center';ctx.fillText('!',cx,e.y-8)}
+    else if(e.t==='f'){ctx.strokeStyle=`rgba(255,120,90,${.35+.35*k})`;ctx.setLineDash([4,6]);ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(cx,cy);ctx.lineTo(e.cvX,e.cvY);ctx.stroke();ctx.setLineDash([])}
+    ctx.restore()}}catch(x){}
+  return r}}
 /* ---------- curarse: las manos tejen la llama ----------
    Al mantener «curar», la llama saca las manos de la capa y las junta delante del pecho. Hilos de luz vienen de
    alrededor en espiral y se enrollan entre las manos, donde crece una brasa. Al completarse, la aprieta contra el
@@ -7409,6 +7459,42 @@ function mapaNombre(n,lx,ly){const tw=ctx.measureText(n).width;
   if(lx-tw/2<44||lx+tw/2>VW-44||ly<84||ly>VH-74)return;
   const f0=ctx.fillStyle;ctx.shadowBlur=0;ctx.lineJoin='round';ctx.lineWidth=4;ctx.strokeStyle='rgba(20,14,9,.88)';ctx.strokeText(n,lx,ly+5);
   ctx.fillStyle=n===zone?'#ffd59a':'#f3dcae';ctx.fillText(n,lx,ly+5);ctx.fillStyle=f0}
+/* ---------- tu viaje: lo que llevas jugado ----------
+   Cuenta, dentro de la partida (en dest.med, se guarda con ella), el tiempo de juego por parte de la historia
+   (el camino de siempre y cada capítulo) y por zona, las caídas en cada parte, y los intentos y el tiempo contra
+   cada guardián. Se lee en la Crónica, en la primera entrada, «Tu viaje», y el tiempo total sale arriba. */
+function medDe(){if(!dest.med||typeof dest.med!=='object')dest.med={c:{},z:{},m:{},j:{}};const M=dest.med;M.c=M.c||{};M.z=M.z||{};M.m=M.m||{};M.j=M.j||{};return M}
+// la parte de la historia en la que estás: el capítulo cuya zona pisas, o el camino de siempre
+function medParte(){try{if(typeof CAPS!=='undefined')for(const C of CAPS)if(capEn(C,zone))return C.id}catch(e){}return 'base'}
+function medNombreParte(k){if(k==='base')return 'El camino de siempre';
+  const C=typeof CAPS!=='undefined'&&CAPS.find(c=>c.id===k);return C&&C.etapa?`${C.etapa.n}, ${C.etapa.t}`:k}
+function medNombreJefe(k){const A=typeof ARENA!=='undefined'&&ARENA[k];return A&&A.name||k}
+function medHora(s){s=Math.floor(s||0);const h=Math.floor(s/3600),m=Math.floor(s%3600/60);return h?`${h} h ${String(m).padStart(2,'0')} min`:m?`${m} min`:`${s%60} s`}
+{const f0=step;step=function(dt){const r=f0.apply(this,arguments);
+  try{if(state==='play'&&!paused&&!(typeof mapOpen!=='undefined'&&mapOpen)){const M=medDe(),k=medParte();M.c[k]=(M.c[k]||0)+dt;if(zone)M.z[zone]=(M.z[zone]||0)+dt;
+    if(boss&&boss.alive&&M.j[boss.kind])M.j[boss.kind].t+=dt}}catch(e){}
+  return r}}
+{const f0=die;die=function(){try{const M=medDe(),k=medParte();M.m[k]=(M.m[k]||0)+1;if(boss&&boss.alive&&M.j[boss.kind])M.j[boss.kind].c++}catch(e){}return f0.apply(this,arguments)}}
+{const f0=startBoss;startBoss=function(k){try{const M=medDe(),J=M.j[k]||(M.j[k]={n:0,c:0,t:0,v:0});J.n++}catch(e){}return f0.apply(this,arguments)}}
+{const f0=killBoss;killBoss=function(){try{const b=boss,M=medDe();if(b&&M.j[b.kind]&&!M.j[b.kind].v)M.j[b.kind].v=M.j[b.kind].n}catch(e){}return f0.apply(this,arguments)}}
+// en la Crónica: «Tu viaje» la primera, con saltos de línea
+{const f0=richLines;richLines=function(text,mw){if(typeof text!=='string'||!text.includes('\n'))return f0.call(this,text,mw);
+  const out=[];for(const t of text.split('\n'))out.push(...(t.trim()?f0.call(this,t,mw):[[]]));return out}}
+function medTexto(){const M=medDe(),L=[];
+  L.push(`Tiempo de juego: ${medHora(playT)}. Caídas: ${deaths}.`);L.push('');
+  const partes=Object.keys(M.c).sort((a,b)=>a==='base'?-1:b==='base'?1:a.localeCompare(b,'es',{numeric:true}));
+  if(partes.length){L.push('Por partes de la historia:');for(const k of partes)L.push(`· ${medNombreParte(k)}: ${medHora(M.c[k])}${M.m[k]?`, ${M.m[k]} ${M.m[k]===1?'caída':'caídas'}`:''}.`);L.push('')}
+  const J=Object.keys(M.j);
+  if(J.length){L.push('Guardianes:');for(const k of J){const j=M.j[k];
+    L.push(`· ${medNombreJefe(k)}: ${j.n} ${j.n===1?'intento':'intentos'}, ${medHora(j.t)} luchando${j.v?`, vencido al ${j.v}.º`:', sin vencer todavía'}.`)}L.push('')}
+  const Z=Object.entries(M.z).sort((a,b)=>b[1]-a[1]).slice(0,5);
+  if(Z.length)L.push('Donde más tiempo has pasado: '+Z.map(([z,t])=>`${z} (${medHora(t)})`).join(', ')+'.');
+  return L.join('\n')}
+{const f0=cronEntries;cronEntries=function(){const out=f0.apply(this,arguments);
+  try{out.unshift({h:'Tu viaje',s:'Lo que llevas jugado en esta partida',b:medTexto(),k:'v'})}catch(e){}return out}}
+{const f0=drawCron;drawCron=function(){const r=f0.apply(this,arguments);
+  try{ctx.save();ctx.font='14px "Alegreya Sans",sans-serif';ctx.textAlign='left';ctx.fillStyle='#e0a868';ctx.fillText(`Tiempo ${medHora(playT)}   ·   Caídas ${deaths}`,40,40);ctx.restore()}catch(e){}
+  return r}}
 /* ---------- misiones de los vecinos y legado de la nación de las velas ----------
    Cada parte define MISIONES (en su 6_misiones.js). Una misión la ofrece un vecino cuando se cumplen sus condiciones
    (guardianes, decisiones, otras misiones, el arma, el clima…), tiene pasos que se comprueban solos y termina con una
@@ -9103,6 +9189,56 @@ function camSuave(tx,ty,dt){
   const k=Math.min(1,dt*5);cam.x+=(gx-cam.x)*k;cam.y+=(gy-cam.y)*k;
   cam.x=Math.max(0,Math.min(W*T-VW,cam.x));cam.y=Math.max(0,Math.min(H*T-VH,cam.y));
 }
+/* ---------- caer cuesta: tu rescoldo se queda atrás ----------
+   Al caer (jugando sola), el brillo y la energía de la definitiva que llevabas se quedan en un rescoldo, en el
+   último suelo firme que pisaste. Vuelves al farol sin ellos; si llegas al rescoldo, lo recuperas todo. Si caes
+   otra vez antes de recogerlo, se apaga y se pierde (en Brasa tranquila no: se junta con el nuevo).
+   Se guarda con la partida (dest.caida). En pantalla, si el rescoldo queda fuera de la vista, una flecha lo señala. */
+let rcSeguro=null;
+const rcVivo=()=>dest&&dest.caida&&typeof dest.caida==='object'?dest.caida:null;
+{const f0=die;die=function(){
+  try{const q=p;if(!coop&&q){const ess=Math.floor(q.ess||0),ult=Math.floor(q.ult||0),viejo=rcVivo();
+    if(viejo&&diff>0)rcPerdido=1;
+    if(ess>0||ult>0||(viejo&&diff===0)){const s=rcSeguro||{x:q.x+q.w/2,y:q.y+q.h/2};
+      const prev=viejo&&diff===0?viejo:{ess:0,ult:0};dest.caida={x:s.x,y:s.y,ess:Math.min(99,ess+prev.ess),ult:Math.min(100,ult+prev.ult)};
+      rcDejar=1}else if(viejo&&diff>0)dest.caida=null}}catch(e){}
+  return f0.apply(this,arguments)}}
+let rcDejar=0,rcPerdido=0;
+{const f0=respawn;respawn=function(){const r=f0.apply(this,arguments);
+  try{if(rcDejar){rcDejar=0;p.ess=0;p.ult=0;
+      say(rcPerdido?'Tu rescoldo anterior se apagó':'Tu rescoldo se quedó atrás',`Tu brillo y tu energía esperan donde caíste. ${diff>0?'Si vuelves a caer antes de recogerlos, se apagan.':'Si vuelves a caer, se juntan con lo nuevo.'}`,4.5)}
+    else if(rcPerdido)say('Tu rescoldo se apagó','Caíste otra vez antes de recogerlo: lo que guardaba se ha perdido.',4);
+    rcPerdido=0}catch(e){}
+  return r}}
+// el último suelo firme (no se apunta en el aire ni encima de pinchos o agua)
+{const f0=updatePlayer;updatePlayer=function(dt){const r=f0.apply(this,arguments);
+  try{const q=p;if(q===P1&&q.onG&&state==='play'&&!(q.kb>0)){const tx=Math.floor((q.x+q.w/2)/T),ty=Math.floor((q.y+q.h+4)/T),t=get(tx,ty);
+    if(solid(t))rcSeguro={x:q.x+q.w/2,y:q.y+q.h/2}}}catch(e){}
+  return r}}
+// recogerlo: basta con pasar cerca
+{const f0=step;step=function(dt){const r=f0.apply(this,arguments);
+  try{const c=rcVivo();if(c&&state==='play'&&!coop){const q=P1;
+    if(Math.hypot(q.x+q.w/2-c.x,q.y+q.h/2-c.y)<44){q.ess=Math.min(99,(q.ess||0)+c.ess);q.ult=Math.min(100,(q.ult||0)+c.ult);dest.caida=null;
+      burst(c.x,c.y,'#ffb35a',36,280);burst(c.x,c.y,'#fff0c8',14,200);snd('heal');sfx(880,.25,'triangle',.06,1320);
+      flotar(c.x,c.y-30,'Recuperas tu rescoldo',`#ffd27a`,17)}}}catch(e){}
+  return r}}
+{const f0=newGame;newGame=function(){rcSeguro=null;rcDejar=0;rcPerdido=0;return f0.apply(this,arguments)}}
+// cómo se ve: una brasa que late y echa chispas hacia arriba
+{const f0=drawEnemies;drawEnemies=function(){const r=f0.apply(this,arguments);
+  try{const c=rcVivo();if(c&&!coop){const k=.5+.5*Math.sin(time*4);ctx.save();ctx.globalCompositeOperation='lighter';glow(c.x,c.y,46+8*k,'#ff9a3a',.55+.25*k);
+    ctx.fillStyle='#fff0c8';ctx.beginPath();ctx.arc(c.x,c.y,5+1.5*k,0,TAU);ctx.fill();ctx.restore();light(c.x,c.y,130,.6,'#ffb060');
+    if(Math.random()<.4)parts.push({x:c.x+rnd(-8,8),y:c.y+rnd(-4,4),vx:rnd(-10,10),vy:rnd(-70,-30),life:.8,max:.8,col:Math.random()<.5?'#ffb35a':'#ffe0a0',s:rnd(1.5,3),g:0,add:1})}}catch(e){}
+  return r}}
+// fuera de la vista, una flecha en el borde de la pantalla
+{const f0=hud;hud=function(){const r=f0.apply(this,arguments);
+  try{const c=rcVivo();if(c&&state==='play'&&!coop){const sx=c.x-cam.x,sy=c.y-cam.y;
+    if(sx<0||sx>VW||sy<0||sy>VH){const cx=VW/2,cy=VH/2,an=Math.atan2(sy-cy,sx-cx),m=40,
+      k=Math.min((VW/2-m)/Math.abs(Math.cos(an)||1e-6),(VH/2-m)/Math.abs(Math.sin(an)||1e-6)),x=cx+Math.cos(an)*k,y=cy+Math.sin(an)*k,a=.6+.3*Math.sin(time*4);
+      ctx.save();ctx.setTransform(RS,0,0,RS,0,0);ctx.globalAlpha=a;ctx.translate(x,y);ctx.rotate(an);ctx.fillStyle='#ffb35a';
+      ctx.beginPath();ctx.moveTo(14,0);ctx.lineTo(-8,-9);ctx.lineTo(-3,0);ctx.lineTo(-8,9);ctx.closePath();ctx.fill();ctx.restore()}}}catch(e){}
+  return r}}
+// la pista de la primera caída ya no puede decir que no se pierde nada
+{const f0=gtip;gtip=function(id,t,...r){if(id==='muerte')t='Vuelves al último farol. Tu brillo y tu energía se quedan donde caíste: ve a por ellos antes de volver a caer.';return f0.call(this,id,t,...r)}}
 /* ---------- cómo se gana cada prenda ----------
    Cada llama tiene su armario (PRENDA_PJ) y cada prenda se gana de una manera que no se repite en ninguna otra,
    jugando con su dueña. Nada cae al azar. El armario dice qué hay que hacer, cuánto llevas y lo difícil que es
@@ -14384,6 +14520,396 @@ function c10Decorado(){
   if(vis(42*T,247*T,44*T,9*T))glow(50*T,253*T,220,'#ff9a50',.05);
   ctx.restore()}
 {const f0=drawEnemies;drawEnemies=function(){try{c10Decorado()}catch(e){}return f0.apply(this,arguments)}}
+/* ---------- Capítulo XI: La Hullera ----------
+   Los rescoldos que la Cernedora enterraba no se apagaban: bajaban, prensados por la ceniza, hasta volverse carbón. En la
+   Hullera los picaban para los hornos del Consejo. Y del carbón sale un aire que nadie ve, el grisú, que estalla al ver
+   una llama: por eso allí abajo no bajaba ninguna llama… salvo las que ya estaban enterradas.
+   Región nueva debajo de todo (la principal pasa de H 345 a 420; las filas 301–343 son de Pavesa y Tea): al vencer a la
+   Cernedora cede la rejilla del suelo de La Rejilla y un pozo estrecho (x 166–167, entre las regiones de Pavesa y de
+   Tea, con tres casillas de roca a cada lado) baja hasta La Bocamina. De allí, La Galería de los Entibos lleva al este,
+   a Las Vetas, una sima alta por la que se baja al Refugio de Cisco, a Los Hornos de Coque y al Pasadizo del Vagón, que
+   acaba en la Sala del Grisú. Ramal: El Socavón, bajo La Bocamina. Atajos: una losa del suelo de la Galería, empujada
+   desde el Refugio, y el derrumbe que se abre entre la sala y El Socavón al vencer a la Grisú. */
+const C11={x0:122,x1:293,y0:346,y1:412};
+function c11Mancha(cx,cy,rx,ry,s,ymin){
+  for(let y=Math.floor(cy-ry-2);y<=cy+ry+2;y++)for(let x=Math.floor(cx-rx-2);x<=cx+rx+2;x++){
+    if(x<C11.x0+1||x>C11.x1-1||y<(ymin||C11.y0+2)||y>C11.y1-1)continue;
+    const dx=(x-cx)/rx,dy=(y-cy)/ry,d=dx*dx+dy*dy,n=hr(x*4.13+y*7.71+s)*.3+.2*Math.sin(x*.61+s)*Math.cos(y*.79+s*.5);
+    if(d<.78+n)set(x,y,0)}}
+// el objeto de misión: una lámpara de malla (con ella una llama mira el grisú sin que estalle)
+OBJ_MIS.lampara=['Lámpara de malla','#e8d090'];
+{const f0=dibObjMis;dibObjMis=function(k,x,y,t){if(k!=='lampara')return f0.apply(this,arguments);
+  ctx.save();ctx.globalCompositeOperation='lighter';glow(x,y-2,20,'#ffd070',.14+.08*Math.sin(t*2.7));ctx.restore();
+  ctx.save();ctx.translate(x,y+8);
+  // la base de latón, el cilindro de malla y el gancho
+  ctx.fillStyle='#8a6a30';ctx.fillRect(-7,-4,14,5);ctx.fillStyle='#6a5024';ctx.fillRect(-6,-22,12,3);
+  ctx.strokeStyle='rgba(200,190,160,.8)';ctx.lineWidth=1;ctx.strokeRect(-5,-19,10,15);
+  for(let i=-3;i<=3;i+=2){ctx.beginPath();ctx.moveTo(i,-19);ctx.lineTo(i,-4);ctx.stroke()}
+  for(let j=-16;j<-4;j+=3){ctx.beginPath();ctx.moveTo(-5,j);ctx.lineTo(5,j);ctx.stroke()}
+  const l=.6+.4*Math.sin(t*4.1);ctx.fillStyle=`rgba(255,${170+50*l|0},80,${.6+.3*l})`;ctx.beginPath();ctx.ellipse(0,-10,2.2,3.6+l,0,0,TAU);ctx.fill();
+  ctx.strokeStyle='#8a6a30';ctx.lineWidth=1.6;ctx.beginPath();ctx.arc(0,-24,4,Math.PI,TAU);ctx.stroke();
+  ctx.restore()}}
+// el atajo de la losa: se empuja desde abajo, saltando en lo alto del hueco que sube del Refugio
+function c11Atajos(l){if(!l||state!=='play')return;const cx=(l.x+l.w/2)/T,fy=(l.y+l.h)/T;
+  if(!dest.f.c11_atajo&&cx>230.2&&cx<232.8&&fy<363.95&&fy>363){dest.f.c11_atajo=1;shake=Math.max(shake,6);snd('boom');burst(231.5*T,362*T,'#5a5048',18,220)}}
+
+const C11_MIS=capitulo({
+  id:'c11',nivel:3,H0:420,
+  tallar(){
+    // El Pozo del Cabrestante: de la rejilla del suelo de La Rejilla hasta La Bocamina
+    rect(166,296,2,56,0);for(let y=298;y<=349;y+=3)plat(166,y,2);
+    // La Bocamina
+    rect(146,352,45,9,0);c11Mancha(168,353,18,1.4,1,351);
+    // La Galería de los Entibos
+    rect(191,354,61,7,0);c11Mancha(220,355,22,1.2,2,353);
+    // Las Vetas: la cámara de arriba y la sima
+    rect(252,348,41,13,0);c11Mancha(272,349,16,1.6,3,347);rect(262,361,22,50,0);
+    // El Refugio, Los Hornos de Coque y El Pasadizo del Vagón, que salen de la sima hacia el oeste
+    rect(212,373,50,8,0);c11Mancha(232,374,16,1.2,4,372);
+    rect(216,386,46,10,0);c11Mancha(236,387,14,1.2,5,385);
+    rect(212,404,50,7,0);rect(211,405,1,6,0);
+    // el hueco de la losa: del Refugio a la Galería
+    rect(230,363,3,10,0);
+    // la Sala del Grisú
+    rect(172,398,39,13,0);
+    // El Socavón: la cámara de arriba, la bajada y la galería de abajo; el paso del derrumbe hasta la sala
+    rect(148,361,4,5,0);rect(126,366,30,8,0);c11Mancha(140,367,12,1.4,6,365);
+    rect(122,374,14,20,0);rect(122,394,41,17,0);c11Mancha(140,396,16,2,7,393);rect(163,405,9,6,0);
+    // brasas de coque y pinchos de carbón
+    rect(210,361,3,1,2);rect(240,361,3,1,2);rect(224,396,3,1,2);rect(236,396,3,1,2);rect(139,374,3,1,2);rect(136,411,3,1,2);
+    // repisas: una casilla sobre la siguiente
+    for(const[x,y,w]of[
+      // debajo del pozo, en La Bocamina
+      [164,358,5],[164,355,5],[165,352,4],
+      // lo alto de Las Vetas: repisas para cruzar la boca de la sima
+      [262,358,6],[270,358,6],[278,358,5],
+      // la sima de Las Vetas: a izquierda y derecha, con las salidas a la altura del suelo de cada galería
+      [271,408,7],[262,405,7],[271,402,7],[262,399,7],[262,396,7],[271,393,7],[262,390,7],[271,387,7],[262,384,7],[262,381,7],
+      [271,378,7],[262,375,7],[271,372,7],[262,369,7],[271,366,7],[262,363,7],
+      // del Refugio a la losa
+      [229,378,5],[229,375,5],[230,372,3],[230,369,3],[230,366,3],[230,364,3],
+      // la bajada del Socavón
+      [148,371,4],[148,368,4],[148,365,4],[148,362,4],[126,377,5],[131,380,5],[126,383,5],[131,386,5],[126,389,5],[131,392,5],[126,395,5],[131,398,5],[126,401,5],[131,404,5],[126,407,5],[131,409,5],
+      // la Sala del Grisú
+      [177,408,6],[200,408,6],[188,404,7]])plat(x,y,w)},
+  zonas:[['La Bocamina',145,351,47,11,'bocamina'],['La Galería de los Entibos',191,353,61,8,'entibos'],['Las Vetas',252,347,42,64,'vetas'],
+    ['El Refugio de Cisco',211,371,41,10,'refcisco'],['Los Hornos de Coque',215,384,37,12,'coque'],['El Pasadizo del Vagón',211,403,41,8,'vagon'],
+    ['La Sala del Grisú',171,397,40,14,'grisu'],['El Socavón',121,361,51,50,'socavon']],
+  temas:{
+    bocamina:{pal:{skyT:'#1e1c1a',skyB:'#060505',far:'#26221e',mid:'#1a1714',near:'#100e0c',fog:'#a09080',ray:'#e8dcc8',dark:'#020202',moss:'#8a7c68',rim:'#3a322a',acc:'#d8b880'},
+      musica:{root:38,sc:'aeo',bpm:58,ch:[[0,2,4],[5,7,9],[3,5,7],[4,6,8]],mel:'box',den:.07,bass:'drone',pad:.15,choir:.16},base:'raiz',fam:'piedra'},
+    entibos:{pal:{skyT:'#221e1a',skyB:'#070605',far:'#2a241e',mid:'#1c1814',near:'#120f0c',fog:'#a89478',ray:'#ece0c8',dark:'#030202',moss:'#907c60',rim:'#40342a',acc:'#e0b878'},base:'raiz',fam:'piedra'},
+    vetas:{pal:{skyT:'#1a1a1c',skyB:'#050506',far:'#222226',mid:'#16161a',near:'#0e0e10',fog:'#8c8a90',ray:'#e0e0e8',dark:'#020203',moss:'#7a7880',rim:'#34343a',acc:'#c8c8d8'},base:'raiz',fam:'piedra'},
+    refcisco:{pal:{skyT:'#281e1a',skyB:'#090605',far:'#322620',mid:'#241a16',near:'#16100c',fog:'#d0a888',ray:'#ffe8d0',dark:'#050302',moss:'#b08c70',rim:'#583a2a',acc:'#ffb070'},
+      musica:{root:41,sc:'dor',bpm:50,ch:[[0,2,4],[3,5,7],[1,3,5],[0,2,4]],mel:'flute',den:.06,bass:'drone',pad:.2,choir:.2},base:'cera',fam:'piedra'},
+    coque:{pal:{skyT:'#2a1c16',skyB:'#0a0504',far:'#36221a',mid:'#281812',near:'#1a0e0a',fog:'#d89870',ray:'#ffe0c0',dark:'#060302',moss:'#c08060',rim:'#603424',acc:'#ff9050'},base:'raiz',fam:'piedra'},
+    vagon:{pal:{skyT:'#201e1c',skyB:'#060505',far:'#2a2622',mid:'#1c1a16',near:'#12100e',fog:'#a09484',ray:'#e8e0d0',dark:'#030202',moss:'#887e70',rim:'#3c362e',acc:'#d0c098'},base:'raiz',fam:'piedra'},
+    grisu:{pal:{skyT:'#1e2220',skyB:'#060807',far:'#262c28',mid:'#1a201c',near:'#101412',fog:'#a8b8a0',ray:'#eaf4e0',dark:'#020302',moss:'#8a9a80',rim:'#38443a',acc:'#d8f0a0'},
+      musica:{root:36,sc:'phr',bpm:76,ch:[[0,2,4],[1,3,5],[0,2,4],[6,8,10]],mel:'pluck',den:.09,bass:'pulse',pad:.1,choir:.16},base:'cera',fam:'piedra'},
+    socavon:{pal:{skyT:'#1c1a18',skyB:'#050404',far:'#24201c',mid:'#181512',near:'#0e0c0a',fog:'#948878',ray:'#e0d8c8',dark:'#020202',moss:'#807460',rim:'#363028',acc:'#c8b088'},base:'raiz',fam:'piedra'}},
+  lant:[[156,360],[240,380],[232,410],[130,410]],
+  tabs:[[180,360,'Un cartel clavado en un entibo: «Prohibido bajar con llama. El grisú no avisa».'],
+    [222,360,'Marcas de pico en la pared: cada una, un cesto de carbón para los hornos del Consejo. Debajo, alguien ha rayado: «Esto antes ardía».'],
+    [246,395,'Los hornos están fríos. En el fondo de uno queda carbón a medio cocer, con una brasa dentro que todavía late.']],
+  carteles:[['↓ El Socavón · → Las Vetas',158,360.4]],
+  // ninguna criatura junto a un farol, a Cisco, donde se cae o donde se sale de un atajo
+  enem:[
+    ['f',182,355],['f',151,356],
+    ['c',200,360],['s',218,360],['f',245,357],['j',250,360],
+    ['f',258,352],['c',286,360],['f',279,385],['f',268,398],
+    ['c',230,395],['f',244,390],['j',220,395],
+    ['c',250,410],['f',222,407],
+    ['s',127,373],['c',136,373],['f',129,387],['c',142,410],['j',154,410]],
+  puertas:[{r:[166,295,2,1],abierta:()=>!!beaten.cernedora,col:'#6a645c',dib:'losa',
+      aviso:['El Pozo del Cabrestante','Sin la artesa cribando encima, la rejilla del suelo de La Rejilla ha cedido. Debajo, un pozo estrecho baja muy hondo.']},
+    {r:[230,361,3,2],abierta:()=>!!dest.f.c11_atajo,col:'#5a5048',dib:'losa',
+      aviso:['Un atajo','La losa cede hacia arriba: del Refugio de Cisco se sube a La Galería de los Entibos.']},
+    {r:[169,405,2,6],abierta:()=>!!beaten.grisu,col:'#4a4440',dib:'compuerta',
+      aviso:['El derrumbe','Con la última explosión se vino abajo la pared oeste de la sala: da a El Socavón.']}],
+  vecino:{id:'cisco',name:'Cisco, el que se volvió carbón',tx:220,ty:380,voz:{g:'m',e:'menor'},
+    spec:{e:'cera',cera:'#4a4440',ropa:'#2a2624',ropa2:'#161412',acc:'mochila',extra:'gafas',ojo:'#ff7030',esc:.95},
+    bark:['(Cruje un poco al moverse.)','Despacio. Aquí abajo todo estalla.','Por dentro todavía quemo.'],
+    lineas(){
+      if(hecha('c11_lamparas'))return{repartir:['Cada lámpara ha bajado a una veta. Allí siguen las brasas enterradas, mirando el grisú sin miedo.','Algunas ya han empezado a subir.'],
+        subir:['Con la lámpara puedo pasar por las galerías sin que nada estalle. Voy a subir. Hace mucho que no veo nada que no sea negro.','Te espero arriba, en la ceniza tibia.'],
+        colgar:['Las he colgado en la Galería de los Entibos. Ahora, quien baje, verá el grisú antes de tocarlo.','Nadie más se perderá aquí abajo.'],
+        hornos:['Las he metido en los hornos de coque. Ahora arden para nosotros, no para el Consejo.','Huele a pan. Bueno, a carbón. Pero tibio.']}[misSt('c11_lamparas').v]||['…'];
+      if(beaten.grisu)return['El aire está limpio. Hasta se puede respirar.','¿Traes las lámparas? Vamos a ver qué hacemos con ellas.'];
+      if(dest.f.ci_hablo)return['La Grisú está en la sala del fondo, al final del Pasadizo del Vagón.',
+        'No se la puede tocar: es aire. Pero suelta bolsas de grisú, y el grisú estalla con una llama.',
+        'Si una bolsa estalla junto a ella, se la lleva por delante. Si estalla junto a ti, también.',
+        'Un golpe de aguja enciende una bolsa desde lejos; si la tocas, la enciendes encima. Luego, a correr.',
+        'Y mira los entibos de la sala: una explosión al lado los rompe, y lo que sujetan se viene abajo.'];
+      dest.f.ci_hablo=1;
+      return['… ¿Una llama? ¿Aquí abajo? Apártate del aire quieto, que estalla.','Me llamo Cisco. Me enterró la Cernedora hace tanto que me fui volviendo carbón. Por fuera, al menos.',
+        'Aquí bajan todos los rescoldos que ella entierra. Los pican, los cuecen y se los llevan a los hornos del Consejo.',
+        'La Grisú cuida que ninguna llama suba. Es el aire de las vetas: estalla en cuanto ve fuego.',
+        'Los mineros de antes usaban lámparas de malla para ver el grisú sin que estallara. Quedan tres: en El Socavón, en Los Hornos de Coque y arriba del todo, en Las Vetas.',
+        '¿Me las traes? Con ellas, a lo mejor los enterrados pueden salir.']}},
+  mision:MB('c11_lamparas','cisco',{t:'Las lámparas de malla',cond:()=>!!dest.f.ci_hablo,
+    res:'Cisco fue un rescoldo que la Cernedora enterró; en la Hullera se fue volviendo carbón. Con lámparas de malla, los enterrados podrían ver el grisú sin que estalle.',
+    of:['Una en El Socavón, otra en Los Hornos de Coque y otra arriba del todo, en Las Vetas.','Y que la Grisú no vuelva a cerrar el paso.'],
+    pasos:[{buscar:'El Refugio de Cisco',n:3,o:'lampara',txt:'Tres lámparas: El Socavón, Los Hornos de Coque y lo alto de Las Vetas'},
+      {txt:'Vence a la Grisú, en la sala del fondo',ok:()=>!!beaten.grisu},
+      {txt:'Vuelve con Cisco, en su refugio',ok:()=>zone==='El Refugio de Cisco'}],
+    cie:['Tres lámparas, y las tres con la malla entera.','Con esto se puede bajar a cualquier veta. ¿Qué hacemos con ellas?'],
+    q:'Cisco tiene las lámparas. ¿Qué le dices?',
+    fin:[['Repártelas entre los enterrados de las vetas','repartir',{ceniza:2},170,1],
+      ['Quédate una y sube a la luz','subir',{cera:1,faro:1},170],
+      ['Cuélgalas en la Galería, para quien baje','colgar',{faro:2},170],
+      ['Mételas en los hornos: que ardan para vosotros','hornos',{cera:2},170,1]]}),
+  etapa:{n:'Capítulo XI',t:'La Hullera',ep:'«Lo que se entierra hondo no se apaga: espera.»',au:'Dicho de los mineros',
+    r:'Los rescoldos que la Cernedora enterraba no se apagaban: bajaban, prensados por la ceniza, hasta volverse carbón. En la Hullera los picaban para los hornos del Consejo. Y del carbón sale un aire que nadie ve, el grisú, que estalla al ver una llama. Por eso allí abajo no bajaba ninguna llama… salvo las que ya estaban enterradas.'},
+  abierto:()=>!!beaten.cernedora,
+  hecho:()=>!!beaten.grisu,
+  antes:()=>!beaten.nevisca,
+  objetivo(){
+    if(!dest.f.cap_c11)return['En La Rejilla, la rejilla del suelo ha cedido: un pozo baja muy hondo',167,294];
+    if(!dest.f.ci_hablo)return['Algo cruje en Las Vetas, hacia el oeste, a media bajada',220,380];
+    return['Baja por Las Vetas hasta el Pasadizo del Vagón y la sala del fondo',212,410]},
+  entra:1
+});
+{const M=MISIONES.find(m=>m.id==='c11_lamparas');if(M)M.pasos[0]._s=[[124,410],[218,395],[290,360]]}
+ECHO.grisu=[191,410];
+NPC_BARK.cisco=NPC_BARK.cisco||[];
+
+/* ---------- la Grisú: jefa mediana del capítulo XI ----------
+   Una nube de grisú con cara, el aire de las vetas. Teme a las llamas: se mantiene lejos y huye si te acercas.
+   Mecánicas propias (ningún otro jefe las usa):
+   · no se le puede pegar: sólo le hacen daño las explosiones de sus propias bolsas de grisú y los derrumbes.
+   · las bolsas: suelta bolsas de grisú en abanico que se te acercan despacio. Una llama que las toca, o un golpe de
+     aguja, las enciende: se hinchan medio segundo y estallan, a ti, a ella y a las bolsas de al lado (en cadena).
+   · huye dejando un rastro de bolsas detrás de sí: encenderlas a tiempo la pilla.
+   · ahoga: se lanza sobre una llama y la envuelve. Dentro no se puede respirar; un golpe la hace estallar encima de
+     las dos (a ella le duele más), y si no, te ahoga y te suelta.
+   · los entibos: tres puntales sujetan el techo; una explosión al lado los rompe y, tras un crujido, el techo de ese
+     tramo se viene abajo sobre quien esté debajo (también ella).
+   · segunda mitad: se mete en una veta de la pared y hace brotar del suelo una fila de bolsas, una tras otra, de lado
+     a lado; sale por la pared de enfrente. Las bolsas se acercan más deprisa.
+   Animaciones propias: la nube que se arremolina y respira, los ojos que se entornan, el abanico de bolsas, la nube
+   que se hincha y oscurece antes de lanzarse, el temblor de la veta, los entibos que crujen y el techo que cae. */
+const GRX0=172*T,GRX1=211*T,GRTE=398*T,GRFL=411*T,GR_R=95;
+const grJug=()=>typeof jugadores==='function'?jugadores().filter(l=>l&&!l.down):[p];
+const grSp=()=>{try{return D().spd||1}catch(e){return 1}};
+function grAtk(l,caja){const o=p;p=l;try{return l.atk>0&&ov(atkBox(),caja)}catch(e){return false}finally{p=o}}
+function grDanar(b,l,sx,ult){if(l.inv>0)return false;golpeJ=l;b.ult=ult;return hurt(sx)}
+function grHerir(b,n){const h=b.hidden;b.hidden=false;try{hurtBoss(n)}finally{b.hidden=h}}
+const grCentro=b=>[b.x+b.w/2,b.y+b.h/2];
+const GR_ENT=[180,191,202],GR_EMP=430;
+capJefe('grisu',{
+  nombre:'la Grisú',voz:{g:'f',e:'menor'},
+  arena:{gx:211,gy:405,gh:6,x0:172,x1:210,y0:398,y1:411,name:'La Grisú, el aire de las vetas'},
+  intro:['(El aire de la sala tiembla, como encima de una hoguera. Pero aquí no hay fuego. Todavía.)',
+    '… Una llama. Aquí. Tan cerca del carbón.','Lo que baja aquí ya no arde. Se pica, se cuece, se lleva.','Y si arde… estalla. Todo. Contigo dentro.'],
+  corto:['(El aire vuelve a temblar.)','Otra vez tú, chispa. Apártate de mi aire.'],
+  crear(A){return{x:191*T-55,y:401*T-45,w:110,h:84,max:20,face:-1,st:'deriva',k:1.4,hidden:true,
+    bol:[],exp:[],ent:GR_ENT.map(x=>({x:x*T+T/2,roto:0,cae:-1,hecho:0})),cap:null,hui:0,huiCd:0,dropT:0,vx:0,vy:0,ojo:0,inf:0,alfa:1,muerto:0,ult:'',
+      tx:0,ty:0,veta:null,ultSt:'',respira:0}},
+  ia(b,dt){
+    const f2=b.hp<=b.max/2,J=grJug(),sp=grSp();b.hidden=true;
+    // sólo se le hace daño con explosiones: no se recupera sola
+    b._calma=0;
+    if(!b.guia){b.guia=1;if(typeof gtip==='function'&&typeof guideOn==='function'&&guideOn())gtip('boss_grisu','A la Grisú no se le puede pegar: enciende sus bolsas de grisú cuando estén junto a ella (un golpe de aguja) y aléjate antes de que estallen.')}
+    if(f2&&!b.f2){b.f2=1;say('La Grisú','Las vetas son mías. Todas.',2.4);shake=Math.max(shake,8);snd('toll',34)}
+    b.respira+=dt;b.inf=Math.max(0,b.inf-dt*1.5);b.huiCd=Math.max(0,b.huiCd-dt);
+    const[cx,cy]=grCentro(b);
+    let cerca=null,dc=1e9;for(const l of J){const d=Math.hypot(l.x+l.w/2-cx,l.y+l.h/2-cy);if(d<dc){dc=d;cerca=l}}
+    grBolsas(b,dt,J,f2);grExplosiones(b,dt,J);grEntibos(b,dt,J);
+    // moverse: con su velocidad, dentro de la sala
+    const mueve=(vx,vy)=>{b.x+=vx*dt;b.y+=vy*dt;b.x=Math.max(GRX0+4,Math.min(GRX1-4-b.w,b.x));b.y=Math.max(GRTE+6,Math.min(GRFL-b.h-30,b.y))};
+    if(b.st==='deriva'){b.k-=dt;
+      // se mantiene lejos de la llama más cercana, a media altura
+      let vx=0;if(cerca){const d=(cx-(cerca.x+cerca.w/2));const want=Math.abs(d)<300?Math.sign(d||1)*80:Math.abs(d)>420?-Math.sign(d)*50:0;vx=want}
+      const vy=(402*T-cy)*1.2+Math.sin(b.respira*1.3)*18;b.vx+=(vx-b.vx)*Math.min(1,dt*3);mueve(b.vx*sp,vy);
+      if(cerca&&dc<150&&b.huiCd<=0){b.st='huida';b.k=.9;b.hui=Math.sign(cx-(cerca.x+cerca.w/2))||1;
+        // si la pared está detrás, huye por arriba hacia el otro lado
+        if((b.hui<0&&b.x<GRX0+140)||(b.hui>0&&b.x+b.w>GRX1-140))b.hui=-b.hui;b.dropT=.12;b.huiCd=2.2;snd('whoosh')}
+      else if(b.k<=0)grElegir(b,f2,J,cerca)}
+    else if(b.st==='huida'){b.k-=dt;mueve(b.hui*175*sp,Math.sin(b.respira*3)*40-30);b.dropT-=dt;
+      if(b.dropT<=0){b.dropT=.32;grBolsa(b,cx-b.hui*50,cy+10,0,0,'rastro')}
+      if(b.k<=0){b.st='deriva';b.k=(f2?.7:1)/sp}}
+    else if(b.st==='aliento_av'){b.k-=dt;b.inf=Math.min(1,b.inf+dt*3);if(b.k<=0){b.st='aliento';b.k=.35;
+      const t=cerca||p,a0=Math.atan2(t.y+t.h/2-cy,t.x+t.w/2-cx),n=f2?4:3;
+      for(let i=0;i<n;i++){const a=a0+(i-(n-1)/2)*.42;grBolsa(b,cx+Math.cos(a)*40,cy+Math.sin(a)*30,Math.cos(a)*150,Math.sin(a)*150,'aliento')}
+      sfx(140,.5,'sawtooth',.03,70)}}
+    else if(b.st==='aliento'){b.k-=dt;if(b.k<=0){b.st='deriva';b.k=(f2?.8:1.15)/sp}}
+    else if(b.st==='ahoga_av'){b.k-=dt;b.inf=Math.min(1,b.inf+dt*2);b.ojo=Math.min(1,b.ojo+dt*3);
+      if(cerca){b.tx=cerca.x+cerca.w/2;b.ty=cerca.y+cerca.h/2}
+      if(b.k<=0){b.st='ahoga';b.k=.85;b.vel=f2?560:480;snd('whoosh');sfx(90,.4,'sawtooth',.03,40)}}
+    else if(b.st==='ahoga'){b.k-=dt;// corrige la puntería durante la primera mitad
+      if(b.k>.45&&cerca){b.tx+=(cerca.x+cerca.w/2-b.tx)*Math.min(1,dt*3);b.ty+=(cerca.y+cerca.h/2-b.ty)*Math.min(1,dt*3)}
+      const d=Math.hypot(b.tx-cx,b.ty-cy);if(d>8)mueve((b.tx-cx)/d*b.vel*sp,(b.ty-cy)/d*b.vel*sp);
+      for(const l of J){if(l.inv>0)continue;if(Math.abs(l.x+l.w/2-cx)<b.w*.38&&Math.abs(l.y+l.h/2-cy)<b.h*.4){b.st='envuelve';b.k=1.4;b.cap=l;l._grAt=l.atk;
+          if(!b.dijoE){b.dijoE=1;say('Te envuelve','Dentro no se respira: un golpe la hace estallar encima de las dos',2.6)}break}}
+      if(b.st==='ahoga'&&b.k<=0){b.st='deriva';b.k=(f2?.7:1)/sp;b.ojo=0}}
+    else if(b.st==='envuelve'){b.k-=dt;const l=b.cap;
+      if(!l||l.down){b.cap=null;b.st='deriva';b.k=1}
+      else{// la llama no sale: va al centro de la nube
+        l.x+=(cx-l.w/2-l.x)*Math.min(1,dt*10);l.y+=(cy-l.h/2-l.y)*Math.min(1,dt*10);l.vx=0;l.vy=0;
+        const golpe=l.atk>0&&!(l._grAt>0);l._grAt=l.atk;
+        if(golpe){// estalla encima de las dos: a ella le duele más
+          grExplota(b,cx,cy,false,true);grHerir(b,4);l.inv=0;grDanar(b,l,cx+(Math.random()<.5?-30:30),'estalla');l.vy=-480;
+          b.cap=null;b.st='huida';b.hui=Math.random()<.5?-1:1;b.k=.8;b.dropT=9;b.ojo=0;b.alfa=.3}
+        else if(b.k<=0){grDanar(b,l,cx,'ahoga');l.vy=-420;b.cap=null;b.st='deriva';b.k=(f2?.7:1)/sp;b.ojo=0}}}
+    else if(b.st==='veta_av'){b.k-=dt;b.alfa=Math.max(0,b.alfa-dt*1.6);const wx=b.veta.lado<0?GRX0+10:GRX1-10-b.w;b.x+=(wx-b.x)*Math.min(1,dt*4);
+      if(b.k<=0){b.st='veta';b.k=0;b.veta.i=0;b.veta.t=0}}
+    else if(b.st==='veta'){const V=b.veta;V.t-=dt;
+      if(V.t<=0&&V.i<6){const x=V.lado<0?GRX0+90+V.i*190:GRX1-90-V.i*190;grBolsa(b,x,GRFL-8,0,-110,'veta');V.i++;V.t=.27/sp;sfx(200+V.i*30,.15,'sine',.025,120)}
+      if(V.i>=6&&V.t<=-.5){b.x=V.lado<0?GRX1-10-b.w:GRX0+10;b.st='sale';b.k=.6}}
+    else if(b.st==='sale'){b.k-=dt;b.alfa=Math.min(1,b.alfa+dt*2);if(b.k<=0){b.st='deriva';b.k=(f2?.7:1)/sp}}
+    if(b.st!=='veta_av'&&b.st!=='veta'&&b.st!=='sale')b.alfa=Math.min(1,b.alfa+dt*1.5);
+    if(b.st!=='ahoga_av'&&b.st!=='ahoga'&&b.st!=='envuelve')b.ojo=Math.max(0,b.ojo-dt*2);
+  },
+  muere(b,dt){b.muerto+=dt;b.bol=[];b.alfa=Math.max(0,b.alfa-dt*.4);if(b.cap){b.cap=null}
+    grExplosiones(b,dt,[]);if(Math.random()<.4)parts.push({x:b.x+rnd(0,b.w),y:b.y+rnd(0,b.h),vx:rnd(-40,40),vy:-rnd(20,60),life:.8,max:.8,col:'#b8c8a0',s:3,g:0,add:0})},
+  limpiar(b){b.bol=[];b.exp=[];b.cap=null},
+  fin(b){if(typeof ambarSoltar==='function')ambarSoltar(191*T,405*T,44);
+    startTalk('La Grisú',['(La nube se deshace en jirones. El aire de la sala, por fin, se queda quieto y limpio.)',
+      '… Yo no quería estallar. Nunca quise.','Sólo quería que nada ardiera cerca de mí. Que nadie se acercara.','… Si me hubieran dejado una lámpara, una sola, a lo mejor habría aprendido a mirar el fuego.'],
+      ()=>{flash=.5;say('Capítulo XI','El aire de las vetas se ha despejado. Cisco querrá saberlo',5);saveGame()})},
+  dibujar(b){grDibujar(b)},
+  encima(b){}
+});
+function grElegir(b,f2,J,cerca){
+  const op=f2?[['aliento',.36],['ahoga',.3],['veta',.34]]:[['aliento',.6],['ahoga',.4]];
+  let tot=0;const ok=op.filter(([k])=>k!==b.ultSt||op.length<2);for(const[,w]of ok)tot+=w;
+  let r=Math.random()*tot,el=ok[0][0];for(const[k,w]of ok){if(r<w){el=k;break}r-=w}
+  // con muchas bolsas en la sala, no suelta más
+  if(el==='aliento'&&b.bol.filter(q=>q.fuse<0).length>=(f2?7:5))el=f2?'veta':'ahoga';
+  if(el==='veta'&&b.bol.filter(q=>q.fuse<0).length>=7)el='ahoga';
+  b.ultSt=el;
+  if(el==='aliento'){b.st='aliento_av';b.k=.7/grSp();if(!b.dijoA){b.dijoA=1;say('Las bolsas de grisú','Se te acercan despacio. Tocarlas o pincharlas las enciende: medio segundo y estallan',2.8)}}
+  else if(el==='ahoga'){b.st='ahoga_av';b.k=(f2?.6:.72)/grSp();if(!b.dijoH){b.dijoH=1;say('Se hincha','Va a lanzarse sobre ti para envolverte: apártate',2.4)}}
+  else{b.st='veta_av';b.k=.9;b.veta={lado:Math.random()<.5?-1:1,i:0,t:0};if(!b.dijoV){b.dijoV=1;say('La veta','Se mete en la pared y el suelo suelta grisú, de lado a lado',2.4)}}}
+function grBolsa(b,x,y,vx,vy,de){const vivas=b.bol.filter(q=>q.fuse<0);if(vivas.length>=10){const v=vivas[0];v.fin=1}
+  b.bol.push({x,y,vx,vy,r:24,fuse:-1,t:0,de,fin:0,fase:Math.random()*TAU})}
+function grBolsas(b,dt,J,f2){
+  const vmax=(f2?92:70)*grSp();
+  for(const q of b.bol){q.t+=dt;
+    if(q.fuse>=0){q.fuse-=dt;
+      if(q.emp){q.x+=q.vx*dt;q.y+=q.vy*dt;const dc=Math.pow(.5,dt);q.vx*=dc;q.vy*=dc;
+        if(q.x<GRX0+q.r||q.x>GRX1-q.r){q.vx=-q.vx*.6;q.x=Math.max(GRX0+q.r,Math.min(GRX1-q.r,q.x))}
+        if(q.y<GRTE+q.r||q.y>GRFL-q.r){q.vy=-q.vy*.6;q.y=Math.max(GRTE+q.r,Math.min(GRFL-q.r,q.y))}
+        // si pasa por ella, estalla encima
+        if(boss===b&&b.alive&&b.alfa>.5){const[cx,cy]=grCentro(b);if(Math.hypot(cx-q.x,cy-q.y)<b.w*.4)q.fuse=Math.min(q.fuse,.05)}}
+      else{q.x+=q.vx*dt*.3;q.y+=q.vy*dt*.3}
+      if(q.fuse<=0){q.fin=1;grExplota(b,q.x,q.y,true,false)}continue}
+    // se acercan despacio a la llama más cercana
+    let t=null,d=1e9;for(const l of J){const e=Math.hypot(l.x+l.w/2-q.x,l.y+l.h/2-q.y);if(e<d){d=e;t=l}}
+    const dec=Math.pow(.35,dt);q.vx*=dec;q.vy*=dec;
+    if(t&&q.t>.5){const ax=(t.x+t.w/2-q.x)/d,ay=(t.y+t.h/2-q.y)/d;q.vx+=ax*140*dt;q.vy+=ay*140*dt}
+    if(q.de==='veta'&&q.t<.8)q.vy=-110*(1-q.t/.8);
+    const s=Math.hypot(q.vx,q.vy),m=q.t<.5?400:vmax;if(s>m){q.vx*=m/s;q.vy*=m/s}
+    q.x+=q.vx*dt;q.y+=q.vy*dt;
+    q.x=Math.max(GRX0+q.r,Math.min(GRX1-q.r,q.x));q.y=Math.max(GRTE+q.r,Math.min(GRFL-q.r,q.y));
+    if(q.t>16){q.fin=1;continue}
+    // se encienden: con la aguja (desde lejos) o tocando la llama
+    for(const l of J){const ag=grAtk(l,{x:q.x-q.r,y:q.y-q.r,w:2*q.r,h:2*q.r});
+      if(ag||(q.t>.35&&Math.hypot(l.x+l.w/2-q.x,l.y+l.h/2-q.y)<q.r+10)){snd('tick');sfx(700,.5,'sine',.02,1400);
+        if(ag){// la aguja la enciende y la empuja hacia donde se golpea
+          let dx,dy;if(l.adir==='u'){const[bx]=grCentro(b);dx=Math.sign(bx-q.x)*.35;dy=-1}else if(l.adir==='d'){dx=0;dy=1}else{dx=l.face;dy=-.42}const d=Math.hypot(dx,dy);
+          q.fuse=1.05;q.vx=dx/d*GR_EMP;q.vy=dy/d*GR_EMP;q.emp=1;burst(q.x,q.y,'#ffd080',6,120)}
+        else q.fuse=.5;
+        if(!b.dijoF){b.dijoF=1;say(ag?'¡La lanzas!':'¡Prende!',ag?'Un golpe la enciende y la empuja: mándala contra ella':'Medio segundo y estalla: apártate',2)}break}}}
+  b.bol=b.bol.filter(q=>!q.fin)}
+function grExplota(b,x,y,dana,silencio){
+  b.exp.push({x,y,t:0});shake=Math.max(shake,7);snd('boom');burst(x,y,'#ffb050',22,320);burst(x,y,'#fff0c0',10,200);
+  const J=grJug();
+  if(dana)for(const l of J){if(Math.hypot(l.x+l.w/2-x,l.y+l.h/2-y)<GR_R){if(grDanar(b,l,x,'estallido')){l.vy=-380}}}
+  // ella
+  if(boss===b&&b.alive&&b.st!=='veta'&&b.st!=='veta_av'&&!silencio){const[cx,cy]=grCentro(b);if(Math.hypot(cx-x,cy-y)<GR_R+45){grHerir(b,3);b.inf=1;
+    // la empuja lejos
+    b.x+=Math.sign(cx-x||1)*40;b.x=Math.max(GRX0+4,Math.min(GRX1-4-b.w,b.x));if(!b.dijoD){b.dijoD=1;say('¡La pilla!','Sólo le duelen sus propias explosiones',2)}}}
+  // en cadena
+  for(const q of b.bol)if(q.fuse<0&&Math.hypot(q.x-x,q.y-y)<GR_R)q.fuse=.12;
+  // los entibos de al lado
+  for(const e of b.ent)if(!e.roto&&Math.abs(e.x-x)<80&&y>GRTE){e.roto=1;e.cae=1.0;sfx(80,.6,'sawtooth',.04,40);
+    if(!b.dijoT){b.dijoT=1;say('El entibo','Ha saltado un puntal: el techo de ese tramo se viene abajo',2.2)}}}
+function grExplosiones(b,dt){for(const e of b.exp)e.t+=dt;b.exp=b.exp.filter(e=>e.t<.6)}
+// el techo de cada entibo roto cae al cabo de un segundo, sobre quien esté debajo
+function grEntibos(b,dt,J){for(const e of b.ent){if(!e.roto||e.hecho)continue;e.cae-=dt;
+    if(Math.random()<.4)parts.push({x:e.x+rnd(-96,96),y:GRTE+4,vx:rnd(-10,10),vy:rnd(40,120),life:.6,max:.6,col:'#6a6058',s:2,g:400,add:0});
+    if(e.cae<=0){e.hecho=1;shake=Math.max(shake,12);snd('boom');
+      for(let i=0;i<24;i++)parts.push({x:e.x+rnd(-100,100),y:GRTE+rnd(0,60),vx:rnd(-40,40),vy:rnd(200,500),life:1,max:1,col:i%3?'#3a3430':'#5a5048',s:rnd(3,6),g:900,add:0});
+      for(const l of J)if(Math.abs(l.x+l.w/2-e.x)<104)grDanar(b,l,e.x,'derrumbe');
+      if(boss===b&&b.alive&&b.st!=='veta'){const[cx]=grCentro(b);if(Math.abs(cx-e.x)<104+b.w/3){grHerir(b,5);say('¡El techo!','Se le ha venido encima',1.6)}}}}}
+// la sala es baja: la cámara deja ver el suelo por encima del nombre del jefe
+{const f0=clampCam;clampCam=function(){f0.apply(this,arguments);if(boss&&boss.alive&&boss.kind==='grisu')cam.y=Math.min(H*T-VH,GRFL-460)}}
+/* --- dibujo --- */
+function grEntiboDib(e,quieta){const x=e.x;ctx.save();
+  if(!e.roto){ctx.fillStyle='#5a3e24';ctx.fillRect(x-7,GRTE,14,GRFL-GRTE);ctx.fillStyle='#3a2814';ctx.fillRect(x-7,GRTE,3,GRFL-GRTE);
+    ctx.fillStyle='#6a4a2a';ctx.fillRect(x-100,GRTE,200,12);ctx.fillStyle='#3a2814';ctx.fillRect(x-100,GRTE+9,200,3);
+    // cuñas
+    ctx.fillStyle='#4a3220';ctx.beginPath();ctx.moveTo(x-7,GRTE+12);ctx.lineTo(x-22,GRTE+12);ctx.lineTo(x-7,GRTE+30);ctx.fill();ctx.beginPath();ctx.moveTo(x+7,GRTE+12);ctx.lineTo(x+22,GRTE+12);ctx.lineTo(x+7,GRTE+30);ctx.fill()}
+  else{// partido: el trozo de abajo en el suelo, el de arriba colgando
+    ctx.fillStyle='#5a3e24';ctx.save();ctx.translate(x,GRFL);ctx.rotate(-.5);ctx.fillRect(-7,-150,14,150);ctx.restore();
+    if(!e.hecho){ctx.fillStyle='#6a4a2a';ctx.save();ctx.translate(x,GRTE+6);ctx.rotate(Math.sin(time*40)*.02);ctx.fillRect(-100,-6,200,12);ctx.restore();
+      // grietas en el techo
+      ctx.strokeStyle=`rgba(20,16,12,${.6+.3*Math.sin(time*30)})`;ctx.lineWidth=2;for(let i=-2;i<=2;i++){ctx.beginPath();ctx.moveTo(x+i*40,GRTE);ctx.lineTo(x+i*40+10,GRTE+18);ctx.lineTo(x+i*40-4,GRTE+30);ctx.stroke()}
+      ctx.fillStyle='rgba(255,220,180,.18)';ctx.fillRect(x-104,GRTE,208,GRFL-GRTE)}
+    else{ctx.fillStyle='#2a2420';ctx.beginPath();ctx.moveTo(x-110,GRFL);for(let i=0;i<=10;i++)ctx.lineTo(x-110+i*22,GRFL-10-hr(i+x)*18);ctx.lineTo(x+110,GRFL);ctx.closePath();ctx.fill()}}
+  ctx.restore()}
+function grNube(b,x,y,w,h,al,inf,ojo,dorm){ctx.save();ctx.globalAlpha=al;
+  const t=time,s=1+inf*.25+.04*Math.sin(t*1.6);
+  // jirones que se arremolinan
+  for(let i=0;i<9;i++){const a=t*.5+i*TAU/9,rx=w*.34*s,ry=h*.3*s,px=x+Math.cos(a)*rx*.6,py=y+Math.sin(a*1.3)*ry*.5;
+    const g=ctx.createRadialGradient(px,py,2,px,py,rx*.7);const c=inf>.3?`rgba(${200+40*inf|0},${190-40*inf|0},90,`:'rgba(196,204,110,';
+    g.addColorStop(0,c+'.5)');g.addColorStop(1,c+'0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(px,py,rx*.7,0,TAU);ctx.fill()}
+  // el cuerpo: un núcleo más oscuro, para que se distinga de la niebla
+  {const g=ctx.createRadialGradient(x,y,4,x,y,w*.5*s);g.addColorStop(0,'rgba(60,66,30,.42)');g.addColorStop(.75,'rgba(90,96,40,.3)');g.addColorStop(1,'rgba(90,96,40,0)');ctx.fillStyle=g;ctx.beginPath();ctx.ellipse(x,y,w*.5*s,h*.5*s,0,0,TAU);ctx.fill()}
+  ctx.strokeStyle='rgba(40,44,20,.5)';ctx.lineWidth=3;ctx.beginPath();for(let k=0;k<=28;k++){const a=k/28*TAU,r=w*.46*s+Math.sin(a*6+t*2.4)*4;const px=x+Math.cos(a)*r,py=y+Math.sin(a)*r*.74;k?ctx.lineTo(px,py):ctx.moveTo(px,py)}ctx.stroke();
+  // el aire que tiembla alrededor
+  ctx.strokeStyle='rgba(235,240,170,.22)';ctx.lineWidth=1.5;for(let i=0;i<5;i++){ctx.beginPath();for(let k=0;k<=20;k++){const a=k/20*TAU,r=w*.42*s+Math.sin(a*5+t*4+i)*5;const px=x+Math.cos(a)*r,py=y+Math.sin(a)*r*.72;k?ctx.lineTo(px,py):ctx.moveTo(px,py)}ctx.stroke()}
+  // la cara: dos ojos de aire más denso y una boca que respira
+  const e=dorm?.15:1-ojo*.7;ctx.fillStyle='rgba(20,24,10,.8)';
+  for(const k of[-1,1]){ctx.beginPath();ctx.ellipse(x+k*w*.14,y-h*.08,7,7*e+1,k*.2,0,TAU);ctx.fill()}
+  if(!dorm){ctx.fillStyle='rgba(255,250,170,.95)';for(const k of[-1,1]){ctx.beginPath();ctx.arc(x+k*w*.14,y-h*.08,2.4,0,TAU);ctx.fill()}}
+  ctx.strokeStyle='rgba(20,24,10,.75)';ctx.lineWidth=3;ctx.beginPath();ctx.ellipse(x,y+h*.16,8+inf*6,2+3*Math.abs(Math.sin(t*1.6))+inf*6,0,0,TAU);ctx.stroke();
+  ctx.restore()}
+function grBolsaDib(q){ctx.save();const r=q.r*(q.fuse>=0?1+(.5-q.fuse)*.8:1)+Math.sin(time*3+q.fase)*2;
+  if(q.fuse>=0){ctx.globalCompositeOperation='lighter';glow(q.x,q.y,r*2,'#ff8030',.25+.25*Math.sin(time*40));ctx.globalCompositeOperation='source-over'}
+  const g=ctx.createRadialGradient(q.x,q.y,2,q.x,q.y,r);const c=q.fuse>=0?'255,170,90':'190,220,160';
+  g.addColorStop(0,`rgba(${c},.05)`);g.addColorStop(.7,`rgba(${c},.18)`);g.addColorStop(1,`rgba(${c},.45)`);ctx.fillStyle=g;ctx.beginPath();ctx.arc(q.x,q.y,r,0,TAU);ctx.fill();
+  ctx.strokeStyle=`rgba(${c},.5)`;ctx.lineWidth=1.2;ctx.beginPath();for(let k=0;k<=16;k++){const a=k/16*TAU,rr=r+Math.sin(a*4+time*5+q.fase)*2;k?ctx.lineTo(q.x+Math.cos(a)*rr,q.y+Math.sin(a)*rr):ctx.moveTo(q.x+Math.cos(a)*rr,q.y+Math.sin(a)*rr)}ctx.stroke();
+  ctx.restore()}
+function grDibujar(b){const dorm=b.dormido;
+  for(const e of(b.ent||GR_ENT.map(x=>({x:x*T+T/2}))))grEntiboDib(e);
+  if(dorm){grNube(b,b.x+b.w/2,b.y+b.h/2+Math.sin(time)*6,b.w,b.h,.55,0,0,true);return}
+  // la veta que tiembla
+  if(b.st==='veta_av'||b.st==='veta'){const x=b.veta.lado<0?GRX0+6:GRX1-6;ctx.save();ctx.strokeStyle=`rgba(200,230,170,${.3+.3*Math.sin(time*20)})`;ctx.lineWidth=3;
+    ctx.beginPath();ctx.moveTo(x,GRTE+20);for(let y=GRTE+20;y<GRFL;y+=24)ctx.lineTo(x+(Math.random()-.5)*10,y);ctx.stroke();ctx.restore();
+    // grietas del suelo por donde va a brotar
+    ctx.save();ctx.fillStyle='rgba(200,230,170,.25)';for(let i=0;i<6;i++){const xx=b.veta.lado<0?GRX0+90+i*190:GRX1-90-i*190;if(i>=b.veta.i)ctx.fillRect(xx-20,GRFL-3,40,3)}ctx.restore()}
+  if(b.st==='ahoga_av'){ctx.save();ctx.strokeStyle=`rgba(220,255,190,${.3+.3*Math.sin(time*18)})`;ctx.setLineDash([6,6]);ctx.lineWidth=2;ctx.beginPath();ctx.arc(b.tx,b.ty,40,0,TAU);ctx.stroke();ctx.setLineDash([]);ctx.restore()}
+  grNube(b,b.x+b.w/2,b.y+b.h/2,b.w,b.h,b.alfa*(b.muerto?Math.max(0,1-b.muerto*.4):1),b.inf,b.ojo,false);
+  if(b.fl>0){ctx.save();ctx.globalCompositeOperation='lighter';glow(b.x+b.w/2,b.y+b.h/2,90,'#ffe0a0',Math.min(.6,b.fl*4));ctx.restore()}
+  for(const q of b.bol)grBolsaDib(q);
+  for(const e of b.exp){const k=e.t/.6;ctx.save();ctx.globalCompositeOperation='lighter';glow(e.x,e.y,GR_R*1.6*(1-k*.3),'#ffa040',.6*(1-k));
+    ctx.strokeStyle=`rgba(255,230,170,${1-k})`;ctx.lineWidth=4*(1-k)+1;ctx.beginPath();ctx.arc(e.x,e.y,GR_R*(.4+k*.7),0,TAU);ctx.stroke();ctx.restore()}}
+// fuera del combate: los entibos, y la nube dormida (o nada, si ya se ha deshecho)
+function grQuieta(){if(GRX1<cam.x-60||GRX0>cam.x+VW+60||GRFL<cam.y-20||GRTE>cam.y+VH)return;
+  if(beaten.grisu){for(const x of GR_ENT)grEntiboDib({x:x*T+T/2,roto:0});return}}
+{const f0=drawEnemies;drawEnemies=function(){const r=f0.apply(this,arguments);try{if(!(boss&&boss.kind==='grisu'))grQuieta()}catch(e){}return r}}
+// la región se ve como tal: entibos en las galerías, vetas de carbón que brillan, el cabrestante del pozo
+function c11Decorado(){
+  if(!(cam.x<294*T&&cam.x+VW>120*T&&cam.y<412*T&&cam.y+VH>294*T))return;
+  const vis=(x,y,w,h)=>x+w>cam.x-20&&x<cam.x+VW+20&&y+h>cam.y-20&&y<cam.y+VH+20;
+  ctx.save();
+  // el cabrestante y su cuerda, en lo alto del pozo
+  if(vis(160*T,294*T,14*T,60*T)){ctx.strokeStyle='rgba(150,120,80,.55)';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(167*T,296*T);ctx.lineTo(167*T+Math.sin(time*.7)*6,351*T);ctx.stroke()}
+  // entibos en la Galería y en La Bocamina
+  for(let x=150;x<=250;x+=9){const X=x*T+16,y0=(x<191?352:354)*T,y1=361*T;if(!vis(X-40,y0,80,y1-y0)||(x>=229&&x<=233))continue;
+    ctx.fillStyle='rgba(90,62,36,.75)';ctx.fillRect(X-5,y0,10,y1-y0);ctx.fillRect(X-38,y0,76,8)}
+  // vetas de carbón que brillan en la sima
+  ctx.globalCompositeOperation='lighter';
+  for(let i=0;i<14;i++){const X=(253+hr(i*3.1)*39)*T,Y=(350+hr(i*5.7)*58)*T;if(vis(X-40,Y-40,80,80))glow(X,Y,26,'#a0b0c8',.06+.04*Math.sin(time*1.3+i))}
+  // las brasas de coque y los pinchos
+  for(const[x,y]of[[211.5,361],[241.5,361],[225.5,396],[237.5,396],[145.5,374],[137.5,411]]){const X=x*T,Y=y*T;if(vis(X-50,Y-50,100,60))glow(X,Y,40,'#ff6a20',.15+.05*Math.sin(time*3+x))}
+  // el Refugio: tibio
+  if(vis(212*T,373*T,40*T,8*T))glow(222*T,378*T,200,'#ff9050',.05);
+  ctx.restore()}
+{const f0=drawEnemies;drawEnemies=function(){try{c11Decorado()}catch(e){}return f0.apply(this,arguments)}}
+{const f0=updatePlayer;updatePlayer=function(dt){const r=f0.apply(this,arguments);try{c11Atajos(p)}catch(e){}return r}}
 /* ---------- Historia de Pavesa · Capítulo I: Las Ruinas del Faro ----------
    Pavesa despierta dentro de la linterna caída del Faro Mayor, la de la facción que mandaba. Alguien le dijo su nombre
    muy bajito al encenderla y se fue. En la Estafeta del Faro, Hollín, el mensajero, ordena cartas que nadie va a leer:

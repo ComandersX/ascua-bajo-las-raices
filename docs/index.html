@@ -45,6 +45,8 @@ canvas{display:block;width:100%;aspect-ratio:16/9;height:auto;touch-action:none;
 #touch,#rotar{display:none}
 body.movil{background:#000;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;overscroll-behavior:none;min-height:0;height:100dvh}
 body.movil header,body.movil .keys,body.movil .audio,body.movil footer{display:none}
+/* el sonido y el volumen se cambian en Opciones, dentro del juego: debajo del lienzo no hacen falta, tampoco en el PC */
+.audio,footer{display:none}
 body.movil main{max-width:none;padding:0;height:100dvh;display:flex;align-items:center;justify-content:center}
 body.movil .frame{position:relative;border:0;outline:0;box-shadow:none;border-radius:0;width:min(100vw,calc(100dvh*16/9))}
 body.movil #touch{display:block;position:absolute;inset:0;pointer-events:none}
@@ -143,7 +145,7 @@ footer{color:#5d6a7c;font-size:14px;margin-top:18px}
 <script>
 {
 const cv=document.getElementById('c'),ctx=cv.getContext('2d',{alpha:false});
-const VW=960,VH=540,T=32,W=300,H=60;
+const VW=960,VH=540,T=32,W=300,H=100;
 const MOVIL=matchMedia('(pointer:coarse)').matches;
 if(MOVIL)document.body.classList.add('movil');
 let RS=1,hiRes=true;try{if(localStorage.getItem('ascua-nitidez')==='0')hiRes=false}catch(e){}
@@ -3972,6 +3974,100 @@ function dibujarAvisoIcono(ic,x,y){
 function avisoIconoEn(m,yT,ySub){
   ctx.font='30px "IM Fell English SC",serif';const a=ctx.measureText(m.title).width;ctx.font='18px "Alegreya Sans",sans-serif';const b=Math.min(MSG_W,ctx.measureText(m.sub||'').width);
   const x=Math.max(46,VW/2-Math.max(a,b)/2-48);dibujarAvisoIcono(m.ic,x,(yT+ySub)/2-6)}
+/* ---------- capítulos: la historia crece hacia abajo, región a región ----------
+   Cada capítulo es una región nueva que se talla en filas nuevas, debajo del mapa de siempre (cada parte sube su H
+   en su cambios.py). Así las casillas de siempre no cambian de número y las partidas guardadas siguen valiendo:
+   lo recorrido, los muros rotos y los escondites quedan donde estaban.
+   Un capítulo se escribe con capitulo({...}) en un archivo de la parte: su mapa (tallar), sus zonas y temas,
+   faroles, tablillas, carteles, criaturas, un vecino con su misión, puertas que se abren cuando toca, la tarjeta
+   de capítulo (etapa) y su objetivo en la guía. Sus jefes se escriben con capJefe(k,{...}).
+   Mecánicas de jefe ya usadas (no repetir ninguna, ni sus animaciones):
+     · el Apagavelas (cap. I, principal): caperuza que caza desde el techo y atrapa (se sale aporreando el golpe);
+       apaga los candelabros de su sala y la deja a oscuras; los candelabros se encienden golpeándolos. */
+const CAPS=[];
+const capEn=(C,z)=>C.zonas.some(q=>q[0]===z);
+const capZona=id=>{const C=CAPS.find(c=>c.id===id);return!!(C&&capEn(C,zone))};
+function capitulo(C){
+  CAPS.push(C);C.puertas=C.puertas||[];C.claves=Object.keys(C.temas||{});
+  // el mapa: se talla después del de siempre; lo cambiado se recuerda para que escondites y pasadizos no lo vean
+  {const f0=buildMap;buildMap=function(){f0.apply(this,arguments);const base=map.slice();C.tallar();
+    for(const P of C.puertas){const[x,y,w,h]=P.r;rect(x,y,w,h,P.v||1)}
+    // lo tallado y las casillas de las puertas (que se abren luego, quizá sobre el mapa de siempre)
+    const ya=new Set();C.celdas=[];for(let i=0;i<map.length;i++)if(map[i]!==base[i]){C.celdas.push(i,base[i]);ya.add(i)}
+    for(const P of C.puertas){const[x,y,w,h]=P.r;for(let j=y;j<y+h;j++)for(let i=x;i<x+w;i++){const n=j*W+i;if(!ya.has(n)){C.celdas.push(n,base[n]);ya.add(n)}}}
+    chunks.clear();chunkLights.clear()}}
+  const tapar=f0=>function(){const L=C.celdas||[],ahora=[];for(let j=0;j<L.length;j+=2){ahora.push(map[L[j]]);map[L[j]]=L[j+1]}
+    const q=[[LANT,C.l0],[NPCS,C.n0],[TABS,C.tab0],[chests,C.c0],[SIGNS,C.s0]].map(([a,n])=>[a,n==null?[]:a.splice(n)]);
+    try{return f0.apply(this,arguments)}finally{for(let j=0;j<L.length;j+=2)map[L[j]]=ahora[j/2];for(const[a,r]of q)a.push(...r)}};
+  C.l0=LANT.length;C.n0=NPCS.length;C.c0=CHESTS.length;C.s0=SIGNS.length;
+  if(typeof ocultosCrear==='function')ocultosCrear=tapar(ocultosCrear);
+  if(typeof pasCrear==='function')pasCrear=tapar(pasCrear);
+  ZONES.push(...C.zonas);
+  for(const k in C.temas){const t=C.temas[k];PAL[k]=t.pal;PR[k]={};
+    for(const c in t.pal){let v=h2r(t.pal[c]);const f=typeof VIVO!=='undefined'&&VIVO[c];
+      if(f&&v.length>=3){const[h,s,l]=vRgbHsl(v);v=vHslRgb(h,Math.min(1,s*f[0]),Math.min(.9,l*f[1]))}PR[k][c]=v}
+    if(PR[k].dark&&PR[k].fog){const d=PR[k].dark,fg=PR[k].fog;PR[k].dark=[0,1,2].map(i=>Math.round(d[i]*.72+fg[i]*.28))}
+    THEMES[k]=t.musica||THEMES[t.base]||THEMES.umbral;ZSIG[k]=t.motivo||ZSIG[t.base]||ZSIG.umbral;FAM_Z[k]=t.fam||'piedra'}
+  for(const[x,y]of C.lant||[])LANT.push({x:x*T+T/2,y:(y+1)*T});
+  C.tab0=TABS.length;for(const[x,y,t]of C.tabs||[])TABS.push({x:x*T+T/2,y:(y+1)*T,t,read:false});
+  for(const s of C.carteles||[])SIGNS.push(s);
+  for(const e of C.enem||[])ENEM.push(e);
+  const V=C.vecino;
+  if(V){NPCS.push({id:V.id,name:V.name,tx:V.tx,ty:V.ty,x:V.tx*T+T/2,y:(V.ty+1)*T});VEC[V.id]=V.spec;if(V.bark)NPC_BARK[V.id]=V.bark;
+    {const f0=npcLines;npcLines=function(id){return id===V.id?V.lineas():f0.apply(this,arguments)}}
+    VOZ_PERFIL[V.name.split(',')[0].toLowerCase()]=V.voz||{g:'f',e:'adulta'}}
+  if(C.mision&&typeof MISIONES!=='undefined')MISIONES.push(C.mision);
+  // la tarjeta del capítulo (sale una vez, al entrar en la región) y su página en la Crónica
+  if(C.etapa)ETAPAS.push(Object.assign({id:'cap_'+C.id,c:()=>capEn(C,zone)},C.etapa));
+  // en la guía, el capítulo va en su sitio de la historia
+  if(C.objetivo){const f0=objective;objective=function(){const r=f0.apply(this,arguments);if(!C.abierto())return r;
+    const o=C.hecho()?null:C.objetivo();if(!o)return r;return C.antes&&C.antes()?o:r||o}}
+  // las criaturas de la región: rango según lo avanzado del capítulo
+  {const f0=mkEnemy;mkEnemy=function(a){const e=f0.apply(this,arguments);
+    if(C.nivel!=null&&C.zonas.some(z=>a[1]>=z[1]&&a[1]<z[1]+z[3]&&a[2]>=z[2]&&a[2]<z[2]+z[4])){const h=hr(a[1]*7.31+a[2]*13.17),f=C.nivel,r=h<.06+.2*f?2:h<.2+.35*f?1:0;
+      e.hp+=(r-(e.rango||0))*2;e.rango=r;e.hp0=e.hp}
+    return e}}
+}
+// puertas: se abren cuando toca (también al cargar una partida), con su aviso la primera vez
+function capTick(){
+  for(const C of CAPS){for(const P of C.puertas){const[x,y,w,h]=P.r;if(!P.abierta())continue;
+      if(solid(get(x,y))){rect(x,y,w,h,0);chunks.clear();chunkLights.clear();mapDirty=true}
+      // el aviso sale en cuanto se puede jugar (también en una partida vieja que ya lo tenía abierto)
+      if(state==='play'&&!talk&&P.aviso&&!dest.f['cpa_'+x+'_'+y]){dest.f['cpa_'+x+'_'+y]=1;say(P.aviso[0],P.aviso[1],6)}}
+    if(C.entra&&capEn(C,zone)&&!dest.f['cap_'+C.id]){dest.f['cap_'+C.id]='dentro'}}}
+{const f0=step;step=function(dt){f0.apply(this,arguments);try{capTick()}catch(e){}}}
+function capPuertasDibujar(){
+  for(const C of CAPS)for(const P of C.puertas){const[x,y,w,h]=P.r;if(!solid(get(x,y)))continue;const X=x*T,Y=y*T,Wp=w*T,Hp=h*T;
+    if(X+Wp<cam.x-40||X>cam.x+VW+40||Y+Hp<cam.y-40||Y>cam.y+VH+40)continue;
+    ctx.save();ctx.fillStyle='#0e0a0c';ctx.fillRect(X+2,Y+2,Wp-4,Hp-4);ctx.strokeStyle=P.col||'#6a4a3a';ctx.lineWidth=2;
+    // raíces secas trenzadas que tapan el paso
+    for(let i=0;i<5;i++){ctx.beginPath();const o=i/4;ctx.moveTo(X+Wp*o,Y);ctx.bezierCurveTo(X+Wp*(1-o),Y+Hp*.33,X+Wp*o,Y+Hp*.66,X+Wp*(1-o),Y+Hp);ctx.stroke()}
+    ctx.restore()}}
+{const f0=drawEnemies;drawEnemies=function(){try{capPuertasDibujar()}catch(e){}return f0.apply(this,arguments)}}
+
+/* --- jefes de capítulo: cada uno trae su arena, su creación, su método de ataque, su dibujo y su final --- */
+const CAPJ={};
+function capJefe(k,J){CAPJ[k]=J;ARENA[k]=J.arena;if(typeof BOSSN!=='undefined')BOSSN[k]=J.nombre;
+  VOZ_PERFIL[J.arena.name.split(',')[0].toLowerCase().replace(/^(el|la|los|las)\s+/,'')]=J.voz||{g:'c',e:'mayor'}}
+{const f0=startBoss;startBoss=function(k){const J=CAPJ[k];if(!J)return f0.apply(this,arguments);
+  const A=ARENA[k];rect(A.gx,A.gy,1,A.gh,1);proj=[];
+  for(const e of enemies)if(!e.sum&&e.x+e.w>A.x0*T&&e.x<A.x1*T&&e.y+e.h>A.y0*T&&e.y<A.y1*T)e.dead=true;
+  boss=Object.assign({kind:k,vx:0,vy:0,fl:0,alive:true,face:-1,t:1},J.crear(A));
+  boss.hp=boss.max=Math.round(boss.max*D().bhp);shake=8;snd('toll',38);
+  startTalk(A.name,(met[k]?J.corto:J.intro).slice());met[k]=true}}
+{const f0=updateBoss;updateBoss=function(dt){const b=boss,J=b&&CAPJ[b.kind];if(!J)return f0.apply(this,arguments);
+  b.fl-=dt;b.t-=dt;
+  if(!b.alive){if(J.muere)J.muere(b,dt);if(b.t<=0)finishBoss(b);return}
+  J.ia(b,dt)}}
+{const f0=drawBoss;drawBoss=function(){const b=boss,J=b&&CAPJ[b.kind];if(!J)return f0.apply(this,arguments);J.dibujar(b)}}
+{const f0=finishBoss;finishBoss=function(b){const J=CAPJ[b.kind];if(!J)return f0.apply(this,arguments);
+  const k=b.kind,A=ARENA[k];if(J.limpiar)J.limpiar(b);
+  if(b.rematch){boss=null;rect(A.gx,A.gy,1,A.gh,0);proj=[];dropLoot(k,b,false);say('Revancha ganada',`El eco ${('de '+J.nombre).replace(/^de el /,'del ')} vuelve a dormirse… hasta la próxima`,3.5);saveGame();return}
+  dropLoot(k,b,true);boss=null;beaten[k]=true;rect(A.gx,A.gy,1,A.gh,0);proj=[];if(typeof merito==='function')merito(k);J.fin(b)}}
+{const f0=arenaTrig;arenaTrig=function(k){const J=CAPJ[k];if(!J)return f0.apply(this,arguments);
+  const A=ARENA[k],tx=p.x/T,ty=p.y/T;return tx>A.x0+1&&tx<A.x1-2&&ty>A.y0-1&&ty<A.y1}}
+// lo que un jefe quiera pintar por encima del mundo (en la pantalla, antes del marcador)
+{const f0=hud;hud=function(){const b=boss,J=b&&CAPJ[b.kind];if(J&&J.encima&&!b.dormido&&state!=='title')try{J.encima(b)}catch(e){}return f0.apply(this,arguments)}}
 /* ---------- clima de las zonas: la llama siente el frío, el calor, la humedad y el viento ----------
    temp va de -100 (congelada) a +100 (derritiéndose). Frío: zonas de hielo y guardianes de nieve; calor: zonas de fuego
    y guardianes de brasa. Te calientas en braseros, faroles, curándote y golpeando; te enfrías en el rocío y los faroles. */
@@ -8970,6 +9066,275 @@ ampliar({
       {t:'Copiarlo todo y dárselo a Hollín, que lo lleve lejos',v:'copias',fac:{ceniza:2},ambar:60},
       {t:'Leer en alto los nombres de los hijos de dos fuegos',v:'leer',fac:{cera:1},mez:1,ambar:60}]}
 });
+/* ---------- Capítulo I: La Hondura de los Pabilos ----------
+   Al morir la Raíz Sedienta, las raíces que taponaban el suelo de las Raíces Ahogadas se secan y se quiebran.
+   Debajo hay una hondura que nadie recordaba: la Ciudad de los Candiles, donde la nación de las velas escondía
+   a los hijos de dos fuegos, y la sala del Apagavelas, la caperuza que los buscaba para apagarlos.
+   Formas de cueva (no cajas): se tallan con manchas de borde irregular y túneles que serpentean. */
+const C1={x0:151,x1:298,y0:61,y1:98};
+// una mancha de cueva: elipse con el borde roto por ruido, siempre igual para la misma semilla
+function c1Mancha(cx,cy,rx,ry,s){
+  for(let y=Math.floor(cy-ry-2);y<=cy+ry+2;y++)for(let x=Math.floor(cx-rx-2);x<=cx+rx+2;x++){
+    if(x<C1.x0||x>C1.x1||y<C1.y0||y>C1.y1)continue;
+    const dx=(x-cx)/rx,dy=(y-cy)/ry,d=dx*dx+dy*dy,n=hr(x*3.71+y*11.13+s)*.38+.22*Math.sin(x*.7+s)*Math.cos(y*.9+s*.3);
+    if(d<.78+n)set(x,y,0)}}
+// un túnel que serpentea entre dos puntos
+function c1Tunel(x0,y0,x1,y1,r,s){const n=Math.max(2,Math.ceil(Math.hypot(x1-x0,y1-y0)));
+  for(let i=0;i<=n;i++){const t=i/n,o=Math.sin(t*Math.PI*2+s)*1.2*Math.sin(t*Math.PI);c1Mancha(x0+(x1-x0)*t,y0+(y1-y0)*t+o,r,r*.9,s+i*.17)}}
+const c1Suelo=(x0,x1,y)=>{for(let x=x0;x<=x1;x++)set(x,y,1)};
+capitulo({
+  id:'c1',nivel:1.2,
+  tallar(){
+    // la bajada: un pozo estrecho bajo las raíces secas
+    rect(200,56,3,8,0);plat(200,58,1);plat(202,61,1);
+    // Bajada de las Raíces Secas: la primera hondonada
+    c1Mancha(201,68,10,5.5,1);c1Mancha(193,71,6,4,2);rect(192,73,19,2,0);c1Suelo(188,212,75);
+    plat(196,69,3);plat(203,66,3);
+    // túnel hacia el oeste, a la Ciudad de los Candiles
+    c1Tunel(190,72,178,76,2.4,3);
+    // la Ciudad de los Candiles: una cueva grande con casas de cera derrumbadas
+    c1Mancha(172,80,20,8.5,4);c1Mancha(160,84,10,5,5);c1Mancha(184,83,8,5,6);
+    rect(153,86,39,3,0);c1Suelo(151,193,89);
+    // casas: muñones de roca con tejados que sirven de repisa
+    rect(158,84,3,5,1);plat(157,83,5);rect(168,82,2,7,1);plat(166,81,6);rect(178,85,3,4,1);plat(177,84,5);
+    plat(162,78,4);plat(173,76,4);plat(184,79,4);plat(155,80,3);
+    // Galería de las Mechas Cortas: baja hacia el este, con fosos de pabilos quemados
+    c1Tunel(190,87,214,91,2.6,7);c1Tunel(214,91,236,89,2.4,8);c1Tunel(236,89,258,92,2.5,9);
+    rect(194,88,64,4,0);c1Suelo(190,262,92);
+    rect(207,92,4,2,0);rect(207,93,4,1,2);rect(226,92,4,2,0);rect(226,93,4,1,2);rect(244,92,3,2,0);rect(244,93,3,1,2);
+    // la Sala del Apagavelas: una cúpula alta, con el suelo liso para los candeleros
+    rect(263,82,29,13,0);c1Mancha(277,82,13,4,10);c1Suelo(258,296,95);rect(258,90,5,5,0);rect(253,89,6,3,0);
+    plat(268,90,3);plat(285,90,3)},
+  zonas:[['Bajada de las Raíces Secas',186,56,27,20,'hondura'],['Ciudad de los Candiles',151,70,42,20,'candiles'],
+    ['Galería de las Mechas Cortas',190,84,72,10,'hondura'],['Sala del Apagavelas',262,76,36,20,'apagado']],
+  temas:{
+    hondura:{pal:{skyT:'#3a2c3a',skyB:'#0e0a10',far:'#33263a',mid:'#221a28',near:'#140f18',fog:'#b49ac0',ray:'#f0dcff',dark:'#060408',moss:'#c8a0d0',rim:'#5a4466',acc:'#ffb070'},base:'raiz',fam:'raiz'},
+    candiles:{pal:{skyT:'#4a3426',skyB:'#120c08',far:'#3e2c20',mid:'#2a1e16',near:'#18110c',fog:'#e0b080',ray:'#ffe6c0',dark:'#080504',moss:'#f0c890',rim:'#6a4c34',acc:'#ffa850'},
+      musica:{root:49,sc:'dor',bpm:52,ch:[[0,2,4],[3,5,7],[5,7,9],[4,6,8]],mel:'box',den:.16,bass:'drone',pad:.06,choir:1},base:'cera',fam:'cera'},
+    apagado:{pal:{skyT:'#1e1a1c',skyB:'#060506',far:'#221e22',mid:'#161316',near:'#0c0a0c',fog:'#8a7e70',ray:'#fff0c8',dark:'#030203',moss:'#b0a080',rim:'#4a4038',acc:'#ffd890'},base:'cera',fam:'cera'}},
+  lant:[[205,74],[185,88],[249,91]],
+  tabs:[[163,88,'Una puerta de cera con dos marcas fundidas en una: la gota de la Cera y la llama alta del Faro. Debajo, a punzón: «Aquí vive quien nadie quiso». Y más abajo, con otra letra: «Y aquí sigue».'],
+    [221,91,'«Orden del Consejo de las Tres Eras: el Apagavelas bajará cada noche. Lo que arda de dos colores, que no arda.» Alguien ha rascado «cada noche» hasta casi borrarlo.'],
+    [281,94,'Cuatro candeleros clavados en el suelo, cada uno con un nombre: Lis, Ojal, Cardo, Pavesa. Eran los que encendían las luces cuando bajaba la caperuza. Los cuatro de dos fuegos.']],
+  carteles:[['↓ Las raíces se han secado. Huele a cera vieja',201,54.4]],
+  enem:[['f',199,66],['c',206,74],['j',194,74],['c',164,88],['s',176,88],['f',171,79],['j',187,88],['c',153,88],
+    ['c',200,91],['f',215,88],['s',218,91],['j',233,91],['c',240,91],['f',250,88],['s',255,91]],
+  puertas:[{r:[200,55,3,1],abierta:()=>!!beaten.raiz,col:'#7a5a3a',
+    aviso:['Las raíces secas','Al morir la Raíz Sedienta, las raíces que tapaban el suelo de las Raíces Ahogadas se han secado y quebrado. Hay un paso hacia abajo.']}],
+  vecino:{id:'mechagris',name:'Mecha Gris, la de dos fuegos',tx:174,ty:88,voz:{g:'f',e:'mayor'},
+    spec:{e:'cera',cera:'#d6cce0',ropa:'#4a3a5a',ropa2:'#241c2e',acc:'farol',extra:'bufanda',ojo:'#5a3a6a',esc:.92},
+    bark:['(Cuenta los candiles en voz baja.) …catorce, quince…','La cera de dos colores se funde a la vez. Lo comprobé.','Aquí abajo nadie llama. Por eso me gusta.'],
+    lineas(){
+      if(hecha('c1_candiles'))return{velas:['Las he puesto todas en la plaza. Encendidas. Si baja alguien, que vea que aquí vivía gente.'],
+        nombres:['He tallado sus nombres en la puerta: Lis, Ojal, Cardo, Pavesa. Al lado del mío. Sobra sitio.'],
+        subir:['Un día de estos subo. A ver cómo es eso de que te miren. Pero hoy no. Hoy he encendido velas.'],
+        callar:['No se lo he contado a nadie. Hay cosas que se guardan mejor sin decirlas. Esta la guardo yo.']}[misSt('c1_candiles').v]||['…'];
+      if(beaten.apagavelas)return['¿Lo has apagado? ¿Al Apagavelas?','…Tanto tiempo escondiéndome de una caperuza, y era de latón. Latón hueco.','Vuelve cuando quieras. Ahora ya puedo encender luces sin mirar al techo.'];
+      if(dest.f.mg_hablo)return['Sigue la Galería de las Mechas Cortas, hacia el este y hacia abajo. Al fondo está su sala.',
+        'Cuando baje, mira las luces. Lo que quiere es la oscuridad. Si se la quitas, se queda sin dónde esconderse.'];
+      dest.f.mg_hablo=1;
+      return['¡Shh! Habla bajo. Aquí abajo el techo escucha.','Me llamo Mecha Gris. Mi madre era de la Cera y mi padre del Faro. Por eso ardo de este color: ni blanco ni dorado.',
+        'Arriba nos llamaban «comienzos». Comienzos odiados. Nos bajaron aquí, a la Hondura, y el Consejo mandó al Apagavelas a buscarnos.',
+        'Una caperuza que baja del techo y te tapa. Y debajo de la caperuza ya no ardes. Yo me escondí detrás de un candil durante… no sé. Mucho.']}},
+  mision:MB('c1_candiles','mechagris',{t:'Las luces de la Hondura',cond:()=>!!dest.f.mg_hablo,
+    res:'Mecha Gris, hija de dos fuegos, se esconde en la Ciudad de los Candiles. Al fondo de la Galería de las Mechas Cortas aún vive el Apagavelas.',
+    of:['Oye. Antes de irte. La ciudad tenía velas en cada puerta. Se apagaron todas cuando bajó la caperuza por última vez.','Quedan cabos por el suelo. Si me traes tres, los enciendo en la plaza.',
+      'Y luego… luego ve a su sala. No te pido que lo hagas. Te pido que no te escondas como yo.'],
+    pasos:[{buscar:'Ciudad de los Candiles',n:3,o:'vela',txt:'Recoge cabos de vela en la Ciudad de los Candiles'},
+      {txt:'Vence al Apagavelas, al fondo de la Galería de las Mechas Cortas',ok:()=>!!beaten.apagavelas},
+      {txt:'Vuelve con Mecha Gris, en la Ciudad de los Candiles',ok:()=>zone==='Ciudad de los Candiles'}],
+    cie:['Tres cabos. Y el Apagavelas en el suelo.','Mis amigos se llamaban Lis, Ojal, Cardo y Pavesa. Encendían los candeleros de la sala cuando él bajaba, para que los demás pudiéramos huir. A ellos los tapó.',
+      'Ahora la luz es nuestra. ¿Qué hago con ella?'],
+    q:'Mecha Gris sostiene los tres cabos encendidos. ¿Qué le dices?',
+    fin:[['Enciende la plaza entera, que se vea desde arriba','velas',{cera:2},80],
+      ['Talla sus nombres en la puerta, junto al tuyo','nombres',{faro:1,cera:1},80,1],
+      ['Sube conmigo cuando quieras: arriba también hay sitio','subir',{ceniza:2},80,1],
+      ['Guárdalo para ti. No todo hay que contarlo','callar',{ceniza:1},80]]}),
+  etapa:{n:'Capítulo I',t:'La Hondura de los Pabilos',ep:'«Lo que arda de dos colores, que no arda.»',au:'Orden del Consejo de las Tres Eras',
+    r:'Debajo de las Raíces Ahogadas había otra ciudad. Nadie en Raízhonda la recordaba, y no porque se hubiera perdido: porque se había querido olvidar. La nación de las velas, la de las tres eras, bajaba allí a los que nacían de dos fuegos, hijos de la Cera y del Faro, del Faro y de la Ceniza. Los llamaban comienzos, y lo decían como un insulto. Para que no subieran, el Consejo colgó del techo una caperuza de latón que bajaba de noche a tapar lo que ardía de dos colores. La llamaron el Apagavelas. Cuatro de aquellos hijos encendían los candeleros de su sala cuando bajaba, para que los demás pudieran huir. Sus nombres están en el suelo: Lis, Ojal, Cardo, Pavesa. Una sola, Mecha Gris, sigue allí abajo. Escondida detrás de un candil, contando.'},
+  abierto:()=>!!beaten.raiz,
+  hecho:()=>!!beaten.apagavelas,
+  antes:()=>!beaten.nevisca,
+  objetivo(){
+    if(!dest.f.cap_c1)return['Las raíces secas se han quebrado: baja por el agujero de las Raíces Ahogadas',201,58];
+    if(!dest.f.mg_hablo)return['Busca quién vive en la Ciudad de los Candiles',174,88];
+    return['Sigue la Galería de las Mechas Cortas hasta la sala del Apagavelas',266,94]},
+  entra:1
+});
+ECHO.apagavelas=[279,94];
+NPC_BARK.mechagris=NPC_BARK.mechagris||[];
+
+/* ---------- el Apagavelas: jefe mediano del capítulo I ----------
+   Mecánicas propias (ningún otro jefe las usa):
+   · caza desde el techo: se desliza por el techo hasta encima de una llama, su sombra crece en el suelo y cae a plomo.
+     Si la pilla debajo, la atrapa: la llama queda tapada y sale aporreando el golpe (las otras llamas ayudan golpeándolo).
+     Si falla, queda clavado en el suelo, mareado: es el momento de pegarle.
+   · apaga los candeleros: baja despacio sobre un candelero y lo tapa; la sala se va quedando a oscuras.
+     Un golpe (o una Chispa) vuelve a encender un candelero. Si lo golpeas mientras tapa, se le escapa.
+   · en la segunda mitad lanza su gancho: el asa le cuelga de una cadena; si engancha a una llama, la arrastra
+     hasta debajo de él y cae enseguida. Embestir rompe el tirón.
+   Animaciones propias: se desliza por una grieta del techo arrastrando el asa, el velo de hollín respira, se estira al caer,
+   se queda clavado temblando con los ojos dando vueltas, humea por la chimenea al tapar, se tambalea cuando la llama
+   atrapada lo aporrea (con luz escapando por la rendija) y, al morir, se agrieta mientras los candeleros se encienden solos. */
+const AV={x0:263,x1:292,suelo:95,techo:82,velas:[266,273,284,290]};
+const avCand=i=>({x:AV.velas[i]*T+T/2,y:AV.suelo*T});
+const avLlamas=()=>typeof llamasVivas==='function'?llamasVivas():[p];
+function avDormidoO(b){return!!(b&&b.dormido)}
+capJefe('apagavelas',{
+  nombre:'el Apagavelas',voz:{g:'c',e:'mayor'},
+  arena:{gx:262,gy:88,gh:7,x0:262,x1:292,y0:80,y1:95,name:'El Apagavelas, la caperuza del Consejo'},
+  intro:['(Algo de latón raspa el techo. Una a una, las llamas de los candeleros tiemblan.)',
+    'Dos colores. Huelo dos colores… no. Uno. Uno solo, y muy terco.','No importa. Todo lo que arde aquí abajo acaba debajo de mí.',
+    'Así lo mandó el Consejo. Y el Consejo no se equivoca. El Consejo… ¿dónde está el Consejo?'],
+  corto:['(El latón vuelve a raspar el techo.)','Otra vez tú. Debajo de mí no se arde.'],
+  crear(A){return{x:277*T-32,y:AV.techo*T+2,w:64,h:92,max:44,st:'techo',t:1.4,cd:1.6,cand:[1,1,1,1],sombra:0,hx:0,hy:0,gan:null,
+    presa:-1,forc:0,jolt:0,ojo:0,rail:277*T,haz:0,muerto:0,f2:0,lento:0}},
+  ia(b,dt){
+    const hecho=b.st,cx=b.x+b.w/2,suelo=AV.suelo*T,techo=AV.techo*T+2,L=avLlamas(),q=masCerca(cx,suelo-40),f2=b.hp<=b.max/2;
+    if(f2&&!b.f2){b.f2=1;say('El Apagavelas','¡Mi asa! ¡Mi asa también caza!',2.5);shake=Math.max(shake,8)}
+    b.jolt=Math.max(0,b.jolt-dt);b.ojo+=dt;b.hidden=b.y<techo+48;
+    // los candeleros se encienden a golpes (o con una Chispa)
+    for(let i=0;i<4;i++){if(b.cand[i])continue;const c=avCand(i),box={x:c.x-22,y:c.y-78,w:44,h:78};
+      let ok=false;for(const l of L)if(l.atk>.06&&ov({x:l.x-26,y:l.y-6,w:l.w+52,h:l.h+12},box))ok=true;
+      for(const s of pshots)if(ov({x:s.x-14,y:s.y-12,w:28,h:24},box))ok=true;
+      if(ok&&!(b.st==='tapa'&&b.vela===i)){b.cand[i]=1;burst(c.x,c.y-64,'#ffd890',16,200,-60);snd('chime');sfx(880,.2,'triangle',.04,1320)}}
+    const mover=(tx,v)=>{const d=tx-cx;b.x+=Math.sign(d)*Math.min(Math.abs(d),v*dt);b.face=d<0?-1:1};
+    const clampX=()=>{b.x=Math.max(AV.x0*T,Math.min(AV.x1*T-b.w,b.x))};
+    if(b.st==='techo'){b.y+=(techo-b.y)*Math.min(1,dt*6);mover(q.x+q.w/2,f2?240:190);clampX();b.cd-=dt;
+      if(b.cd<=0){const lit=b.cand.map((v,i)=>v?i:-1).filter(i=>i>=0);
+        if(f2&&Math.random()<.35){b.st='gancho';b.t=.5}
+        else if(lit.length&&Math.random()<(lit.length>2?.45:.3)){b.vela=lit[Math.floor(Math.random()*lit.length)];b.st='va_vela'}
+        else{b.st='acecha';b.t=f2?.7:.95;b.sombra=0}}}
+    else if(b.st==='acecha'){mover(q.x+q.w/2,f2?320:260);clampX();b.sombra=Math.min(1,b.sombra+dt/(f2?.7:.95));
+      if(Math.random()<.4)parts.push({x:cx+rnd(-20,20),y:b.y+b.h,vx:0,vy:rnd(40,90),life:.5,max:.5,col:'#2a2430',s:rnd(2,4),g:60});
+      if((b.t-=dt)<=0){b.st='cae';b.vy=300;sfx(140,.3,'square',.05,60)}}
+    else if(b.st==='cae'){b.vy=Math.min(1500,b.vy+3200*dt);b.y+=b.vy*dt;
+      if(b.y+b.h>=suelo){b.y=suelo-b.h;b.vy=0;shake=Math.max(shake,14);snd('boom');burst(cx,suelo,'#5a4a3a',22,260,500,0);
+        // ¿hay una llama debajo de la boca?
+        const boca={x:b.x+8,y:suelo-70,w:b.w-16,h:70};let pres=-1;const J=typeof jugadores==='function'?jugadores():[p];
+        J.forEach((l,i)=>{if(pres<0&&!l.down&&ov(boca,l))pres=i});
+        if(pres>=0&&state==='play'){b.st='atrapa';b.presa=pres;b.forc=0;b.t=2.8;b.atkP=1;const l=J[pres];l.vx=l.vy=0;
+          say('Atrapada',`Aporrea ${kn('a')} para levantar la caperuza`,2.2);sfx(90,.5,'sawtooth',.07,40)}
+        else{b.st='clavado';b.t=f2?1.15:1.5;
+          // a los lados, el golpe tira a quien esté pegado
+          if(ovP({x:b.x-18,y:suelo-30,w:b.w+36,h:30}))hurt(cx)}}
+      else if(ovP({x:b.x+6,y:b.y+b.h-24,w:b.w-12,h:24}))hurt(cx)}
+    else if(b.st==='clavado'){if((b.t-=dt)<=0){b.st='sube';b.cd=f2?.9:1.3}}
+    else if(b.st==='sube'){b.y-=(f2?520:420)*dt;if(b.y<=techo){b.y=techo;b.st='techo'}}
+    else if(b.st==='atrapa'){const J=typeof jugadores==='function'?jugadores():[p],l=J[b.presa];
+      if(!l||l.down){b.st='sube';b.presa=-1}
+      else{l.x=cx-l.w/2;l.y=suelo-l.h;l.vx=0;l.vy=0;l.dash=0;
+        const a=l.atk>.08;if(a&&!b.atkP){b.forc++;b.jolt=.16;sfx(300+b.forc*60,.08,'square',.04,200);burst(cx,suelo-6,'#ffd890',6,180,-200)}b.atkP=a;
+        const need=4+Math.min(4,(D().bhp||1)*2|0);
+        if(b.forc>=need){b.st='volcado';b.t=2.2;b.presa=-1;l.vy=-520;l.inv=Math.max(l.inv||0,.6);say('¡Fuera!','La caperuza se vuelca',1.6);snd('chime');shake=10}
+        else if((b.t-=dt)<=0){b.st='sube';b.presa=-1;b.cd=1.2;golpeJ=l;hurt(cx);l.vy=-460;burst(cx,suelo-20,'#2a2430',18,240)}}}
+    else if(b.st==='volcado'){if((b.t-=dt)<=0){b.st='sube';b.cd=.8}}
+    else if(b.st==='va_vela'){const c=avCand(b.vela);mover(c.x,300);clampX();b.y+=(techo-b.y)*Math.min(1,dt*6);
+      if(!b.cand[b.vela]){b.st='techo';b.cd=.6}
+      else if(Math.abs(c.x-cx)<6){b.st='tapa';b.t=1.4;b.golT=0}}
+    else if(b.st==='tapa'){const c=avCand(b.vela),fondo=c.y-74-b.h+30;b.y+=(fondo-b.y)*Math.min(1,dt*2.2);b.t-=dt;
+      if(b.golT>=3){b.st='sube';b.cd=1;say('El Apagavelas','¡Quema! ¡Esa vela quema!',1.8);b.golT=0}
+      else if(b.t<=0){b.cand[b.vela]=0;b.st='sube';b.cd=.8;sfx(200,.6,'sine',.05,60);
+        for(let i=0;i<14;i++)parts.push({x:cx+rnd(-6,6),y:b.y+6,vx:rnd(-20,20),vy:rnd(-120,-60),life:1.4,max:1.4,col:'#3a3440',s:rnd(3,6),g:-20})}}
+    else if(b.st==='gancho'){if(!b.gan){const a=Math.atan2(q.y+q.h/2-(b.y+b.h*.6),q.x+q.w/2-cx);b.gan={x:cx,y:b.y+b.h*.6,vx:Math.cos(a)*640,vy:Math.sin(a)*640,d:0,tira:-1,vuelve:0}}
+      const g=b.gan;
+      if(g.tira>=0){const J=typeof jugadores==='function'?jugadores():[p],l=J[g.tira];
+        if(!l||l.down||l.dash>0){b.gan=null;b.st='techo';b.cd=1}
+        else{const tx=cx-l.w/2,dx=tx-l.x;if(typeof empujar==='function')empujar(l,Math.sign(dx)*Math.min(Math.abs(dx),620*dt),0);else l.x+=Math.sign(dx)*Math.min(Math.abs(dx),620*dt);
+          l.vx=0;g.x=l.x+l.w/2;g.y=l.y+l.h/2;if(Math.abs(dx)<10){b.gan=null;b.st='acecha';b.t=.45;b.sombra=.4}}}
+      else if(g.vuelve){const dx=cx-g.x,dy=b.y+b.h*.6-g.y,d=Math.hypot(dx,dy);if(d<20){b.gan=null;b.st='techo';b.cd=f2?.8:1.2}else{g.x+=dx/d*700*dt;g.y+=dy/d*700*dt}}
+      else{g.x+=g.vx*dt;g.y+=g.vy*dt;g.d+=640*dt;
+        const J=typeof jugadores==='function'?jugadores():[p];J.forEach((l,i)=>{if(g.tira<0&&!l.down&&!(l.inv>0)&&ov({x:g.x-10,y:g.y-10,w:20,h:20},l)){g.tira=i;sfx(500,.15,'square',.05,250);say('¡Enganchada!',`Embiste (${kn('d')}) para soltarte`,1.6)}});
+        if(g.tira<0&&(g.d>660||solid(get(Math.floor(g.x/T),Math.floor(g.y/T)))))g.vuelve=1}}
+    if(b.st!=='gancho')b.gan=null;
+    // un golpe mientras tapa un candelero lo espanta
+    if(b.st==='tapa'&&b.fl>.1&&!b._fl){b.golT++}b._fl=b.fl>.1;
+    // contacto lateral solo cuando está bajo y moviéndose
+    if((b.st==='sube'||b.st==='tapa')&&ovP({x:b.x+10,y:b.y+20,w:b.w-20,h:b.h-30}))hurt(cx)},
+  muere(b,dt){b.muerto+=dt;const k=Math.min(3,Math.floor(b.muerto/.5));for(let i=0;i<=k&&i<4;i++)if(!b.cand[i]){b.cand[i]=1;const c=avCand(i);burst(c.x,c.y-64,'#ffd890',14,200,-60);sfx(660+i*110,.25,'triangle',.05,990)}
+    b.y=Math.min(AV.suelo*T-b.h,b.y+160*dt)},
+  limpiar(b){const J=typeof jugadores==='function'?jugadores():[p];for(const l of J)if(l){l.vx=l.vx||0}},
+  fin(b){const cx=b.x+b.w/2;if(typeof ambarSoltar==='function')ambarSoltar(cx,AV.suelo*T-40,26);
+    startTalk('El Apagavelas',['Las luces… están todas encendidas.','Lis. Ojal. Cardo. Pavesa. Me sé sus nombres. Los tapé a los cuatro.',
+      'Debajo de mí no se oye nada. Pensé que eso era la paz.','…Qué ruido hacéis las velas cuando ardéis juntas.'],
+      ()=>{flash=.5;say('Capítulo I','El Apagavelas se ha callado. Mecha Gris querrá saberlo',5);saveGame()})},
+  dibujar(b){avDibujar(b)},
+  encima(b){avOscuro(b)}
+});
+// los candeleros: también se ven fuera del combate (dormido el jefe o ya vencido, con todas las luces)
+function avCandeleros(est,b){
+  for(let i=0;i<4;i++){const c=avCand(i),on=est[i];if(c.x<cam.x-60||c.x>cam.x+VW+60||c.y<cam.y-20||c.y-90>cam.y+VH)continue;
+    ctx.save();ctx.strokeStyle='#6a5a40';ctx.fillStyle='#3a3024';ctx.lineWidth=3;
+    ctx.beginPath();ctx.moveTo(c.x-14,c.y);ctx.lineTo(c.x,c.y-8);ctx.lineTo(c.x+14,c.y);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(c.x,c.y-6);ctx.lineTo(c.x,c.y-58);ctx.stroke();
+    ctx.beginPath();ctx.ellipse(c.x,c.y-58,12,4,0,0,TAU);ctx.fill();ctx.stroke();
+    ctx.fillStyle='#efe2c4';ctx.fillRect(c.x-4,c.y-72,8,14);
+    if(on){flame(ctx,c.x,c.y-74,.55,1);light(c.x,c.y-74,170,.85,'#ffcf7a')}
+    else{ctx.fillStyle='#1a1418';ctx.fillRect(c.x-1,c.y-77,2,5);
+      if(b&&Math.random()<.08)parts.push({x:c.x,y:c.y-78,vx:rnd(-8,8),vy:-30,life:1,max:1,col:'#4a4450',s:2,g:-10})}
+    ctx.restore()}}
+{const f0=drawEnemies;drawEnemies=function(){const r=f0.apply(this,arguments);
+  try{if(!(boss&&boss.kind==='apagavelas'&&!boss.dormido))avCandeleros([1,1,1,1],null);else avCandeleros(boss.cand||[1,1,1,1],boss)}catch(e){}return r}}
+// la caperuza: cono de latón con una chimenea, velo de hollín, ojos en la boca y el asa por la grieta del techo
+function avCaperuza(b,ox,oy){
+  const cx=b.x+b.w/2+ox,top=b.y+oy,st=b.st,est=st==='cae'?1.22:st==='acecha'?.94:1,
+    jol=b.jolt>0?rnd(-3,3):0,tilt=st==='volcado'?1.35*Math.sin(Math.min(1,(2.2-b.t)*4)*Math.PI/2)*(b.face||1):st==='clavado'?Math.sin(time*26)*.07:0;
+  ctx.save();ctx.translate(cx+jol,top+b.h);ctx.rotate(tilt);ctx.scale(1,est);
+  const H=b.h,R=b.w/2;
+  // el velo de hollín: tiras que respiran (y se estiran hacia arriba al caer)
+  for(let i=0;i<9;i++){const x=-R+i*(2*R/8),l=16+6*Math.sin(time*2.4+i*1.7)+(st==='cae'?-12:0);
+    ctx.fillStyle=`rgba(26,20,28,${.75-.04*i%3})`;ctx.beginPath();ctx.moveTo(x-5,-6);ctx.lineTo(x+5,-6);ctx.lineTo(x+2+Math.sin(time*3+i)*3,l);ctx.closePath();ctx.fill()}
+  // el cono
+  const g=ctx.createLinearGradient(-R,0,R,0);g.addColorStop(0,'#5a4420');g.addColorStop(.35,'#c8a050');g.addColorStop(.55,'#8a6a2a');g.addColorStop(1,'#3a2a12');
+  ctx.fillStyle=g;ctx.strokeStyle='#1e1408';ctx.lineWidth=2.5;
+  ctx.beginPath();ctx.moveTo(-R,0);ctx.quadraticCurveTo(-R*.55,-H*.45,-7,-H+10);ctx.lineTo(7,-H+10);ctx.quadraticCurveTo(R*.55,-H*.45,R,0);ctx.closePath();ctx.fill();ctx.stroke();
+  // bandas remachadas
+  ctx.strokeStyle='rgba(30,20,8,.7)';ctx.lineWidth=2;for(const f of[.3,.62]){const w=R*(1-f*.86);ctx.beginPath();ctx.moveTo(-w,-H*f);ctx.quadraticCurveTo(0,-H*f+4,w,-H*f);ctx.stroke();
+    ctx.fillStyle='#e0c070';for(let k=-1;k<=1;k++){ctx.beginPath();ctx.arc(k*w*.6,-H*f+1.5,1.8,0,TAU);ctx.fill()}}
+  // la chimenea
+  ctx.fillStyle='#4a3818';ctx.fillRect(-6,-H+2,12,10);ctx.strokeStyle='#1e1408';ctx.strokeRect(-6,-H+2,12,10);
+  // la boca: negra, con los ojos dentro (dan vueltas si está mareado)
+  ctx.fillStyle='#08060a';ctx.beginPath();ctx.ellipse(0,0,R-2,7,0,0,TAU);ctx.fill();
+  const ojo=(sx)=>{let ex=sx*11,ey=-2;if(st==='clavado'||st==='volcado'){ex+=Math.cos(b.ojo*9+sx)*3;ey+=Math.sin(b.ojo*9+sx)*2}
+    ctx.fillStyle=st==='atrapa'?'#ffeeb0':'#dfe8ff';ctx.beginPath();ctx.ellipse(ex,ey,4,2.2,0,0,TAU);ctx.fill()};
+  if(!b.dormido){ojo(-1);ojo(1)}
+  // la rendija de luz cuando la llama atrapada aporrea
+  if(st==='atrapa'&&b.jolt>0){ctx.globalCompositeOperation='lighter';for(let i=-2;i<=2;i++){ctx.fillStyle='rgba(255,210,140,.35)';ctx.beginPath();ctx.moveTo(i*12-3,2);ctx.lineTo(i*30-10,26);ctx.lineTo(i*30+10,26);ctx.lineTo(i*12+3,2);ctx.fill()}ctx.globalCompositeOperation='source-over'}
+  // grietas al morir
+  if(!b.alive){ctx.strokeStyle='#ffd890';ctx.lineWidth=1.6;const n=Math.min(6,Math.floor(b.muerto*3));for(let i=0;i<n;i++){const a=hr(i*3.1)*R-R/2;ctx.beginPath();ctx.moveTo(a,-H*.2);ctx.lineTo(a+hr(i+9)*14-7,-H*.5);ctx.lineTo(a+hr(i+4)*10-5,-H*.75);ctx.stroke()}}
+  ctx.restore()}
+function avDibujar(b){
+  const cx=b.x+b.w/2,techo=AV.techo*T,f=b.fl>0;
+  ctx.save();
+  // el asa: un garfio que sale de la grieta del techo y arrastra hollín
+  const ay=b.y+6;ctx.strokeStyle='#2a2010';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(cx-b.face*40,techo-6);ctx.quadraticCurveTo(cx-b.face*30,ay-30,cx,ay);ctx.stroke();
+  ctx.strokeStyle='#9a7a3a';ctx.lineWidth=2;ctx.stroke();
+  if(b.st==='techo'||b.st==='va_vela'){if(Math.random()<.3)parts.push({x:cx-b.face*40+rnd(-6,6),y:techo,vx:rnd(-10,10),vy:rnd(10,40),life:.9,max:.9,col:'#2a2228',s:rnd(2,3),g:30})}
+  // el gancho en vuelo y su cadena
+  if(b.gan){const g=b.gan;ctx.strokeStyle='#7a6a50';ctx.lineWidth=2;ctx.setLineDash([4,4]);ctx.beginPath();ctx.moveTo(cx,b.y+b.h*.6);ctx.lineTo(g.x,g.y);ctx.stroke();ctx.setLineDash([]);
+    ctx.strokeStyle='#d8b060';ctx.lineWidth=3;ctx.beginPath();ctx.arc(g.x,g.y,8,Math.PI*.2,Math.PI*1.5);ctx.stroke()}
+  // la sombra que crece en el suelo antes de caer
+  if(b.st==='acecha'||b.st==='cae'){const s=b.st==='cae'?1:b.sombra;ctx.fillStyle=`rgba(0,0,0,${.25+.45*s})`;ctx.beginPath();ctx.ellipse(cx,AV.suelo*T-2,b.w*(.35+.4*s),6+4*s,0,0,TAU);ctx.fill();
+    ctx.strokeStyle=`rgba(255,120,80,${.5*s})`;ctx.lineWidth=2;ctx.stroke()}
+  if(f){ctx.filter='brightness(2.2)'}
+  avCaperuza(b,0,0);
+  ctx.filter='none';ctx.restore();
+  if(!b.dormido&&b.alive)light(cx,b.y+b.h,60,.35,'#b0b8ff')}
+// la oscuridad de la sala: tanto más negra cuantos más candeleros tapa; las llamas y los candeleros encendidos abren agujeros
+let avLienzo=null;
+function avOscuro(b){
+  if(!b||b.kind!=='apagavelas')return;const apag=b.cand.filter(v=>!v).length;
+  // la caperuza tapa a la llama atrapada: se vuelve a pintar por encima de ella
+  if(b.st==='atrapa'){ctx.save();ctx.setTransform(RS,0,0,RS,Math.round(-cam.x)*RS,Math.round(-cam.y)*RS);avCaperuza(b,0,0);ctx.restore()}
+  if(!apag)return;
+  if(!avLienzo){avLienzo=document.createElement('canvas');avLienzo.width=VW;avLienzo.height=VH}
+  const g=avLienzo.getContext('2d');g.setTransform(1,0,0,1,0,0);g.globalCompositeOperation='source-over';g.clearRect(0,0,VW,VH);
+  g.fillStyle=`rgba(2,1,4,${Math.min(.93,.25+apag*.17)})`;g.fillRect(0,0,VW,VH);g.globalCompositeOperation='destination-out';
+  const hueco=(x,y,r)=>{const X=x-cam.x,Y=y-cam.y,h=g.createRadialGradient(X,Y,0,X,Y,r);h.addColorStop(0,'rgba(0,0,0,1)');h.addColorStop(.6,'rgba(0,0,0,.7)');h.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=h;g.fillRect(X-r,Y-r,2*r,2*r)};
+  for(const l of avLlamas())hueco(l.x+l.w/2,l.y+l.h/2,120);
+  for(let i=0;i<4;i++)if(b.cand[i]){const c=avCand(i);hueco(c.x,c.y-74,190)}
+  hueco(b.x+b.w/2,b.y+b.h,40);
+  ctx.save();ctx.setTransform(RS,0,0,RS,0,0);ctx.drawImage(avLienzo,0,0,VW,VH);ctx.restore()}
 /* ---------- bucle ---------- */
 newGame();state='title';syncAudioUI();
 window._t={get,ZONES,ENEM,dest:()=>dest,quedan,coop:()=>coop,P1,P2,unirJ2,dejarJ2,golpear:q=>{golpeJ=q;return hurt(q.x+q.w/2+10)},hablar:(n,l,e)=>startTalk(n,l,e),pregunta,hit2:()=>hit2,down2:()=>down2,killBoss:()=>{if(boss&&boss.alive){boss.hp=0;killBoss()}},loadGame,newGame,setState:v=>state=v,getState:()=>state,talk:()=>talk,story:()=>story,msg:()=>msg,zone:()=>zone,interact:()=>0,openCron,openWard,toggleMap,openOpts,titleItems,pauseItems,aTitulo,TABS,NPCS,LANT,CHESTS,ECHO,ARENA,setPaused:v=>paused=v,optOpen:()=>optOpen,objective:typeof objective==='function'?objective:null};

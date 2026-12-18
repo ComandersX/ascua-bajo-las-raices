@@ -45,6 +45,8 @@ canvas{display:block;width:100%;aspect-ratio:16/9;height:auto;touch-action:none;
 #touch,#rotar{display:none}
 body.movil{background:#000;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;overscroll-behavior:none;min-height:0;height:100dvh}
 body.movil header,body.movil .keys,body.movil .audio,body.movil footer{display:none}
+/* el sonido y el volumen se cambian en Opciones, dentro del juego: debajo del lienzo no hacen falta, tampoco en el PC */
+.audio,footer{display:none}
 body.movil main{max-width:none;padding:0;height:100dvh;display:flex;align-items:center;justify-content:center}
 body.movil .frame{position:relative;border:0;outline:0;box-shadow:none;border-radius:0;width:min(100vw,calc(100dvh*16/9))}
 body.movil #touch{display:block;position:absolute;inset:0;pointer-events:none}
@@ -3899,6 +3901,100 @@ function dibujarAvisoIcono(ic,x,y){
 function avisoIconoEn(m,yT,ySub){
   ctx.font='30px "IM Fell English SC",serif';const a=ctx.measureText(m.title).width;ctx.font='18px "Alegreya Sans",sans-serif';const b=Math.min(MSG_W,ctx.measureText(m.sub||'').width);
   const x=Math.max(46,VW/2-Math.max(a,b)/2-48);dibujarAvisoIcono(m.ic,x,(yT+ySub)/2-6)}
+/* ---------- capítulos: la historia crece hacia abajo, región a región ----------
+   Cada capítulo es una región nueva que se talla en filas nuevas, debajo del mapa de siempre (cada parte sube su H
+   en su cambios.py). Así las casillas de siempre no cambian de número y las partidas guardadas siguen valiendo:
+   lo recorrido, los muros rotos y los escondites quedan donde estaban.
+   Un capítulo se escribe con capitulo({...}) en un archivo de la parte: su mapa (tallar), sus zonas y temas,
+   faroles, tablillas, carteles, criaturas, un vecino con su misión, puertas que se abren cuando toca, la tarjeta
+   de capítulo (etapa) y su objetivo en la guía. Sus jefes se escriben con capJefe(k,{...}).
+   Mecánicas de jefe ya usadas (no repetir ninguna, ni sus animaciones):
+     · el Apagavelas (cap. I, principal): caperuza que caza desde el techo y atrapa (se sale aporreando el golpe);
+       apaga los candelabros de su sala y la deja a oscuras; los candelabros se encienden golpeándolos. */
+const CAPS=[];
+const capEn=(C,z)=>C.zonas.some(q=>q[0]===z);
+const capZona=id=>{const C=CAPS.find(c=>c.id===id);return!!(C&&capEn(C,zone))};
+function capitulo(C){
+  CAPS.push(C);C.puertas=C.puertas||[];C.claves=Object.keys(C.temas||{});
+  // el mapa: se talla después del de siempre; lo cambiado se recuerda para que escondites y pasadizos no lo vean
+  {const f0=buildMap;buildMap=function(){f0.apply(this,arguments);const base=map.slice();C.tallar();
+    for(const P of C.puertas){const[x,y,w,h]=P.r;rect(x,y,w,h,P.v||1)}
+    // lo tallado y las casillas de las puertas (que se abren luego, quizá sobre el mapa de siempre)
+    const ya=new Set();C.celdas=[];for(let i=0;i<map.length;i++)if(map[i]!==base[i]){C.celdas.push(i,base[i]);ya.add(i)}
+    for(const P of C.puertas){const[x,y,w,h]=P.r;for(let j=y;j<y+h;j++)for(let i=x;i<x+w;i++){const n=j*W+i;if(!ya.has(n)){C.celdas.push(n,base[n]);ya.add(n)}}}
+    chunks.clear();chunkLights.clear()}}
+  const tapar=f0=>function(){const L=C.celdas||[],ahora=[];for(let j=0;j<L.length;j+=2){ahora.push(map[L[j]]);map[L[j]]=L[j+1]}
+    const q=[[LANT,C.l0],[NPCS,C.n0],[TABS,C.tab0],[chests,C.c0],[SIGNS,C.s0]].map(([a,n])=>[a,n==null?[]:a.splice(n)]);
+    try{return f0.apply(this,arguments)}finally{for(let j=0;j<L.length;j+=2)map[L[j]]=ahora[j/2];for(const[a,r]of q)a.push(...r)}};
+  C.l0=LANT.length;C.n0=NPCS.length;C.c0=CHESTS.length;C.s0=SIGNS.length;
+  if(typeof ocultosCrear==='function')ocultosCrear=tapar(ocultosCrear);
+  if(typeof pasCrear==='function')pasCrear=tapar(pasCrear);
+  ZONES.push(...C.zonas);
+  for(const k in C.temas){const t=C.temas[k];PAL[k]=t.pal;PR[k]={};
+    for(const c in t.pal){let v=h2r(t.pal[c]);const f=typeof VIVO!=='undefined'&&VIVO[c];
+      if(f&&v.length>=3){const[h,s,l]=vRgbHsl(v);v=vHslRgb(h,Math.min(1,s*f[0]),Math.min(.9,l*f[1]))}PR[k][c]=v}
+    if(PR[k].dark&&PR[k].fog){const d=PR[k].dark,fg=PR[k].fog;PR[k].dark=[0,1,2].map(i=>Math.round(d[i]*.72+fg[i]*.28))}
+    THEMES[k]=t.musica||THEMES[t.base]||THEMES.umbral;ZSIG[k]=t.motivo||ZSIG[t.base]||ZSIG.umbral;FAM_Z[k]=t.fam||'piedra'}
+  for(const[x,y]of C.lant||[])LANT.push({x:x*T+T/2,y:(y+1)*T});
+  C.tab0=TABS.length;for(const[x,y,t]of C.tabs||[])TABS.push({x:x*T+T/2,y:(y+1)*T,t,read:false});
+  for(const s of C.carteles||[])SIGNS.push(s);
+  for(const e of C.enem||[])ENEM.push(e);
+  const V=C.vecino;
+  if(V){NPCS.push({id:V.id,name:V.name,tx:V.tx,ty:V.ty,x:V.tx*T+T/2,y:(V.ty+1)*T});VEC[V.id]=V.spec;if(V.bark)NPC_BARK[V.id]=V.bark;
+    {const f0=npcLines;npcLines=function(id){return id===V.id?V.lineas():f0.apply(this,arguments)}}
+    VOZ_PERFIL[V.name.split(',')[0].toLowerCase()]=V.voz||{g:'f',e:'adulta'}}
+  if(C.mision&&typeof MISIONES!=='undefined')MISIONES.push(C.mision);
+  // la tarjeta del capítulo (sale una vez, al entrar en la región) y su página en la Crónica
+  if(C.etapa)ETAPAS.push(Object.assign({id:'cap_'+C.id,c:()=>capEn(C,zone)},C.etapa));
+  // en la guía, el capítulo va en su sitio de la historia
+  if(C.objetivo){const f0=objective;objective=function(){const r=f0.apply(this,arguments);if(!C.abierto())return r;
+    const o=C.hecho()?null:C.objetivo();if(!o)return r;return C.antes&&C.antes()?o:r||o}}
+  // las criaturas de la región: rango según lo avanzado del capítulo
+  {const f0=mkEnemy;mkEnemy=function(a){const e=f0.apply(this,arguments);
+    if(C.nivel!=null&&C.zonas.some(z=>a[1]>=z[1]&&a[1]<z[1]+z[3]&&a[2]>=z[2]&&a[2]<z[2]+z[4])){const h=hr(a[1]*7.31+a[2]*13.17),f=C.nivel,r=h<.06+.2*f?2:h<.2+.35*f?1:0;
+      e.hp+=(r-(e.rango||0))*2;e.rango=r;e.hp0=e.hp}
+    return e}}
+}
+// puertas: se abren cuando toca (también al cargar una partida), con su aviso la primera vez
+function capTick(){
+  for(const C of CAPS){for(const P of C.puertas){const[x,y,w,h]=P.r;if(!P.abierta())continue;
+      if(solid(get(x,y))){rect(x,y,w,h,0);chunks.clear();chunkLights.clear();mapDirty=true}
+      // el aviso sale en cuanto se puede jugar (también en una partida vieja que ya lo tenía abierto)
+      if(state==='play'&&!talk&&P.aviso&&!dest.f['cpa_'+x+'_'+y]){dest.f['cpa_'+x+'_'+y]=1;say(P.aviso[0],P.aviso[1],6)}}
+    if(C.entra&&capEn(C,zone)&&!dest.f['cap_'+C.id]){dest.f['cap_'+C.id]='dentro'}}}
+{const f0=step;step=function(dt){f0.apply(this,arguments);try{capTick()}catch(e){}}}
+function capPuertasDibujar(){
+  for(const C of CAPS)for(const P of C.puertas){const[x,y,w,h]=P.r;if(!solid(get(x,y)))continue;const X=x*T,Y=y*T,Wp=w*T,Hp=h*T;
+    if(X+Wp<cam.x-40||X>cam.x+VW+40||Y+Hp<cam.y-40||Y>cam.y+VH+40)continue;
+    ctx.save();ctx.fillStyle='#0e0a0c';ctx.fillRect(X+2,Y+2,Wp-4,Hp-4);ctx.strokeStyle=P.col||'#6a4a3a';ctx.lineWidth=2;
+    // raíces secas trenzadas que tapan el paso
+    for(let i=0;i<5;i++){ctx.beginPath();const o=i/4;ctx.moveTo(X+Wp*o,Y);ctx.bezierCurveTo(X+Wp*(1-o),Y+Hp*.33,X+Wp*o,Y+Hp*.66,X+Wp*(1-o),Y+Hp);ctx.stroke()}
+    ctx.restore()}}
+{const f0=drawEnemies;drawEnemies=function(){try{capPuertasDibujar()}catch(e){}return f0.apply(this,arguments)}}
+
+/* --- jefes de capítulo: cada uno trae su arena, su creación, su método de ataque, su dibujo y su final --- */
+const CAPJ={};
+function capJefe(k,J){CAPJ[k]=J;ARENA[k]=J.arena;if(typeof BOSSN!=='undefined')BOSSN[k]=J.nombre;
+  VOZ_PERFIL[J.arena.name.split(',')[0].toLowerCase().replace(/^(el|la|los|las)\s+/,'')]=J.voz||{g:'c',e:'mayor'}}
+{const f0=startBoss;startBoss=function(k){const J=CAPJ[k];if(!J)return f0.apply(this,arguments);
+  const A=ARENA[k];rect(A.gx,A.gy,1,A.gh,1);proj=[];
+  for(const e of enemies)if(!e.sum&&e.x+e.w>A.x0*T&&e.x<A.x1*T&&e.y+e.h>A.y0*T&&e.y<A.y1*T)e.dead=true;
+  boss=Object.assign({kind:k,vx:0,vy:0,fl:0,alive:true,face:-1,t:1},J.crear(A));
+  boss.hp=boss.max=Math.round(boss.max*D().bhp);shake=8;snd('toll',38);
+  startTalk(A.name,(met[k]?J.corto:J.intro).slice());met[k]=true}}
+{const f0=updateBoss;updateBoss=function(dt){const b=boss,J=b&&CAPJ[b.kind];if(!J)return f0.apply(this,arguments);
+  b.fl-=dt;b.t-=dt;
+  if(!b.alive){if(J.muere)J.muere(b,dt);if(b.t<=0)finishBoss(b);return}
+  J.ia(b,dt)}}
+{const f0=drawBoss;drawBoss=function(){const b=boss,J=b&&CAPJ[b.kind];if(!J)return f0.apply(this,arguments);J.dibujar(b)}}
+{const f0=finishBoss;finishBoss=function(b){const J=CAPJ[b.kind];if(!J)return f0.apply(this,arguments);
+  const k=b.kind,A=ARENA[k];if(J.limpiar)J.limpiar(b);
+  if(b.rematch){boss=null;rect(A.gx,A.gy,1,A.gh,0);proj=[];dropLoot(k,b,false);say('Revancha ganada',`El eco ${('de '+J.nombre).replace(/^de el /,'del ')} vuelve a dormirse… hasta la próxima`,3.5);saveGame();return}
+  dropLoot(k,b,true);boss=null;beaten[k]=true;rect(A.gx,A.gy,1,A.gh,0);proj=[];if(typeof merito==='function')merito(k);J.fin(b)}}
+{const f0=arenaTrig;arenaTrig=function(k){const J=CAPJ[k];if(!J)return f0.apply(this,arguments);
+  const A=ARENA[k],tx=p.x/T,ty=p.y/T;return tx>A.x0+1&&tx<A.x1-2&&ty>A.y0-1&&ty<A.y1}}
+// lo que un jefe quiera pintar por encima del mundo (en la pantalla, antes del marcador)
+{const f0=hud;hud=function(){const b=boss,J=b&&CAPJ[b.kind];if(J&&J.encima&&!b.dormido&&state!=='title')try{J.encima(b)}catch(e){}return f0.apply(this,arguments)}}
 /* ---------- clima de las zonas: la llama siente el frío, el calor, la humedad y el viento ----------
    temp va de -100 (congelada) a +100 (derritiéndose). Frío: zonas de hielo y guardianes de nieve; calor: zonas de fuego
    y guardianes de brasa. Te calientas en braseros, faroles, curándote y golpeando; te enfrías en el rocío y los faroles. */

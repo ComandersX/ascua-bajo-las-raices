@@ -15,6 +15,18 @@ Las versiones para descargar están en [Releases](https://github.com/ComandersX/
 
 Cambios que ya se pueden probar en la web y que entrarán en la próxima versión para Windows y móvil.
 
+**Añadido (la historia crece por capítulos)**
+- **Capítulo I de la historia principal: La Hondura de los Pabilos.** Al vencer a la Raíz Sedienta, las raíces que tapaban el suelo de las Raíces Ahogadas se secan y se quiebran, y se abre una bajada a una región nueva, más grande y con forma de cueva: la Bajada de las Raíces Secas, la Ciudad de los Candiles, la Galería de las Mechas Cortas y la Sala del Apagavelas. Tiene tres faroles, tres tablillas, criaturas nuevas en su sitio y una tarjeta de capítulo con su página en la Crónica. Las partidas guardadas que ya habían vencido a la Raíz encuentran la bajada abierta.
+- **Mecha Gris, la de dos fuegos:** una vela hija de la Cera y del Faro, escondida en la Ciudad de los Candiles. Cuenta lo que la nación de las velas hacía con los «comienzos odiados» y te da una misión, «Las luces de la Hondura», con cuatro finales.
+- **El Apagavelas, primer jefe mediano:** la caperuza de latón que el Consejo de las Tres Eras mandaba a apagar a los hijos de dos fuegos. Pelea como ningún otro guardián:
+  - Se desliza por el techo, su sombra crece en el suelo y cae a plomo. Si te pilla debajo, te atrapa: sales aporreando el golpe (las demás llamas pueden ayudar golpeándolo). Si falla, se queda clavado y mareado.
+  - Tapa los candeleros de la sala uno a uno y la deja a oscuras. Un golpe o una Chispa los vuelve a encender, y si le pegas mientras tapa uno, se le escapa.
+  - En la segunda mitad lanza su gancho: si te engancha, te arrastra debajo de él. Embestir te suelta.
+- La guía marca el capítulo en su sitio de la historia, entre la Raíz Sedienta y Nevisca.
+
+**Cambiado (en el ordenador)**
+- Debajo del juego ya no salen los botones de sonido, el volumen ni el texto de ayuda: todo eso está en Opciones, dentro del juego.
+
 **Cambiado (el mapa)**
 - **El mapa es un plano de cueva dibujado a mano.** Las salas ya no son rectángulos: tienen el borde irregular de la roca y las esquinas redondeadas, con una línea de tinta gruesa y otra fina por fuera, la roca de alrededor rayada a mano y cada zona con su color de acuarela, que se funde con la de al lado. Va sobre papel oscuro, sin cuadrícula.
 - Los nombres de zona van sin cajas, con letra de grabado, en el punto más céntrico de lo que has recorrido de cada zona.

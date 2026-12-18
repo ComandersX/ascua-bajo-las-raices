@@ -461,8 +461,8 @@ function drawMap(){
   // nombres de zona
   ctx.textAlign='center';ctx.font=`${Math.max(12,Math.min(17,s*2.2))}px "IM Fell English SC",serif`;
   const placed=mapaOcup(X,Y,s,(tx,ty)=>seen[Math.floor(ty)*W+Math.floor(tx)]);
-  for(const n in m.zb){const b=m.zb[n];if(b.n<12)continue;const lx=X((b.x0+b.x1+1)/2),ly=Y((b.y0+b.y1+1)/2);const lw=ctx.measureText(n).width/2+6;let mdy=null;for(const d of[0,-15,15,-30,30])if(!placed.some(([a,c,w2])=>Math.abs(a-lx)<lw+w2&&Math.abs(c-(ly+d))<15)){mdy=d;break}if(mdy===null)continue;placed.push([lx,ly+mdy,lw]);ctx.fillStyle=n===zone?'#ffd59a':'rgba(243,228,204,.82)';ctx.shadowColor='#000';ctx.shadowBlur=6;
-    {const tw=ctx.measureText(n).width,f0=ctx.fillStyle,qx=Math.max(56+tw/2,Math.min(VW-56-tw/2,lx));ctx.shadowBlur=0;ctx.fillStyle='rgba(8,6,4,.66)';ctx.beginPath();ctx.roundRect(qx-tw/2-8,ly+mdy-10,tw+16,21,10);ctx.fill();ctx.strokeStyle='rgba(220,170,110,.28)';ctx.lineWidth=1;ctx.stroke();ctx.fillStyle=f0;ctx.fillText(n,qx,ly+mdy+5)}}
+  for(const n in m.zb){const b=m.zb[n];if(b.n<12)continue;const _c=mapaCentro(n,b),lx=X(_c[0]),ly=Y(_c[1]);const lw=ctx.measureText(n).width/2+6;let mdy=null;for(const d of[0,-15,15,-30,30])if(!placed.some(([a,c,w2])=>Math.abs(a-lx)<lw+w2&&Math.abs(c-(ly+d))<15)){mdy=d;break}if(mdy===null)continue;placed.push([lx,ly+mdy,lw]);ctx.fillStyle=n===zone?'#ffd59a':'rgba(243,228,204,.82)';ctx.shadowColor='#000';ctx.shadowBlur=6;
+    mapaNombre(n,lx,ly+mdy)}
   ctx.shadowBlur=0;
   const seenAt=(tx,ty)=>seen[Math.floor(ty)*W+Math.floor(tx)];
   // sello
@@ -2253,7 +2253,7 @@ let optOpen=null,guideMode=0;try{const v=localStorage.getItem('ascua-guia');if(v
 const ES_APP=CAP?CAP_OS==='android':/Electron/.test(navigator.userAgent)||matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches||navigator.standalone===true;
 function titleItems(){const it=hasSave?['Continuar','Partidas','Opciones']:['Comenzar','Opciones'];it.splice(it.indexOf('Opciones'),0,'Crear sala','Unirse en línea',...(lanDisponible()?['Unirse en esta red']:[]),'Logros',...(hayTrilogia()?['Trilogía']:[]));if(ES_APP)it.push('Salir');return it}
 let pauseSel=0;
-function pauseItems(){const it=[['seguir','Continuar'],['mapa','Mapa'],['armario','Armario'],['cronica','Crónica'],['logros','Logros'],['opciones','Opciones'],['dif',`Dificultad: ‹ ${D().n} ›`],...(armaMas()?[['arma',armaFila()]]:[]),...(misLista().length?[['misiones',misFila()]]:[]),...(coop?[['cmult',`Dificultad en grupo: ‹ ×${coop.mult} ›`]]:[]),['red',redAnf()?`Cerrar la sala (${salaTxt()})`:lanDisponible()?'Abrir sala (en línea y en esta red)':'Abrir sala para jugar con otros'],...coopItems(),['menu','Volver al menú principal']];if(ES_APP)it.push(['salir','Salir del juego']);return it}
+function pauseItems(){const it=[['seguir','Continuar'],['mapa','Mapa'],['armario','Armario'],['cronica','Crónica'],['logros','Logros'],['opciones','Opciones'],['dif',`Dificultad: ‹ ${D().n} ›`],...(armaMas()?[['arma',armaFila()]]:[]),...(misLista().length?[['misiones',misFila()]]:[]),...(coop?[['cmult',`Dificultad en grupo: ×${multV()} (una por llama)`]]:[]),['red',redAnf()?`Cerrar la sala (${salaTxt()})`:lanDisponible()?'Abrir sala (en línea y en esta red)':'Abrir sala para jugar con otros'],...coopItems(),['menu','Volver al menú principal']];if(ES_APP)it.push(['salir','Salir del juego']);return it}
 function aTitulo(){saveGame();paused=false;boss=null;mapOpen=false;state='title';hasSave=anySave();menuSel=0;snd('rest')}
 function salirJuego(){snd('page');if(CAP&&CAP_OS==='android'){try{window.Capacitor.Plugins.App.exitApp();return}catch(e){}}try{window.close()}catch(e){}
   setTimeout(()=>{if(!document.hidden)quitNote={t:performance.now(),m:MOVIL?'Para cerrar, desliza la app fuera desde las apps recientes. Tu partida ya está guardada.':'Cierra esta ventana para salir. Tu partida ya está guardada.'}},400)}
@@ -3049,7 +3049,7 @@ function overlays(){
       if(on){const w=ctx.measureText(t).width;flame(ctx,VW/2-w/2-22,y-3,.42,1);flame(ctx,VW/2+w/2+22,y-3,.42,1)}});
     const sid=PI[pauseSel][0],yd=VH-64;
     centerText(pauseDesc(sid)||(sid==='dif'?D().d:sid==='menu'?'Guarda tu viaje y vuelve a la pantalla de inicio. Al continuar, despiertas en el último farol.':sid==='salir'?'Guarda tu viaje y cierra el juego. Al volver, despiertas en el último farol.':`Ranura ${slot+1}   ·   Tu viaje se guarda al descansar en un farol`),yd,14,'rgba(224,168,104,.75)','"Alegreya Sans",sans-serif');
-    centerText(`↑ ↓ elegir   ·   Enter confirmar   ·   ${sid==='dif'||sid==='cmult'||sid==='arma'?'← → cambiar   ·   ':''}${lastInput==='pad'?pb(9):'Esc'} ${pauseGrupo?'volver':'continuar'}`,VH-30,14,'rgba(205,214,226,.5)','"Alegreya Sans",sans-serif')}
+    centerText(`↑ ↓ elegir   ·   Enter confirmar   ·   ${sid==='dif'||sid==='arma'?'← → cambiar   ·   ':''}${lastInput==='pad'?pb(9):'Esc'} ${pauseGrupo?'volver':'continuar'}`,VH-30,14,'rgba(205,214,226,.5)','"Alegreya Sans",sans-serif')}
   if(forja&&paused&&!redInv()&&state==='play')drawForja();
   if(state==='setup'&&!wardOpen)drawSetup();
   if(mapOpen&&state==='play')drawMap();
@@ -4108,12 +4108,14 @@ function drawCombo(){
    Si una llama se apaga, queda un rescoldo: cualquier otra tiene unos segundos para quedarse a su lado y reavivarla.
    Las decisiones se toman entre todas: gana lo más votado y, si hay empate, decide el azar. */
 let coop=null,coopJoin=null,golpeJ=null;
-/* dificultad en grupo: ×2 por defecto, hasta ×4. Los enemigos y guardianes aguantan ×N golpes;
-   desde ×3 cada golpe quita dos llamas; en ×4 todo va más deprisa y el rescoldo se enfría antes */
+/* dificultad en grupo: tantas veces como llamas haya (dos llamas ×2, tres ×3, cuatro ×4); cambia sola cuando
+   alguna entra o se va. Los enemigos y guardianes aguantan ×N golpes; desde ×3 cada golpe quita dos llamas;
+   en ×4 todo va más deprisa y el rescoldo se enfría antes. El invitado en línea usa la del anfitrión. */
 let coopMult=2;try{const v=+localStorage.getItem('ascua-coopmult');if(v>=2&&v<=4)coopMult=v}catch(e){}
-const multV=()=>coop?(coop.mult||2):1,dmgV=()=>multV()>=3?2:1,spdV=()=>[1,1,1.08,1.14,1.22][multV()];
+const multN=()=>Math.max(2,Math.min(4,unidas().length+1));
+const multV=()=>!coop?1:(typeof redInv==='function'&&redInv())?(coop.mult||2):multN(),dmgV=()=>multV()>=3?2:1,spdV=()=>[1,1,1.08,1.14,1.22][multV()];
 const tRescoldo=()=>15*RITMO()*(multV()>=4?.6:1);
-function cambiarMult(d){coopMult=Math.max(2,Math.min(4,coopMult+d));if(coop)coop.mult=coopMult;try{localStorage.setItem('ascua-coopmult',coopMult)}catch(e){}snd('blip',520)}
+function cambiarMult(d){say('Dificultad en grupo',`Es una por llama: sois ${unidas().length+1}, así que ×${multV()}`,3);snd('blip',420)}
 const P2={w:18,h:28,down:0,hp:5,maxHp:5,ess:0,face:1,x:0,y:0},P3={...P2},P4={...P2};
 /* las tres plazas: pad = índice del mando, -1 el teclado, 'red' una llama que llega por la red, null libre */
 const PLAZAS=[P2,P3,P4].map((q,i)=>({n:i+2,q,pad:null,down:{},hit:{}}));
@@ -4161,7 +4163,7 @@ function llamarJ2(){if(!plazaLibre()){say('Ya sois cuatro llamas','No caben más
 function unirJ2(idx){
   coopJoin=null;const s=plazaLibre();if(!s)return null;
   s.pad=idx;vaciar(s.down);vaciar(s.hit);
-  if(!coop)coop={mult:coopMult};coop.pad=PLAZAS[0].pad;dest.f.coop=1;dest.f.coopN=Math.max(dest.f.coopN||0,unidas().length+1);
+  if(!coop)coop={mult:coopMult};coop.pad=PLAZAS[0].pad;coop.mult=multN();dest.f.coop=1;dest.f.coopN=Math.max(dest.f.coopN||0,unidas().length+1);
   colocarUna(s);s.q.face=P1.face;
   burst(s.q.x+s.q.w/2,s.q.y+s.q.h/2,JCOL[s.n],30,220,-60);flash=.3;snd('rest');
   const N=unidas().length+1,qui=['','','La segunda llama','La tercera llama','La cuarta llama'][s.n];
@@ -4223,6 +4225,7 @@ function reavivar(q){
 function coopDescanso(){if(!coop)return;P1.down=0;P1.rev=0;for(const s of unidas()){const q=s.q;q.down=0;q.rev=0;q.maxHp=P1.maxHp;q.hp=q.maxHp}}
 function coopStep(dt){
   if(!coop)return;
+  if(!(typeof redInv==='function'&&redInv()))coop.mult=multN();
   for(const s of unidas()){s.q.maxHp=P1.maxHp;if(s.q.hp>s.q.maxHp)s.q.hp=s.q.maxHp}
   const J=jugadores();
   for(const q of J){
@@ -4243,13 +4246,31 @@ function coopStep(dt){
   if(P1.down===1&&!J.some(q=>q!==P1&&!q.down)){P1.down=0;die();return}
   for(const s of unidas())if(!s.q.down&&state==='play')conJ(s,()=>updatePlayer(dt));
   if(P1.down)return;
-  /* el hilo de luz: si una llama se aleja demasiado o se queda fuera de la arena, J1 tira de ella */
-  for(const s of unidas()){const q=s.q;if(q.down)continue;
-    let fuera=Math.abs(q.x-P1.x)>VW*.8||Math.abs(q.y-P1.y)>VH*.8;
+  /* el hilo de luz: si las llamas se separan demasiado, la que va más cerca del objetivo tira de las demás
+     (antes tiraba siempre J1: si la otra llama iba por delante y J1 no lograba un salto, se quedaba atrás).
+     Con un guardián despierto tira J1, que es quien está en la arena. */
+  const L=hiloLider();
+  for(const q of jugadores()){if(q===L||q.down)continue;
+    let fuera=Math.abs(q.x-L.x)>VW*.8||Math.abs(q.y-L.y)>VH*.8;
     if(boss&&boss.alive&&ARENA[boss.kind]){const A=ARENA[boss.kind],tx=(q.x+q.w/2)/T,ty=(q.y+q.h/2)/T;if(tx<A.x0||tx>A.x1||ty<A.y0||ty>A.y1)fuera=true}
-    if(fuera){burst(q.x+q.w/2,q.y+q.h/2,JCOL[s.n],14,160,0);junto(q,s.n,-P1.face);q.vx=q.vy=0;q.dash=0;q.dive=0;
-      burst(q.x+q.w/2,q.y+q.h/2,JCOL[s.n],18,180,-40);snd('dash')}}
+    if(fuera){const n=numJ(q),c=JCOL[n]||'#ffb35a';burst(q.x+q.w/2,q.y+q.h/2,c,14,160,0);juntoA(q,n,L,-L.face);q.vx=q.vy=0;q.dash=0;q.dive=0;
+      burst(q.x+q.w/2,q.y+q.h/2,c,18,180,-40);snd('dash');
+      if(q===P1)say('El hilo de luz',`La llama ${numJ(L)} va por delante y tira de ti`,2.5)}}
 }
+let hiloL=null;
+function hiloLider(){
+  if(boss&&boss.alive)return hiloL=P1;
+  const ob=typeof objective==='function'?objective():null,act=jugadores().filter(q=>!q.down);
+  if(!ob||ob.length<3||act.length<2)return hiloL=P1;
+  const d=q=>Math.hypot((q.x+q.w/2)/T-ob[1],(q.y+q.h/2)/T-ob[2]);
+  let b=act[0];for(const q of act)if(d(q)<d(b))b=q;
+  // para no ir de una a otra: la que ya tiraba sigue tirando salvo que otra le saque 8 casillas
+  const ant=act.includes(hiloL)?hiloL:P1.down?b:P1;
+  return hiloL=d(b)<d(ant)-8?b:ant}
+/* como junto(), pero al lado de cualquier llama */
+function juntoA(q,n,L,lado){const d=24*Math.max(1,n-1),s=lado||-1;
+  for(const dx of[s*d,-s*d,s*24,-s*24,0])if(libreEn(L.x+dx,L.y,q.w,q.h)){q.x=L.x+dx;q.y=L.y;return}
+  q.x=L.x;q.y=L.y}
 /* la cámara mira al centro del grupo */
 function camJ2(){if(!coop)return null;const L=jugadores().filter(q=>q.down!==2);if(L.length<2)return null;
   let x=0,y=0;for(const q of L){x+=q.x+q.w/2;y+=q.y+q.h/2}return[x/L.length-VW/2,y/L.length-VH/2-10]}
@@ -4312,6 +4333,26 @@ function almaCae(q,dt){
   if(ny>H*T-q.h-T){ny=Math.min(q.y,H*T-q.h-T);q.vy=0}
   q.y=ny;q.vx=0}
 {const f0=coopStep;coopStep=function(dt){if(coop&&state==='play')for(const q of jugadores())if(q.down)almaCae(q,dt);return f0.apply(this,arguments)}}
+/* ---------- en compañía, cualquier llama recoge y abre ----------
+   Antes sólo la primera llama recogía reliquias, lágrimas, páginas y prendas caídas, abría cofres, descansaba en los
+   faroles y hablaba con los vecinos: las demás pasaban por encima y no pasaba nada. Ahora cada llama encendida hace
+   lo mismo que la primera, con su cuerpo y sus botones. Lo que una consigue es de todo el grupo. */
+const otrasActivas=()=>coop&&state==='play'&&!(typeof redInv==='function'&&redInv())?unidas().filter(s=>!s.q.down):[];
+// los avisos de «↑ hablar», «↑ descansar»… siguen siendo los de la llama de esta pantalla
+function cercanias(){const L=[...LANT,...NPCS,...TABS,...chests,mirror];return{L,v:L.map(o=>o&&o.near)}}
+function devolverCercanias(c){c.L.forEach((o,i)=>{if(o)o.near=c.v[i]})}
+{const f0=interact;interact=function(dt){const r=f0.apply(this,arguments);
+  for(const s of otrasActivas()){if(state!=='play')break;
+    const z=[zone,zoneKey,zoneT],c=cercanias();
+    try{conJ(s,()=>f0.call(this,0))}finally{zone=z[0];zoneKey=z[1];zoneT=z[2];devolverCercanias(c)}}
+  return r}}
+{const f0=updateLoot;updateLoot=function(dt){const r=f0.apply(this,arguments);for(const s of otrasActivas())conJ(s,()=>f0.call(this,0));return r}}
+{const f0=updatePages;updatePages=function(){const r=f0.apply(this,arguments);for(const s of otrasActivas())conJ(s,()=>f0.call(this));return r}}
+// cofres: sí; el espejo (armario) y los ecos de los guardianes siguen siendo cosa de cada pantalla
+{const f0=interact2;interact2=function(){const r=f0.apply(this,arguments);
+  for(const s of otrasActivas()){if(state!=='play')break;const ow=openWard,rc=revConf,c=cercanias();
+    openWard=()=>{};try{conJ(s,()=>f0.call(this))}finally{openWard=ow;revConf=rc;devolverCercanias(c)}}
+  return r}}
 /* ---------- curarse: las manos tejen la llama ----------
    Al mantener «curar», la llama saca las manos de la capa y las junta delante del pecho. Hilos de luz vienen de
    alrededor en espiral y se enrollan entre las manos, donde crece una brasa. Al completarse, la aprieta contra el
@@ -5395,6 +5436,13 @@ const JEFE_ESPERA=7;
   ctx.globalAlpha=k*.8;ctx.strokeStyle='#b8ffc0';ctx.lineWidth=1.5;ctx.beginPath();ctx.roundRect(x-6,y-5,w+12,18,9);ctx.stroke();
   ctx.globalCompositeOperation='source-over';ctx.globalAlpha=k;ctx.font='bold 13px "Alegreya Sans",sans-serif';ctx.textAlign='left';ctx.fillStyle='#b8ffc0';ctx.shadowColor='#000';ctx.shadowBlur=6;
   ctx.fillText('✚ se recupera',x+w+14,y+8);ctx.restore()}}
+/* ---------- volver a un guardián sin pararlo todo ----------
+   La primera vez, el guardián se presenta y el juego espera a que lo leas. Al volver (después de apagarte, por
+   ejemplo) ya no se detiene nada: su frase sale abajo y se va sola, y el combate empieza tras un respiro corto. */
+{const f0=startBoss;startBoss=function(k){const ya=!!met[k],r=f0.apply(this,arguments);
+  if(ya&&!jefeSeco&&state==='talk'&&talk&&boss&&boss.alive){const n=talk.name,l=(talk.lines||[]).find(x=>typeof x==='string');
+    talk=null;state='play';jefeGracia=Math.max(jefeGracia,1);if(l)say(n,l,2.5)}
+  return r}}
 /* ---------- cada guardián con su método y sus ataques propios: ninguno comparte tipo de ataque ----------
    Principal: Campanero (anillos, onda de suelo, badajo) · Madre Cirio (cera que se encharca, goteo del techo)
    Lúmina (orbes) · Raíz Sedienta (raíces, semillas, barrido, madriguera) · Nevisca (abanico de hielo, ventisca,
@@ -5930,6 +5978,92 @@ function mapaPintar(ox,oy,s,px0,py0,pw,ph){
   for(const l of LANT)o.push([X(l.x/T),Y(l.y/T-1),10]);
   for(const n of NPCS)if(talked[n.id])o.push([X(n.tx+.5),Y(n.ty)-6,26]);
   return o}}
+/* ---------- el mapa como un plano de cueva dibujado a mano ----------
+   Las salas ya no son rectángulos: la forma de lo descubierto se suaviza y se le da un borde irregular de roca,
+   con una línea de tinta gruesa y otra fina por fuera, roca rayada alrededor y cada zona con su color de acuarela,
+   que se funde con la de al lado. Encima van las plataformas, los pinchos y las puertas selladas.
+   Lo que no cambia nunca (el ruido de la roca, el rayado, la acuarela y el papel) se pinta una vez; al descubrir
+   algo nuevo sólo se repite la forma, y sólo al abrir el mapa. El plano entero se pinta a una escala fija y se
+   amplía o reduce al dibujarlo. */
+const MC={R:0,pad:3,est:null,ver:-1,cv:null,cent:{},papel:null};
+function mcLienzo(w,h){const c=document.createElement('canvas');c.width=w;c.height=h;return c}
+function mcEstatico(){
+  if(MC.est)return MC.est;
+  const R=MC.R=MOVIL?7:Math.max(7,Math.min(12,Math.floor(Math.sqrt(2.6e6/(W*H))))),pad=MC.pad*R,CW=W*R+pad*2,CH=H*R+pad*2;
+  let sem=7;const rnd=()=>{sem=(sem*16807)%2147483647;return sem/2147483647};
+  // ruido suave en dos tamaños (se repite en mosaico): ondula las paredes y mancha la acuarela
+  const tabla=(g)=>{const gw=Math.ceil(CW/g)+2,gh=Math.ceil(CH/g)+2,a=new Float32Array(gw*gh);for(let i=0;i<a.length;i++)a[i]=rnd();return{g,gw,gh,a}};
+  const t1=tabla(R*2.6),t2=tabla(R*.9);
+  const ruido=(px,py,t)=>{const fx=px/t.g,fy=py/t.g,x0=Math.floor(fx),y0=Math.floor(fy),tx=fx-x0,ty=fy-y0,sx=tx*tx*(3-2*tx),sy=ty*ty*(3-2*ty),
+    q=(i,j)=>t.a[(((y0+j)%t.gh+t.gh)%t.gh)*t.gw+((x0+i)%t.gw+t.gw)%t.gw];return (q(0,0)*(1-sx)+q(1,0)*sx)*(1-sy)+(q(0,1)*(1-sx)+q(1,1)*sx)*sy};
+  const nz=new Float32Array(CW*CH);
+  for(let py=0,j=0;py<CH;py++)for(let px=0;px<CW;px++,j++)nz[j]=(ruido(px,py,t1)-.5)*.34+(ruido(px,py,t2)-.5)*.12;
+  // rayado de la roca
+  const raya=mcLienzo(CW,CH),hx=raya.getContext('2d');hx.strokeStyle='rgba(233,200,138,.45)';hx.lineWidth=Math.max(1,R*.12);hx.lineCap='round';hx.beginPath();
+  for(let i=0,n=CW*CH/(R*R*.45);i<n;i++){const x=rnd()*CW,y=rnd()*CH,l=R*(.35+rnd()*.5),a=-.9+rnd()*.25;hx.moveTo(x,y);hx.lineTo(x+Math.cos(a)*l,y+Math.sin(a)*l)}hx.stroke();
+  // acuarela de todas las zonas (también de lo que aún no se ve: la forma la recorta después)
+  const Z=mcLienzo(CW,CH),zx=Z.getContext('2d');
+  for(let y=0;y<H;y++){let x=0;while(x<W){if(solid(map[y*W+x])){x++;continue}const k=mapaZK(x,y);let e=x+1;while(e<W&&!solid(map[y*W+e])&&mapaZK(e,y)===k)e++;
+    zx.fillStyle=mapaTono(k).med;zx.fillRect(pad+x*R-.5,pad+y*R-.5,(e-x)*R+1,R+1);x=e}}
+  const A=mcLienzo(CW,CH),ax=A.getContext('2d');ax.fillStyle='#2a1f15';ax.fillRect(0,0,CW,CH);ax.globalAlpha=.9;ax.filter=`blur(${R*1.4}px)`;ax.drawImage(Z,0,0);ax.filter='none';ax.globalAlpha=1;
+  {const d=ax.getImageData(0,0,CW,CH),a=d.data;for(let py=0,i=0;py<CH;py++)for(let px=0;px<CW;px++,i+=4){const n=(ruido(px*.7,py*.7,t1)-.5)*46+(ruido(px*2,py*2,t2)-.5)*18;a[i]+=n;a[i+1]+=n;a[i+2]+=n*.8}ax.putImageData(d,0,0)}
+  return MC.est={CW,CH,pad,nz,raya,acu:A,R}}
+// dilata una forma dibujándola en corona; devuelve un lienzo del color pedido
+function mcDilatar(src,r,col,n=16){const c=mcLienzo(src.width,src.height),x=c.getContext('2d');for(let i=0;i<n;i++){const a=i/n*Math.PI*2;x.drawImage(src,Math.cos(a)*r,Math.sin(a)*r)}
+  x.globalCompositeOperation='source-in';x.fillStyle=col;x.fillRect(0,0,c.width,c.height);return c}
+function mcConstruir(){
+  const E=mcEstatico(),{CW,CH,pad,R}=E,vis=i=>seen[i]&&!solid(map[i]);
+  // 1. lo descubierto, suavizado y con borde de roca
+  const B=mcLienzo(CW,CH),bx=B.getContext('2d');bx.fillStyle='#fff';const cent={};
+  for(let y=0;y<H;y++){let x=0;while(x<W){if(!vis(y*W+x)){x++;continue}let e=x+1;while(e<W&&vis(y*W+e))e++;bx.fillRect(pad+x*R-.5,pad+y*R-.5,(e-x)*R+1,R+1);
+    for(let q=x;q<e;q++){const z=zoneAt(q,y);if(!z)continue;const c=cent[z[0]]||(cent[z[0]]={n:0,sx:0,sy:0,pts:[]});c.n++;c.sx+=q;c.sy+=y;if(c.pts.length<4000)c.pts.push(q,y)}x=e}}
+  // el nombre va en la casilla descubierta más cercana al centro (en las zonas en L el centro puede caer en la roca)
+  for(const k in cent){const c=cent[k],mx=c.sx/c.n,my=c.sy/c.n;let b=1e9,bxp=mx,byp=my;for(let i=0;i<c.pts.length;i+=2){const d=(c.pts[i]-mx)**2+(c.pts[i+1]-my)**2*2.5;if(d<b){b=d;bxp=c.pts[i];byp=c.pts[i+1]}}
+    MC.cent[k]=[(bxp+mx)/2+.5,byp+.5];if(b>9)MC.cent[k]=[bxp+.5,byp+.5]}
+  const S=mcLienzo(CW,CH),sx=S.getContext('2d');sx.filter=`blur(${R*1.25}px)`;sx.drawImage(B,0,0);sx.filter='none';
+  {const d=sx.getImageData(0,0,CW,CH),a=d.data,nz=E.nz;for(let j=0,i=3;j<nz.length;j++,i+=4){const v=a[i]/255+nz[j],t=(v-.45)*6+.5;a[i-3]=a[i-2]=a[i-1]=255;a[i]=t<=0?0:t>=1?255:t*255}sx.putImageData(d,0,0)}
+  const F=MC.cv&&MC.cv.width===CW&&MC.cv.height===CH?MC.cv:mcLienzo(CW,CH),f=F.getContext('2d');f.clearRect(0,0,CW,CH);
+  // 2. roca rayada alrededor
+  {const Rk=mcDilatar(S,R*1.6,'#000'),H2=mcLienzo(CW,CH),hx=H2.getContext('2d');hx.drawImage(E.raya,0,0);hx.globalCompositeOperation='destination-in';hx.filter=`blur(${R*.6}px)`;hx.drawImage(Rk,0,0);hx.filter='none';f.drawImage(H2,0,0)}
+  // 3. tinta: línea gruesa pegada a la pared y otra fina por fuera
+  const tinta='#e9c88a';f.drawImage(mcDilatar(S,R*.42,tinta),0,0);
+  {const T2=mcDilatar(S,R*.75,tinta),t2=T2.getContext('2d');t2.globalCompositeOperation='destination-out';t2.drawImage(mcDilatar(S,R*.62,'#000'),0,0);f.globalAlpha=.55;f.drawImage(T2,0,0);f.globalAlpha=1}
+  // 4. acuarela con sombra junto a las paredes, recortada a la forma
+  {const A=mcLienzo(CW,CH),ax=A.getContext('2d');ax.drawImage(E.acu,0,0);
+    const I=mcLienzo(CW,CH),ix=I.getContext('2d');ix.fillStyle='#000';ix.fillRect(0,0,CW,CH);ix.globalCompositeOperation='destination-out';ix.drawImage(S,0,0);
+    ax.globalAlpha=.55;ax.filter=`blur(${R*.9}px)`;ax.drawImage(I,0,0);ax.filter='none';ax.globalAlpha=1;ax.globalCompositeOperation='destination-in';ax.drawImage(S,0,0);f.drawImage(A,0,0)}
+  // 5. plataformas, pinchos y puertas selladas
+  const X=x=>pad+x*R,Y=y=>pad+y*R,lw=Math.max(1,R*.16);
+  f.strokeStyle='rgba(240,214,170,.55)';f.lineWidth=lw*.8;f.lineCap='round';f.beginPath();
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){const i=y*W+x;if(!seen[i])continue;const t=map[i];
+    if(t===3){f.moveTo(X(x)+1,Y(y)+lw*.5);f.lineTo(X(x+1)-1,Y(y)+lw*.5)}}f.stroke();
+  f.fillStyle='#e0604a';f.beginPath();
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){const i=y*W+x;if(!seen[i]||map[i]!==2)continue;for(let k=0;k<3;k++){const a=X(x)+k*R/3;f.moveTo(a,Y(y+1));f.lineTo(a+R/6,Y(y+1)-R*.45);f.lineTo(a+R/3,Y(y+1))}}f.fill();
+  f.fillStyle='rgba(255,196,106,.9)';
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){if(map[y*W+x]!==5)continue;
+    if([[1,0],[-1,0],[0,1],[0,-1]].some(([dx,dy])=>{const nx=x+dx,ny=y+dy;return nx>=0&&ny>=0&&nx<W&&ny<H&&vis(ny*W+nx)}))f.fillRect(X(x)+R*.2,Y(y),R*.6,R)}
+  MC.cv=F;MC.ver=mapaVer}
+// el papel del pergamino: grano fino y bordes oscurecidos (una vez por tamaño)
+function mcPapel(w,h){if(MC.papel&&MC.papel.width===w&&MC.papel.height===h)return MC.papel;
+  const c=mcLienzo(w,h),x=c.getContext('2d');x.fillStyle='#1b140d';x.fillRect(0,0,w,h);
+  const d=x.getImageData(0,0,w,h),a=d.data;let sem=11;const rnd=()=>{sem=(sem*16807)%2147483647;return sem/2147483647};
+  for(let i=0;i<a.length;i+=4){const n=(rnd()-.5)*7;a[i]+=n;a[i+1]+=n*.9;a[i+2]+=n*.7}x.putImageData(d,0,0);
+  const g=x.createRadialGradient(w/2,h/2,Math.min(w,h)*.3,w/2,h/2,Math.max(w,h)*.7);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(0,0,0,.55)');x.fillStyle=g;x.fillRect(0,0,w,h);
+  return MC.papel=c}
+mapaPintar=function(ox,oy,s,px0,py0,pw,ph){
+  if(!mapInfo)return;
+  ctx.drawImage(mcPapel(pw-16,ph-16),px0+8,py0+8);
+  if(!MC.cv||MC.ver!==mapaVer)mcConstruir();
+  const k=s/MC.R,pad=MC.pad*MC.R;
+  ctx.drawImage(MC.cv,ox-pad*k,oy-pad*k,MC.cv.width*k,MC.cv.height*k)};
+// dónde va el nombre de una zona: su punto descubierto más céntrico
+function mapaCentro(n,b){return MC.cent[n]||[(b.x0+b.x1+1)/2,(b.y0+b.y1+1)/2]}
+// los nombres: letra de grabado con un halo del color del papel, sin cajas; si caen fuera del pergamino no se dibujan
+// (antes se arrimaban al borde y se amontonaban unos sobre otros al acercar el mapa)
+function mapaNombre(n,lx,ly){const tw=ctx.measureText(n).width;
+  if(lx-tw/2<44||lx+tw/2>VW-44||ly<84||ly>VH-74)return;
+  const f0=ctx.fillStyle;ctx.shadowBlur=0;ctx.lineJoin='round';ctx.lineWidth=4;ctx.strokeStyle='rgba(20,14,9,.88)';ctx.strokeText(n,lx,ly+5);
+  ctx.fillStyle=n===zone?'#ffd59a':'#f3dcae';ctx.fillText(n,lx,ly+5);ctx.fillStyle=f0}
 /* ---------- misiones de los vecinos y legado de la nación de las velas ----------
    Cada parte define MISIONES (en su 6_misiones.js). Una misión la ofrece un vecino cuando se cumplen sus condiciones
    (guardianes, decisiones, otras misiones, el arma, el clima…), tiene pasos que se comprueban solos y termina con una
@@ -6085,7 +6219,7 @@ function misBuscando(){const R=[];for(const m of misActivas()){const s=misSt(m.i
 {const f0=misionesTick;misionesTick=function(dt){
   if(state==='play'&&!(typeof redInv==='function'&&redInv()))for(const[m,s,q]of misBuscando()){const S=q.sitios();
     S.forEach(([tx,ty],j)=>{const g=s[q.clave]||(s[q.clave]={});if(g[j])return;const x=tx*T+T/2,y=ty*T+T/2;
-      if(Math.abs(p.x+p.w/2-x)<26&&Math.abs(p.y+p.h/2-y)<34){g[j]=1;snd('chime');burst(x,y,(OBJ_MIS[q.o]||['','#ffe0a0'])[1],16,180,-40);
+      if((typeof jugA==='function'?jugA():[p]).some(o=>Math.abs(o.x+o.w/2-x)<26&&Math.abs(o.y+o.h/2-y)<34)){g[j]=1;snd('chime');burst(x,y,(OBJ_MIS[q.o]||['','#ffe0a0'])[1],16,180,-40);
         const n=q.cogidos(),tot=Math.min(q.nObj,S.length);say(m.t,n>=tot?'¡Ya están todos!':`${(OBJ_MIS[q.o]||['Objeto'])[0]}: ${n} de ${tot}`,2.5)}})}
   return f0.apply(this,arguments)}}
 function dibObjMis(k,x,y,t){const c=(OBJ_MIS[k]||['','#ffe0a0'])[1];
@@ -6362,9 +6496,7 @@ function mapaInput(dt){
     const m=mapInfo;if(m){mapaZ.cx=Math.max(m.bx0,Math.min(m.bx1+1,mapaZ.cx));mapaZ.cy=Math.max(m.by0,Math.min(m.by1+1,mapaZ.cy))}}
 }
 function mapaExtra(X,Y,s,seenAt){
-  // cuadrícula de pergamino
-  ctx.strokeStyle='rgba(220,180,120,.06)';ctx.lineWidth=1;ctx.beginPath();
-  for(let x=0;x<=W;x+=10){ctx.moveTo(X(x),Y(0));ctx.lineTo(X(x),Y(H))}for(let y=0;y<=H;y+=10){ctx.moveTo(X(0),Y(y));ctx.lineTo(X(W),Y(y))}ctx.stroke();
+  // (sin cuadrícula: el plano de cueva va sobre papel liso)
   const r=Math.max(3,Math.min(7,s*.7)),pu=.6+.4*Math.sin(time*4);
   // paredes agrietadas vistas (o todas, con la piedra del cartógrafo)
   if(!grietasMapa){grietasMapa=[];for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(map[y*W+x]===6&&map[(y-1)*W+x]!==6)grietasMapa.push([x,y])}
@@ -7507,6 +7639,23 @@ const redSigue=()=>redAnf()&&conectadas().length>0&&state==='play'&&menuAnf();
   const s=PLAZAS.find(x=>x.q===red.yo),o=p,c=chId,e=ward.eq;p=red.yo;
   if(s){const ch=chDe(s),eq=typeof pjEq==='function'?pjEq(ch):e;chId=ch;ward.eq=eq}
   try{return f0.apply(this,arguments)}finally{p=o;chId=c;ward.eq=e}}}
+/* ---------- en línea, los regalos son de todas ----------
+   Toda la partida corre en la pantalla del anfitrión, así que las prendas que se ganaban (cofres, misiones, logros)
+   iban sólo a su armario. Ahora, cada prenda nueva que entra en el armario del anfitrión durante la sala se manda a
+   las invitadas, que la guardan en su propio armario con un aviso. Lo que el anfitrión ya tenía antes no se reparte. */
+{const f0=mandarFoto;mandarFoto=function(){
+  if(redAnf()&&typeof ward!=='undefined'){const ya=red.regalos||(red.regalos=new Set(Object.keys(ward.own)));
+    const nuevos=Object.keys(ward.own).filter(k=>ward.own[k]&&!ya.has(k));
+    if(nuevos.length){for(const k of nuevos)ya.add(k);for(const c of conectadas())try{c.conn.send({t:'regalo',ids:nuevos})}catch(e){}}}
+  return f0.apply(this,arguments)}}
+function regaloRecibido(ids){
+  const c=red&&red.copia,e0=ward.eq,ch0=chId;let n=0,ult=null;
+  for(const id of ids||[])if(typeof COSM!=='undefined'&&COSM[id]&&!ward.own[id]){ward.own[id]=1;n++;ult=id}
+  if(!n)return;
+  // se guarda con la ropa y la llama propias de esta pantalla, no con las del anfitrión que se ven ahora
+  if(c){ward.eq=c.eq;chId=c.chId}try{saveWard()}finally{ward.eq=e0;chId=ch0}
+  snd('chime');say(n>1?`${n} prendas compartidas`:COSM[ult].n,'La sala lo ha ganado y también es tuyo: ya está en tu armario',4)}
+{const f0=recibirInv;recibirInv=function(d){if(d&&d.t==='regalo'){regaloRecibido(d.ids);return}return f0.apply(this,arguments)}}
 /* ---------- imagen estable: nitidez según la pantalla, sin tirones y con calidad que se adapta al equipo ---------- */
 var rsSucio=true,rsDpr=0,rsTope=3,rsMed={n:0,s:0,baja:-1e9},interpP=[];
 // tope de nitidez: hasta 3× en escritorio (pantallas 4K y escalado de Windows), 2× en móvil; baja solo si el equipo no llega
@@ -7817,6 +7966,7 @@ const LORE={dash:'Las brasas que ardieron antes que tú te prestan su impulso. S
   glide:'Un vilano te sostiene: planea despacio sobre los vacíos.',
   vida:'Otra ascua arde contigo: aguantarás un golpe más antes de apagarte.'};
 let cerem=null,ceremBase=null;
+const ceremVistas=(()=>{try{return JSON.parse(localStorage.getItem('ascua-explicado')||'{}')||{}}catch(e){return{}}})();
 const ceremFoto=()=>({h:Object.keys(has).filter(k=>has[k]===true),m:p.maxHp});
 function ceremVigila(){
   if(state==='title'||state==='setup'||state==='story'||state==='dead'||state==='win'){ceremBase=null;return}
@@ -7825,6 +7975,8 @@ function ceremVigila(){
   const nuevos=f.h.filter(k=>!ceremBase.h.includes(k)),vida=f.m>ceremBase.m;ceremBase=f;
   if(nuevos.length>1||forja||(!nuevos.length&&!vida))return;
   const k=nuevos[0]||'vida';
+  // se explica sólo la primera vez (en cualquier parte de la trilogía); luego basta el aviso de abajo, sin parar el juego
+  if(ceremVistas[k])return;ceremVistas[k]=1;try{localStorage.setItem('ascua-explicado',JSON.stringify(ceremVistas))}catch(e){}
   cerem={t:0,k,title:msg&&msg.title||(vida?'Una ascua más':'Nuevo poder'),sub:msg&&msg.sub||'',lore:LORE[k]||''};msg=null;
   snd('chime');flash=Math.max(flash,.45);shake=Math.max(shake,6);
   for(let i=0;i<40;i++){const a=i/40*TAU;parts.push({x:p.x+p.w/2,y:p.y+p.h/2,vx:Math.cos(a)*260,vy:Math.sin(a)*260,life:.8,max:.8,col:'#ffd890',s:3,g:0,add:1})}

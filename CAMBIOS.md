@@ -15,7 +15,22 @@ Las versiones para descargar están en [Releases](https://github.com/ComandersX/
 
 Cambios que ya se pueden probar en la web y que entrarán en la próxima versión para Windows y móvil.
 
-(Nada todavía.)
+**Cambiado (el mapa)**
+- **El mapa es un plano de cueva dibujado a mano.** Las salas ya no son rectángulos: tienen el borde irregular de la roca y las esquinas redondeadas, con una línea de tinta gruesa y otra fina por fuera, la roca de alrededor rayada a mano y cada zona con su color de acuarela, que se funde con la de al lado. Va sobre papel oscuro, sin cuadrícula.
+- Los nombres de zona van sin cajas, con letra de grabado, en el punto más céntrico de lo que has recorrido de cada zona.
+
+**Cambiado (jugar con otras llamas)**
+- **La dificultad en grupo es una por llama:** con dos llamas, ×2; con tres, ×3; con cuatro, ×4. Cambia sola cuando una llama entra o se va. En la pausa se ve cuál hay.
+- **Cualquier llama recoge y abre.** Antes sólo la primera llama recogía reliquias, lágrimas, páginas de la Crónica, objetos de misión y prendas caídas, abría cofres, descansaba en los faroles y hablaba con los vecinos; las demás pasaban por encima sin conseguir nada. Ahora cualquiera puede, y lo que consigue es de todo el grupo.
+- **En línea, los regalos son de todas:** cada prenda que se gana durante la sala llega también al armario de cada invitada, con un aviso.
+- **El hilo de luz tira hacia la llama que va por delante.** Si las llamas se separan demasiado, la que está más cerca del objetivo trae a las demás, aunque no sea la primera. Así, si una no consigue un salto, la otra puede llevarla. Con un guardián despierto sigue tirando la primera llama.
+
+**Cambiado (menos pausas)**
+- **Las explicaciones que detienen el juego salen sólo la primera vez:** al ganar un poder o una ascua de vida, la pantalla que lo explica aparece una vez en toda la trilogía; las siguientes veces basta el aviso de abajo, sin parar.
+- **Al volver a un guardián** (después de apagarte, por ejemplo) ya no se detiene nada: su frase sale abajo y se va sola, y el combate empieza tras un respiro corto. La primera vez se sigue presentando.
+
+**Arreglado**
+- Al acercar el mapa, los nombres de las zonas que quedaban fuera se amontonaban en el borde. Ahora no se dibujan.
 
 ---
 

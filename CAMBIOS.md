@@ -15,6 +15,14 @@ Las versiones para descargar están en [Releases](https://github.com/ComandersX/
 
 Cambios que ya se pueden probar en la web y que entrarán en la próxima versión para Windows y móvil.
 
+(Nada todavía.)
+
+---
+
+## 1.18.0 · Cada llama, la suya — 17-12-2026
+
+> Si tienes la 1.17, el botón Actualizar descarga el instalador completo, porque las voces nuevas sólo viajan en él.
+
 **Añadido**
 - **Cada llama tiene su arma de serie y su forma de atacar:**
   - **Ascua**, la aguja de siempre: tajos equilibrados.
@@ -22,6 +30,112 @@ Cambios que ya se pueden probar en la web y que entrarán en la próxima versió
   - **Tea**, un *Mazo de cera*: lento, golpea de arriba abajo y lanza lejos a lo que toca; si golpea hacia delante con los pies en el suelo, levanta una onda que alcanza a las criaturas que están un poco más allá.
   - Cada una lleva su arma a la espalda (se ve al elegir personaje, en el armario y jugando). El *Hilo de pábilo* y la *Despabiladera* siguen ganándose igual y sirven a las tres; se cambian en la pausa.
   - La mejora de la tienda «Aguja» pasa a llamarse «Filo» y sube el daño de cualquier arma.
+- **Cada llama tiene su propia figura**, no solo sus colores:
+  - **Ascua**, la capa larga con capucha de siempre, rota por abajo, con un broche de brasa.
+  - **Pavesa**, ligera: túnica corta con vuelo, piernas largas, bufanda de dos puntas que ondea al correr y capucha puntiaguda que le cae hacia atrás.
+  - **Tea**, robusta: poncho ancho con flecos, hombreras de cera, cinturón con hebilla, botas y sombrero de ala ancha (con un adorno en la cabeza, se quita el sombrero).
+  - Y cada una tiene su cara y su tamaño: Ascua, la capucha redonda con la cara en sombra y dos ojos de brasa; Pavesa, más pequeña, con la cabeza de huevo, la cara de cera al aire, flequillo, mofletes y ojos grandes; Tea, más grande, con la cabeza ancha como un bloque de cera, una rendija de visera, ojos estrechos y una ceja gruesa.
+
+**Cambiado (el armario)**
+- **Cada llama tiene su propio armario.** Las prendas ya no son de todas: cada una es de Ascua, de Pavesa o de Tea (sólo «Sin adorno» es común). Lo que ya tenías sigue siendo tuyo y aparece en el armario de su dueña.
+- **Siete prendas nuevas** para completar los tres armarios: Capa de Cometa y Flor de Cera (Pavesa), Velo de Luto y Estela de Bruma (Ascua), Capa de Cuero Curtido, Llama de Herrumbre y Estela de Yunque (Tea).
+- **Cada prenda se gana de una manera que no se repite en ninguna otra**, jugando con su dueña. Nada cae al azar: ni las criaturas sueltan prendas ni los guardianes hacen tiradas. El armario dice qué hay que hacer, cuánto llevas y lo difícil que es (★ fácil, ★★ media, ★★★ difícil). Lo que se cuenta (faroles, criaturas, kilómetros, misiones…) se suma en las tres partes.
+  - **Ascua:**
+    - ★ Capa de Noche: descansa en 8 faroles distintos.
+    - ★★★ Capa de Sombra: vence a un guardián sin que te toque.
+    - ★ Capa de Ceniza: apágate 5 veces y vuelve a levantarte.
+    - ★★ Capa de Cera: supera la Prueba de la Cera.
+    - ★★★ Manto de la Hoguera: supera la Prueba de los dos fuegos.
+    - ★ Llama de Rescoldo: quédate 60 segundos quieta junto a un farol, sin tocar nada.
+    - ★★ Llama Blanca: vence a un guardián sin curarte ni una vez.
+    - ★★★ Llama Carmesí: vence a un guardián cuando sólo te queda 1 ascua de vida.
+    - ★★ Corona del Campanario: gana 3 revanchas en los ecos de los guardianes.
+    - ★ Velo de Luto: habla con todos los vecinos de una parte.
+    - ★★★ Estela de Cera Viva: recoge todas las lágrimas (o brasas) de una parte.
+    - ★★ Estela de Bruma: aguanta 20 segundos seguidos en el calor más fuerte.
+    - ★ Llama Escarchada (secuela): cúrate 30 veces.
+    - ★★ Llama de Cerera (precuela): juega 3 horas en total.
+  - **Pavesa:**
+    - ★★★ Capa de Aurora: explora el 90 % del mapa de una parte.
+    - ★ Capa de Polilla: vence a 20 polillas.
+    - ★★ Capa de Savia: supera la Prueba del Faro.
+    - ★★ Capa de Cometa: encadena 8 saltos de pared sin tocar el suelo.
+    - ★ Llama de Candela: embiste 150 veces.
+    - ★★ Llama de Polilla: pasa 6 segundos seguidos en el aire.
+    - ★★★ Llama Prismática: vence a un guardián en menos de 60 segundos.
+    - ★ Llama de Savia: vence a 20 plantas espinosas.
+    - ★ Orejas de Saltarín: vence a 20 saltarines.
+    - ★★ Halo de Lúmina: encuentra 8 escondites en una parte.
+    - ★ Flor de Cera: cumple 5 misiones de los vecinos.
+    - ★★ Estela de Pétalo: vence a 15 criaturas sin tocar el suelo.
+    - ★ Estela de Polvo: recorre 5 kilómetros.
+    - ★★ Estela de Ámbar: junta 400 de ámbar a la vez.
+    - ★★ Capa de Vilano (secuela): planea 15 segundos seguidos con el vilano.
+    - ★★★ Llama del Alba (secuela): vence a todos los guardianes de una parte.
+  - **Tea:**
+    - ★ Capa de Bronce: vence a un guardián.
+    - ★★ Capa de Escarcha: supera la Prueba de la Ceniza.
+    - ★ Capa de Musgo: vence a 60 criaturas.
+    - ★★ Capa de Vino: vence a 15 criaturas seguidas sin que te toquen.
+    - ★★ Capa de Cuero Curtido: vence a un guardián con otra llama a tu lado.
+    - ★★ Llama Dorada: compra 5 mejoras en la forja de los faroles.
+    - ★★ Llama Fría: aguanta 20 segundos seguidos en el frío más duro.
+    - ★★ Llama de Bronce: vence a 4 guardianes distintos.
+    - ★ Llama de Herrumbre: encuentra 5 reliquias en una parte.
+    - ★ Cuernos de Cascarón: vence a 20 cascarones.
+    - ★★★ Astas de Raíz: acoge a 2 comienzos odiados.
+    - ★★ Tiara de Carámbanos: vence a un guardián sin embestir ni una vez.
+    - ★★★ Estela del Farero: cumple 15 misiones de los vecinos.
+    - ★ Estela de Plata: explora el 60 % del mapa de una parte.
+    - ★★ Estela de Yunque: inclina tu legado 8 puntos hacia una facción.
+    - ★★ Capa de Corteza (secuela): acierta 1000 golpes.
+    - ★★ Capa del Campanario (precuela): abre todos los cofres de una parte.
+    - ★★ Capa del Nevero (precuela): vence a un guardián con un arma que no sea la tuya de siempre.
+  - Aparte, cuatro se siguen ganando en un sitio concreto: la Máscara de Hollín (Ascua), en el cofre de un pasadizo secreto, y las de los tres guardianes menores.
+  - Los demás cofres de pasadizo guardan ahora ámbar.
+- **Cada prenda tiene su forma, no sólo su color.** Cada capa lleva un detalle propio (estrellas, broche de luna, musgo, goterones de cera, carámbanos, alas de polilla, humo, lenguas de fuego, un sol en el horizonte, costuras de cuero, cometas…), adaptado a la figura de cada llama. Cada llama de la cabeza tiene su tamaño y su silueta, y algunas llevan adornos: lenguas dobles o triples, chispas que giran, una corona de destellos, un halo, cristales, hojas. Cada estela suelta su propia forma: pétalos, estrellas, gotas, humo, bruma, rayas, aros, chispas en cruz.
+
+**Añadido (misiones)**
+- **Cinco veces más misiones: 40 o más en cada parte** (42 en la primera, 41 en la secuela y 45 en la precuela; antes había 8). Cada vecino tiene una cadena propia que se abre según avanzas, con su forma de hablar y una decisión al final que inclina tu legado.
+- **Pasos nuevos de misión:** ir a una zona concreta, buscar objetos repartidos por el suelo de una zona (cartas, moldes, plumas, carámbanos, flores, savia, campanillas…) y llevar algo hasta un sitio, flotando a tu lado. Son los únicos objetos que se repiten entre zonas: cada misión pone los suyos donde le toca.
+- En el mapa, los objetos que faltan salen como puntos morados y la zona adonde hay que ir, con un recuadro que late.
+- El diario de misiones se desplaza: doce a la vista, con cuántas hay arriba y abajo.
+
+**Cambiado (los guardianes)**
+- **Los guardianes duermen hasta que tú decides.** Entrar en su sala ya no empieza el combate: el guardián duerme en su sitio, respirando, con zetas que suben. Un muro de bruma a su altura no deja pasar de largo, así que para seguir adelante hay que despertarlo (↑ a su lado o un golpe) y vencerlo. Mientras duerme puedes volver por donde has venido, a un farol o a la tienda, y regresar cuando quieras. Si caes en el combate, al volver lo encuentras dormido otra vez.
+- **Nevisca ya no lanza carámbanos mientras sopla su ventisca:** espera a que amaine para el siguiente ataque.
+- **Los guardianes se recuperan si los dejas tranquilos.** Tras 7 segundos sin recibir un golpe empiezan a recobrar vida poco a poco, cada vez más deprisa. Unas motas de luz se les meten dentro, la barra late en verde y aparece «✚ se recupera». Un solo golpe lo corta en seco. No pasa mientras están escondidos ni mientras tú estás caída.
+
+**Arreglado (jugar con otras llamas)**
+- **Una llama que se apaga en el aire deja su rescoldo en el suelo** (o en la plataforma de debajo), donde se puede reavivar. Antes se quedaba flotando donde cayó, a veces fuera del alcance de todas.
+- **Los avisos en mitad de un combate ya no detienen el juego** ni piden pulsar una tecla: «La llama se apaga», «¡Vuelve a arder!» y los demás salen y se van solos. Reavivar a una compañera ya no deja la pantalla congelada.
+- **Cada llama ve su propio golpe.** El tajo de una llama salía sólo cuando atacaba la primera, y con su postura; ahora cada una ve el suyo, y en línea el golpe se ve entero y fluido.
+- **En línea, cada pantalla sigue a su llama.** La cámara del anfitrión ya no se va al centro del grupo cuando se mueve un invitado, y cada invitado ve las criaturas que tiene cerca aunque estén lejos del anfitrión.
+- **En línea, los menús de una llama no detienen a las demás:** el armario, la tienda de los faroles, la pausa, el mapa, las opciones, la crónica y los logros del anfitrión dejan que el mundo siga para los invitados. Su llama se queda quieta y a salvo mientras mira.
+- **Al entrar en una sala, el invitado recibe el mapa entero**: puertas abiertas, muros rotos y atajos tal como los tiene el anfitrión. Antes ese mensaje era demasiado grande, se perdía sin avisar y el invitado podía encontrarse cerrado lo que el anfitrión ya había abierto.
+- Las fotos que manda el anfitrión pesan menos: lo que casi no cambia (reliquias, cofres, etapas, legado) sólo viaja cuando cambia.
+- Al apagarse la llama, la pantalla negra dura menos (1,3 s en vez de 1,8).
+- **En línea, cada invitado ve arriba a la izquierda su propia vida y su propio brillo**, con el color de su llama. Antes veía los del anfitrión.
+- Una llama que se apaga sobre un pozo sin fondo deja el rescoldo donde se apagó, en vez de caer fuera del mundo.
+
+**Añadido (aviso de versiones nuevas en Windows)**
+- **Windows avisa cuando sale una versión nueva**, con una notificación, aunque el juego esté cerrado: al iniciar sesión el juego mira en segundo plano si hay versión nueva, avisa y se cierra solo, sin abrir ventana. Mientras juegas, mira a los 20 segundos y luego cada 3 horas. Cada versión se avisa una sola vez.
+- Se quita y se pone en **Opciones › Actualizar** con ← →. Al desinstalar el juego, el aviso se quita también.
+
+**Mejorado (vida y brillo)**
+- **Las llamas de vida** van del color de la llama que llevas puesta, cada una con su vaivén y su respiración. Cada pocos segundos pasa una ola que las levanta una tras otra, y sueltan alguna chispa. Con una sola de vida, la última tiembla con un halo rojo que late. Los huecos vacíos guardan una brasa tenue que respira.
+- **La esfera de brillo** tiene dos capas de líquido con olas, burbujas que suben y un borde de luz en la superficie. Salpica al ganar brillo y hace un remolino al gastarlo. Cuando alcanza para curarte, el aro late y tres chispas giran alrededor.
+
+**Mejorado (curarse)**
+- **Curarse se ve.** La llama saca las manos de la capa y las junta delante del pecho. Hilos de luz llegan en espiral y se enrollan entre las manos, donde crece una brasa rodeada de destellos que giran cada vez más cerca. Al completarse, la aprieta contra el pecho: destello, un aro que se abre, chispas en estrella y gotas de luz que suben.
+- **Intentarlo sin brillo (o con la vida llena) también se ve:** junta las manos, la brasa chisporrotea y tiembla, y se apaga en humo.
+
+**Mejorado (el mapa)**
+- **El mapa se dibuja a limpio.** Antes era una imagen ampliada de un punto por casilla: bloques, escalones y bordes gruesos. Ahora cada sala tiene el tono de su zona, con luz bajo el techo, y las paredes son líneas finas y continuas con su sombra. Las plataformas son una raya, los pinchos unos dientes rojos y las puertas selladas un trazo dorado. De cerca se ve igual de nítido.
+- Los nombres de zona van sobre una etiqueta oscura, no se salen del pergamino y esquivan guardianes, faroles y vecinos.
+
+**Arreglado**
+- **Al elegir personaje con el ratón, todas las llamas acababan con la misma ropa.** La llama elegida se quedaba con la de la anterior, y así se guardaba. Ahora cada una se pone la suya, y las ropas que se guardaron mal (una llama con la ropa de serie de otra) se recuperan solas al abrir el juego.
 
 **Cambiado**
 - **La llama se mueve con más vida.** Se estira al despegar y se aplasta al caer, con un pequeño rebote que depende de la altura; se inclina hacia donde corre y hacia atrás al frenar; da un botecito en cada paso; se da la vuelta con un giro rápido en vez de cambiar de golpe; la capa se queda un poco atrás y vuela al caer; el golpe adelanta el cuerpo; al recibir un golpe se sacude, y de vez en cuando parpadea. Funciona igual para las cuatro llamas.

@@ -457,14 +457,12 @@ function drawMap(){
   const m=mapInfo,M=4,bx=Math.max(0,m.bx0-M),by=Math.max(0,m.by0-M),bw=Math.min(W,m.bx1+M+1)-bx,bh=Math.min(H,m.by1+M+1)-by;
   const s=Math.min((pw-40)/bw,(ph-40)/bh,10)*mapaZ.z,mcx=mapaZ.z>1?mapaZ.cx:bx+bw/2,mcy=mapaZ.z>1?mapaZ.cy:by+bh/2,ox=px0+pw/2-mcx*s,oy=py0+ph/2-mcy*s,X=tx=>ox+tx*s,Y=ty=>oy+ty*s;
   ctx.save();ctx.beginPath();ctx.rect(px0+8,py0+8,pw-16,ph-16);ctx.clip();
-  ctx.imageSmoothingEnabled=false;
-  ctx.globalAlpha=.35;ctx.filter='blur(3px)';ctx.drawImage(mapCv,ox,oy,W*s,H*s);ctx.filter='none';ctx.globalAlpha=1;
-  ctx.drawImage(mapCv,ox,oy,W*s,H*s);ctx.imageSmoothingEnabled=true;
+  mapaPintar(ox,oy,s,px0,py0,pw,ph);
   // nombres de zona
   ctx.textAlign='center';ctx.font=`${Math.max(12,Math.min(17,s*2.2))}px "IM Fell English SC",serif`;
   const placed=mapaOcup(X,Y,s,(tx,ty)=>seen[Math.floor(ty)*W+Math.floor(tx)]);
   for(const n in m.zb){const b=m.zb[n];if(b.n<12)continue;const lx=X((b.x0+b.x1+1)/2),ly=Y((b.y0+b.y1+1)/2);const lw=ctx.measureText(n).width/2+6;let mdy=null;for(const d of[0,-15,15,-30,30])if(!placed.some(([a,c,w2])=>Math.abs(a-lx)<lw+w2&&Math.abs(c-(ly+d))<15)){mdy=d;break}if(mdy===null)continue;placed.push([lx,ly+mdy,lw]);ctx.fillStyle=n===zone?'#ffd59a':'rgba(243,228,204,.82)';ctx.shadowColor='#000';ctx.shadowBlur=6;
-    ctx.fillText(n,lx,ly+mdy+5)}
+    {const tw=ctx.measureText(n).width,f0=ctx.fillStyle,qx=Math.max(56+tw/2,Math.min(VW-56-tw/2,lx));ctx.shadowBlur=0;ctx.fillStyle='rgba(8,6,4,.66)';ctx.beginPath();ctx.roundRect(qx-tw/2-8,ly+mdy-10,tw+16,21,10);ctx.fill();ctx.strokeStyle='rgba(220,170,110,.28)';ctx.lineWidth=1;ctx.stroke();ctx.fillStyle=f0;ctx.fillText(n,qx,ly+mdy+5)}}
   ctx.shadowBlur=0;
   const seenAt=(tx,ty)=>seen[Math.floor(ty)*W+Math.floor(tx)];
   // sello
@@ -779,7 +777,7 @@ function hurt(sx){
     return true;
   }finally{p=s}
 }
-function die(){state='dead';deadT=1.8;deaths++;burst(p.x+p.w/2,p.y+p.h/2,'#ffb35a',50,320,-80);sfx(300,1.2,'triangle',.1,40)}
+function die(){state='dead';deadT=1.3;deaths++;burst(p.x+p.w/2,p.y+p.h/2,'#ffb35a',50,320,-80);sfx(300,1.2,'triangle',.1,40)}
 function respawn(){
   if(boss){const A=ARENA[boss.kind];rect(A.gx,A.gy,1,A.gh,0);if(A.g2&&beaten[boss.kind])rect(A.g2[0],A.g2[1],1,A.g2[2],0);boss=null}
   proj=[];pshots=[];placePlayer();p.inv=1;enemies=ENEM.map(mkEnemy);state='play';fade=1;
@@ -1409,8 +1407,8 @@ function iceMelt(){if(get(171,33)===1){rect(170,32,4,3,0);burst(172*T,33*T,'#ffd
 /* ---- personajes ---- */
 const CHARS=[
   {id:'ascua',n:'Ascua',d:'Equilibrada. La última llama de la Gran Hoguera.',hp:5,spd:1,dmg:1,dcd:.5,jv:1,sx:1,sy:1,st:[3,3,3]},
-  {id:'pavesa',n:'Pavesa',d:'Ágil y ligera: corre y salta más y embiste más a menudo, pero aguanta menos golpes.',hp:4,spd:1.13,dmg:.9,dcd:.3,jv:1.06,sx:.92,sy:.95,st:[2,5,2]},
-  {id:'tea',n:'Tea',d:'Robusta: tiene más vida y golpea más fuerte, pero es más lenta.',hp:6,spd:.9,dmg:1.25,dcd:.6,jv:.97,sx:1.1,sy:1.04,st:[4,2,5]}];
+  {id:'pavesa',n:'Pavesa',d:'Ágil y ligera: corre y salta más y embiste más a menudo, pero aguanta menos golpes.',hp:4,spd:1.13,dmg:.9,dcd:.3,jv:1.06,sx:.86,sy:.92,st:[2,5,2]},
+  {id:'tea',n:'Tea',d:'Robusta: tiene más vida y golpea más fuerte, pero es más lenta.',hp:6,spd:.9,dmg:1.25,dcd:.6,jv:.97,sx:1.16,sy:1.08,st:[4,2,5]}];
 let chId='ascua';try{const c=localStorage.getItem('ascua-pj');if(CHARS.some(x=>x.id===c))chId=c}catch(e){}
 const PJ=()=>CHARS.find(c=>c.id===chId)||CHARS[0];
 
@@ -1419,7 +1417,7 @@ const RAR={comun:{n:'Común',c:'#d4dbe6'},rara:{n:'Rara',c:'#6ab4ff'},epica:{n:'
 const SLOTN={capa:'Capa',llama:'Llama',mascara:'Adorno',estela:'Estela'};
 const BOSSN={bell:'el Campanero',cirio:'la Madre Cirio',reina:'Lúmina',raiz:'la Raíz Sedienta',nevisca:'Nevisca',tizon:'Tizón',yesca:'Yesca',carambano:'Carámbano',savia:'la Savia Quieta',pabilo:'Pábilo'};
 const COS=[
-  ['noche','capa','Capa de Noche','comun',['#3a5a98','#22345e','#121a34','#5a7cc0','#1c2c56'],'base'],
+  ['noche','capa','Capa de Noche','comun',['#3a5a98','#22345e','#121a34','#5a7cc0','#1c2c56'],'logro'],
   ['ceniza','capa','Capa de Ceniza','comun',['#77777e','#45454c','#1e1e22','#9a9aa2','#38383e'],'bicho'],
   ['musgo','capa','Capa de Musgo','comun',['#3e7a52','#24503a','#10281c','#5aa070','#1a3a28'],'bicho'],
   ['vino','capa','Capa de Vino','comun',['#8a3448','#56202e','#2a0e16','#b04a62','#3a1420'],'bicho'],
@@ -1431,6 +1429,8 @@ const COS=[
   ['sombra','capa','Capa de Sombra','epica',['#2c2c38','#14141a','#050508','#3a3a46','#0c0c12'],'cofre'],
   ['hoguera','capa','Manto de la Hoguera','legendaria','fuego','tizon'],
   ['aurora','capa','Capa de Aurora','legendaria','aurora','cofre'],
+  ['cometa','capa','Capa de Cometa','rara',['#4a6ad8','#2a3e98','#101a48','#8ab0ff','#1a2868'],'logro'],
+  ['cuero','capa','Capa de Cuero Curtido','rara',['#8a5a32','#5a3a1e','#24160a','#b07a48','#3a2410'],'logro'],
   ['brasa','llama','Llama de Brasa','comun',['#ff4a14','#ff9a3c','#fff0b8','#ff9a3c'],'base'],
   ['rescoldo','llama','Llama de Rescoldo','comun',['#b81a08','#ff5a1a','#ffc080','#ff6a2a'],'bicho'],
   ['candela','llama','Llama de Candela','comun',['#ff9a10','#ffd060','#fffbe8','#ffc060'],'bicho'],
@@ -1442,6 +1442,7 @@ const COS=[
   ['blanca','llama','Llama Blanca','epica',['#8a9aae','#dfe8f2','#ffffff','#e8f0ff'],'tizon'],
   ['carmesi','llama','Llama Carmesí','epica',['#600010','#d0102a','#ff9a9a','#ff3a4a'],'cofre'],
   ['prisma','llama','Llama Prismática','legendaria','prisma','cofre'],
+  ['herrumbre','llama','Llama de Herrumbre','comun',['#7a2a0a','#c0581a','#ffc890','#d86a2a'],'logro'],
   ['ninguna','mascara','Sin adorno','comun',null,'base'],
   ['cuernos','mascara','Cuernos de Cascarón','comun','cuernos','bicho'],
   ['orejas','mascara','Orejas de Saltarín','comun','orejas','bicho'],
@@ -1450,19 +1451,30 @@ const COS=[
   ['halo','mascara','Halo de Lúmina','legendaria','halo','reina'],
   ['astas','mascara','Astas de Raíz','legendaria','astas','raiz'],
   ['tiara','mascara','Tiara de Carámbanos','legendaria','tiara','nevisca'],
-  ['ambar','estela','Estela de Ámbar','comun',['#ffaa50','#fff5dc'],'base'],
+  ['velo','mascara','Velo de Luto','comun','velo','logro'],
+  ['flor','mascara','Flor de Cera','comun','flor','logro'],
+  ['ambar','estela','Estela de Ámbar','comun',['#ffaa50','#fff5dc'],'logro'],
   ['plata','estela','Estela de Plata','comun',['#b8c8e0','#ffffff'],'bicho'],
   ['petalo','estela','Estela de Pétalo','comun',['#ff8ab8','#fff0f6'],'bicho'],
   ['polvo','estela','Estela de Polvo','rara',['#c8a8ff','#fff6ff'],'reina'],
   ['farero','estela','Estela del Farero','rara',['#ff6a2a','#ffe8b0'],'tizon'],
   ['cerifera','estela','Estela de Cera Viva','legendaria',['#ffd890','#fffbe8'],'cirio'],
+  ['brumas','estela','Estela de Bruma','rara',['#9aa8c0','#e8eef8'],'logro'],
+  ['chispazo','estela','Estela de Yunque','rara',['#ffb030','#fff2c0'],'logro'],
   ['corteza','capa','Capa de Corteza','rara',['#6a5440','#43342a','#1e1712','#8a7058','#33281f'],'cofre'],
   ['vilano','capa','Capa de Vilano','epica',['#e8e4da','#b8b2a6','#6a665e','#fffbf2','#9a958a'],'cofre'],
   ['escarchada','llama','Llama Escarchada','rara',['#3a7ab0','#8ac8f0','#f4fbff','#9ad0ff'],'cofre'],
   ['alba','llama','Llama del Alba','legendaria',['#e0508a','#ffb0a0','#fff4e0','#ffc0b0'],'cofre']];
 const COSM={};for(const[id,slot,n,r,d,src]of COS)COSM[id]={id,slot,n,r,d,src};
 const SLOTS=['capa','llama','mascara','estela'];
-const slotItems=s=>COS.filter(c=>c[1]===s);
+/* cada llama tiene su armario: cada prenda es de una sola (las de serie, también); «Sin adorno» es de todas */
+const PRENDA_PJ={};
+{const A={ascua:['penumbra','brasa','humareda','noche','sombra','ceniza','cera','hoguera','rescoldo','blanca','carmesi','fanal','hollin','corona','velo','lapida','cerifera','brumas','escarchada','cerera'],
+  pavesa:['celeste','centella','pavesas','aurora','polilla','savia','horizonte','cometa','candela','violeta','prisma','verde','orejas','halo','flor','petalo','polvo','ambar','vilano','alba'],
+  tea:['brezo','fragua','ascuas','bronce','escarcha','musgo','vino','cuero','dorada','fria','campana','herrumbre','cuernos','astas','tiara','farero','plata','chispazo','corteza','campanilla','nevero']};
+  for(const k in A)for(const id of A[k])PRENDA_PJ[id]=k}
+function prendaDe(id,ch){return!PRENDA_PJ[id]||PRENDA_PJ[id]===(ch||chId)}
+const slotItems=(s,ch)=>COS.filter(c=>c[1]===s&&prendaDe(c[0],ch));
 const WARD_KEY='ascua2-armario';
 let ward={own:{},eq:{capa:'noche',llama:'brasa',mascara:'ninguna',estela:'ambar'},pity:{}};
 try{const w=JSON.parse(localStorage.getItem(WARD_KEY)||'null');if(w&&w.own){ward.own=w.own;Object.assign(ward.eq,w.eq||{});ward.pity=w.pity||{}}}catch(e){}
@@ -1479,25 +1491,78 @@ function capaCols(c){
   return c.d}
 function llamaCols(l){if(l.d==='prisma'){const h=(time*110)%360;return[hslx(h,90,45),hslx((h+40)%360,95,62),hslx((h+80)%360,100,93),hslx(h,90,65)]}return l.d}
 const headR=ch=>ch==='tea'?11.5:ch==='pavesa'?9.6:10.5;
+/* ---------- el cuerpo de cada llama ----------
+   Las tres comparten colores de capa (los aspectos del armario), pero no la figura:
+     Ascua, la capa larga con capucha de siempre, rota por abajo, y un broche de brasa al cuello.
+     Pavesa, ligera: una túnica corta con vuelo, piernas largas, una bufanda de dos puntas que ondea y una capucha
+       puntiaguda que le cae hacia atrás.
+     Tea, robusta: un poncho ancho y pesado con flecos, hombreras de cera, cinturón con hebilla, botas y un sombrero
+       de ala ancha (si lleva un adorno en la cabeza, el sombrero se queda en casa). */
+function cuerpoPath(ch,sw,air,trail){
+  ctx.beginPath();
+  if(ch==='pavesa'){
+    ctx.moveTo(-6,-23);ctx.lineTo(6,-23);ctx.quadraticCurveTo(9,-15,10,-8);
+    ctx.lineTo(7,-6+(air?2:0));ctx.lineTo(4,-9);ctx.lineTo(1,-5+(air?2:0));ctx.lineTo(-3,-8);ctx.lineTo(-7,-5);
+    ctx.lineTo(-11-sw*.8-trail*.8,-6+(air?-4:0));ctx.lineTo(-9-trail*.4,-11);ctx.quadraticCurveTo(-9,-18,-6,-23);
+  }else if(ch==='tea'){
+    ctx.moveTo(-10,-24);ctx.lineTo(10,-24);ctx.quadraticCurveTo(15,-16,15,-3);
+    ctx.lineTo(11,0+(air?2:0));ctx.lineTo(7,-2);ctx.lineTo(3,0+(air?2:0));ctx.lineTo(-1,-2);ctx.lineTo(-5,0+(air?2:0));ctx.lineTo(-9,-2);
+    ctx.lineTo(-16-sw*.5-trail*.5,-1+(air?-3:0));ctx.lineTo(-15-trail*.3,-8);ctx.quadraticCurveTo(-15,-17,-10,-24);
+  }else{
+    ctx.moveTo(-7,-24);ctx.lineTo(7,-24);ctx.quadraticCurveTo(11,-13,12,-3);
+    ctx.lineTo(8,-1+(air?3:0));ctx.lineTo(5,-4);ctx.lineTo(2,0+(air?3:0));ctx.lineTo(-2,-3);ctx.lineTo(-6,0);ctx.lineTo(-9,-3);
+    ctx.lineTo(-14-sw-trail,-2+(air?-5:0));ctx.lineTo(-11-sw*.6-trail*.6,-7);ctx.quadraticCurveTo(-11,-16,-7,-24);
+  }
+  ctx.closePath()}
 function avatarBody(sw,air,trail,run,showNail,ch,lk){
-  const cc=capaCols(lk.capa),lc=llamaCols(lk.llama),r=headR(ch);
+  const cc=capaCols(lk.capa),lc=llamaCols(lk.llama),r=headR(ch),sombrero=ch==='tea'&&!lk.masc.d;
+  // piernas y pies
   ctx.fillStyle='#06080e';
-  if(run){ctx.fillRect(-6+sw,-6,4,6);ctx.fillRect(2-sw,-6,4,6)}else{ctx.fillRect(-6,-6,4,6);ctx.fillRect(2,-6,4,6)}
+  if(ch==='pavesa'){const a=run?sw:0;ctx.fillRect(-5+a,-8,3,8);ctx.fillRect(2-a,-8,3,8);ctx.fillStyle=cc[2];ctx.fillRect(-6+a,-2,5,2);ctx.fillRect(1-a,-2,5,2)}
+  else if(ch==='tea'){const a=run?sw*.6:0;ctx.fillRect(-8+a,-6,6,6);ctx.fillRect(2-a,-6,6,6);ctx.fillStyle=cc[4];ctx.fillRect(-8+a,-6,6,2);ctx.fillRect(2-a,-6,6,2)}
+  else{if(run){ctx.fillRect(-6+sw,-6,4,6);ctx.fillRect(2-sw,-6,4,6)}else{ctx.fillRect(-6,-6,4,6);ctx.fillRect(2,-6,4,6)}}
   if(showNail)armaEspalda(ch);
-  if(ch==='pavesa'){const w1=Math.sin(time*9)*3,w2=Math.sin(time*7)*4;ctx.fillStyle=cc[1];ctx.beginPath();ctx.moveTo(-4,-21);ctx.quadraticCurveTo(-16-trail,-24+w1,-27-trail*1.5,-18+w2);
-    ctx.lineTo(-25-trail*1.4,-13+w2);ctx.quadraticCurveTo(-14,-17,-3,-16);ctx.fill()}
+  // la bufanda de Pavesa, por detrás: dos puntas que ondean más cuanto más corre
+  if(ch==='pavesa'){const w1=Math.sin(time*9)*3,w2=Math.sin(time*7+1)*4;ctx.fillStyle=cc[3];
+    ctx.beginPath();ctx.moveTo(-3,-22);ctx.quadraticCurveTo(-14-trail,-25+w1,-27-trail*1.6,-20+w2);ctx.lineTo(-25-trail*1.5,-16+w2);ctx.quadraticCurveTo(-14,-19,-2,-18);ctx.fill();
+    ctx.fillStyle=cc[1];ctx.beginPath();ctx.moveTo(-3,-20);ctx.quadraticCurveTo(-12-trail*.8,-19+w2*.6,-22-trail*1.3,-13+w1);ctx.lineTo(-20-trail*1.2,-10+w1);ctx.quadraticCurveTo(-11,-15,-2,-17);ctx.fill()}
+  capaDetras(lk.capa.id,ch,cc,sw,air,trail);
   const cg=ctx.createLinearGradient(0,-26,0,0);cg.addColorStop(0,cc[0]);cg.addColorStop(.6,cc[1]);cg.addColorStop(1,cc[2]);
-  ctx.fillStyle=cg;cloakPath(sw,air,trail);ctx.fill();ctx.strokeStyle='#03050a';ctx.lineWidth=1.4;ctx.stroke();
-  if(ch==='tea'){ctx.fillStyle=cc[2];ctx.beginPath();ctx.ellipse(0,-21,12.5,4,0,0,TAU);ctx.fill();ctx.strokeStyle='rgba(255,220,170,.25)';ctx.lineWidth=1;ctx.stroke()}
-  ctx.strokeStyle=rgba(h2r(lc[1]),.55);ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(12,-3);ctx.lineTo(8,-1+(air?3:0));ctx.lineTo(5,-4);ctx.lineTo(2,0+(air?3:0));ctx.stroke();
+  ctx.fillStyle=cg;cuerpoPath(ch,sw,air,trail);ctx.fill();ctx.strokeStyle='#03050a';ctx.lineWidth=1.4;ctx.stroke();
+  // pliegues y detalles de cada prenda
+  ctx.strokeStyle=rgba(h2r(lc[1]),.55);ctx.lineWidth=1.2;
+  if(ch==='tea'){
+    ctx.fillStyle='#2e1c10';ctx.fillRect(-14,-12,29,3.2);ctx.fillStyle='#e0b060';ctx.fillRect(2,-13,5,5.2);ctx.fillStyle='#2e1c10';ctx.fillRect(3.4,-11.6,2.2,2.4);
+    ctx.beginPath();ctx.moveTo(14,-2);ctx.lineTo(11,0+(air?2:0));ctx.lineTo(7,-2);ctx.stroke();
+    for(const sx of[-1,1]){const g=ctx.createLinearGradient(0,-26,0,-16);g.addColorStop(0,cc[3]);g.addColorStop(1,cc[1]);ctx.fillStyle=g;
+      ctx.beginPath();ctx.ellipse(sx*9,-21.5,6.5,4.2,sx*.25,Math.PI,0);ctx.lineTo(sx*9+6.5,-20);ctx.quadraticCurveTo(sx*9,-17,sx*9-6.5,-20);ctx.closePath();ctx.fill();ctx.strokeStyle='#03050a';ctx.lineWidth=1.1;ctx.stroke()}}
+  else if(ch==='pavesa'){ctx.beginPath();ctx.moveTo(10,-8);ctx.lineTo(7,-6+(air?2:0));ctx.lineTo(4,-9);ctx.stroke();
+    ctx.strokeStyle=rgba(h2r(cc[3]),.5);ctx.beginPath();ctx.moveTo(-6,-15);ctx.lineTo(8,-15);ctx.stroke()}
+  else{ctx.beginPath();ctx.moveTo(12,-3);ctx.lineTo(8,-1+(air?3:0));ctx.lineTo(5,-4);ctx.lineTo(2,0+(air?3:0));ctx.stroke()}
+  capaDetalle(lk.capa.id,ch,cc,sw,air,trail);
+  // la cabeza: capucha (con su punta hacia atrás) o sombrero
   const hg=ctx.createRadialGradient(-3,-31,2,0,-27,12);hg.addColorStop(0,cc[3]);hg.addColorStop(1,cc[4]);
-  ctx.fillStyle=hg;ctx.beginPath();ctx.arc(0,-27,r,0,TAU);ctx.fill();
-  if(ch==='pavesa'){ctx.beginPath();ctx.moveTo(-5,-34);ctx.quadraticCurveTo(-5,-44,3,-47);ctx.quadraticCurveTo(-1,-40,4,-35);ctx.fill()}
-  else{ctx.beginPath();ctx.moveTo(-6,-34);ctx.quadraticCurveTo(-15,-38,-18-sw*.5,-31);ctx.quadraticCurveTo(-12,-31,-7,-29);ctx.fill()}
-  ctx.strokeStyle='#03050a';ctx.lineWidth=1.3;ctx.beginPath();ctx.arc(0,-27,r,0,TAU);ctx.stroke();
-  if(ch==='tea'){ctx.fillStyle=cc[4];ctx.beginPath();ctx.ellipse(0,-35.5,15,3.2,0,0,TAU);ctx.fill();ctx.strokeStyle='#03050a';ctx.lineWidth=1;ctx.stroke()}
-  ctx.strokeStyle=rgba(h2r(lc[1]),.8);ctx.lineWidth=1.6;ctx.beginPath();ctx.arc(0,-27,r-.5,-2.5,-.7);ctx.stroke();
-  ctx.fillStyle='#04060b';ctx.beginPath();ctx.ellipse(3,-26,r*.65,r*.59,0,0,TAU);ctx.fill();
+  // la forma de la cabeza: redonda (Ascua), de huevo (Pavesa) o un bloque ancho de cera (Tea)
+  const cabeza=()=>{ctx.beginPath();if(ch==='tea')ctx.roundRect(-r*1.08,-27-r*.9,r*2.16,r*1.8,5);else if(ch==='pavesa')ctx.ellipse(0,-27.5,r*.94,r*1.08,0,0,TAU);else ctx.arc(0,-27,r,0,TAU)};
+  ctx.fillStyle=hg;cabeza();ctx.fill();
+  if(ch==='pavesa'){const b=Math.sin(time*5)*1.5;ctx.beginPath();ctx.moveTo(-3,-35.5);ctx.quadraticCurveTo(-9,-46,-18-sw*.4-trail*.5,-46+b);ctx.quadraticCurveTo(-12,-40,-8.5,-31);ctx.fill()}
+  else if(ch!=='tea'){ctx.beginPath();ctx.moveTo(-6,-34);ctx.quadraticCurveTo(-15,-38,-18-sw*.5,-31);ctx.quadraticCurveTo(-12,-31,-7,-29);ctx.fill()}
+  ctx.strokeStyle='#03050a';ctx.lineWidth=1.3;cabeza();ctx.stroke();
+  if(ch!=='tea'){ctx.strokeStyle=rgba(h2r(lc[1]),.8);ctx.lineWidth=1.6;ctx.beginPath();ctx.arc(0,-27,r-.5,-2.5,-.7);ctx.stroke()}
+  if(ch==='pavesa'){
+    // Pavesa va a cara descubierta: cera clara, mofletes y un flequillo de la capucha
+    ctx.fillStyle='#f4e4c6';ctx.beginPath();ctx.ellipse(2.6,-25.6,r*.74,r*.74,0,0,TAU);ctx.fill();ctx.strokeStyle='#8a6a48';ctx.lineWidth=.9;ctx.stroke();
+    ctx.fillStyle='rgba(255,120,110,.45)';ctx.beginPath();ctx.ellipse(-1.6,-22.6,1.8,1.1,0,0,TAU);ctx.ellipse(8,-22.6,1.8,1.1,0,0,TAU);ctx.fill();
+    ctx.fillStyle=cc[3];ctx.beginPath();ctx.moveTo(-5.5,-32.5);ctx.quadraticCurveTo(2.6,-37,10.5,-31.5);ctx.lineTo(9,-28.6);ctx.lineTo(6.8,-30.6);ctx.lineTo(4.6,-28.2);ctx.lineTo(2.4,-30.4);ctx.lineTo(0,-28);ctx.lineTo(-2.4,-30.2);ctx.lineTo(-4.6,-28.8);ctx.closePath();ctx.fill()}
+  else if(ch==='tea'){
+    // Tea: una rendija ancha, como una visera, y una ceja de cera encima
+    ctx.fillStyle='#04060b';ctx.beginPath();ctx.roundRect(-6.5,-30,17,7.5,3);ctx.fill();
+    ctx.fillStyle=cc[4];ctx.fillRect(-7.5,-31.8,19,2.4);ctx.fillStyle='rgba(0,0,0,.35)';ctx.fillRect(-r*1.05,-19.5,r*2.1,1.6)}
+  else{ctx.fillStyle='#04060b';ctx.beginPath();ctx.ellipse(3,-26,r*.65,r*.59,0,0,TAU);ctx.fill()}
+  if(sombrero){ctx.fillStyle=cc[2];ctx.beginPath();ctx.moveTo(-8.5,-35);ctx.lineTo(-7.5,-45);ctx.quadraticCurveTo(0,-48.5,7.5,-45);ctx.lineTo(8.5,-35);ctx.closePath();ctx.fill();ctx.strokeStyle='#03050a';ctx.lineWidth=1.1;ctx.stroke();
+    ctx.fillStyle=lc[1];ctx.fillRect(-8,-38.5,16,2.6);
+    ctx.fillStyle=cc[4];ctx.beginPath();ctx.ellipse(0,-35,17,3.6,0,0,TAU);ctx.fill();ctx.strokeStyle='#03050a';ctx.lineWidth=1;ctx.stroke()}
+  if(ch==='ascua'||!ch){ctx.fillStyle=lc[1];ctx.beginPath();ctx.arc(6.5,-13.5,1.8,0,TAU);ctx.fill();ctx.strokeStyle='#03050a';ctx.lineWidth=.8;ctx.stroke()}
   maskBody(lk.masc.d,cc,r);
 }
 function maskBody(k,cc,r){
@@ -1521,9 +1586,13 @@ function maskGlow(k,r){
 function avatarGlow(lk,ch){
   const lc=llamaCols(lk.llama),r=headR(ch);
   const pa=(time%4.7)<.11||((time+1.3)%11.3)<.11?.18:1;   // parpadea de vez en cuando
-  ctx.fillStyle=lc[2];ctx.shadowColor=lc[3];ctx.shadowBlur=10;ctx.beginPath();ctx.ellipse(1.6,-27.5,1.4,2*pa,0,0,TAU);ctx.ellipse(6,-27.5,1.4,2*pa,0,0,TAU);ctx.fill();ctx.shadowBlur=0;
+  if(ch==='pavesa'){   // ojos grandes y oscuros, con su brillo
+    ctx.fillStyle='#2a1620';ctx.beginPath();ctx.ellipse(.6,-25.8,1.9,2.6*pa,0,0,TAU);ctx.ellipse(6.2,-25.8,1.9,2.6*pa,0,0,TAU);ctx.fill();
+    if(pa>.5){ctx.fillStyle='#fff8e8';ctx.beginPath();ctx.arc(1.3,-26.8,.75,0,TAU);ctx.arc(6.9,-26.8,.75,0,TAU);ctx.fill()}}
+  else if(ch==='tea'){ctx.fillStyle=lc[2];ctx.shadowColor=lc[3];ctx.shadowBlur=10;ctx.beginPath();ctx.roundRect(-2.6,-27.4,4.2,1.8*pa,.8);ctx.roundRect(4.6,-27.4,4.2,1.8*pa,.8);ctx.fill();ctx.shadowBlur=0}
+  else{ctx.fillStyle=lc[2];ctx.shadowColor=lc[3];ctx.shadowBlur=10;ctx.beginPath();ctx.ellipse(1.6,-27.5,1.4,2*pa,0,0,TAU);ctx.ellipse(6,-27.5,1.4,2*pa,0,0,TAU);ctx.fill();ctx.shadowBlur=0}
   ctx.globalCompositeOperation='lighter';glow(0,-40,22,lc[3],.5);ctx.globalCompositeOperation='source-over';
-  flame(ctx,-1,-27-r+3.5,.62,1.2,lc.slice(0,3));maskGlow(lk.masc.d,r);
+  llamaDibuja(lk.llama,-1,ch==='tea'&&!lk.masc.d?-45.5:-27-r+3.5,lc);maskGlow(lk.masc.d,r);
 }
 function drawAvatarAt(x,y,s,ch,lk,face){
   const P=CHARS.find(c=>c.id===ch)||CHARS[0];ctx.save();ctx.translate(x,y);ctx.scale(s*(face||1)*P.sx,s*P.sy);
@@ -1537,15 +1606,19 @@ function drawIcon(c,x,y,s){
   ctx.save();ctx.translate(x,y);ctx.scale(s,s);
   if(c.slot==='capa'){const cc=capaCols(c),g=ctx.createLinearGradient(0,-12,0,12);g.addColorStop(0,cc[0]);g.addColorStop(.6,cc[1]);g.addColorStop(1,cc[2]);ctx.fillStyle=g;
     ctx.beginPath();ctx.moveTo(-6,-12);ctx.lineTo(6,-12);ctx.quadraticCurveTo(12,0,13,12);ctx.lineTo(4,9);ctx.lineTo(0,12);ctx.lineTo(-4,9);ctx.lineTo(-13,12);ctx.quadraticCurveTo(-12,0,-6,-12);ctx.fill();ctx.strokeStyle='#03050a';ctx.lineWidth=1.2;ctx.stroke()}
-  else if(c.slot==='llama'){flame(ctx,0,13,.85,1.2,llamaCols(c).slice(0,3))}
+  else if(c.slot==='llama'){llamaDibuja(c,0,13,llamaCols(c),1.3)}
   else if(c.slot==='mascara'){ctx.translate(0,30);ctx.fillStyle='#2a3c66';ctx.beginPath();ctx.arc(0,-27,10.5,0,TAU);ctx.fill();ctx.fillStyle='#04060b';ctx.beginPath();ctx.ellipse(3,-26,6.8,6.2,0,0,TAU);ctx.fill();
     maskBody(c.d,['#5a7cc0','#22345e','#121a34','#7a9ce0','#1c2c56'],10.5);maskGlow(c.d,10.5)}
   else{const e=c.d;ctx.lineCap='round';ctx.strokeStyle=e[0];ctx.lineWidth=6;ctx.beginPath();ctx.arc(-6,0,13,-1.2,1.2);ctx.stroke();ctx.strokeStyle=e[1];ctx.lineWidth=2;ctx.stroke()}
   ctx.restore();
 }
-function srcText(c){return c.src==='base'?'La llevas desde el principio':c.src==='bicho'?'La sueltan a veces las criaturas':c.src==='cofre'?'Escondida en un cofre de un pasadizo secreto':
-  `Botín ${('de '+(BOSSN[LOOTR[c.src]]||BOSSN[c.src])).replace(/^de el /,'del ')}${c.r==='legendaria'?' (muy difícil)':''}`}
-
+function srcText(c){
+  if(!c)return'';const L=PRENDA_LOGRO[c.id],quien=PRENDA_PJ[c.id];
+  if(c.src==='base')return'La llevas desde el principio';
+  if(L){const pr=L.v?` (${ward.own[c.id]?'hecho':ropaProgreso(c.id)+(L.u||'')+' de '+L.n+(L.u||'')})`:'';
+    return`${L.t}${pr}${quien&&quien!==chId?' · jugando con '+CHARS.find(x=>x.id===quien).n:''} · ${ESTRELLAS(L.d)} ${DIF_N[L.d]}`}
+  if(c.src==='cofre')return`En el cofre de un pasadizo secreto · ${ESTRELLAS(2)} media`;
+  return'Se gana de una manera especial'}
 /* ---- botín ---- */
 let loot=[],chests=[],echoNear={};
 const CHESTS=[[25,94,'corteza'],[17,28,'vilano'],[169,39,'escarchada'],[177,10,'alba']];
@@ -1554,21 +1627,24 @@ const ECHO={yesca:[175,67],carambano:[166,30],savia:[104,55],pabilo:[30,15]};
 const mirror={x:102*T+16,y:73*T,near:false};
 const pickFrom=a=>a[Math.floor(Math.random()*a.length)];
 function grant(id,x,y){ward.own[id]=1;saveWard();loot.push({x,y,vx:rnd(-60,60),vy:-420,id,t:0,land:0});snd('chime')}
-function rollBoss(k,first){
-  const pity=ward.pity[k]||0,w={comun:first?0:55,rara:28,epica:13,legendaria:4+pity};
-  let tot=0;for(const t in w)tot+=w[t];let r=Math.random()*tot,tier='comun';
-  for(const t of['comun','rara','epica','legendaria']){if(r<w[t]){tier=t;break}r-=w[t]}
-  ward.pity[k]=tier==='legendaria'?0:pity+2;
-  const order=['legendaria','epica','rara','comun'];
-  for(const t of order.slice(order.indexOf(tier))){const pool=COS.filter(c=>c[3]===t&&!ward.own[c[0]]&&(t==='comun'?c[5]==='bicho':c[5]===(LOOTK[k]||k)));if(pool.length)return pickFrom(pool)[0]}
-  return null;
-}
+function rollBoss(){return null}
 function dropLoot(k,b,first){
   const A=ARENA[k],x=Math.max(A.x0*T+60,Math.min(A.x1*T-60,b.x+b.w/2)),y=Math.max(A.y0*T+40,Math.min(A.y1*T-60,b.y+b.h/2));
-  const id=rollBoss(k,first);saveWard();
-  if(id)grant(id,x,y);else{p.ess=99;say('El eco no guardaba nada nuevo','Ya tienes todos los tesoros de este guardián. Recuperas todo tu brillo',4)}
-}
-function enemyDrop(e){if(e.sum||Math.random()>.08)return;const pool=COS.filter(c=>c[5]==='bicho'&&!ward.own[c[0]]);if(pool.length)grant(pickFrom(pool)[0],e.x+e.w/2,e.y)}
+  const st={golpes:b._golpes||0,cura:!!b._cura,emb:b._emb||0,seg:b._t0!=null?time-b._t0:999,hp:p.hp,eco:!!b.rematch,ajena:typeof armaK==='function'&&armaK()!==armaPropia(),coop:!!(typeof coop!=='undefined'&&coop&&typeof unidas==='function'&&unidas().length)};
+  const c=ropaCnt();cSet('jefes')[PARTE_ID+':'+k]=1;if(st.eco)c.ecos=(c.ecos||0)+1;saveWard();
+  const ids=[];
+  if(!(typeof redInv==='function'&&redInv()))for(const id in PRENDA_LOGRO){const L=PRENDA_LOGRO[id];if(!L.jefe||ward.own[id]||PRENDA_PJ[id]!==chId)continue;if(L.jefe(st))ids.push(id)}
+  ids.forEach((id,i)=>grant(id,x+(i-(ids.length-1)/2)*40,y));saveWard();
+  const tx=st.golpes?`Te tocó ${st.golpes} ${st.golpes>1?'veces':'vez'}`:'No te tocó ni una vez';
+  if(ids.length)say(ids.length>1?'Prendas ganadas: '+ids.map(i=>COSM[i].n).join(', '):'Prenda ganada: '+COSM[ids[0]].n,ids.map(i=>PRENDA_LOGRO[i].t).join(' · '),5);
+  else if(st.eco){p.ess=99;say('Revancha ganada',`${tx}. Recuperas todo tu brillo`,4)}
+  ropaRevisa()}
+function enemyDrop(e){ropaMata(e)}
+// cada golpe recibido corta la racha y cuenta para el combate con el guardián
+{const f0=hurt;hurt=function(sx){
+  const q=(typeof golpeJ!=='undefined'&&golpeJ)||p,h0=q&&q.hp,r=f0.apply(this,arguments);
+  if(q&&q.hp<h0){ropaCnt().racha=0;if(boss&&boss.alive)boss._golpes=(boss._golpes||0)+1}
+  return r}}
 function updateLoot(dt){
   for(const o of loot){o.t+=dt;
     if(!o.land){o.vy=Math.min(o.vy+1400*dt,700);o.x+=o.vx*dt;o.y+=o.vy*dt;
@@ -1583,7 +1659,8 @@ function interact2(){
   if(state!=='play')return;const px=p.x+p.w/2,py=p.y+p.h;
   for(const c of chests){c.near=!c.open&&Math.abs(c.x-px)<32&&Math.abs(c.y-py)<12;
     if(c.near&&hit.u&&p.onG){c.open=true;c.near=false;shake=6;flash=.3;burst(c.x,c.y-20,'#ffe0a0',30,260,-40);snd('chime');
-      if(!ward.own[c.id]){grant(c.id,c.x,c.y-34);loot[loot.length-1].vy=-140}else{p.ess=99;say('Un cofre que ya conocías','Ya tenías lo que guardaba. Recuperas todo tu brillo',4)}saveGame();return}}
+      if(COSM[c.id]&&c.id!=='hollin'){ambarSoltar(c.x,c.y-30,36);say('Un cofre lleno de ámbar','Lo que guardaba ya se gana de otra manera: mira el armario',4)}
+      else if(!ward.own[c.id]){grant(c.id,c.x,c.y-34);loot[loot.length-1].vy=-140}else{p.ess=99;say('Un cofre que ya conocías','Ya tenías lo que guardaba. Recuperas todo tu brillo',4)}saveGame();return}}
   mirror.near=Math.abs(mirror.x-px)<30&&Math.abs(mirror.y-py)<12;
   if(mirror.near&&hit.u&&p.onG){openWard('espejo');return}
   echoNear={};
@@ -2817,15 +2894,17 @@ function animLlama(q){
   return A}
 // las estelas raras dejan un rastro de chispas al correr
 function estelaPasos(q,lk,mueve){
-  if(!mueve||!lk.est||lk.est.r==='comun'||!lk.est.d)return;
-  const n=lk.est.r==='legendaria'?.75:lk.est.r==='epica'?.5:.28;if(Math.random()>n)return;
-  parts.push({x:q.x+q.w/2-q.face*rnd(6,14),y:q.y+rnd(10,q.h-2),vx:-q.face*rnd(20,70),vy:rnd(-50,-10),life:rnd(.35,.7),max:.7,col:Math.random()<.5?lk.est.d[0]:lk.est.d[1],s:rnd(1.5,3),g:-20,add:1})}
+  if(!mueve||!lk.est||!lk.est.d)return;
+  const n=lk.est.r==='legendaria'?.75:lk.est.r==='epica'?.5:lk.est.r==='rara'?.35:.22;if(Math.random()>n)return;
+  const f=ESTELA_F[lk.est.id]||'chispa',humo=f==='humo';
+  parts.push({x:q.x+q.w/2-q.face*rnd(6,14),y:q.y+rnd(10,q.h-2),vx:-q.face*rnd(20,70)*(f==='raya'?3:1),vy:f==='gota'||f==='brasa'?rnd(10,60):rnd(-50,-10),life:rnd(.35,.7)*(humo?1.6:1),max:.7*(humo?1.6:1),
+    col:Math.random()<.5?lk.est.d[0]:lk.est.d[1],s:f==='polvo'?rnd(1,1.6):f==='brasa'?rnd(2.5,3.5):rnd(1.8,3),g:f==='gota'||f==='brasa'?300:-20,add:!humo,forma:f==='raya'?null:f,streak:f==='raya'})}
 function drawPlayer(){
   if(state==='dead'||p.down)return;
   const lk=outfit(),lc=llamaCols(lk.llama);
   const x=p.x+p.w/2,y=p.y+p.h;
   light(x,p.y+6,250+Math.sin(time*13)*8+(p.heal>0?70:0),1,lc[3]);
-  for(const g of ghosts){ctx.globalAlpha=g.life*2.5*.5;ctx.fillStyle=lk.est.d[0];ctx.save();ctx.translate(g.x,g.y);ctx.scale(g.f,1);cloakPath(0,0,0);ctx.fill();ctx.beginPath();ctx.arc(0,-27,10,0,TAU);ctx.fill();ctx.restore()}
+  for(const g of ghosts){ctx.globalAlpha=g.life*2.5*.5;ctx.fillStyle=lk.est.d[0];ctx.save();ctx.translate(g.x,g.y);ctx.scale(g.f,1);cuerpoPath(chId,0,0,0);ctx.fill();ctx.beginPath();ctx.arc(0,-27,10,0,TAU);ctx.fill();ctx.restore()}
   ctx.globalAlpha=1;
   if(p.onG){ctx.fillStyle='rgba(0,0,0,.4)';ctx.beginPath();ctx.ellipse(x,y,13,3,0,0,TAU);ctx.fill()}
   if(p.inv>0&&Math.floor(p.inv*16)%2)return;
@@ -2835,7 +2914,9 @@ function drawPlayer(){
   ctx.save();pon();orejaW=An.oreja;
   avatarBody(sw,air,An.trail,run,p.atk<=0,chId,lk);
   ctx.restore();estelaPasos(p,lk,run||p.dash>0);
-  emis.push(()=>{
+  // lo que brilla se dibuja más tarde: se guarda de qué llama es, para que su golpe no salga con la postura de otra
+  const yoQ=p,yoCh=chId,yoEq=ward.eq;
+  emis.push(()=>{const o0=p,c0=chId,e0=ward.eq;p=yoQ;chId=yoCh;ward.eq=yoEq;try{
     ctx.save();pon();orejaW=An.oreja;
     avatarGlow(lk,chId);ctx.restore();
     if(p.atk>0&&!armaDibujo(x)){
@@ -2848,7 +2929,7 @@ function drawPlayer(){
       ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';
       ctx.strokeStyle='#dfe6f0';ctx.lineWidth=2.2;ctx.beginPath();ctx.moveTo(6,0);ctx.lineTo(34,0);ctx.stroke();ctx.restore();
     }
-  });
+  }finally{p=o0;chId=c0;ward.eq=e0}});
   if(p.atk>0){const hb=atkBox();light(hb.x+hb.w/2,hb.y+hb.h/2,130,.6,'#ffd8a0');
     if(lk.est.r==='legendaria'&&Math.random()<.7)parts.push({x:hb.x+rnd(0,hb.w),y:hb.y+rnd(0,hb.h),vx:rnd(-30,30),vy:rnd(40,140),life:.6,max:.6,col:lk.est.d[0],s:3,g:500,add:1})}
 }
@@ -2856,7 +2937,7 @@ function drawParts(add){
   if(add)ctx.globalCompositeOperation='lighter';
   for(const q of parts){if(!!q.add!==add)continue;ctx.globalAlpha=Math.max(0,Math.min(1,q.life/q.max*1.4));ctx.fillStyle=q.col;
     if(q.streak){ctx.strokeStyle=q.col;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(q.x,q.y);ctx.lineTo(q.x-q.vx*.03,q.y-q.vy*.03);ctx.stroke()}
-    else ctx.fillRect(q.x-q.s/2,q.y-q.s/2,q.s,q.s)}
+    else if(q.forma)partForma(q);else ctx.fillRect(q.x-q.s/2,q.y-q.s/2,q.s,q.s)}
   ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';
 }
 function drawAmb(){
@@ -2872,8 +2953,7 @@ function hud(){
   const cx=56,cy=56,r=29;
   ctx.fillStyle='rgba(4,6,10,.75)';ctx.beginPath();ctx.arc(cx,cy,r+6,0,TAU);ctx.fill();
   ctx.save();ctx.beginPath();ctx.arc(cx,cy,r,0,TAU);ctx.clip();
-  const lv=p.ess/99*2*r,top=cy+r-lv;const g=ctx.createLinearGradient(0,top,0,cy+r);g.addColorStop(0,'#ffe2a0');g.addColorStop(.4,'#ffa040');g.addColorStop(1,'#c8401a');
-  ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(cx-r,cy+r);for(let x=-r;x<=r;x+=4)ctx.lineTo(cx+x,top+Math.sin(time*3+x*.15)*2.2);ctx.lineTo(cx+r,cy+r);ctx.fill();
+  const lv=p.ess/99*2*r,top=cy+r-lv;orbeLiquido(cx,cy,r,lv,top);
   ctx.fillStyle='rgba(255,255,255,.12)';ctx.beginPath();ctx.ellipse(cx-9,cy-12,9,14,-.5,0,TAU);ctx.fill();ctx.restore();
   const rg=ctx.createLinearGradient(cx-r,cy-r,cx+r,cy+r);rg.addColorStop(0,'#f4f0e8');rg.addColorStop(.5,'#8a96a8');rg.addColorStop(1,'#e0d8cc');
   ctx.strokeStyle=rg;ctx.lineWidth=3.5;ctx.beginPath();ctx.arc(cx,cy,r,0,TAU);ctx.stroke();
@@ -2881,6 +2961,7 @@ function hud(){
   ctx.fillStyle='#cfc8bc';for(const s of[-1,1]){ctx.beginPath();ctx.moveTo(cx+s*(r-4),cy+18);ctx.quadraticCurveTo(cx+s*(r+18),cy+22,cx+s*(r+20),cy+40);ctx.quadraticCurveTo(cx+s*(r+8),cy+30,cx+s*(r-10),cy+26);ctx.fill()}
   ctx.beginPath();ctx.moveTo(cx-6,cy-r+1);ctx.quadraticCurveTo(cx,cy-r-14,cx+6,cy-r+1);ctx.fill();
   if(p.ess>=healCost()){ctx.globalCompositeOperation='lighter';glow(cx,cy,54,'#ffb45a',.18+.1*Math.sin(time*4));ctx.globalCompositeOperation='source-over'}
+  orbeAdornos(cx,cy,r);
   drawTermo();drawMisHud();drawPruebaHud();vidaSeguir();for(let i=0;i<p.maxHp;i++){const x=110+i*30,y=50;
     if(i<p.hp)vidaLlama(i,x,y);
     else{const ka=vidaApagada(i,x,y);ctx.globalAlpha=vidaAp[i]!=null?Math.min(1,ka*1.4):1;ctx.strokeStyle='#3d4a5c';ctx.lineWidth=2;ctx.save();ctx.translate(x,y+10);ctx.scale(.62,.62);ctx.beginPath();ctx.moveTo(-7,0);ctx.quadraticCurveTo(-8,-10,-2,-18);ctx.quadraticCurveTo(1,-26,2,-30);ctx.quadraticCurveTo(5,-20,8,-12);ctx.quadraticCurveTo(9,-2,4,0);ctx.closePath();ctx.stroke();ctx.restore();ctx.globalAlpha=1}}
@@ -2939,7 +3020,7 @@ function overlays(){
     ctx.fillStyle=g;ctx.fillRect(0,VH-140-o,VW,100);
     if(msg.ic)avisoIconoEn(msg,VH-96-o,VH-64-o);centerText(msg.title,VH-96-o,30,'#ffdca8',null,'rgba(255,140,40,.6)');msgSub(msg.sub,VH-64-o);ctx.globalAlpha=1}
   if(fade>0){ctx.fillStyle=`rgba(0,0,0,${Math.min(1,fade)})`;ctx.fillRect(0,0,VW,VH)}
-  if(state==='dead'){ctx.fillStyle=`rgba(0,0,0,${Math.min(1,(1.8-deadT)/1.2)})`;ctx.fillRect(0,0,VW,VH);centerText('La ascua se apaga…',VH/2,40,'#d8c3a5',null,'rgba(255,120,40,.4)')}
+  if(state==='dead'){ctx.fillStyle=`rgba(0,0,0,${Math.min(1,(1.3-deadT)/.8)})`;ctx.fillRect(0,0,VW,VH);centerText('La ascua se apaga…',VH/2,40,'#d8c3a5',null,'rgba(255,120,40,.4)')}
   if(state==='title'){
     const g=ctx.createRadialGradient(VW/2,VH/2,60,VW/2,VH/2,VW*.7);g.addColorStop(0,'rgba(4,6,10,.45)');g.addColorStop(1,'rgba(2,3,6,.9)');ctx.fillStyle=g;ctx.fillRect(0,0,VW,VH);
     const _ti=titleItems(),_n=_ti.length,_st=_n>6?25:_n>4?27:_n>3?28:34,_y1=VH/2+(_n>3?110:128),_y0=Math.min(_y1,VH-72-(_n-1)*_st);ctx.save();ctx.translate(0,_y0-_y1-(_n>4?12:0));
@@ -3007,7 +3088,7 @@ function draw(){
 
 /* Actualizar: en el PC descarga la versión nueva publicada en GitHub (sólo el juego, o el instalador si cambia la app);
    en la web recarga la última. Las partidas no se tocan. */
-const ACT={txt:'',info:null,ocup:false,pct:0,aviso:false};
+const ACT={txt:'',info:null,ocup:false,pct:0,aviso:false,avisos:null};
 const actApp=()=>(typeof window!=='undefined'&&window.ascuaApp)||null;
 const actWeb=()=>!actApp()&&!window.Capacitor&&/^https?:$/.test(location.protocol);
 function actFila(){
@@ -3015,12 +3096,12 @@ function actFila(){
   if(ACT.info&&ACT.info.estado==='nueva')return `Actualizar a la versión ${ACT.info.nueva}`;
   if(actWeb())return 'Actualizar · Cargar la última versión';
   if(!actApp())return 'Actualizar · Desde la tienda de tu móvil';
-  return `Actualizar · ${ACT.txt||'Buscar versión nueva'}`}
+  return `Actualizar · ${ACT.txt||'Buscar versión nueva'}${ACT.avisos!=null?`   ·   Avisos: ‹ ${ACT.avisos?'sí':'no'} ›`:''}`}
 function actAyuda(){
   if(ACT.info&&ACT.info.estado==='nueva')return ACT.info.tipo==='instalador'?'Se descarga el instalador nuevo y el juego se reinicia solo. Tu partida queda guardada desde el último farol.':'Se descargan los archivos nuevos del juego desde GitHub. Tu partida queda guardada desde el último farol.';
   if(actWeb())return 'Vuelve a cargar el juego con la última versión publicada. Tu partida queda guardada desde el último farol.';
   if(!actApp())return 'En el móvil, las versiones nuevas llegan por la tienda de aplicaciones.';
-  return 'Busca en GitHub si hay una versión nueva del juego.'}
+  return ACT.avisos!=null?'Busca en GitHub si hay una versión nueva. Con ← → eliges si Windows te avisa cuando salga una.':'Busca en GitHub si hay una versión nueva del juego.'}
 async function actBuscar(silencio){
   const ap=actApp();if(!ap||ACT.ocup)return;if(!silencio){ACT.ocup=true;ACT.txt='Buscando…';ACT.pct=0}
   try{const r=await ap.buscar();ACT.info=r;ACT.txt=r.estado==='nueva'?`Hay una versión nueva (${r.nueva})`:`Ya tienes la última (${r.actual})`;ACT.aviso=r.estado==='nueva'}
@@ -3036,6 +3117,11 @@ function actPulsar(){
   if(!actApp())return;
   if(ACT.info&&ACT.info.estado==='nueva')actHacer();else actBuscar(false)}
 if(actApp()){actApp().progreso(d=>{if(d.txt)ACT.txt=d.txt;ACT.pct=d.pct||0});setTimeout(()=>actBuscar(true),3000)}
+// los avisos de Windows (sólo en la app de escritorio): ← → en la fila de Actualizar los pone o los quita
+if(actApp()&&actApp().avisos){actApp().avisos().then(v=>ACT.avisos=!!v).catch(()=>{});
+  const f0=updateOpts;updateOpts=function(){const o=optOpen;
+    if(o&&o.view==='menu'&&!o.cap&&OPT_ID[o.sel]==='act'&&ACT.avisos!=null&&(hit.l||hit.r)){ACT.avisos=!ACT.avisos;actApp().avisos(ACT.avisos).catch(()=>{});snd('blip',600);delete hit.l;delete hit.r}
+    return f0.apply(this,arguments)}}
 /* ---------- ámbar (lo sueltan los enemigos al golpearlos), tienda de los faroles, objetos para los guardianes, enemigos con rango y faroles seguros ---------- */
 let ambar=0,forjaN={e:0,a:0},ambarP=[],forja=null,ambarVis=0;
 const FORJA_C=[90,170,280],FORJA_MAX=3;
@@ -4213,6 +4299,88 @@ function coopItems(){const L=[],n=unidas().length+1,loc=unidas().filter(s=>s.pad
   if(plazaLibre())L.push(['coop',coopJoin?'Esperando a la nueva llama…':`Llamar a otra llama (sois ${n} de 4)`]);
   if(loc)L.push(['coopx',loc>1?'Retirar las llamas de este equipo':'Retirar la otra llama de este equipo']);
   return L}
+/* ---------- el rescoldo cae al suelo ----------
+   Una llama que se apaga en el aire (saltando, planeando, en mitad de un guardián que vuela) deja su rescoldo flotando
+   donde cayó, y a veces nadie podía llegar a él. Ahora el rescoldo cae hasta el suelo o una plataforma, y ahí se puede
+   reavivar. También cae el de una llama ya fría, para que se vea dónde está. */
+function almaCae(q,dt){
+  const pie=y=>{const ty=Math.floor((y+q.h)/T);for(const x of[q.x+3,q.x+q.w/2,q.x+q.w-3]){const t=get(Math.floor(x/T),ty);if(solidish(t))return ty}return null};
+  if(pie(q.y+1)!=null&&q.vy>=0){q.vy=0;return}
+  q.vy=Math.min(700,(q.vy||0)+1400*dt);let ny=q.y+q.vy*dt;
+  const r=pie(ny);if(r!=null&&q.vy>0){ny=r*T-q.h;q.vy=0;burst(q.x+q.w/2,ny+q.h,'#ff9a4a',8,90,300)}
+  // sin suelo debajo (un pozo sin fondo): se queda donde se apagó
+  if(ny>H*T-q.h-T){ny=Math.min(q.y,H*T-q.h-T);q.vy=0}
+  q.y=ny;q.vx=0}
+{const f0=coopStep;coopStep=function(dt){if(coop&&state==='play')for(const q of jugadores())if(q.down)almaCae(q,dt);return f0.apply(this,arguments)}}
+/* ---------- curarse: las manos tejen la llama ----------
+   Al mantener «curar», la llama saca las manos de la capa y las junta delante del pecho. Hilos de luz vienen de
+   alrededor en espiral y se enrollan entre las manos, donde crece una brasa. Al completarse, la aprieta contra el
+   pecho: destello, un aro que se abre, chispas en estrella y gotas de luz que suben, y la llama de la cabeza se aviva.
+   Si lo intenta sin brillo suficiente (o con la vida llena), junta las manos, la brasa chisporrotea, tiembla y se
+   apaga en humo: se entiende sin leer nada. */
+let curaDib=null;
+const easeC=t=>t<0?0:t>1?1:t*t*(3-2*t);
+{const f0=updatePlayer;updatePlayer=function(dt){
+  const r=f0.apply(this,arguments);const q=p;if(!q)return r;
+  const quiere=down.h&&q.onG&&q.dash<=0&&q.kb<=0&&state==='play';
+  const cura=q.heal>0;
+  // pose de manos: sube deprisa al empezar, baja despacio al soltar
+  q._cur=Math.max(0,Math.min(1,(q._cur||0)+((quiere&&(cura||q._try>0))?dt*5:-dt*3)));
+  // intento fallido: sin brillo o con la vida llena
+  if(quiere&&!cura){if(!q._tryOn){q._tryOn=1;q._try=.75;q._tryWhy=q.hp>=q.maxHp?'lleno':'brillo'}}else q._tryOn=0;
+  if(q._try>0){q._try-=dt;const hx=q.x+q.w/2+q.face*7,hy=q.y+q.h-18;
+    if(q._try<.45&&Math.random()<.5)parts.push({x:hx+rnd(-3,3),y:hy,vx:rnd(-10,10),vy:rnd(-40,-20),life:.6,max:.6,col:'rgba(150,140,140,.8)',s:rnd(2,3),g:-10,forma:'humo'});
+    if(q._try>.45&&Math.random()<.35)parts.push({x:hx,y:hy,vx:rnd(-60,60),vy:rnd(-80,-20),life:.25,max:.25,col:'#ffb060',s:1.6,g:500,add:1})}
+  // curación completada: la vida ha subido mientras curaba
+  if(q._hp0!=null&&q.hp>q._hp0&&q._cur>.3){q._ok=.7;const cx=q.x+q.w/2,cy=q.y+q.h-16;
+    for(let i=0;i<14;i++){const a=i/14*TAU;parts.push({x:cx,y:cy,vx:Math.cos(a)*150,vy:Math.sin(a)*150-30,life:.55,max:.55,col:i%2?'#fff0c0':'#ffb45a',s:2.4,g:60,add:1,forma:'estrella'})}
+    for(let i=0;i<7;i++)parts.push({x:cx+rnd(-10,10),y:cy+rnd(-4,8),vx:rnd(-20,20),vy:rnd(-150,-90),life:.9,max:.9,col:'#ffe0a0',s:2.2,g:-40,add:1,forma:'gota'})}
+  q._hp0=q.hp;if(q._ok>0)q._ok-=dt;
+  return r}}
+{const f0=drawPlayer;drawPlayer=function(){curaDib=p;try{return f0.apply(this,arguments)}finally{curaDib=null}}}
+// las manos van encima del cuerpo (las coordenadas son las de la figura, mirando a la derecha)
+function curaManos(q,ch,lk){
+  const k=easeC(q._cur||0),ok=q._ok>0?q._ok/.7:0;if(k<.02&&!ok)return;
+  const cc=capaCols(lk.capa),prog=q.heal>0?Math.min(1,q.heal/.9):0,tr=q._try>0?q._try/.75:0;
+  const tiembla=tr>0?Math.sin(time*60)*1.2*tr:0,bob=Math.sin(time*7)*.8*k;
+  const sep=6.5-prog*3.2-(tr>0?2.5:0);
+  let cx=5.5+tiembla,cy=-17.5+bob-k*1.5;
+  if(ok){cx=4+ (1-ok)*-2;cy=-15+ok*-6}
+  const mano=(x,y,a,front)=>{ctx.save();ctx.translate(x,y);ctx.rotate(a);
+    ctx.fillStyle=front?'#f6e6c8':'#d8c2a0';ctx.beginPath();ctx.ellipse(0,0,2.9,2.3,0,0,TAU);ctx.fill();ctx.strokeStyle='#03050a';ctx.lineWidth=.9;ctx.stroke();
+    ctx.fillStyle=front?'#f6e6c8':'#d8c2a0';ctx.beginPath();ctx.ellipse(1.9,-1.3,1.1,1.6,.5,0,TAU);ctx.fill();ctx.stroke();ctx.restore()};
+  // brazos: de los hombros a las manos
+  const hx0=-1,hy0=-20,a1=[cx-sep/2,cy+1],a2=[cx+sep/2,cy];
+  ctx.strokeStyle=cc[1];ctx.lineCap='round';ctx.lineWidth=3.2*Math.max(.3,k||ok);
+  ctx.beginPath();ctx.moveTo(hx0,hy0);ctx.quadraticCurveTo(hx0+1,cy+5,a1[0],a1[1]);ctx.stroke();
+  ctx.strokeStyle=cc[0];ctx.beginPath();ctx.moveTo(hx0+3,hy0);ctx.quadraticCurveTo(cx+4,cy+5,a2[0],a2[1]);ctx.stroke();
+  mano(a1[0],a1[1],.6+ (ok?-.8*ok:0),false);mano(a2[0],a2[1],-.6+(ok?.8*ok:0),true)}
+{const f0=avatarBody;avatarBody=function(sw,air,trail,run,showNail,ch,lk){const r=f0.apply(this,arguments);const q=curaDib;
+  if(q){curaManos(q,ch,lk);
+    // la luz va en la pasada de brillos, con la misma postura que el cuerpo
+    if((q._cur||0)>.02||q._ok>0){const m=ctx.getTransform();emis.push(()=>{ctx.save();ctx.setTransform(m);curaLuz(q,ch,lk);ctx.restore()})}}
+  return r}}
+// la luz: hilos en espiral, la brasa entre las manos, el chisporroteo o el destello final
+function curaLuz(q,ch,lk){
+  const k=easeC(q._cur||0),ok=q._ok>0?q._ok/.7:0,tr=q._try>0?q._try/.75:0;if(k<.02&&!ok)return;
+  const lc=llamaCols(lk.llama),prog=q.heal>0?Math.min(1,q.heal/.9):0,cx=5.5,cy=-17.5-k*1.5;
+  ctx.save();ctx.globalCompositeOperation='lighter';
+  if(prog>0){
+    // hilos de luz que se enrollan hacia las manos
+    for(let i=0;i<5;i++){const ph=(time*1.6+i/5)%1,R=38*(1-ph),a0=i*TAU/5+time*3+ph*5;
+      ctx.strokeStyle=rgba(h2r(lc[i%2?1:3]||lc[1]),.75*Math.sin(ph*Math.PI));ctx.lineWidth=1.3;ctx.beginPath();
+      for(let s=0;s<6;s++){const rr=R+s*4,aa=a0-s*.35;ctx.lineTo(cx+Math.cos(aa)*rr,cy+Math.sin(aa)*rr*.7)}ctx.stroke()}
+    // la brasa crece
+    glow(cx,cy,10+prog*16,lc[3]||lc[1],.35+prog*.45);
+    ctx.fillStyle=lc[2];ctx.beginPath();ctx.arc(cx,cy,1.2+prog*2.6+Math.sin(time*20)*.3,0,TAU);ctx.fill();
+    // runas de cera girando alrededor, cada vez más cerca
+    ctx.fillStyle=rgba(h2r(lc[1]),.7);for(let i=0;i<3;i++){const a=time*4+i*TAU/3,rr=14-prog*7;estrella4(cx+Math.cos(a)*rr,cy+Math.sin(a)*rr*.6,1.3)}}
+  if(tr>0){const v=tr>.45?1:tr/.45;glow(cx,cy,8*v,'#ff8a40',.4*v);ctx.fillStyle='#ffc070';ctx.globalAlpha=v;ctx.beginPath();ctx.arc(cx+Math.sin(time*50),cy,1.6*v,0,TAU);ctx.fill();ctx.globalAlpha=1}
+  if(ok){const e=1-ok;
+    glow(0,-16,30+e*40,lc[3]||lc[1],.6*ok);
+    ctx.strokeStyle=rgba(h2r(lc[2]),ok);ctx.lineWidth=2.2*ok+.5;ctx.beginPath();ctx.ellipse(0,-14,10+e*34,4+e*12,0,0,TAU);ctx.stroke();
+    ctx.fillStyle=lc[2];ctx.globalAlpha=ok;ctx.beginPath();ctx.arc(cx*(ok)+0*(1-ok),-17+e*2,3*ok+.5,0,TAU);ctx.fill();ctx.globalAlpha=1}
+  ctx.restore()}
 /* las llamas que votan en las decisiones, además de J1: las plazas encendidas */
 const votantes=()=>unidas().filter(pl=>!pl.q.down);
 /* ---------- destino: decisiones, plazos, méritos y ramas al azar ----------
@@ -4937,14 +5105,57 @@ if(typeof drawVentisca==='function')drawVentisca=function(b){
   emis.push(()=>{ctx.globalCompositeOperation='lighter';glow(cx,cy-6,arm?40:56,arm?'#cfe8ff':'#8ac4ff',arm?.22:.45+.15*Math.sin(time*6));glow(cx-5,cy-10,8,'#bfe6ff',.6);glow(cx+5,cy-10,8,'#bfe6ff',.6);ctx.globalCompositeOperation='source-over';
     ctx.fillStyle='#e8f6ff';ctx.fillRect(cx-5.8,cy-11,1.6,1.6);ctx.fillRect(cx+4.2,cy-11,1.6,1.6)});
 };
+/* ---------- llamas de vida y esfera de brillo, con vida propia ----------
+   Llamas de vida: del color de la llama que lleves puesta, cada una con su propio vaivén y respiración. Cada pocos
+   segundos pasa una ola que las levanta una tras otra, y sueltan alguna chispa. Con una sola de vida, la última
+   tiembla nerviosa con un halo rojo que late. Los huecos vacíos guardan una brasa tenue que respira.
+   Esfera de brillo: dos capas de líquido con olas, burbujas que suben, un borde de luz en la superficie, salpicón al
+   ganar brillo, remolino al gastarlo y, cuando alcanza para curarse, chispas que giran alrededor y el aro que late. */
+let hudEssPrev=null,hudSalp=0,hudGasto=0;
+function hudColsLlama(){try{return llamaCols(outfit().llama)}catch(e){return['#ff4a14','#ff9a3c','#fff0b8','#ff9a3c']}}
+function vidaViva(i,x,y,s){
+  const lc=hudColsLlama(),ola=Math.max(0,Math.sin((time*.9-i*.35)%4.2*Math.PI/1.1))*((time*.9-i*.35)%4.2<1.1?1:0);
+  const una=p.hp===1&&p.maxHp>1,ner=una?Math.sin(time*31)*.12+Math.sin(time*17)*.08:0;
+  const rot=Math.sin(time*2.3+i*1.7)*.07+ner,res=1+Math.sin(time*3.1+i*2.1)*.05+ola*.18;
+  ctx.globalCompositeOperation='lighter';
+  glow(x,y-4,18+ola*8+(una?6+4*Math.sin(time*6):0),una?'#ff4a3a':(lc[3]||lc[1]),.33+ola*.25+(una?.2:0));
+  ctx.globalCompositeOperation='source-over';
+  ctx.save();ctx.translate(x,y+10-ola*5);ctx.rotate(rot);flame(ctx,0,0,s*res,.6+(una?.8:0),lc.slice(0,3));ctx.restore();
+  // alguna chispa que sube
+  const ph=(time*.7+i*.37)%1;if(ph<.6){const k=ph/.6;ctx.fillStyle=lc[2];ctx.globalAlpha=1-k;ctx.fillRect(x+Math.sin(i*3+time*2)*5,y-14-k*22,1.6,1.6);ctx.globalAlpha=1}}
+function vidaHueco(i,x,y){const b=.25+.15*Math.sin(time*1.6+i);ctx.save();ctx.globalCompositeOperation='lighter';glow(x,y+8,8,'#ff6a2a',b*.5);ctx.restore();
+  ctx.fillStyle=`rgba(255,110,50,${b})`;ctx.beginPath();ctx.ellipse(x,y+8,2.4,1.4,0,0,TAU);ctx.fill()}
+function orbeLiquido(cx,cy,r,lv,top){
+  const lc=hudColsLlama(),ess=p.ess;
+  if(hudEssPrev!=null){if(ess>hudEssPrev+.5)hudSalp=1;if(ess<hudEssPrev-5)hudGasto=1}hudEssPrev=ess;
+  hudSalp=Math.max(0,hudSalp-1/60*1.6);hudGasto=Math.max(0,hudGasto-1/60*1.2);
+  const amp=2.2+hudSalp*5,lleno=ess>=healCost();
+  // capa de atrás, más oscura y a destiempo
+  ctx.fillStyle=rgba(h2r(lc[0]),.55);ctx.beginPath();ctx.moveTo(cx-r,cy+r);for(let x=-r;x<=r;x+=3)ctx.lineTo(cx+x,top+Math.sin(time*2.2-x*.12+1.5)*amp*1.2);ctx.lineTo(cx+r,cy+r);ctx.fill();
+  // capa de delante
+  const g=ctx.createLinearGradient(0,top,0,cy+r);g.addColorStop(0,lc[2]);g.addColorStop(.35,lc[1]);g.addColorStop(1,lc[0]);
+  ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(cx-r,cy+r);for(let x=-r;x<=r;x+=3)ctx.lineTo(cx+x,top+Math.sin(time*3+x*.15)*amp);ctx.lineTo(cx+r,cy+r);ctx.fill();
+  // borde de luz en la superficie
+  if(lv>2){ctx.strokeStyle='rgba(255,250,230,.55)';ctx.lineWidth=1.4;ctx.beginPath();for(let x=-r;x<=r;x+=3)ctx.lineTo(cx+x,top+Math.sin(time*3+x*.15)*amp);ctx.stroke()}
+  // burbujas que suben
+  if(lv>6)for(let i=0;i<6;i++){const ph=(time*(.35+i*.07)+i*.31)%1,by=cy+r-ph*lv,bx=cx+Math.sin(i*2.3+time*1.4+ph*4)*(r*.55);
+    if(by<top+3)continue;ctx.fillStyle=`rgba(255,248,225,${.45*(1-ph)})`;ctx.beginPath();ctx.arc(bx,by,1+i%3*.6,0,TAU);ctx.fill()}
+  // remolino al gastar
+  if(hudGasto>0){ctx.strokeStyle=`rgba(255,240,200,${hudGasto*.7})`;ctx.lineWidth=1.5;ctx.beginPath();for(let a=0;a<TAU*1.6;a+=.2){const rr=a/(TAU*1.6)*r*.8;ctx.lineTo(cx+Math.cos(a+time*8)*rr,cy+Math.sin(a+time*8)*rr*.5+r*.3)}ctx.stroke()}
+  return lleno}
+function orbeAdornos(cx,cy,r){const lc=hudColsLlama();if(p.ess<healCost())return;
+  ctx.save();ctx.globalCompositeOperation='lighter';
+  ctx.strokeStyle=rgba(h2r(lc[3]||lc[1]),.35+.25*Math.sin(time*5));ctx.lineWidth=2;ctx.beginPath();ctx.arc(cx,cy,r+2+Math.sin(time*5)*1.2,0,TAU);ctx.stroke();
+  for(let i=0;i<3;i++){const a=time*2.2+i*TAU/3;ctx.fillStyle=lc[2];ctx.beginPath();ctx.arc(cx+Math.cos(a)*(r+7),cy+Math.sin(a)*(r+7),1.8,0,TAU);ctx.fill();glow(cx+Math.cos(a)*(r+7),cy+Math.sin(a)*(r+7),6,lc[1],.5)}
+  ctx.restore()}
 /* ---------- combates sin agobios ----------
-   · Cuando un guardián habla o sale un aviso en mitad del combate, el juego se detiene hasta que
-     pulsas un botón: nada te golpea mientras lees.
+   · Los avisos en mitad del combate (una llama que se apaga, otra que vuelve a arder…) salen y se van solos:
+     no detienen el juego ni piden pulsar nada.
    · Al acabar la presentación de un guardián hay una cuenta atrás («¡Prepárate!») antes de que se mueva. */
 let jefeLee=null,jefeGracia=0;
 const JEFE_GRACIA=2.4;
 const enCombate=()=>!!(boss&&boss.alive)&&state==='play';
-{const f0=say;say=function(){const r=f0.apply(this,arguments);if(enCombate()&&!talk&&!cerem&&msg)jefeLee={t:0};return r}}
+// (desde la 1.18 los avisos en combate ya no detienen el juego: salen y se van solos, sin pulsar nada)
 {const f0=step;step=function(dt){
   if(jefeLee){
     if(!enCombate()||!msg){jefeLee=null}
@@ -4961,6 +5172,86 @@ function drawJefePausa(){
   else if(jefeGracia>0&&!talk&&!msg){const n=Math.ceil(jefeGracia/(JEFE_GRACIA/3)),k=jefeGracia%(JEFE_GRACIA/3)/(JEFE_GRACIA/3);
     ctx.save();ctx.globalAlpha=Math.min(1,jefeGracia*2);centerText('¡Prepárate!',150,34,'#f6e8d2',null,'rgba(255,140,40,.6)');
     ctx.globalAlpha*=.4+.6*k;centerText(String(Math.min(3,n)),196,30,'#ffc77a','"IM Fell English SC",serif');ctx.restore()}}
+/* ---------- arreglos de guardianes ----------
+   Nevisca: mientras sopla su ventisca no lanza además carámbanos; espera a que amaine para el siguiente ataque. */
+const ventiscaSopla=()=>proj.some(o=>o.k==='viento'&&o.life>0);
+if(typeof nevAI==='function'){const f0=nevAI;nevAI=function(b,dt){
+  if(ventiscaSopla()){if(b.st==='hover'&&b.t<=dt*2)b.t=dt*2;if(b.st==='shardW'){b.st='hover';b.t=.4}}
+  return f0.apply(this,arguments)}}
+/* ---------- los guardianes duermen hasta que tú decides ----------
+   Entrar en la sala de un guardián ya no empieza el combate: el guardián duerme en su sitio, respirando despacio.
+   Un muro de sueño, a su altura, no deja pasar de largo: para seguir adelante hay que despertarlo y vencerlo.
+   Se despierta pulsando ↑ a su lado o dándole un golpe. Mientras duerme puedes irte por donde has venido
+   (a la tienda, a un farol) y volver cuando quieras. Si caes en el combate, al volver lo encuentras dormido otra vez. */
+let jefeDesp=null,jefeSeco=false,jefeSalaK=null;
+const jefeMolde={};
+// cómo es cada guardián dormido: se saca de su propio arranque, sin que pase nada (ni puertas, ni sonidos, ni diálogo)
+function moldeJefe(k){
+  if(jefeMolde[k]!==undefined)return jefeMolde[k];
+  const sv={proj,en:enemies.map(e=>e.dead),boss,state,talk,shake,flash,met:met[k],msg,msgQ:msgQ.slice(),gr:typeof jefeGracia!=='undefined'?jefeGracia:0,parts:parts.length},
+    F={snd,sfx,say,startTalk,rect,hurt,burst};
+  snd=sfx=()=>{};say=()=>{};startTalk=()=>{};rect=()=>{};hurt=()=>{};burst=()=>{};jefeSeco=true;let b=null;
+  try{startBoss(k);b=boss;
+    // los que salen del suelo o bajan del techo: se les deja asomar del todo, para que se vean dormidos
+    if(typeof jefeGracia!=='undefined')jefeGracia=0;state='play';
+    for(let i=0;i<300&&b&&(b.st==='rise'||b.st==='emerge');i++){updateBoss(1/60);if(typeof jefeGracia!=='undefined')jefeGracia=0}}catch(e){b=b||null}
+  finally{snd=F.snd;sfx=F.sfx;say=F.say;startTalk=F.startTalk;rect=F.rect;hurt=F.hurt;burst=F.burst;jefeSeco=false;flash=sv.flash;if(typeof jefeGracia!=='undefined')jefeGracia=sv.gr;parts.length=Math.min(parts.length,sv.parts);
+    proj=sv.proj;enemies.forEach((e,i)=>e.dead=sv.en[i]);boss=sv.boss;state=sv.state;talk=sv.talk;shake=sv.shake;met[k]=sv.met;msg=sv.msg;msgQ.length=0;msgQ.push(...sv.msgQ)}
+  jefeMolde[k]=b?Object.assign({},b,{dormido:1}):null;return jefeMolde[k]}
+const jefeEntraIzq=k=>{const A=ARENA[k];return Math.abs(A.gx-A.x0)<=Math.abs(A.gx-A.x1)};
+const jefeDuerme=k=>!beaten[k]&&!(boss&&boss.alive&&!boss.dormido);
+// el muro de sueño: la línea del guardián, que no se puede cruzar desde el lado por el que se entra
+function muroSueno(k){const m=moldeJefe(k);if(!m)return null;return jefeEntraIzq(k)?m.x+10:m.x+m.w-10}
+{const f0=arenaTrig;arenaTrig=function(k){const r=f0.apply(this,arguments);if(r&&!beaten[k])jefeSalaK=k;return r&&jefeDesp===k}}
+{const f0=startBoss;startBoss=function(k){const r=f0.apply(this,arguments);if(!jefeSeco)jefeDesp=null;return r}}
+{const f0=respawn;respawn=function(){jefeDesp=null;return f0.apply(this,arguments)}}
+function despertarJefe(k){
+  jefeDesp=k;const m=moldeJefe(k);
+  if(m){burst(m.x+m.w/2,m.y+m.h/2,'#fff1c8',40,320,-40);anilloSi(m.x+m.w/2,m.y+m.h/2)}
+  flash=Math.max(flash,.35);shake=Math.max(shake,10);snd('toll',44);
+  // empieza ya, aunque no estés en el punto exacto que solía abrir el combate
+  if(!boss&&state==='play'){startBoss(k)}}
+function anilloSi(x,y){if(typeof anillo==='function')try{anillo(x,y,'#fff1c8',220,.5,6)}catch(e){}}
+{const f0=interact;interact=function(){
+  if(state==='play'&&!boss){
+    jefeSalaK=null;for(const k in ARENA)if(!beaten[k])arenaTrig(k);
+    const k=jefeSalaK;
+    if(k&&jefeDesp!==k){const m=moldeJefe(k);
+      if(m){const quien=[[p,hit]];if(typeof coop!=='undefined'&&coop)for(const s of unidas())if(!s.q.down)quien.push([s.q,s.hit]);
+        for(const[q,h]of quien){const d=Math.hypot(q.x+q.w/2-(m.x+m.w/2),q.y+q.h/2-(m.y+m.h/2));
+          const golpe=q.atk>0&&(()=>{const o=p;p=q;try{return ov(atkBox(),{x:m.x,y:m.y,w:m.w,h:m.h})}finally{p=o}})();
+          if((h.u&&Math.abs(q.x+q.w/2-(m.x+m.w/2))<Math.max(150,m.w))||golpe){if(h.u)delete h.u;despertarJefe(k);break}}}}}
+  const r=f0.apply(this,arguments);
+  // nadie cruza el muro de sueño de un guardián dormido (salvo quien ya estuviera al otro lado)
+  if(state==='play')for(const k in ARENA){if(!jefeDuerme(k))continue;const A=ARENA[k],w=muroSueno(k);if(w==null)continue;const izq=jefeEntraIzq(k);
+    for(const q of(typeof jugadores==='function'?jugadores():[p])){if(!q||q.down)continue;
+      const cy=(q.y+q.h/2)/T;if(cy<A.y0-1||cy>A.y1+1)continue;
+      if(izq){if(q.x+q.w>w&&q.x+q.w<w+40){q.x=w-q.w;if(q.vx>0)q.vx=0;if(q.dash>0)q.dash=0}}
+      else{if(q.x<w&&q.x>w-40){q.x=w;if(q.vx<0)q.vx=0;if(q.dash>0)q.dash=0}}}}
+  return r}}
+// el guardián dormido: su figura, quieta y en penumbra, respirando, con un velo de sueño y su muro.
+// Durante el dibujo del fotograma el guardián dormido hace de «boss» (ver comun/z_sueno.js), así su dibujo sale entero.
+function jefeDormidoVisible(){if(state!=='play'&&state!=='talk')return null;
+  for(const k in ARENA){if(!jefeDuerme(k)||jefeDesp===k)continue;const A=ARENA[k];
+    if(A.x1*T<cam.x-100||A.x0*T>cam.x+VW+100||A.y1*T<cam.y-100||A.y0*T>cam.y+VH+100)continue;if(moldeJefe(k))return k}return null}
+{const f0=drawBoss;drawBoss=function(){const b=boss;if(!b||!b.dormido)return f0.apply(this,arguments);
+  const k=b.kind,A=ARENA[k],m=b,cx=m.x+m.w/2,cy=m.y+m.h/2,res=1+.025*Math.sin(time*1.3);
+  // el muro: una cortina de bruma que ondula
+  const w=muroSueno(k),y0=A.y0*T,y1=A.y1*T;ctx.save();ctx.globalCompositeOperation='lighter';
+  for(let i=0;i<3;i++){ctx.strokeStyle=`rgba(190,210,255,${.07+.04*Math.sin(time*2+i)})`;ctx.lineWidth=10-i*3;ctx.beginPath();
+    for(let y=y0;y<=y1;y+=12)ctx.lineTo(w+Math.sin(y*.04+time*1.5+i)*6,y);ctx.stroke()}
+  ctx.restore();
+  ctx.save();ctx.translate(cx,m.y+m.h);ctx.scale(1,res);ctx.translate(-cx,-(m.y+m.h));ctx.globalAlpha=.85;
+  try{f0.apply(this,arguments)}catch(e){}finally{ctx.restore()}
+  // zetas que suben
+  ctx.save();ctx.textAlign='center';ctx.fillStyle='#dfe8ff';ctx.shadowColor='#000';ctx.shadowBlur=6;
+  for(let i=0;i<3;i++){const ph=(time*.45+i/3)%1;ctx.globalAlpha=Math.sin(ph*Math.PI)*.85;ctx.font=`bold ${12+ph*14|0}px "Alegreya Sans",sans-serif`;
+    ctx.fillText('z',cx+m.w*.3+ph*22+Math.sin(ph*6)*4,m.y-6-ph*46)}
+  // el aviso, cuando estás en su sala
+  if(jefeSalaK===k){ctx.globalAlpha=.6+.3*Math.sin(time*3);ctx.font='bold 15px "Alegreya Sans",sans-serif';ctx.fillStyle='#ffe2b0';
+    ctx.fillText(`${A.name} duerme`,cx,m.y-62);ctx.font='13px "Alegreya Sans",sans-serif';ctx.fillStyle='#cfd8e8';
+    ctx.fillText(MOVIL?'Toca ↑ a su lado o golpéalo para despertarlo':'↑ a su lado o un golpe para despertarlo',cx,m.y-44)}
+  ctx.restore()}}
 /* ---------- inteligencia de jefes compartida (secuela y precuela) ---------- */
 function corredorAI(b,dt){
   const A=ARENA[b.kind],ph2=b.hp<=b.max/2,cx=b.x+b.w/2,pcx=p.x+p.w/2,FL=A.y1*T,X0=(A.x0+1)*T,X1=(A.x1-1)*T-b.w;
@@ -5080,6 +5371,30 @@ function drawProjS(){
   for(const o of proj)if(o.k==='fire'){const cx=o.x+o.w/2,fy=o.y+o.h,a=Math.min(1,o.life*2);light(cx,fy-6,110,.6*a,'#ff9a40');
     emis.push(()=>{ctx.globalAlpha=a;for(let k=0;k<3;k++)flame(ctx,o.x+8+k*12,fy,.42+.1*Math.sin(time*9+k),1);ctx.globalAlpha=1})}
 }
+/* ---------- los guardianes se recuperan si los dejas tranquilos ----------
+   Tras 7 segundos sin recibir un golpe, el guardián empieza a recobrar vida poco a poco (un 3 % por segundo, cada vez
+   más deprisa hasta el 5 %), con motas de luz que se le meten dentro y la barra latiendo. Un golpe lo corta en seco.
+   No pasa mientras está escondido ni mientras tú estás caída. */
+const JEFE_ESPERA=7;
+{const f0=hurtBoss;hurtBoss=function(n){if(boss){boss._calma=0;boss._rec=0}return f0.apply(this,arguments)}}
+{const f0=updateBoss;updateBoss=function(dt){f0.apply(this,arguments);const b=boss;
+  if(!b||!b.alive||b.hp==null||!b.max)return;
+  if(b.hidden||state!=='play'||p.hp<=0){b._rec=0;return}
+  b._calma=(b._calma||0)+dt;
+  if(b._calma<JEFE_ESPERA||b.hp>=b.max){b._rec=Math.max(0,(b._rec||0)-dt*3);return}
+  const v=Math.min(.05,.03+(b._calma-JEFE_ESPERA)*.002);
+  b.hp=Math.min(b.max,b.hp+b.max*v*dt);b._rec=Math.min(1,(b._rec||0)+dt*3);
+  if(!b._avisoRec){b._avisoRec=1;say('El guardián se recupera','Si pasa mucho rato sin golpes, recobra vida.',3)}
+  // motas que vuelven a su cuerpo
+  if(Math.random()<.5){const cx=b.x+b.w/2,cy=b.y+(b.h||60)/2,a=Math.random()*TAU,d=rnd(60,110),t=rnd(.45,.7);
+    parts.push({x:cx+Math.cos(a)*d,y:cy+Math.sin(a)*d,vx:-Math.cos(a)*d/t,vy:-Math.sin(a)*d/t,life:t,max:t,col:Math.random()<.5?'#9effa8':'#fff1b0',s:rnd(2,3.5),g:0,add:1})}}}
+{const f0=hud;hud=function(){f0.apply(this,arguments);const b=boss;if(!b||!b.alive||!(b._rec>0))return;
+  const w=460,x=(VW-w)/2,y=VH-34,k=b._rec,pu=.5+.5*Math.sin(time*8);
+  ctx.save();ctx.globalCompositeOperation='lighter';ctx.globalAlpha=k*(.35+.35*pu);ctx.fillStyle='#8dffa0';
+  ctx.beginPath();ctx.roundRect(x,y,w*b.hp/b.max,8,4);ctx.fill();
+  ctx.globalAlpha=k*.8;ctx.strokeStyle='#b8ffc0';ctx.lineWidth=1.5;ctx.beginPath();ctx.roundRect(x-6,y-5,w+12,18,9);ctx.stroke();
+  ctx.globalCompositeOperation='source-over';ctx.globalAlpha=k;ctx.font='bold 13px "Alegreya Sans",sans-serif';ctx.textAlign='left';ctx.fillStyle='#b8ffc0';ctx.shadowColor='#000';ctx.shadowBlur=6;
+  ctx.fillText('✚ se recupera',x+w+14,y+8);ctx.restore()}}
 /* ---------- cada guardián con su método y sus ataques propios: ninguno comparte tipo de ataque ----------
    Principal: Campanero (anillos, onda de suelo, badajo) · Madre Cirio (cera que se encharca, goteo del techo)
    Lúmina (orbes) · Raíz Sedienta (raíces, semillas, barrido, madriguera) · Nevisca (abanico de hielo, ventisca,
@@ -5554,6 +5869,67 @@ function padUnir(list){
   const g=act||any;if(act&&padName!==act.id)padName=act.id;
   const buttons=[];for(let i=0;i<18;i++)buttons.push({pressed:!!b[i],value:b[i]?1:0});
   return{id:g.id,index:g.index,connected:true,mapping:'standard',buttons,axes:[ax,ay]}}
+/* ---------- el mapa grande, dibujado a limpio ----------
+   Antes se ampliaba una imagen de un píxel por casilla: bloques, escalones y bordes gruesos color crema.
+   Ahora cada sala se pinta con el tono de su zona, con una luz suave arriba y sombra abajo, y las paredes son
+   líneas finas y continuas (con su sombra), de un color claro de la misma zona. Las plataformas son una raya, los
+   pinchos unos dientes rojos y las puertas selladas un trazo dorado. Lo ya pintado se guarda y sólo se repite
+   cuando se descubre algo nuevo; muy de cerca se pinta sólo lo que se ve. */
+let mapaVer=0,mapaCache=null;
+{const f0=buildMapImage;buildMapImage=function(){mapaVer++;return f0.apply(this,arguments)}}
+const mapaZK=(x,y)=>{const z=zoneAt(x,y);return z?z[5]:'umbral'};
+const mapaTonos={};
+function mapaTono(k){if(mapaTonos[k])return mapaTonos[k];const P=PR[k]||PR.umbral,f=P.fog,m=P.mid,
+  mez=(a,b,t)=>a.map((v,i)=>Math.round(v*(1-t)+b[i]*t)),base=mez(f,m,.62),
+  osc=base.map(v=>Math.round(v*.42)),med=base.map(v=>Math.round(v*.6)),luz=mez(base,[246,232,206],.55);
+  return mapaTonos[k]={osc:`rgb(${osc})`,med:`rgb(${med})`,luz:`rgb(${luz})`,brillo:`rgba(${luz},.16)`}}
+function mapaPintarZona(c,tx0,ty0,tx1,ty1,s,ox,oy){
+  const X=x=>ox+x*s,Y=y=>oy+y*s,vis=(x,y)=>x>=0&&y>=0&&x<W&&y<H&&seen[y*W+x],aire=(x,y)=>!solid(map[y*W+x]);
+  // 1. suelo de cada sala: tramos seguidos de la misma zona
+  for(let y=ty0;y<ty1;y++){let x=tx0;while(x<tx1){if(!(vis(x,y)&&aire(x,y))){x++;continue}
+    const k=mapaZK(x,y);let e=x+1;while(e<tx1&&vis(e,y)&&aire(e,y)&&mapaZK(e,y)===k)e++;
+    const t=mapaTono(k);c.fillStyle=t.med;c.fillRect(X(x),Y(y),(e-x)*s+.6,s+.6);
+    // luz bajo el techo y sombra sobre el suelo, para que se lea el volumen
+    if(y>0&&solid(map[(y-1)*W+x])){c.fillStyle=t.brillo;c.fillRect(X(x),Y(y),(e-x)*s,s*.45)}
+    x=e}}
+  // 2. paredes: bordes entre aire visto y roca, unidos en tramos largos
+  const tramos={};const add=(k,a,b,cx,cy,d)=>{(tramos[k]||(tramos[k]=[])).push([a,b,cx,cy,d])};
+  for(let y=ty0;y<ty1;y++)for(let x=tx0;x<tx1;x++){if(!(vis(x,y)&&aire(x,y)))continue;const k=mapaZK(x,y);
+    for(const[dx,dy]of[[0,-1],[0,1],[-1,0],[1,0]]){const nx=x+dx,ny=y+dy;if(nx<0||ny<0||nx>=W||ny>=H)continue;const nt=map[ny*W+nx];if(!solid(nt))continue;
+      const kk=nt===5?'oro':k;
+      if(dy)add(kk,x,x+1,y+(dy>0?1:0),0,'h');else add(kk,y,y+1,x+(dx>0?1:0),0,'v')}}
+  const lw=Math.max(1.3,Math.min(3.2,s*.24));
+  for(const pase of[0,1])for(const k in tramos){const L=tramos[k];
+    L.sort((a,b)=>a[4]<b[4]?-1:a[4]>b[4]?1:a[2]-b[2]||a[0]-b[0]);
+    c.beginPath();let cur=null;
+    const fin=()=>{if(!cur)return;if(cur[4]==='h'){c.moveTo(X(cur[0]),Y(cur[2]));c.lineTo(X(cur[1]),Y(cur[2]))}else{c.moveTo(X(cur[2]),Y(cur[0]));c.lineTo(X(cur[2]),Y(cur[1]))}};
+    for(const t of L){if(cur&&cur[4]===t[4]&&cur[2]===t[2]&&cur[1]===t[0])cur[1]=t[1];else{fin();cur=t.slice()}}fin();
+    c.lineCap='round';c.lineJoin='round';
+    if(!pase){c.strokeStyle='rgba(0,0,0,.55)';c.lineWidth=lw*2.6}else{c.strokeStyle=k==='oro'?'#ffc46a':mapaTono(k).luz;c.lineWidth=lw}
+    c.stroke()}
+  // 3. plataformas y pinchos
+  c.strokeStyle='rgba(240,222,190,.75)';c.lineWidth=Math.max(1,lw*.7);c.beginPath();
+  for(let y=ty0;y<ty1;y++)for(let x=tx0;x<tx1;x++){if(!vis(x,y))continue;const t=map[y*W+x];
+    if(t===3){c.moveTo(X(x)+1,Y(y)+lw*.5);c.lineTo(X(x+1)-1,Y(y)+lw*.5)}}c.stroke();
+  c.fillStyle='#e0604a';for(let y=ty0;y<ty1;y++)for(let x=tx0;x<tx1;x++){if(!vis(x,y)||map[y*W+x]!==2)continue;
+    c.beginPath();for(let i=0;i<3;i++){const a=X(x)+i*s/3;c.moveTo(a,Y(y+1));c.lineTo(a+s/6,Y(y+1)-s*.45);c.lineTo(a+s/3,Y(y+1))}c.fill()}}
+function mapaPintar(ox,oy,s,px0,py0,pw,ph){
+  const m=mapInfo;if(!m)return;
+  const x0=Math.max(0,m.bx0-2),y0=Math.max(0,m.by0-2),x1=Math.min(W,m.bx1+3),y1=Math.min(H,m.by1+3);
+  if((x1-x0)*s<=4096&&(y1-y0)*s<=4096){
+    const key=s.toFixed(3)+'|'+mapaVer+'|'+x0+','+y0+','+x1+','+y1;
+    if(!mapaCache||mapaCache.key!==key){const cv=mapaCache&&mapaCache.cv||document.createElement('canvas');cv.width=Math.ceil((x1-x0)*s)+2;cv.height=Math.ceil((y1-y0)*s)+2;
+      const c=cv.getContext('2d');c.clearRect(0,0,cv.width,cv.height);mapaPintarZona(c,x0,y0,x1,y1,s,-x0*s+1,-y0*s+1);mapaCache={cv,key}}
+    ctx.drawImage(mapaCache.cv,ox+x0*s-1,oy+y0*s-1);return}
+  // muy de cerca: sólo lo que cabe en el pergamino
+  const vx0=Math.max(x0,Math.floor((px0-ox)/s)-1),vy0=Math.max(y0,Math.floor((py0-oy)/s)-1),vx1=Math.min(x1,Math.ceil((px0+pw-ox)/s)+1),vy1=Math.min(y1,Math.ceil((py0+ph-oy)/s)+1);
+  mapaPintarZona(ctx,vx0,vy0,vx1,vy1,s,ox,oy)}
+// las etiquetas de zona esquivan también guardianes, faroles y vecinos
+{const f0=mapaOcup;mapaOcup=function(X,Y,s,seenAt){const o=f0.apply(this,arguments);
+  for(const k in ARENA){const A=ARENA[k];o.push([X((A.x0+A.x1)/2),Y((A.y0+A.y1)/2),14])}
+  for(const l of LANT)o.push([X(l.x/T),Y(l.y/T-1),10]);
+  for(const n of NPCS)if(talked[n.id])o.push([X(n.tx+.5),Y(n.ty)-6,26]);
+  return o}}
 /* ---------- misiones de los vecinos y legado de la nación de las velas ----------
    Cada parte define MISIONES (en su 6_misiones.js). Una misión la ofrece un vecino cuando se cumplen sus condiciones
    (guardianes, decisiones, otras misiones, el arma, el clima…), tiene pasos que se comprueban solos y termina con una
@@ -5624,8 +6000,12 @@ function drawDiario(){
   const L=misVisibles(),F=FACC_();ctx.save();ctx.fillStyle='rgba(4,6,10,.93)';ctx.fillRect(0,0,VW,VH);
   centerText('Misiones de los vecinos',52,34,'#f6e8d2',null,'rgba(255,150,60,.6)');ornament(70,200);
   if(!L.length)centerText('Aún nadie te ha pedido nada. Habla con los vecinos.',VH/2,18,'rgba(205,214,226,.7)','"Alegreya Sans",sans-serif');
-  const x0=70,y0=104,st=Math.min(30,Math.floor(300/Math.max(1,L.length)));
-  L.forEach((m,i)=>{const s=misSt(m.id),on=i===diario.sel,y=y0+i*st,e=MIS_E[s.e]||MIS_E[''];
+  // lista que se desplaza: 12 filas a la vista, la elegida siempre dentro
+  const x0=70,y0=104,st=30,NV=12,ini=Math.max(0,Math.min(L.length-NV,diario.sel-5));
+  if(L.length>NV){ctx.textAlign='left';ctx.font='13px "Alegreya Sans",sans-serif';ctx.fillStyle='rgba(205,214,226,.55)';
+    if(ini>0)ctx.fillText('▲ '+ini+' más',x0,y0-26);if(ini+NV<L.length)ctx.fillText('▼ '+(L.length-ini-NV)+' más',x0,y0+NV*st-8);
+    ctx.textAlign='right';ctx.fillText(`${diario.sel+1} de ${L.length}`,x0+318,y0-26)}
+  L.forEach((m,i)=>{if(i<ini||i>=ini+NV)return;const s=misSt(m.id),on=i===diario.sel,y=y0+(i-ini)*st,e=MIS_E[s.e]||MIS_E[''];
     if(on){ctx.fillStyle='rgba(255,170,80,.1)';ctx.beginPath();ctx.roundRect(x0-12,y-18,330,st-2,6);ctx.fill()}
     ctx.textAlign='left';ctx.font=`${on?17:15}px "Alegreya Sans",sans-serif`;ctx.fillStyle=on?'#ffd59a':'rgba(215,222,232,.85)';ctx.fillText(m.t,x0,y);
     ctx.fillStyle=e[1];ctx.beginPath();ctx.arc(x0-6,y-5,3,0,TAU);ctx.fill()});
@@ -5666,6 +6046,74 @@ function legadoFinal(S){
   const bi=Math.max(0,FINALES.indexOf(dest.finalT)),num=bi*ks.length+ks.indexOf(k)+1,tot=FINALES.length*ks.length;
   dest.finalS=(dest.finalS||'').replace(/^Final \d+ de \d+/,`Final ${num} de ${tot}`)+`   ·   Legado: ${L[k].n}`;
   return S}
+/* ---------- más misiones: pasos nuevos y una forma corta de escribirlas ----------
+   Pasos nuevos (además de zona, hablar, jefe, matar, frio, calor y ambar):
+     {en:'Nombre de zona'}                    ir a esa zona concreta
+     {buscar:'Zona',n:3,o:'cera'}             recoger n objetos repartidos por el suelo de esa zona (se ven en el mapa)
+     {llevar:'Zona',o:'carta'}                llevar algo hasta esa zona (lo llevas flotando a tu lado)
+   Los objetos de misión son los únicos que se repiten entre zonas: cada misión pone los suyos donde le toca.
+   MB(id,quien,{t,cond,res,of,pasos,cie,q,fin}) arma una misión; fin: [texto, valor, facción, ámbar, mez]. */
+const OBJ_MIS={cera:['Pegote de cera','#f2dcae'],carta:['Carta','#f4ecd8'],semilla:['Semilla','#9ad070'],pluma:['Pluma','#d8d0ff'],
+  piedra:['Piedra rúnica','#9fd3ff'],mecha:['Mecha vieja','#e0a060'],cristal:['Carámbano','#cfeaff'],flor:['Flor de ceniza','#ffb0c8'],
+  campana:['Campanilla','#e0b050'],llave:['Llave','#ffd070'],hilo:['Ovillo de pábilo','#f0c890'],brasa:['Brasa','#ff8a40'],
+  vela:['Cabo de vela','#fff0d0'],libro:['Tablilla','#c8a878'],savia:['Gota de savia','#8ae070'],hueso:['Hueso de cera','#e8e0d0']};
+const tras=id=>()=>{const s=misSt(id);return s.e==='hecha'||s.e==='rechazada'||s.e==='fallida'};
+const gv=n=>()=>nGuardP()>=n;
+const yy=(...f)=>()=>f.every(g=>g());
+function misHash(s){let h=2166136261;for(const c of s)h=Math.imul(h^c.charCodeAt(0),16777619);return h>>>0}
+// sitios de suelo libre en una zona, siempre los mismos para la misma misión
+function misSitios(zona,n,semilla){const z=ZONES.find(z=>z[0]===zona);if(!z)return[];const[,x0,y0,w,h]=z,rng=ocuRng(misHash(semilla)),C=[];
+  for(let ty=y0;ty<y0+h;ty++)for(let tx=x0;tx<x0+w;tx++){const t=get(tx,ty);if(t||!solid(get(tx,ty+1))||get(tx,ty-1)||get(tx,ty-2))continue;C.push([tx,ty])}
+  for(let i=C.length-1;i>0;i--){const j=Math.floor(rng()*(i+1));[C[i],C[j]]=[C[j],C[i]]}
+  // separados si cabe; en zonas pequeñas, más juntos
+  for(const sep of[6,3,2]){const R=[];for(const c of C){if(R.some(r=>Math.abs(r[0]-c[0])+Math.abs(r[1]-c[1])<sep))continue;R.push(c);if(R.length>=n)break}if(R.length>=n||sep===2)return R}}
+function misPasoB(q,id,i){
+  if(q.en){const n=q.en;return{...q,txt:q.txt||'Ve a '+n,ok:()=>zone===n}}
+  if(q.llevar){const n=q.llevar;return{...q,txt:q.txt||`Lleva ${(OBJ_MIS[q.o]||['el encargo'])[0].toLowerCase()} a ${n}`,ok:()=>zone===n,lleva:q.o||'carta'}}
+  if(q.buscar){const n=q.n||3,k='g'+i,nom=(OBJ_MIS[q.o]||['objeto'])[0];
+    const B={...q,mis:id,clave:k,nObj:n,
+      sitios(){return this._s||(this._s=misSitios(q.buscar,n,id+':'+i))},
+      cogidos(){const s=misSt(id);return Object.keys(s[k]||{}).length},
+      txt:()=>`${q.txt||'Recoge '+nom.toLowerCase()+' en '+q.buscar} (${B.cogidos()} de ${Math.min(n,B.sitios().length)})`,
+      ok:()=>B.sitios().length>0&&B.cogidos()>=Math.min(n,B.sitios().length)};return B}
+  return q}
+function MB(id,quien,o){return{id,quien,t:o.t,cond:o.cond,resumen:o.res,oferta:o.of,pasos:o.pasos.map((q,i)=>misPasoB(q,id,i)),cierre:o.cie,finQ:o.q,
+  recuerda:o.rec,luego:o.luego,negar:o.neg,plazo:o.plazo,fallo:o.fallo,
+  fin:o.fin.map(f=>({t:f[0],v:f[1],fac:f[2],ambar:f[3]==null?30:f[3],mez:f[4]}))}}
+// recoger objetos al tocarlos
+function misBuscando(){const R=[];for(const m of misActivas()){const s=misSt(m.id),q=misPaso(m);if(s.e==='activa'&&q&&q.sitios)R.push([m,s,q])}return R}
+{const f0=misionesTick;misionesTick=function(dt){
+  if(state==='play'&&!(typeof redInv==='function'&&redInv()))for(const[m,s,q]of misBuscando()){const S=q.sitios();
+    S.forEach(([tx,ty],j)=>{const g=s[q.clave]||(s[q.clave]={});if(g[j])return;const x=tx*T+T/2,y=ty*T+T/2;
+      if(Math.abs(p.x+p.w/2-x)<26&&Math.abs(p.y+p.h/2-y)<34){g[j]=1;snd('chime');burst(x,y,(OBJ_MIS[q.o]||['','#ffe0a0'])[1],16,180,-40);
+        const n=q.cogidos(),tot=Math.min(q.nObj,S.length);say(m.t,n>=tot?'¡Ya están todos!':`${(OBJ_MIS[q.o]||['Objeto'])[0]}: ${n} de ${tot}`,2.5)}})}
+  return f0.apply(this,arguments)}}
+function dibObjMis(k,x,y,t){const c=(OBJ_MIS[k]||['','#ffe0a0'])[1];
+  ctx.save();ctx.globalCompositeOperation='lighter';glow(x,y,22,c,.4+.15*Math.sin(t*4));ctx.restore();
+  ctx.save();ctx.translate(x,y+Math.sin(t*2.5)*3);ctx.fillStyle=c;ctx.strokeStyle='#1a1208';ctx.lineWidth=1.2;ctx.beginPath();
+  if(k==='carta'){ctx.rect(-7,-5,14,10);ctx.fill();ctx.stroke();ctx.beginPath();ctx.moveTo(-7,-5);ctx.lineTo(0,1);ctx.lineTo(7,-5);ctx.stroke()}
+  else if(k==='semilla'||k==='savia'){ctx.ellipse(0,0,4,6,.3,0,TAU);ctx.fill();ctx.stroke()}
+  else if(k==='pluma'){ctx.ellipse(0,0,3,8,.6,0,TAU);ctx.fill();ctx.stroke();ctx.beginPath();ctx.moveTo(-4,6);ctx.lineTo(4,-6);ctx.stroke()}
+  else if(k==='cristal'){ctx.moveTo(0,-8);ctx.lineTo(4,0);ctx.lineTo(0,8);ctx.lineTo(-4,0);ctx.closePath();ctx.fill();ctx.stroke()}
+  else if(k==='llave'){ctx.arc(-3,0,3.5,0,TAU);ctx.fill();ctx.stroke();ctx.fillRect(0,-1,8,2.4);ctx.fillRect(5,1,2,3)}
+  else if(k==='vela'||k==='mecha'){ctx.rect(-3,-6,6,12);ctx.fill();ctx.stroke();ctx.fillStyle='#ffb040';ctx.beginPath();ctx.arc(0,-8,2,0,TAU);ctx.fill()}
+  else if(k==='campana'){ctx.moveTo(-6,5);ctx.quadraticCurveTo(-5,-7,0,-7);ctx.quadraticCurveTo(5,-7,6,5);ctx.closePath();ctx.fill();ctx.stroke()}
+  else if(k==='libro'){ctx.rect(-6,-7,12,14);ctx.fill();ctx.stroke();ctx.beginPath();for(let i=-3;i<=3;i+=3){ctx.moveTo(-3,i);ctx.lineTo(3,i)}ctx.stroke()}
+  else if(k==='flor'){for(let i=0;i<5;i++){const a=i*TAU/5;ctx.moveTo(0,0);ctx.ellipse(Math.cos(a)*3.5,Math.sin(a)*3.5,2.6,1.6,a,0,TAU)}ctx.fill();ctx.fillStyle='#ffd040';ctx.beginPath();ctx.arc(0,0,1.6,0,TAU);ctx.fill()}
+  else{ctx.arc(0,0,5.5,0,TAU);ctx.fill();ctx.stroke()}
+  ctx.restore()}
+{const f0=drawOcultos;drawOcultos=function(){const r=f0.apply(this,arguments);
+  for(const[m,s,q]of misBuscando()){const g=s[q.clave]||{};q.sitios().forEach(([tx,ty],j)=>{if(!g[j])dibObjMis(q.o,tx*T+T/2,ty*T+T/2,time+j)})}
+  // lo que llevas para entregar, flotando a tu lado
+  for(const m of misActivas()){const s=misSt(m.id),q=misPaso(m);if(s.e==='activa'&&q&&q.lleva){dibObjMis(q.lleva,p.x+p.w/2-p.face*18,p.y-8,time);break}}
+  return r}}
+// en el mapa: los objetos que faltan y la zona adonde hay que ir
+{const f0=mapaExtra;mapaExtra=function(X,Y,s,seenAt){const r=f0.apply(this,arguments);const pu=.6+.4*Math.sin(time*4);
+  for(const[m,st,q]of misBuscando()){const g=st[q.clave]||{};q.sitios().forEach(([tx,ty],j)=>{if(g[j])return;const x=X(tx+.5),y=Y(ty+.5);
+    ctx.save();ctx.globalCompositeOperation='lighter';glow(x,y,10,'#c890ff',.5*pu);ctx.restore();ctx.fillStyle='#d8b0ff';ctx.beginPath();ctx.arc(x,y,3.2,0,TAU);ctx.fill();ctx.strokeStyle='#2a1640';ctx.lineWidth=1;ctx.stroke()})}
+  for(const m of misActivas()){const st=misSt(m.id),q=misPaso(m);if(st.e!=='activa'||!q||!(q.en||q.llevar))continue;const z=ZONES.find(z=>z[0]===(q.en||q.llevar));if(!z)continue;
+    ctx.strokeStyle=`rgba(200,150,255,${.35+.4*pu})`;ctx.lineWidth=2;ctx.setLineDash([5,4]);ctx.strokeRect(X(z[1]),Y(z[2]),z[3]*s,z[4]*s);ctx.setLineDash([])}
+  return r}}
 /* ---------- movimiento más fluido ----------
    Aceleración y frenada cortas (nada de arrancar y parar en seco), flote breve en lo alto del salto,
    corrección de esquinas al saltar, ayuda para subir un borde por poco, cámara que no da botes con cada salto,
@@ -6237,11 +6685,15 @@ const PJ_DEF={
   tea:{capa:'brezo',llama:'fragua',mascara:'ninguna',estela:'ascuas'}};
 const PJ_VIEJA={capa:'noche',llama:'brasa',mascara:'ninguna',estela:'ambar'};
 // una ropa sólo vale si cada prenda existe y es tuya; si no, va la de serie de esa ascua
-function pjValida(eq,id){const d=PJ_DEF[id]||PJ_DEF.ascua,o={};for(const s of SLOTS){const v=eq&&eq[s];o[s]=COSM[v]&&ward.own[v]?v:d[s]}return o}
+function pjValida(eq,id){const d=PJ_DEF[id]||PJ_DEF.ascua,o={};for(const s of SLOTS){const v=eq&&eq[s];o[s]=COSM[v]&&ward.own[v]&&prendaDe(v,id)?v:d[s]}return o}
 // al cargar: la ropa de cada una; quien ya se había vestido a su gusto con la ascua elegida, la conserva
 {let w=null;try{w=JSON.parse(localStorage.getItem(WARD_KEY)||'null')}catch(e){}
   const pj={};for(const id in PJ_DEF)pj[id]=pjValida(w&&w.pj&&w.pj[id],id);
   if(!(w&&w.pj)&&w&&w.eq&&SLOTS.some(s=>w.eq[s]&&w.eq[s]!==PJ_VIEJA[s]))pj[chId]=pjValida(w.eq,chId);
+  /* arreglo: al elegir personaje con el ratón (desde la 1.16.1) la llama nueva se quedaba con la ropa de la anterior y
+     se guardaba así. Si una lleva justo la ropa de serie de otra, recupera la suya */
+  const igual=(a,b)=>SLOTS.every(s=>a[s]===b[s]);
+  for(const id in pj)for(const otro in PJ_DEF)if(otro!==id&&igual(pj[id],PJ_DEF[otro])){pj[id]=pjValida(null,id);break}
   ward.pj=pj;ward.eq={...pj[chId]||pjValida(null,chId)}}
 function pjEq(id){return id===chId?ward.eq:(ward.pj&&ward.pj[id])||pjValida(null,id)}
 function pjLook(id){const e=pjEq(id);return{capa:COSM[e.capa]||COSM.noche,llama:COSM[e.llama]||COSM.brasa,masc:COSM[e.mascara]||COSM.ninguna,est:COSM[e.estela]||COSM.ambar}}
@@ -6332,6 +6784,89 @@ function pjBocadillo(q){const D=pjDice,x=q.x+q.w/2;
     ctx.strokeStyle=D.sombra?'rgba(150,140,200,.35)':'rgba(255,190,120,.25)';ctx.lineWidth=1;ctx.beginPath();ctx.roundRect(bx,by,w,h,8);ctx.stroke();
     ctx.fillStyle=D.sombra?PJ_SOMBRA:PJ_COL[chId]||'#ecdfc8';ctx.textAlign='center';ctx.textBaseline='alphabetic';
     L.forEach((l,i)=>ctx.fillText(l,x,by+18+i*16));ctx.restore()})}
+/* ---------- cada prenda tiene su forma, no solo su color ----------
+   Capas: un detalle propio encima (estrellas, musgo, goterones de cera, carámbanos, alas de polilla, lenguas de
+   fuego…), que se adapta a la figura de cada llama. Llamas: su propio tamaño y silueta, y algunas con adornos
+   (lenguas dobles, chispas que giran, un halo…). Estelas: cada una suelta su forma (pétalos, estrellas, gotas, humo…). */
+const CAPA_G={ascua:{w:10.5,y0:-23,y1:-2},pavesa:{w:8.5,y0:-22,y1:-6.5},tea:{w:14,y0:-23,y1:-1.5}};
+const cg_=ch=>CAPA_G[ch]||CAPA_G.ascua;
+function estrella4(x,y,r){ctx.beginPath();ctx.moveTo(x,y-r);ctx.quadraticCurveTo(x,y,x+r,y);ctx.quadraticCurveTo(x,y,x,y+r);ctx.quadraticCurveTo(x,y,x-r,y);ctx.quadraticCurveTo(x,y,x,y-r);ctx.fill()}
+// lo que va detrás del cuerpo (alas, humo)
+function capaDetras(id,ch,cc,sw,air,trail){const G=cg_(ch);
+  if(id==='polilla'){const a=Math.sin(time*6)*.18+(air?.25:0);
+    for(const s of[-1,1]){ctx.save();ctx.translate(-2,-19);ctx.rotate(-.5+s*.55+a*s);ctx.fillStyle=cc[3];ctx.globalAlpha=.85;
+      ctx.beginPath();ctx.ellipse(0,-10,6,12,0,0,TAU);ctx.fill();ctx.globalAlpha=1;ctx.fillStyle=cc[1];ctx.beginPath();ctx.arc(0,-13,2.6,0,TAU);ctx.fill();
+      ctx.fillStyle='#fff6e0';ctx.beginPath();ctx.arc(0,-13,1,0,TAU);ctx.fill();ctx.restore()}}
+  else if(id==='sombra'){ctx.fillStyle='rgba(10,10,16,.45)';
+    for(let i=0;i<5;i++){const k=(time*.6+i/5)%1;ctx.globalAlpha=.6*(1-k);ctx.beginPath();ctx.arc(-G.w-trail*.6-k*10+i,G.y1-4-k*22,3+k*5,0,TAU);ctx.fill()}ctx.globalAlpha=1}
+  else if(id==='hoguera'){ctx.save();ctx.globalCompositeOperation='lighter';
+    for(let i=0;i<5;i++){const x=-G.w+i*G.w*.5,h=5+3*Math.sin(time*11+i*1.7);flame(ctx,x,G.y1+1,.28,1.4,['#ff3a08','#ff9a2a','#ffe8a0'])}ctx.restore()}}
+// lo que va encima de la capa
+function capaDetalle(id,ch,cc,sw,air,trail){const G=cg_(ch),w=G.w,y0=G.y0,y1=G.y1;
+  switch(id){
+  case'noche':ctx.fillStyle='#e8eeff';for(const[x,y,i]of[[-5,-17,0],[3,-12,1],[-2,-7,2],[6,-19,3]]){ctx.globalAlpha=.55+.45*Math.sin(time*3+i*2);estrella4(x*w/10.5,y,1.6)}ctx.globalAlpha=1;break;
+  case'penumbra':ctx.fillStyle='#d8d0f0';ctx.beginPath();ctx.arc(5,-18,2.6,0,TAU);ctx.fill();ctx.fillStyle=cc[1];ctx.beginPath();ctx.arc(6.2,-18.8,2.2,0,TAU);ctx.fill();break;
+  case'celeste':ctx.fillStyle=cc[3];ctx.globalAlpha=.6;ctx.fillRect(-w+1,-15,w*2-1,1.8);ctx.fillRect(-w+1,-11.5,w*2-1,1.2);ctx.globalAlpha=1;break;
+  case'brezo':for(const[x,y]of[[-9,-3],[-3,-3],[4,-3],[10,-3]]){ctx.fillStyle='#3a6a2a';ctx.fillRect(x-.4,y-4,.8,4);ctx.fillStyle='#c878d8';for(let k=0;k<3;k++){ctx.beginPath();ctx.arc(x+(k-1)*1.1,y-4-k*1.2,1.1,0,TAU);ctx.fill()}}break;
+  case'ceniza':ctx.strokeStyle='rgba(20,20,24,.8)';ctx.lineWidth=1;ctx.beginPath();for(let x=-w;x<w;x+=2.2){ctx.moveTo(x,y1-1);ctx.lineTo(x+.6,y1+2+(Math.abs(x*7)%3))}ctx.stroke();
+    ctx.fillStyle='#c8c8d0';for(let i=0;i<4;i++){const k=(time*.5+i/4)%1;ctx.globalAlpha=.7*(1-k);ctx.fillRect(-w*.6+i*4,y0+6-k*16,1.2,1.2)}ctx.globalAlpha=1;break;
+  case'musgo':ctx.fillStyle='#4a8a3a';for(const s of[-1,1]){for(let k=0;k<4;k++){ctx.beginPath();ctx.arc(s*(w*.55)+k*1.6*s-s*2,y0+2-k%2,2.2,0,TAU);ctx.fill()}}
+    ctx.strokeStyle='#3a7a2e';ctx.lineWidth=1;ctx.beginPath();for(const x of[-w*.7,-1,w*.5]){ctx.moveTo(x,y1-2);ctx.quadraticCurveTo(x+Math.sin(time*2+x)*1.5,y1+2,x,y1+4)}ctx.stroke();break;
+  case'vino':ctx.strokeStyle='#e0b050';ctx.lineWidth=1.4;ctx.beginPath();ctx.moveTo(-w,y1-2.5);ctx.lineTo(w,y1-2.5);ctx.stroke();ctx.beginPath();ctx.moveTo(-w*.6,y0+3);ctx.lineTo(w*.6,y0+3);ctx.stroke();
+    ctx.fillStyle='#ffd070';ctx.beginPath();ctx.moveTo(4,y0+1);ctx.lineTo(6,y0+3);ctx.lineTo(4,y0+5);ctx.lineTo(2,y0+3);ctx.fill();break;
+  case'bronce':for(const s of[-1,1]){const g=ctx.createLinearGradient(0,y0-2,0,y0+5);g.addColorStop(0,'#ffe0a0');g.addColorStop(1,'#7a5020');ctx.fillStyle=g;ctx.beginPath();ctx.ellipse(s*w*.6,y0+2,4.5,3,0,Math.PI,0);ctx.fill()}
+    ctx.fillStyle='#ffe0a0';for(let x=-w+2;x<w;x+=3.5){ctx.beginPath();ctx.arc(x,y1-3,.8,0,TAU);ctx.fill()}break;
+  case'savia':ctx.strokeStyle='#8ae070';ctx.lineWidth=1.1;ctx.beginPath();ctx.moveTo(w*.6,y0+2);ctx.bezierCurveTo(-w*.6,y0+7,w*.6,y1-8,-w*.5,y1-1);ctx.stroke();
+    ctx.fillStyle='#8ae070';for(const[x,y,a]of[[2,-18,.6],[-2,-13,-.6],[1,-8,.5]]){ctx.beginPath();ctx.ellipse(x,y,2.4,1.1,a,0,TAU);ctx.fill()}break;
+  case'cera':ctx.fillStyle='#fff4dc';ctx.beginPath();ctx.moveTo(-w*.8,y0+1);ctx.lineTo(w*.8,y0+1);
+    for(const[x,l]of[[w*.6,7],[w*.2,4],[-w*.15,9],[-w*.5,5]]){ctx.lineTo(x+1.2,y0+1);ctx.lineTo(x+1.2,y0+l);ctx.arc(x,y0+l,1.2,0,Math.PI);ctx.lineTo(x-1.2,y0+1)}ctx.closePath();ctx.fill();break;
+  case'escarcha':ctx.fillStyle='#e8f6ff';for(let x=-w+1;x<w;x+=3){const l=3+(Math.abs(x*13)%4);ctx.beginPath();ctx.moveTo(x-1.1,y1-1);ctx.lineTo(x+1.1,y1-1);ctx.lineTo(x,y1-1+l);ctx.fill()}
+    ctx.fillStyle='#ffffff';for(const[x,y,i]of[[-4,-16,0],[4,-10,1]]){ctx.globalAlpha=.4+.6*Math.abs(Math.sin(time*2+i*2));estrella4(x,y,1.8)}ctx.globalAlpha=1;break;
+  case'sombra':ctx.fillStyle='rgba(120,110,160,.5)';ctx.beginPath();ctx.arc(-1,-14,1.2,0,TAU);ctx.arc(3,-14,1.2,0,TAU);ctx.fill();break;
+  case'hoguera':ctx.strokeStyle='rgba(255,200,90,.7)';ctx.lineWidth=1;ctx.beginPath();for(let i=0;i<3;i++){const y=y1-4-i*5;ctx.moveTo(-w*.7,y);ctx.quadraticCurveTo(0,y-2-Math.sin(time*8+i)*1.5,w*.7,y)}ctx.stroke();break;
+  case'aurora':ctx.fillStyle='#ffffff';for(let i=0;i<5;i++){const k=(time*.4+i/5)%1;ctx.globalAlpha=Math.sin(k*Math.PI);estrella4(-w*.7+((i*37)%17)*w/10,y0+4+((i*23)%15),1.3+k)}ctx.globalAlpha=1;break;
+  case'horizonte':ctx.fillStyle='#ffd890';ctx.beginPath();ctx.arc(1,-9,4.2,Math.PI,0);ctx.fill();ctx.strokeStyle='#ffd890';ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(-w,-9);ctx.lineTo(w,-9);ctx.stroke();
+    ctx.lineWidth=.8;for(let a=-2.6;a<-.4;a+=.5){ctx.beginPath();ctx.moveTo(1+Math.cos(a)*5.5,-9+Math.sin(a)*5.5);ctx.lineTo(1+Math.cos(a)*7.5,-9+Math.sin(a)*7.5);ctx.stroke()}break;
+  case'cometa':ctx.save();ctx.globalCompositeOperation='lighter';for(let i=0;i<2;i++){const k=(time*.7+i*.5)%1,x=w*.8-k*w*2,y=y0+5+i*7+k*4;
+      const g=ctx.createLinearGradient(x,y,x+9,y-3);g.addColorStop(0,'rgba(200,220,255,.9)');g.addColorStop(1,'rgba(200,220,255,0)');ctx.strokeStyle=g;ctx.lineWidth=1.4;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+9,y-3);ctx.stroke();
+      ctx.fillStyle='#ffffff';ctx.beginPath();ctx.arc(x,y,1.1,0,TAU);ctx.fill()}ctx.restore();break;
+  case'cuero':ctx.strokeStyle='rgba(240,200,140,.55)';ctx.lineWidth=.9;ctx.setLineDash([1.6,1.6]);ctx.beginPath();ctx.moveTo(-w+1.5,y1-3.5);ctx.lineTo(w-1.5,y1-3.5);ctx.moveTo(-w*.55,y0+2);ctx.lineTo(-w*.4,y1-4);ctx.moveTo(w*.55,y0+2);ctx.lineTo(w*.4,y1-4);ctx.stroke();ctx.setLineDash([]);
+    ctx.fillStyle='#3a2410';ctx.fillRect(-w*.2,y0+7,w*.5,4);ctx.strokeStyle='#c89a60';ctx.lineWidth=.8;ctx.strokeRect(-w*.2,y0+7,w*.5,4);break;
+  }}
+/* llamas: [tamaño, altura del parpadeo, alto, adorno] */
+const LLAMA_F={brasa:[.62,1.2,1],rescoldo:[.76,.8,.78],candela:[.5,1.3,1.45],centella:[.54,1.6,1.1,'chispas'],fragua:[.72,1,.95,'doble'],
+  dorada:[.6,1.2,1.15,'corona'],fria:[.5,.9,1.5,'cristal'],violeta:[.58,1.2,1.1,'doble'],campana:[.8,.7,.8,'aro'],verde:[.56,1,1.3,'hoja'],
+  blanca:[.54,1,1.35,'halo'],carmesi:[.64,1.8,1.2,'chispas'],prisma:[.6,1.3,1.25,'triple'],herrumbre:[.7,.6,.9,'chispas'],fanal:[.6,1,1.2,'halo']};
+function llamaDibuja(l,x,y,lc,k){k=k||1;const F=LLAMA_F[l&&l.id]||LLAMA_F.brasa,s=F[0]*k,ad=F[3],c3=lc.slice(0,3);
+  if(ad==='doble'||ad==='triple'){for(const d of[-1,1])flame(ctx,x+d*5*k,y+1*k,s*.55,F[1],c3)}
+  if(ad==='triple'){flame(ctx,x-9*k,y+2*k,s*.4,F[1],c3);flame(ctx,x+9*k,y+2*k,s*.4,F[1],c3)}
+  ctx.save();ctx.translate(x,y);ctx.scale(1,F[2]);flame(ctx,0,0,s,F[1],c3);ctx.restore();
+  const cy=y-12*s*F[2];
+  if(ad==='chispas'){ctx.fillStyle=lc[2];for(let i=0;i<3;i++){const a=time*5+i*TAU/3;ctx.beginPath();ctx.arc(x+Math.cos(a)*9*k,cy+Math.sin(a)*4*k,1.1*k,0,TAU);ctx.fill()}}
+  else if(ad==='corona'){ctx.fillStyle=lc[3]||lc[1];for(let i=0;i<5;i++){const a=-Math.PI+i*Math.PI/4;estrella4(x+Math.cos(a)*10*k,cy-4*k+Math.sin(a)*6*k,1.4*k)}}
+  else if(ad==='halo'||ad==='aro'){ctx.strokeStyle=lc[3]||lc[1];ctx.globalAlpha=.75;ctx.lineWidth=1.2*k;ctx.beginPath();ctx.ellipse(x,ad==='aro'?y-2*k:cy-10*s*F[2],(ad==='aro'?9:7)*k,2.4*k,0,0,TAU);ctx.stroke();ctx.globalAlpha=1}
+  else if(ad==='cristal'){ctx.fillStyle='#ffffff';for(const[dx,dy,i]of[[-6,-4,0],[6,-10,1],[-3,-16,2]]){ctx.globalAlpha=.5+.5*Math.sin(time*4+i*2);estrella4(x+dx*k,y+dy*k*F[2],1.5*k)}ctx.globalAlpha=1}
+  else if(ad==='hoja'){ctx.fillStyle=lc[1];for(const d of[-1,1]){ctx.beginPath();ctx.ellipse(x+d*6*k,y-3*k,4*k,1.6*k,d*-.6,0,TAU);ctx.fill()}}}
+/* estelas: la forma de lo que sueltan al correr */
+const ESTELA_F={ambar:'chispa',plata:'estrella',petalo:'petalo',polvo:'polvo',farero:'raya',cerifera:'gota',brumas:'bruma',chispazo:'cruz',humareda:'humo',pavesas:'chispa',ascuas:'brasa',lapida:'aro'};
+function partForma(q){const r=q.s;
+  switch(q.forma){
+  case'estrella':estrella4(q.x,q.y,r*1.3);break;
+  case'petalo':ctx.beginPath();ctx.ellipse(q.x,q.y,r*1.3,r*.6,q.life*6,0,TAU);ctx.fill();break;
+  case'gota':ctx.beginPath();ctx.arc(q.x,q.y,r*.7,0,Math.PI);ctx.lineTo(q.x,q.y-r*1.6);ctx.closePath();ctx.fill();break;
+  case'humo':ctx.globalAlpha*=.45;ctx.beginPath();ctx.arc(q.x,q.y,r*(2.6-q.life/q.max*1.4),0,TAU);ctx.fill();break;
+  case'aro':ctx.strokeStyle=q.col;ctx.lineWidth=1;ctx.beginPath();ctx.arc(q.x,q.y,r*(2.2-q.life/q.max),0,TAU);ctx.stroke();break;
+  case'bruma':ctx.globalAlpha*=.35;ctx.beginPath();ctx.ellipse(q.x,q.y,r*(3.4-q.life/q.max*1.6),r*.9,0,0,TAU);ctx.fill();break;
+  case'cruz':ctx.fillRect(q.x-r,q.y-.5,r*2,1.1);ctx.fillRect(q.x-.5,q.y-r,1.1,r*2);break;
+  default:ctx.fillRect(q.x-r/2,q.y-r/2,r,r)}}
+/* adornos nuevos: el velo de luto de Ascua y la flor de cera de Pavesa */
+{const f0=maskBody;maskBody=function(k,cc,r){
+  if(k==='velo'){ctx.fillStyle='rgba(14,12,20,.62)';ctx.beginPath();ctx.moveTo(-r-1,-29);ctx.quadraticCurveTo(0,-36-r*.3,r+1.5,-29);ctx.lineTo(r+2,-22);
+      for(let x=r+2;x>-r-1;x-=3)ctx.lineTo(x-1.5,-21+Math.sin(time*3+x)*.6);ctx.closePath();ctx.fill();
+    ctx.fillStyle='#b8b0d0';for(let x=-r+1;x<r+1;x+=3){ctx.beginPath();ctx.arc(x,-21.3,.7,0,TAU);ctx.fill()}return}
+  if(k==='flor'){const x=-r*.55,y=-27-r*.8;ctx.fillStyle='#ffd0e0';for(let i=0;i<5;i++){const a=i*TAU/5+Math.sin(time*1.5)*.1;ctx.beginPath();ctx.ellipse(x+Math.cos(a)*2.6,y+Math.sin(a)*2.6,2.2,1.4,a,0,TAU);ctx.fill()}
+    ctx.fillStyle='#ffc040';ctx.beginPath();ctx.arc(x,y,1.5,0,TAU);ctx.fill();ctx.fillStyle='#5aa040';ctx.beginPath();ctx.ellipse(x+3.5,y+3,2.6,1,.6,0,TAU);ctx.fill();return}
+  return f0.apply(this,arguments)}}
 /* ---------- pruebas de las eras: altares con un reto que, superado, dan un poder ----------
    Hay cuatro en cada parte, una por facción de la vieja nación y una de los «dos fuegos».
    Cada parte dice en qué zona va cada altar (ZONA_PRUEBA); el sitio exacto se busca solo: suelo amplio,
@@ -6530,8 +7065,8 @@ function rtOpciones(m){const e=()=>pulsar('e');
   if(m==='revancha'){const y=VH/2-92-20+104;return[0,1].map(i=>rtCuadro(VW/2+(i?20:-200),y,180,44,()=>revConf.sel===i,()=>{revConf.sel=i},e))}
   if(m==='armario'){const w=wardOpen,rx=410,rw=VW-rx-44,n=SLOTS.length+(w.from==='setup'?1:0),T=[];
     for(let i=0;i<n;i++)T.push(rtCuadro(rx,108+i*76,rw,66,()=>w.row===i,()=>{w.row=i},x=>{if(i>=SLOTS.length)e();else rtLados(x,rx+rw/2)}));return T}
-  if(m==='diario'){const L=misVisibles(),st=Math.min(30,Math.floor(300/Math.max(1,L.length)));
-    return L.map((_,i)=>rtCuadro(60,104+i*st-st+8,340,st,()=>diario.sel===i,()=>{diario.sel=i},()=>{}))}
+  if(m==='diario'){const L=misVisibles(),st=30,NV=12,ini=Math.max(0,Math.min(L.length-NV,diario.sel-5)),T=[];
+    for(let i=ini;i<Math.min(L.length,ini+NV);i++)T.push(rtCuadro(60,104+(i-ini)*st-st+8,340,st,()=>diario.sel===i,()=>{diario.sel=i},()=>{}));return T}
   if(m==='cronica'){const E=cronEntries(),c=cronOpen,start=Math.max(0,Math.min(E.length-12,c.sel-5)),T=[];
     // en la crónica el puntero no elige al pasar (la lista se movería sola): elige el clic
     for(let i=start;i<Math.min(E.length,start+12);i++)T.push(rtCuadro(46,104+14+(i-start)*31-2,274,28,()=>c.sel===i,null,()=>{if(c.sel!==i){c.sel=i;c.sc=0;snd('blip',520)}}));return T}
@@ -6542,7 +7077,7 @@ function rtOpciones(m){const e=()=>pulsar('e');
       RT.ult.filter(b=>/^Restablecer/.test(b.t)).slice(-1).map(b=>rtCuadro(b.x0-26,b.y0-5,b.x1-b.x0+52,b.y1-b.y0+10,()=>o.prow===PACTS.length,()=>{o.prow=PACTS.length},e)));
     return rtLista(optRows(),i=>o.sel===i,i=>{o.sel=i},(i,x,cx)=>{if(/‹/.test(optRows()[i]))rtLados(x,cx);else e()},{ancho:150})}
   if(m==='setup'){if(setup.step===0)return DIFF.map((_,i)=>rtCuadro(VW/2-330,150+i*100,660,74,()=>diff===i,()=>{diff=i},e));
-    return CHARS.map((c,i)=>rtCuadro(VW/2+(i-1)*290-125,116,250,322,()=>chId===c.id,()=>{chId=c.id},e))}
+    return CHARS.map((c,i)=>rtCuadro(VW/2+(i-1)*290-125,116,250,322,()=>chId===c.id,()=>{if(chId!==c.id){pjCambiar(c.id);snd('blip',600)}},e))}
   if(m==='ranuras'){const u=slotUI,T=[];
     for(let i=0;i<NSLOT;i++)T.push(rtCuadro(170,126+i*112,VW-340,96,()=>u.sel===i,()=>{if(!u.del)u.sel=i},()=>{if(!u.del||u.sel===i)e()}));return T}
   if(m==='titulo')return rtLista(titleItems(),i=>menuSel===i,i=>{menuSel=i},e,{ancho:120});
@@ -6600,7 +7135,8 @@ const redAnf=()=>!!red&&red.rol==='anfitrion',redInv=()=>!!red&&red.rol==='invit
 const conectadas=()=>red&&red.conns?red.conns.filter(c=>c.conn.open):[];
 const redConectada=()=>!!red&&(red.rol==='anfitrion'?conectadas().length>0:!!(red.conn&&red.conn.open));
 const lanDisponible=()=>!!(window.ascuaApp&&window.ascuaApp.lan);
-const r1=v=>typeof v==='number'?Math.round(v*10)/10:v;
+// los números van con un decimal; los pequeños (tiempos de golpe, de cura, de parpadeo) con dos, para que el tajo se vea entero
+const r1=v=>typeof v==='number'?(v>-2&&v<2?Math.round(v*100)/100:Math.round(v*10)/10):v;
 const jsonR=o=>JSON.parse(JSON.stringify(o,(k,v)=>k==='hitSet'||k==='ref'?undefined:r1(v)));
 function b64(u8){let s='';for(let i=0;i<u8.length;i+=8192)s+=String.fromCharCode.apply(null,u8.subarray(i,i+8192));return btoa(s)}
 function unb64(t){const s=atob(t),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return u}
@@ -6682,26 +7218,44 @@ function recibirAnf(ent,d){
   else if(d&&d.t==='compra')compraRemota(d);
 }
 function foto(){
-  const vx=cam.x-200,vy=cam.y-200,cerca=o=>o.x+o.w>vx&&o.x<vx+VW+400&&o.y+o.h>vy&&o.y<vy+VH+400;
+  // lo que entra en la foto: lo que se ve desde la cámara del anfitrión o desde la de cualquier otra llama
+  const V=[[cam.x,cam.y]];for(const q of jugadores())if(q!==P1&&!q.down)V.push([q.x+q.w/2-VW/2,q.y+q.h/2-VH/2]);
+  const cerca=o=>V.some(([vx,vy])=>o.x+o.w>vx-200&&o.x<vx+VW+200&&o.y+o.h>vy-200&&o.y<vy+VH+200);
   const en=[];enemies.forEach((e,i)=>{if(!e.dead&&cerca(e))en.push(Object.assign(jsonR(e),{_i:i}))});
-  const s={t:'f',rj:red.tick,st:state,pa:paused,dT:r1(deadT),ch:chId,eq:ward.eq,
+  const s={t:'f',rj:red.tick,st:state,pa:paused&&!redSigue(),dT:r1(deadT),ch:chId,
     p1:jsonR(P1),p2:jsonR(P2),p3:jsonR(P3),p4:jsonR(P4),co:coop?{pad:'red',mult:coop.mult,pl:unidas().map(x=>x.n)}:null,
     en,nE:enemies.length,bo:boss?jsonR(boss):null,pr:jsonR(proj.filter(o=>o.w==null||cerca(o))),ps:jsonR(pshots),lo:jsonR(loot),
-    rl:relics.map(r=>r.got?1:0).join(''),cs:chests.map(c=>c.open?1:0).join(''),npc:NPCS.map(n=>[r1(n.x),r1(n.y)]),
-    et:etapas,hs:has,bt:beaten,se:seals,bd:bossDone,bx:bellX,wx:waxX,up:upg,cl:curL,cp,
+    npc:NPCS.map(n=>[r1(n.x),r1(n.y)]),
     tk:talk?jsonR(Object.assign({},talk,{end:null,lines:talk.lines.map(L=>typeof L==='string'?L:{q:L.q,o:opcionesDe(L).map(o=>({t:o.t}))})})):null,
     sy:state==='story'&&story?jsonR({slides:story.slides,i:story.i,t:story.t}):null,syF:!!(story&&story.slides&&story.slides.fin),ms:msg?jsonR(msg):null,cpt:chapter?jsonR(chapter):null,
     zk:zoneKey,z:zone,zt:r1(zoneT),fx:[r1(flash),r1(shake),r1(dmgFlash),r1(fade)],pT:r1(playT),dh:deaths,
-    de:{f:dest.f,plazos:dest.plazos,reloj:r1(dest.reloj),finalT:dest.finalT,finalS:dest.finalS,dec:dest.dec},
+    dr:r1(dest.reloj),
     am:[ambar,forjaN,objN,ambarP.map(m=>[r1(m.x),r1(m.y),r1(m.vx||0),r1(m.vy||0)])],jb:Object.assign({},jefeBuff,{b:undefined}),
     ev:red.ev.splice(0,60)};
+  /* lo que cambia poco (reliquias, cofres, etapas, habilidades, legado…) sólo viaja cuando cambia, y cada 2 s por si acaso:
+     las fotos pesan menos y llegan antes */
+  {const L={rl:relics.map(r=>r.got?1:0).join(''),cs:chests.map(c=>c.open?1:0).join(''),et:etapas,hs:has,bt:beaten,se:seals,bd:bossDone,bx:bellX,wx:waxX,up:upg,cl:curL,cp,eq:ward.eq,
+      de:{f:dest.f,plazos:dest.plazos,finalT:dest.finalT,finalS:dest.finalS,dec:dest.dec}},k=JSON.stringify(L);
+    if(k!==red.lentoU||red.tick-(red.lentoT||0)>=120){s.L=L;red.lentoU=k;red.lentoT=red.tick}}
   /* cambios del mapa desde la última foto */
-  if(red.mapa!==map||!red.sombra||red.sombra.length!==map.length){s.mapa=b64(map);red.mapa=map;red.sombra=map.slice()}
+  if(red.mapa!==map||!red.sombra||red.sombra.length!==map.length){red.mapaPend=true;red.mapa=map;red.sombra=map.slice()}
   else{const ch=[];for(let i=0;i<map.length;i++)if(map[i]!==red.sombra[i]){ch.push(i,map[i]);red.sombra[i]=map[i]}if(ch.length)s.mc=ch}
   return s;
 }
-function enviarTodo(){if(!redAnf()||!conectadas().length)return;red.sombra=null;red.ev=[];mandarFoto()}
-function mandarFoto(){const C=conectadas();if(!C.length)return;const f=foto();for(const c of C)try{c.conn.send(f)}catch(e){}}
+function enviarTodo(){if(!redAnf()||!conectadas().length)return;red.sombra=null;red.lentoU=null;red.ev=[];mandarFoto()}
+function mandarFoto(){const C=conectadas();if(!C.length)return;const f=foto();
+  /* el mapa entero no cabe en un solo mensaje (se perdía sin avisar y el invitado veía cerradas puertas ya abiertas):
+     viaja en trozos antes de la foto */
+  if(red.mapaPend){red.mapaPend=false;const t=b64(map),N=12000,n=Math.ceil(t.length/N),id=red.tick;
+    for(const c of C)for(let i=0;i<n;i++)try{c.conn.send({t:'mapa',id,i,n,d:t.slice(i*N,(i+1)*N)})}catch(e){}}
+  for(const c of C)try{c.conn.send(f)}catch(e){}}
+/* en línea cada dispositivo tiene su pantalla: la cámara sigue a su llama (y a las que juegan con mando en esa misma
+   pantalla), no al centro de todo el grupo. Así lo que haga una llama invitada no le mueve la vista al anfitrión */
+{const f0=camJ2;camJ2=function(){if(!red||!coop||red.rol==='conectando')return f0.apply(this,arguments);
+  const yo=red.rol==='anfitrion'?P1:red.yo;if(!yo)return f0.apply(this,arguments);
+  const L=[yo,...(red.rol==='anfitrion'?unidas().filter(x=>x.pad!=='red').map(x=>x.q):[])].filter(q=>q&&q.down!==2);
+  if(L.length===1){const q=L[0];return[q.x+q.w/2-VW/2+(q.face||1)*50,q.y+q.h/2-VH/2-10]}
+  let x=0,y=0;for(const q of L){x+=q.x+q.w/2;y+=q.y+q.h/2}return[x/L.length-VW/2,y/L.length-VH/2-10]}}
 /* sonidos y chispas del anfitrión también suenan y saltan en el invitado */
 {const _snd=snd,_sfx=sfx,_burst=burst;
   snd=function(...a){if(redAnf()&&red.conns.length&&red.ev.length<80)red.ev.push(['s',...a]);return _snd.apply(this,a)};
@@ -6736,6 +7290,8 @@ function recibirInv(d){
   if(d.t==='version'){salirInvitado(`Esa sala es de la versión ${d.v} y tú tienes la ${ASCUA_V}: tenéis que jugar con la misma versión`);return}
   if(d.t==='hola'){if(String(d.v)!==ASCUA_V){salirInvitado(`Esa sala es de la versión ${d.v||'anterior'} y tú tienes la ${ASCUA_V}: tenéis que jugar con la misma versión`);return}
     red.vOk=true;const pl=PLAZAS.find(x=>x.n===d.n);if(pl){red.n=pl.n;red.yo=pl.q}return}
+  if(d.t==='mapa'){if(!red.mapaP||red.mapaP.id!==d.id)red.mapaP={id:d.id,n:d.n,p:[]};red.mapaP.p[d.i]=d.d;
+    if(red.mapaP.p.filter(x=>x!=null).length===red.mapaP.n){red.mapaNuevo=red.mapaP.p.join('');red.mapaP=null}return}
   if(d.t!=='f')return;
   /* el reloj del anfitrión: cada foto dice en qué paso de su lógica se hizo (50 ms entre fotos en su reloj).
      Se apunta cuándo llegó y cuánto se desvía la llegada de ese ritmo: con esos altibajos se decide el margen */
@@ -6774,6 +7330,8 @@ function interpolarRed(){
     if(i===0){o.x=h[0][1];o.y=h[0][2];continue}
     const a=h[i-1],b=h[i],k=(rt-a[0])/Math.max(1,b[0]-a[0]);o.x=a[1]+(b[1]-a[1])*k;o.y=a[2]+(b[2]-a[2])*k}}
 function aplicarFoto(s){
+  if(s.L)red.ultL=s.L;if(!red.ultL)return;Object.assign(s,red.ultL);
+  if(red.mapaNuevo){s.mapa=red.mapaNuevo;red.mapaNuevo=null}
   if(s.mapa){const m=unb64(s.mapa);for(let i=0;i<m.length&&i<map.length;i++)if(map[i]!==m[i])set(i%W,Math.floor(i/W),m[i])}
   if(s.mc)for(let i=0;i<s.mc.length;i+=2)set(s.mc[i]%W,Math.floor(s.mc[i]/W),s.mc[i+1]);
   red.espera=s.st==='title'||s.st==='setup';
@@ -6790,7 +7348,7 @@ function aplicarFoto(s){
   etapas=s.et||etapas;has=s.hs;beaten=s.bt;seals=s.se;bossDone=s.bd;bellX=s.bx;waxX=s.wx;upg=s.up;curL=s.cl;cp=s.cp;
   talk=s.tk;if(s.sy){story=s.sy;if(s.syF)story.slides.fin=1}msg=s.ms;chapter=s.cpt;
   if(zoneKey!==s.zk){zoneKey=s.zk}zone=s.z;zoneT=s.zt;[flash,shake,dmgFlash,fade]=s.fx;playT=s.pT;deaths=s.dh;
-  dest=Object.assign(nuevoDestino(),s.de);
+  dest=Object.assign(nuevoDestino(),s.de,{reloj:s.dr});
   if(s.am){if(s.am[0]>ambar)ambarVis=2.5;ambar=s.am[0];forjaN=s.am[1];objN=s.am[2];ambarP=s.am[3].map(([x,y,vx,vy],i)=>({x,y,vx,vy,s:i}));jefeBuff=s.jb||{on:0}}
   const O=window._redOrig;for(const[k,...a]of s.ev||[]){try{if(k==='s')O.snd(...a);else if(k==='x')O.sfx(...a);else if(k==='b')O.burst(...a)}catch(e){}}
 }
@@ -6802,6 +7360,8 @@ function salirInvitado(txt){
 }
 function pasoInvitado(dt){
   time+=dt;fade=Math.max(0,fade-dt*1.6);updateAmb(dt);updateParts(dt);
+  // entre foto y foto, los golpes siguen su curso: el tajo se ve fluido y no a saltos
+  for(const q of[P1,P2,P3,P4])if(q&&q.atk>0)q.atk-=dt;
   if(forja){if(state!=='play')forja=null;else{forjaInput();return}}
   if(red.menu){const n=2;
     if(hit.u||hit.d){red.menu.sel=(red.menu.sel+1)%n;snd('blip',520)}
@@ -6926,6 +7486,27 @@ function abrirLan(){
 const codigoAbierto=()=>!!(document.getElementById('codigoSala')||document.getElementById('salaLan'));
 /* para pruebas automáticas desde fuera de la página */
 window._dbg={get red(){return red},get coop(){return coop},PLAZAS,P3,P4,unirJ2,dejarJ,aceptar,get dest(){return dest},get state(){return state},P1,P2,get,set,multV,dmgV,nailDmg,abrirSala,unirseSala,salirInvitado,cerrarRed,get logros(){return logrosHechos},listaLogros,abrirLogros,get etapas(){return etapas},get beaten(){return beaten},aviso:n=>logrosAvisos.push({n}),cerrarCapas:()=>{logrosOpen=null;triOpen=null}};
+/* ---------- en línea, los menús de una llama no detienen a las demás ----------
+   Cuando el anfitrión abre el armario, la tienda de los faroles, la pausa, el mapa, las opciones, la crónica o los
+   logros mientras juega con otras llamas en línea, el mundo sigue: las demás llamas juegan, las criaturas se mueven
+   y los invitados no ven el aviso de «ha pausado». La llama del anfitrión se queda quieta y protegida mientras mira. */
+const menuAnf=()=>!!(wardOpen||optOpen||cronOpen||mapOpen||paused||logrosOpen||triOpen||forja);
+const redSigue=()=>redAnf()&&conectadas().length>0&&state==='play'&&menuAnf();
+{const f0=step;step=function(dt){
+  f0.apply(this,arguments);
+  if(!redSigue())return;
+  const sv={wardOpen,optOpen,cronOpen,mapOpen,paused,logrosOpen,triOpen,forja,time},d=Object.assign({},down),h=Object.assign({},hit);
+  for(const k in down)down[k]=false;for(const k in hit)delete hit[k];
+  wardOpen=null;optOpen=null;cronOpen=null;mapOpen=false;paused=false;logrosOpen=null;triOpen=null;forja=null;
+  P1.inv=Math.max(P1.inv||0,.3);
+  try{f0.apply(this,arguments)}
+  finally{wardOpen=sv.wardOpen;optOpen=sv.optOpen;cronOpen=sv.cronOpen;mapOpen=sv.mapOpen;paused=sv.paused;logrosOpen=sv.logrosOpen;triOpen=sv.triOpen;forja=sv.forja;time=sv.time;
+    for(const k in down)down[k]=false;Object.assign(down,d);for(const k in hit)delete hit[k];Object.assign(hit,h)}}}
+/* en el invitado, la vida y el brillo de arriba a la izquierda son los de su llama, no los del anfitrión */
+{const f0=hud;hud=function(){if(!redInv()||!red.yo)return f0.apply(this,arguments);
+  const s=PLAZAS.find(x=>x.q===red.yo),o=p,c=chId,e=ward.eq;p=red.yo;
+  if(s){const ch=chDe(s),eq=typeof pjEq==='function'?pjEq(ch):e;chId=ch;ward.eq=eq}
+  try{return f0.apply(this,arguments)}finally{p=o;chId=c;ward.eq=e}}}
 /* ---------- imagen estable: nitidez según la pantalla, sin tirones y con calidad que se adapta al equipo ---------- */
 var rsSucio=true,rsDpr=0,rsTope=3,rsMed={n:0,s:0,baja:-1e9},interpP=[];
 // tope de nitidez: hasta 3× en escritorio (pantallas 4K y escalado de Windows), 2× en móvil; baja solo si el equipo no llega
@@ -6961,6 +7542,122 @@ function camSuave(tx,ty,dt){
   const k=Math.min(1,dt*5);cam.x+=(gx-cam.x)*k;cam.y+=(gy-cam.y)*k;
   cam.x=Math.max(0,Math.min(W*T-VW,cam.x));cam.y=Math.max(0,Math.min(H*T-VH,cam.y));
 }
+/* ---------- cómo se gana cada prenda ----------
+   Cada llama tiene su armario (PRENDA_PJ) y cada prenda se gana de una manera que no se repite en ninguna otra,
+   jugando con su dueña. Nada cae al azar. El armario dice qué hay que hacer, cuánto llevas y lo difícil que es
+   (★ fácil, ★★ media, ★★★ difícil). Lo que cuenta (faroles, criaturas, kilómetros…) se suma en las tres partes.
+   Sólo cuatro prendas no están en esta tabla: el cofre de la Máscara de Hollín y las de los tres guardianes menores. */
+const PARTE_ID=document.title.includes('II')?'secuela':document.title.includes('víspera')?'precuela':'principal';
+function ropaCnt(){if(!ward.cnt)ward.cnt={};return ward.cnt}
+const cN=k=>ropaCnt()[k]||0;
+const cSet=k=>{const c=ropaCnt();return c[k]||(c[k]={})};
+const nSet=k=>Object.keys(ropaCnt()[k]||{}).length;
+const ESTRELLAS=d=>'★'.repeat(d)+'☆'.repeat(3-d);
+const DIF_N=['','fácil','media','difícil'];
+const sumaForja=()=>typeof forjaN==='object'?Object.values(forjaN).reduce((a,b)=>a+(b||0),0):0;
+const mapaPct=()=>ropaCnt()['mapa_'+PARTE_ID]||0;
+const lagTot=()=>typeof relics!=='undefined'?relics.filter(r=>r.k==='tear').length:0;
+/* n: meta; v(): cuánto llevas; jefe(st): se mira al vencer a un guardián (st: golpes, cura, emb, seg, hp, eco, coop) */
+const PRENDA_LOGRO={
+  // ---- Ascua: tranquila, a ratos sombría ----
+  noche:{d:1,n:8,v:()=>nSet('far'),t:'Descansa en 8 faroles distintos'},
+  rescoldo:{d:1,n:60,v:()=>Math.floor(cN('quietaMax')),t:'Quédate 60 segundos quieta junto a un farol, sin tocar nada',u:' s'},
+  ceniza:{d:1,n:5,v:()=>cN('muertes'),t:'Apágate 5 veces y vuelve a levantarte'},
+  velo:{d:1,n:1,v:()=>typeof NPCS!=='undefined'&&NPCS.length&&NPCS.every(n=>talked[n.id])?1:0,t:'Habla con todos los vecinos de una parte'},
+  brumas:{d:2,n:20,v:()=>Math.floor(cN('calorMax')),t:'Aguanta 20 segundos seguidos en el calor más fuerte',u:' s'},
+  cera:{d:2,n:1,v:()=>typeof prHecha==='function'&&prHecha('cera')?1:0,t:'Supera la Prueba de la Cera'},
+  blanca:{d:2,jefe:st=>!st.cura,t:'Vence a un guardián sin curarte ni una vez'},
+  corona:{d:2,n:3,v:()=>cN('ecos'),t:'Gana 3 revanchas en los ecos de los guardianes'},
+  cerifera:{d:3,n:1,v:()=>lagTot()&&tearsN()>=lagTot()?1:0,t:'Recoge todas las lágrimas (o brasas) de una parte'},
+  hoguera:{d:3,n:1,v:()=>typeof prHecha==='function'&&prHecha('dos')?1:0,t:'Supera la Prueba de los dos fuegos'},
+  sombra:{d:3,jefe:st=>st.golpes===0,t:'Vence a un guardián sin que te toque'},
+  carmesi:{d:3,jefe:st=>st.hp===1,t:'Vence a un guardián cuando sólo te queda 1 ascua de vida'},
+  // ---- Pavesa: inquieta y ligera ----
+  polilla:{d:1,n:20,v:()=>cN('f'),t:'Vence a 20 polillas'},
+  verde:{d:1,n:20,v:()=>cN('s'),t:'Vence a 20 plantas espinosas'},
+  orejas:{d:1,n:20,v:()=>cN('j'),t:'Vence a 20 saltarines'},
+  candela:{d:1,n:150,v:()=>cN('emb'),t:'Embiste 150 veces'},
+  polvo:{d:1,n:5000,v:()=>Math.floor(cN('dist')),t:'Recorre 5 kilómetros',u:' m'},
+  flor:{d:1,n:5,v:()=>nSet('mis'),t:'Cumple 5 misiones de los vecinos'},
+  ambar:{d:2,n:400,v:()=>Math.min(400,ambar|0),t:'Junta 400 de ámbar a la vez'},
+  violeta:{d:2,n:6,v:()=>Math.floor(cN('aireMax')),t:'Pasa 6 segundos seguidos en el aire',u:' s'},
+  cometa:{d:2,n:8,v:()=>cN('paredMax'),t:'Encadena 8 saltos de pared sin tocar el suelo'},
+  petalo:{d:2,n:15,v:()=>cN('aire'),t:'Vence a 15 criaturas sin tocar el suelo'},
+  halo:{d:2,n:8,v:()=>typeof ocultos!=='undefined'?ocultos.filter(o=>o.got).length:0,t:'Encuentra 8 escondites en una parte'},
+  savia:{d:2,n:1,v:()=>typeof prHecha==='function'&&prHecha('faro')?1:0,t:'Supera la Prueba del Faro'},
+  aurora:{d:3,n:90,v:()=>mapaPct(),t:'Explora el 90 % del mapa de una parte',u:' %'},
+  prisma:{d:3,jefe:st=>st.seg<60,t:'Vence a un guardián en menos de 60 segundos'},
+  // ---- Tea: terca y protectora ----
+  bronce:{d:1,jefe:()=>true,t:'Vence a un guardián'},
+  musgo:{d:1,n:60,v:()=>cN('total'),t:'Vence a 60 criaturas'},
+  cuernos:{d:1,n:20,v:()=>cN('c'),t:'Vence a 20 cascarones'},
+  herrumbre:{d:1,n:5,v:()=>typeof relics!=='undefined'?relics.filter(r=>r.got&&r.k!=='tear').length:0,t:'Encuentra 5 reliquias en una parte'},
+  plata:{d:1,n:60,v:()=>mapaPct(),t:'Explora el 60 % del mapa de una parte',u:' %'},
+  vino:{d:2,n:15,v:()=>cN('rachaMax'),t:'Vence a 15 criaturas seguidas sin que te toquen'},
+  dorada:{d:2,n:5,v:()=>sumaForja(),t:'Compra 5 mejoras en la forja de los faroles'},
+  campana:{d:2,n:4,v:()=>nSet('jefes'),t:'Vence a 4 guardianes distintos'},
+  fria:{d:2,n:20,v:()=>Math.floor(cN('frioMax')),t:'Aguanta 20 segundos seguidos en el frío más duro',u:' s'},
+  tiara:{d:2,jefe:st=>st.emb===0,t:'Vence a un guardián sin embestir ni una vez'},
+  cuero:{d:2,jefe:st=>st.coop,t:'Vence a un guardián con otra llama a tu lado'},
+  escarcha:{d:2,n:1,v:()=>typeof prHecha==='function'&&prHecha('ceniza')?1:0,t:'Supera la Prueba de la Ceniza'},
+  chispazo:{d:2,n:8,v:()=>typeof dest!=='undefined'&&dest.fac?Math.max(0,...Object.values(dest.fac)):0,t:'Inclina tu legado 8 puntos hacia una facción'},
+  astas:{d:3,n:2,v:()=>cN('mez'),t:'Acoge a 2 comienzos odiados'},
+  farero:{d:3,n:15,v:()=>nSet('mis'),t:'Cumple 15 misiones de los vecinos'},
+  // ---- prendas que sólo hay en la secuela y en la precuela ----
+  escarchada:{d:1,n:30,v:()=>cN('curas'),t:'Cúrate 30 veces'},
+  cerera:{d:2,n:180,v:()=>Math.floor(cN('seg')/60),t:'Juega 3 horas en total',u:' min'},
+  vilano:{d:2,n:15,v:()=>Math.floor(cN('planeoMax')),t:'Planea 15 segundos seguidos con el vilano',u:' s'},
+  alba:{d:3,n:1,v:()=>typeof ARENA!=='undefined'&&Object.keys(ARENA).every(k=>beaten[k])?1:0,t:'Vence a todos los guardianes de una parte'},
+  corteza:{d:2,n:1000,v:()=>cN('golpes'),t:'Acierta 1000 golpes'},
+  campanilla:{d:2,n:1,v:()=>typeof chests!=='undefined'&&chests.length&&chests.every(c=>c.open)?1:0,t:'Abre todos los cofres de una parte'},
+  nevero:{d:2,jefe:st=>st.ajena,t:'Vence a un guardián con un arma que no sea la tuya de siempre'}};
+const ROPA_LOGRO=PRENDA_LOGRO;   // nombre viejo
+function ropaProgreso(id){const L=PRENDA_LOGRO[id];if(!L||!L.v)return null;return Math.min(L.n,L.v()|0)}
+function ropaGana(id,x,y){if(ward.own[id]||!COSM[id])return;const L=PRENDA_LOGRO[id];
+  grant(id,x==null?p.x+p.w/2:x,y==null?p.y-10:y);say('Prenda ganada: '+COSM[id].n,L?L.t:'',5)}
+function ropaRevisa(){
+  if(typeof redInv==='function'&&redInv())return;
+  for(const id in PRENDA_LOGRO){const L=PRENDA_LOGRO[id];if(!L.v||ward.own[id]||PRENDA_PJ[id]!==chId||!COSM[id])continue;
+    if(L.v()>=L.n)ropaGana(id)}}
+// ---- lo que se cuenta mientras juegas ----
+let rlT=0,rlFar=-1,rlDash=0,rlWc=0,rlHp=0,rlMapaT=0;
+function logrosTick(dt){
+  if(state!=='play'||paused||!p)return;const c=ropaCnt();
+  if(curL!==rlFar){rlFar=curL;cSet('far')[PARTE_ID+curL]=1}
+  // quieta junto a un farol
+  const cerca=LANT.some(l=>Math.abs(l.x-(p.x+p.w/2))<80&&Math.abs(l.y-(p.y+p.h))<60);
+  const nada=!['l','r','u','d','j','a','s','h'].some(k=>down[k]);
+  c.quieta=cerca&&nada&&p.onG&&Math.abs(p.vx)<5?(c.quieta||0)+dt:0;c.quietaMax=Math.max(c.quietaMax||0,c.quieta);
+  // en el aire, kilómetros, embestidas, saltos de pared
+  c.enAire=p.onG?0:(c.enAire||0)+dt;c.aireMax=Math.max(c.aireMax||0,c.enAire);
+  c.dist=(c.dist||0)+Math.abs(p.vx)*dt/T;
+  if(p.dash>0&&rlDash<=0){c.emb=(c.emb||0)+1;if(boss&&boss.alive)boss._emb=(boss._emb||0)+1}rlDash=p.dash;
+  if(rlWc>0&&!p.wcoy&&!p.onG&&p.vy<-200){c.pared=(c.pared||0)+1;c.paredMax=Math.max(c.paredMax||0,c.pared)}
+  if(p.onG)c.pared=0;rlWc=p.wcoy||0;
+  // frío y calor
+  const tp=typeof CLI!=='undefined'?CLI.temp:0;
+  c.frio=tp<-45?(c.frio||0)+dt:0;c.frioMax=Math.max(c.frioMax||0,c.frio);
+  c.calor=tp>45?(c.calor||0)+dt:0;c.calorMax=Math.max(c.calorMax||0,c.calor);
+  // combate con un guardián: cuánto dura y si te curas
+  if(p.hp>rlHp&&rlHp>0){c.curas=(c.curas||0)+1;if(boss&&boss.alive)boss._cura=1}
+  if(boss&&boss.alive&&boss._t0==null)boss._t0=time;rlHp=p.hp;
+  c.seg=(c.seg||0)+dt;c.planeo=p.gl&&!p.onG?(c.planeo||0)+dt:0;c.planeoMax=Math.max(c.planeoMax||0,c.planeo);
+  // mapa explorado, cada pocos segundos
+  if((rlMapaT-=dt)<=0){rlMapaT=4;let a=0,v=0;for(let i=0;i<W*H;i++)if(!solid(map[i])&&zoneAt(i%W,(i/W)|0)){a++;if(seen[i])v++}
+    if(a)c['mapa_'+PARTE_ID]=Math.max(c['mapa_'+PARTE_ID]||0,Math.floor(v/a*100))}
+  if((rlT-=dt)<=0){rlT=.5;ropaRevisa()}}
+{const f0=misionesTick;misionesTick=function(dt){logrosTick(dt);return f0.apply(this,arguments)}}
+// misiones cumplidas y comienzos odiados (cuentan en todas las partes)
+{const f0=misCerrar;misCerrar=function(m,o){const r=f0.apply(this,arguments);cSet('mis')[PARTE_ID+':'+m.id]=1;if(o&&o.mez){const c=ropaCnt();c.mez=(c.mez||0)+o.mez}saveWard();return r}}
+// apagarse
+{const f0=die;die=function(){const c=ropaCnt();c.muertes=(c.muertes||0)+1;saveWard();return f0.apply(this,arguments)}}
+// criaturas: ya no sueltan prendas, cuentan para los logros
+function ropaMata(e){
+  if(e.sum||(typeof redInv==='function'&&redInv()))return;const c=ropaCnt();
+  c.total=(c.total||0)+1;if(e.t)c[e.t]=(c[e.t]||0)+1;
+  if(p&&!p.onG)c.aire=(c.aire||0)+1;
+  c.racha=(c.racha||0)+1;c.rachaMax=Math.max(c.rachaMax||0,c.racha);saveWard()}
+{const f0=hurtEnemy;hurtEnemy=function(e){if(e&&!e.dead){const c=ropaCnt();c.golpes=(c.golpes||0)+1}return f0.apply(this,arguments)}}
 /* ---------- zonas seguras: junto a cada vecino no entra ningún bicho ----------
    Alrededor de cada vecino hay un corro de luz. Los bichos que nacerían dentro no aparecen,
    los que llegan desde fuera se dan la vuelta en el borde, y lo que disparan se apaga al cruzarlo.
@@ -7155,9 +7852,9 @@ function vidaSeguir(){const h=p.hp;if(vidaPrev==null||state==='title'){vidaPrev=
 function vidaLlama(i,x,y){
   const e=vidaEn[i]!=null?Math.min(1,(time-vidaEn[i])/.5):1;if(e>=1)delete vidaEn[i];
   const s=.62*(e<1?(1-Math.pow(1-e,3))+Math.sin(e*Math.PI)*.25:1);
-  ctx.globalCompositeOperation='lighter';glow(x,y-4,18+(e<1?20*(1-e):0),'#ff9a3c',.35+(e<1?.4*(1-e):0));ctx.globalCompositeOperation='source-over';flame(ctx,x,y+10,s,.6)}
+  if(e<1){ctx.globalCompositeOperation='lighter';glow(x,y-4,20*(1-e),'#ffe0a0',.4*(1-e));ctx.globalCompositeOperation='source-over'}vidaViva(i,x,y,s)}
 function vidaApagada(i,x,y){
-  const t0=vidaAp[i];if(t0==null)return 0;const u=time-t0,k=u/1.1;if(k>=1){delete vidaAp[i];return 0}
+  const t0=vidaAp[i];if(t0==null){vidaHueco(i,x,y);return 0}const u=time-t0,k=u/1.1;if(k>=1){delete vidaAp[i];return 0}
   // la llama se tuerce, vacila y se encoge hasta una brasa
   if(k<.7){const kk=k/.7,s=.62*(1-kk)*(.75+.45*Math.abs(Math.sin(u*38)));ctx.save();ctx.globalAlpha=1-kk*.4;ctx.translate(x,y+10);ctx.rotate(Math.sin(u*22)*.35*(1-kk));
     ctx.globalCompositeOperation='lighter';glow(0,-12,16*(1-kk)+4,'#ff7a2a',.4*(1-kk));ctx.globalCompositeOperation='source-over';flame(ctx,0,0,Math.max(.05,s),.6);ctx.restore()}
@@ -7377,7 +8074,7 @@ function drawVecinos(){
 }
 /* versión del juego: abajo a la derecha en el título y en los menús de pausa.
    La pone construir.py al construir, leyéndola de escritorio/package.json (la misma que se publica) */
-const ASCUA_V="1.17.1";
+const ASCUA_V="1.18.0";
 function drawVersion(){
   if(!(state==='title'||state==='setup'||(paused&&state==='play')||mapOpen))return;
   ctx.save();ctx.font='12px "Alegreya Sans",sans-serif';ctx.textAlign='right';ctx.textBaseline='alphabetic';
@@ -7541,6 +8238,18 @@ function velo(x0,y0,x1,y1){
     if(sx-w<x1&&sx+w>x0&&sy-28<y1&&sy+20>y0)return .18}
   return 1}
 {const f0=drawGuide;drawGuide=function(){f0();ctx.globalAlpha=1}}
+/* ---------- el guardián dormido, durante el dibujo ----------
+   (va al final de comun para envolver a todos los demás dibujos) Mientras se dibuja un fotograma, el guardián dormido
+   que está a la vista hace de guardián, para que todas las capas de su dibujo (luces, halo, brillos) salgan. No hay
+   barra de vida, ni aviso de combate, ni nada que cuente como pelea: en cuanto acaba el dibujo, deja de estar. */
+{const f0=draw;draw=function(){if(boss)return f0.apply(this,arguments);const k=jefeDormidoVisible();if(!k)return f0.apply(this,arguments);
+  const m=moldeJefe(k);boss=Object.assign({},m,{t:1,fl:0,vx:0,vy:0,dormido:1,face:jefeEntraIzq(k)?-1:1});
+  // sin entrada, ni amago, ni segunda fase: quieto, del todo visible
+  const fx=Object.assign({},jefeFx),tel=typeof ambJ!=='undefined'?ambJ.tel:0;
+  Object.assign(jefeFx,{ent:9,ph:0,trans:0,muere:0,atk:0,carga:0,rug:0,giro:0,aterr:0,vx:0,vy:0,rot:0});if(typeof ambJ!=='undefined')ambJ.tel=0;
+  try{return f0.apply(this,arguments)}finally{boss=null;for(const q in jefeFx)if(!(q in fx))delete jefeFx[q];Object.assign(jefeFx,fx);if(typeof ambJ!=='undefined')ambJ.tel=tel}}}
+{const f0=hud;hud=function(){if(boss&&boss.dormido){const o=boss;boss=null;try{return f0.apply(this,arguments)}finally{boss=o}}return f0.apply(this,arguments)}}
+{const f0=drawJefePausa;drawJefePausa=function(){if(boss&&boss.dormido)return;return f0.apply(this,arguments)}}
 /* ---------- los enemigos normales son de su zona: colores, adornos, gestos y un ataque propio de su familia ---------- */
 const FAM_Z={umbral:'piedra',galeria:'piedra',camara:'piedra',cupula:'piedra',bronce:'piedra',pozo:'agua',xilema:'agua',
   cera:'cera',archivo:'cera',refugio:'fuego',marcha:'fuego',raiz:'raiz',corteza:'raiz',copa:'raiz',
@@ -7846,6 +8555,213 @@ const PARTE_LEG={
   extra:()=>[...(hecha('dosbandos','fuego')?['En el campamento, el hijo de dos bandos sigue junto al fuego. Ya nadie se levanta cuando se sienta.']:[]),
     ...(hecha('echado','marcha')?['Carámbano baja con la Marcha, picando el compás en cada rama.']:[]),
     ...(hecha('agua')?['El agua corre otra vez por dentro del Fresno. Se oye, si pegas la oreja a la corteza.']:[])]};
+/* ---------- 33 misiones más para el Fresno Antiguo (secuela): 41 en total ---------- */
+const vivaS=id=>()=>!huecaS(id);
+MISIONES.push(
+// ---- Tizón, el farero ----
+MB('t_lentes','tizon',{t:'Las lentes del faro',
+  res:'Tizón ha perdido las lentes de su faro portátil en el Pie del Fresno.',
+  of:['Un farero sin lentes es una vela con sombrero.','Se me cayeron tres en el Pie del Fresno. Brillan, las verás.'],
+  pasos:[{buscar:'Pie del Fresno',n:3,o:'cristal',txt:'Recoge las lentes de Tizón'}],
+  cie:['Ya veo. Bueno, ya veo más. Lo justo.'],q:'¿Qué le dices a Tizón?',
+  fin:[['«Alumbra el camino de la Marcha»','marcha',{faro:2},30],['«Alumbra solo lo que haga falta»','justo',{cera:1},30]]}),
+MB('t_senales','tizon',{t:'Señales en la corteza',cond:tras('t_lentes'),
+  res:'Tizón quiere marcar el camino de la Corteza Baja para los que suban detrás.',
+  of:['Los que vienen detrás no saben trepar.','Ve a la Corteza Baja. Yo te sigo con la luz y vamos marcando.'],
+  pasos:[{en:'Corteza Baja',txt:'Sube a la Corteza Baja'},{matar:{t:'c',n:5},txt:'Despeja el paso: vence a 5 cascarones'}],
+  cie:['Marcado. Ahora hasta un pequeño sube.'],q:'¿Qué marca dejáis?',
+  fin:[['Una flecha de luz','flecha',{faro:2},35],['Un nudo de mecha, como los Errantes','nudo',{ceniza:2},35]]}),
+MB('t_rayo','tizon',{t:'Lo que deja un rayo',cond:gv(1),
+  res:'Donde cae un rayo quedan brasas que no se apagan. Tizón quiere tres para su faro.',
+  of:['Un rayo es fuego que viene del cielo.','En el Hueco del Rayo quedan brasas. Tráeme tres. No las sueltes.'],
+  pasos:[{buscar:'Hueco del Rayo',n:3,o:'brasa',txt:'Recoge brasas de rayo en el Hueco del Rayo'}],
+  cie:['Mira cómo tiemblan. Fuego del cielo en una caja.'],q:'¿Qué hacéis con las brasas?',
+  fin:[['Meterlas en el faro','faro',{faro:2},40],['Repartirlas en el Campamento','reparto',{ceniza:1},40]]}),
+MB('t_viento','tizon',{t:'Contra el cierzo',cond:gv(2),
+  res:'El cierzo apaga los faroles del Paso del Cierzo. Tizón quiere saber cuánto aguantas allí.',
+  of:['El cierzo se lleva las llamas pequeñas.','Ve al Paso del Cierzo y aguanta el frío. Si tú puedes, los faroles pueden.'],
+  pasos:[{en:'Paso del Cierzo',txt:'Ve al Paso del Cierzo'},{frio:12,txt:'Aguanta 12 segundos en el frío del cierzo'}],
+  cie:['Doce segundos. Les pondré doce capas de cera a los faroles.'],q:'¿Algo más para los faroles?',
+  fin:[['Cristal para el viento','cristal',{faro:1},40],['Nada: que aprendan a apagarse y volver','volver',{ceniza:1},40]]}),
+MB('t_noche','tizon',{t:'La noche más larga',cond:gv(3),
+  res:'Tizón quiere ver si puedes cruzar el Fresno sin detenerte en un farol.',
+  of:['Un farero sabe que la noche se cruza sin parar.','Gana diez combates seguidos sin que te toquen. Así se cruza.'],
+  pasos:[{ok:()=>(ropaCnt().racha||0)>=10,txt:'Vence a 10 criaturas seguidas sin que te toquen'}],
+  cie:['Así. Como una luz que no tiembla.'],q:'¿Qué te enseña Tizón?',
+  fin:[['A esperar la luz','esperar',{faro:1},45],['A no necesitarla','sin',{ceniza:2},45]]}),
+MB('t_mapa','tizon',{t:'El mapa de los faros',cond:gv(3),
+  res:'Tizón está dibujando un mapa con todos los faroles del Fresno.',
+  of:['Quiero un mapa con cada farol del Fresno.','Descansa en tres faroles que no hayas pisado. Yo los apunto.'],
+  pasos:[{ok:()=>nSet('far')>=(misSt('t_mapa').f0||(misSt('t_mapa').f0=nSet('far')))+3,txt:'Descansa en 3 faroles nuevos'}],
+  cie:['El mapa crece. Un día no habrá rincón oscuro.'],q:'¿A quién le dais el mapa?',
+  fin:[['A la Marcha, para que no se pierda','marcha',{ceniza:2},45],['Al Archivo de la Atalaya','archivo',{cera:2},45]]}),
+MB('t_ultimo','tizon',{t:'El último faro',cond:yy(gv(4),tras('t_rayo')),
+  res:'Tizón quiere encender un faro en lo más alto del Fresno: las Ramas Altas.',
+  of:['Arriba del todo. Donde se vea desde la Atalaya.','Lleva esta lámpara a las Ramas Altas. Yo ya no subo tanto.'],
+  pasos:[{llevar:'Ramas Altas',o:'brasa',txt:'Lleva la lámpara a las Ramas Altas'}],
+  cie:['Se ve. Desde aquí se ve. Desde la Atalaya también.'],q:'¿Qué nombre le ponéis al faro?',
+  fin:[['«El de Tizón»','tizon',{faro:2},60],['«El de todos»','todos',{ceniza:2},60],['Ninguno: es un faro','ninguno',{cera:1},60]]}),
+// ---- Ceniza, de la Marcha ----
+MB('c_fardos','ceniza',{t:'Fardos de la Marcha',cond:vivaS('ceniza'),
+  res:'A la Marcha se le cayeron fardos al subir por el Pie del Fresno.',
+  of:['La Marcha no se para. Pero se le caen cosas.','Cuatro fardos. Pie del Fresno. Que no se queden atrás.'],
+  pasos:[{buscar:'Pie del Fresno',n:4,o:'hilo',txt:'Recoge los fardos de la Marcha'}],
+  cie:['Nada se queda atrás. Esa es la regla.'],q:'¿Qué propones a Ceniza?',
+  fin:[['Repartir peso entre todos','reparto',{ceniza:2},30],['Dejar lo que no haga falta','dejar',{faro:1},30]]}),
+MB('c_campamento','ceniza',{t:'Un campamento tranquilo',cond:yy(vivaS('ceniza'),tras('c_fardos')),
+  res:'Los saltarines rondan el Campamento de la Marcha.',
+  of:['Los saltarines huelen la comida.','Seis. Que no entren al campamento.'],
+  pasos:[{matar:{t:'j',n:6},txt:'Vence a 6 saltarines'}],
+  cie:['Hoy dormimos.'],q:'Ceniza te ofrece un sitio junto al fuego. ¿Qué haces?',
+  fin:[['Sentarte con la Marcha','sentar',{ceniza:2},35],['Seguir de guardia','guardia',{faro:1},35]]}),
+MB('c_rezagado','ceniza',{t:'El rezagado',cond:yy(vivaS('ceniza'),gv(1)),
+  res:'Uno de la Marcha se quedó atrás en la Grieta del Rayo.',
+  of:['Falta uno. Siempre falta uno.','La Grieta del Rayo. Búscale y dile que le esperamos.'],
+  pasos:[{en:'Grieta del Rayo',txt:'Busca al rezagado en la Grieta del Rayo'},{hablar:'ceniza',txt:'Vuelve con Ceniza',l:['¿Estaba bien? ¿Viene?','…Dice que se queda. Que allí hay algo que guardar.','Bueno. La Marcha también es dejar que otros se queden.']}],
+  cie:['No me gusta. Pero lo entiendo.'],q:'¿Qué le dices a Ceniza?',
+  fin:[['«Hizo bien en quedarse»','bien',{cera:1},40],['«Volveremos a por él»','volver',{ceniza:2},40]]}),
+MB('c_agua','ceniza',{t:'Agua para el camino',cond:yy(vivaS('ceniza'),gv(2)),
+  res:'La Marcha necesita savia para el camino: en el Xilema hay de sobra.',
+  of:['Sin savia, la Marcha se seca.','En el Xilema gotea. Tráeme cinco gotas.'],
+  pasos:[{buscar:'Xilema',n:5,o:'savia',txt:'Recoge savia en el Xilema'}],
+  cie:['Cinco. Para cinco días. Ni uno más.'],q:'¿Cómo se reparte la savia?',
+  fin:[['A partes iguales','iguales',{ceniza:2},40],['Primero a los pequeños','pequenos',{cera:1},40],['Al que más camine','camina',{faro:1},40]]}),
+MB('c_cancion','ceniza',{t:'La canción de la Marcha',cond:yy(vivaS('ceniza'),gv(2)),
+  res:'Ceniza no recuerda el final de la canción que cantaban al caminar. Tomasa quizá sí.',
+  of:['Cantábamos al andar. El final se me ha ido.','Tomasa vuela por todas partes. Pregúntale.'],
+  pasos:[{hablar:'tomasa',txt:'Pregunta a Tomasa el final de la canción',l:['¿La de la Marcha? Ay, sí.','«Y si mañana no hay camino, lo hacemos con los pies».','La cantaban muy mal. Pero muy fuerte.']}],
+  cie:['«Lo hacemos con los pies». Eso era.'],q:'¿Cantáis la canción?',
+  fin:[['Cantarla fuerte, muy mal','cantar',{ceniza:2},35],['Apuntarla para que no se pierda','apuntar',{cera:2},35]]}),
+MB('c_nieve','ceniza',{t:'Pisadas en la nieve',cond:yy(vivaS('ceniza'),gv(3)),
+  res:'Ceniza quiere saber si el camino a la Puerta de la Atalaya está libre.',
+  of:['La nieve borra las pisadas. Y los peligros también.','Ve a la Puerta de la Atalaya y vuelve. Si vuelves, el camino está libre.'],
+  pasos:[{en:'Puerta de la Atalaya',txt:'Ve a la Puerta de la Atalaya'},{matar:{n:6},txt:'Vence a 6 criaturas por el camino'}],
+  cie:['Libre. Entonces mañana subimos.'],q:'¿Cuándo sale la Marcha?',
+  fin:[['Al alba, todos juntos','alba',{ceniza:2},45],['Primero los fuertes, luego el resto','fuertes',{faro:2},45]]}),
+MB('c_fin','ceniza',{t:'Lo que se deja atrás',cond:yy(vivaS('ceniza'),gv(4),tras('c_rezagado')),
+  res:'Ceniza quiere dejar un recuerdo de la Marcha en el Tronco Picado antes de subir.',
+  of:['No volveremos. Lo sé.','Deja esto en el Tronco Picado. Que alguien sepa que pasamos.'],
+  pasos:[{llevar:'Tronco Picado',o:'hilo',txt:'Deja el recuerdo de la Marcha en el Tronco Picado'}],
+  cie:['Ya está. Ahora sí podemos irnos.'],q:'¿Qué era el recuerdo?',
+  fin:[['Un hilo de cada uno, trenzado','trenza',{ceniza:3},60],['Una lista con todos los nombres','lista',{cera:3},60]]}),
+// ---- Hollín, el mensajero ----
+MB('hs_cartas','hollin',{t:'Cartas en las ramas',cond:vivaS('hollin'),
+  res:'El viento ha subido las cartas de Hollín a la Rama Rota.',
+  of:['¡El viento! ¡Me odia!','Cuatro cartas en la Rama Rota. Colgadas como hojas.'],
+  pasos:[{buscar:'Rama Rota',n:4,o:'carta',txt:'Recoge las cartas en la Rama Rota'}],
+  cie:['Gracias. Una tiene un agujero. Pero solo en la despedida.'],q:'¿Qué le aconsejas a Hollín?',
+  fin:[['«Átalas con hilo»','hilo',{cera:1},30],['«Que vuelen: así llegan antes»','volar',{ceniza:1},30]]}),
+MB('hs_yesca','hollin',{t:'Carta para la pista',cond:yy(vivaS('hollin'),gv(1)),
+  res:'Hay una carta para la Pista de Yesca. Hollín corre mucho, pero no tanto.',
+  of:['La Pista de Yesca. Allí corren como locos.','Lleva esta carta. Yo me quedo aquí, que me mareo.'],
+  pasos:[{llevar:'Pista de Yesca',o:'carta',txt:'Lleva la carta a la Pista de Yesca'}],
+  cie:['¿Llegó? Pues ya puedo dormir.'],q:'¿De quién era la carta?',
+  fin:[['De una madre a su hija corredora','madre',{cera:1},40],['De un rival, retándola','rival',{faro:1},40]]}),
+MB('hs_noticias','hollin',{t:'Noticias del Fresno',cond:yy(vivaS('hollin'),gv(2)),
+  res:'Hollín quiere contar en el Campamento lo que pasa en la Copa Dormida.',
+  of:['Nadie sabe qué hay en la Copa Dormida.','Ve, mira y vuelve. Yo lo cuento. Contar es lo mío.'],
+  pasos:[{en:'La Copa Dormida',txt:'Ve a la Copa Dormida'},{hablar:'hollin',txt:'Cuéntaselo a Hollín',l:['¿Duerme? ¿Todo el árbol duerme?','Pues habrá que hablar bajito. Voy a contarlo… bajito.']}],
+  cie:['Primera noticia susurrada de la historia.'],q:'¿Cómo lo cuenta Hollín?',
+  fin:[['En voz baja, uno a uno','bajo',{cera:1},40],['Gritando en el Campamento','grito',{ceniza:1},40]]}),
+MB('hs_polillas','hollin',{t:'Mensajeras con alas',cond:yy(vivaS('hollin'),gv(2)),
+  res:'Hollín quiere que las polillas le ayuden con el correo, pero primero hay que calmarlas.',
+  of:['Si las polillas llevaran cartas, yo podría dormir la siesta.','Pero están nerviosas. Calma a cinco. Con cuidado.'],
+  pasos:[{matar:{t:'f',n:5},txt:'Calma a 5 polillas'}],
+  cie:['Ahora sí. Mensajeras con alas.'],q:'¿Qué hará Hollín con su tiempo libre?',
+  fin:[['Dormir la siesta','siesta',{ceniza:1},35],['Escribir sus propias cartas','escribir',{cera:2},35]]}),
+MB('hs_paquete','hollin',{t:'Un paquete para el Corazón',cond:yy(vivaS('hollin'),gv(3)),
+  res:'Un paquete que late. Va al Corazón de Savia.',
+  of:['Este paquete late. Te lo juro.','Va al Corazón de Savia. Llévalo tú, que a mí me da cosa.'],
+  pasos:[{llevar:'Corazón de Savia',o:'semilla',txt:'Lleva el paquete al Corazón de Savia'}],
+  cie:['¿Era una semilla? ¿Una semilla que late?','El Fresno está lleno de cosas raras. Me gusta.'],q:'¿Qué hacéis con la semilla?',
+  fin:[['Plantarla junto al Corazón','plantar',{ceniza:2},45],['Guardarla para la Atalaya','guardar',{cera:2},45]]}),
+MB('hs_adios','hollin',{t:'La última carta',cond:yy(vivaS('hollin'),gv(4),tras('hs_noticias')),
+  res:'Hollín ha escrito su última carta como mensajero. Quiere dejarla en la Corona del Fresno.',
+  of:['Esta es la última. Después, me jubilo.','Déjala arriba del todo, en la Corona. Que la lea el cielo.'],
+  pasos:[{llevar:'Corona del Fresno',o:'carta',txt:'Deja la última carta en la Corona del Fresno'}],
+  cie:['Ya está. Hollín, mensajero retirado. Suena raro.'],q:'¿Qué le dices?',
+  fin:[['«Te echaremos de menos»','menos',{cera:2},60],['«Ahora escribe para ti»','ti',{ceniza:2},60]]}),
+// ---- Tomasa, la polilla ----
+MB('to_nido','tomasa',{t:'El nido de Tomasa',
+  res:'Tomasa quiere arreglar su nido en los Nidos Helados.',
+  of:['Mi nido tiene corriente. Y yo tengo frío.','Tráeme tres plumas de los Nidos Helados. Las más suaves.'],
+  pasos:[{buscar:'Nidos Helados',n:3,o:'pluma',txt:'Recoge plumas suaves en los Nidos Helados'}],
+  cie:['Ay, qué gusto. Ya no entra el aire.'],q:'Tomasa te invita a su nido. ¿Qué dices?',
+  fin:[['«Otro día, que no quepo»','otro',{cera:1},30],['«¡Encantada!» (no cabes)','cabe',{ceniza:1},30]]}),
+MB('to_flores','tomasa',{t:'Flores de ceniza',cond:tras('to_nido'),
+  res:'Tomasa colecciona flores de ceniza. Hay en el Tronco Picado.',
+  of:['Las flores de ceniza son grises, pero huelen a verano.','En el Tronco Picado hay cuatro. Tráemelas.'],
+  pasos:[{buscar:'Tronco Picado',n:4,o:'flor',txt:'Recoge flores de ceniza en el Tronco Picado'}],
+  cie:['Verano. Huele a verano. En pleno frío.'],q:'¿Qué hace Tomasa con las flores?',
+  fin:[['Un ramo para la Marcha','ramo',{ceniza:1},35],['Secarlas en su libro','libro',{cera:1},35]]}),
+MB('to_carrera','tomasa',{t:'Carrera de alas',cond:gv(1),
+  res:'Tomasa te reta: ¿puedes estar más tiempo en el aire que ella?',
+  of:['Yo vuelo. Tú saltas.','A ver cuánto aguantas sin tocar el suelo. Si llegas a cinco segundos, te respeto.'],
+  pasos:[{ok:()=>(ropaCnt().enAire||0)>=5,txt:'Pasa 5 segundos seguidos en el aire'}],
+  cie:['¡Cinco! Para no tener alas, está muy bien.'],q:'¿Qué le contestas?',
+  fin:[['«La próxima vez, diez»','diez',{faro:1},40],['«Enséñame a volar»','volar',{ceniza:1},40]]}),
+MB('to_frio','tomasa',{t:'Polillas heladas',cond:gv(2),
+  res:'Unas polillas amigas de Tomasa se han quedado heladas en el Paso del Cierzo.',
+  of:['Mis amigas no vuelven. Seguro que están heladas.','En el Paso del Cierzo. Dales calor, que tú eres estufa.'],
+  pasos:[{en:'Paso del Cierzo',txt:'Ve al Paso del Cierzo'},{frio:10,txt:'Aguanta 10 segundos dándoles calor'}],
+  cie:['¡Han vuelto! Un poco tiesas, pero vuelven.'],q:'¿Dónde pasan la noche?',
+  fin:[['En el nido de Tomasa','nido',{cera:1},40],['En el Campamento, al fuego','fuego',{ceniza:1},40]]}),
+MB('to_cuento','tomasa',{t:'El cuento del Fresno',cond:gv(3),
+  res:'Tomasa quiere saber cómo empezó el Fresno. Tizón lo sabe, pero habla muy despacio.',
+  of:['Tizón sabe el cuento del Fresno. Pero lo cuenta tan despacio que me duermo.','Pregúntale tú, y luego me lo resumes.'],
+  pasos:[{hablar:'tizon',txt:'Pregunta a Tizón cómo empezó el Fresno',l:['Al principio… había una semilla.','Una llama la plantó y se quedó a su lado hasta apagarse.','El Fresno creció de su ceniza. Por eso arde tan despacio.']}],
+  cie:['¿Una llama lo plantó? ¿Y se quedó hasta apagarse?','…Qué cuento más bonito y más triste.'],q:'¿Cómo lo resume Tomasa?',
+  fin:[['«Alguien se quedó»','quedo',{cera:2},45],['«Alguien sembró y siguió»','siguio',{ceniza:2},45]]}),
+MB('to_savia','tomasa',{t:'Dulce de savia',cond:gv(3),
+  res:'A Tomasa le encanta la savia de la Chimenea de Savia. Le da vergüenza pedirla.',
+  of:['No es que me guste la savia. Es que… sí me gusta.','En la Chimenea de Savia hay tres gotas. Para mí. Bueno, para compartir.'],
+  pasos:[{buscar:'Chimenea de Savia',n:3,o:'savia',txt:'Recoge gotas de savia en la Chimenea'}],
+  cie:['Mmm. No pienso compartir. Bueno, una.'],q:'¿Aceptas la gota que te ofrece?',
+  fin:[['Aceptarla','acepta',{ceniza:1},40],['Dejársela a ella','deja',{cera:1},40]]}),
+MB('to_alas','tomasa',{t:'Alas nuevas',cond:yy(gv(4),tras('to_carrera')),
+  res:'Tomasa quiere volar hasta las Ramas Altas, pero tiene un ala rota. Necesita hilo.',
+  of:['Se me ha roto un ala. Un poquito.','Con hilo de pábilo me la coso. Hay en las Ramas Altas, enganchado.'],
+  pasos:[{buscar:'Ramas Altas',n:2,o:'hilo',txt:'Recoge hilo de pábilo en las Ramas Altas'}],
+  cie:['Cosida. Un poco torcida. Vuelo en curva, pero vuelo.'],q:'¿Adónde vuela Tomasa primero?',
+  fin:[['A la Atalaya, a ver qué hay','atalaya',{faro:1},55],['Contigo, a donde vayas','contigo',{ceniza:2},55]]}),
+// ---- Fanal, el farero ----
+MB('f_mecha','fanal',{t:'Mecha para el fanal',
+  res:'El fanal de Fanal se apaga. Necesita mechas del Campamento de la Marcha.',
+  of:['Mi fanal tiembla. Le falta mecha.','En el Campamento sobran tres. No las han echado de menos. Todavía.'],
+  pasos:[{buscar:'Campamento de la Marcha',n:3,o:'mecha',txt:'Recoge mechas en el Campamento'}],
+  cie:['Ya no tiembla. Gracias.'],q:'¿Se lo decís a la Marcha?',
+  fin:[['Sí, y les das ámbar a cambio','paga',{cera:1},10],['No hace falta','nada',{faro:1},40]]}),
+MB('f_guardar','fanal',{t:'Guardar la luz',cond:tras('f_mecha'),
+  res:'Fanal quiere comprobar si puedes guardar 150 de ámbar para comprar aceite.',
+  of:['El aceite es caro. La oscuridad sale gratis, pero no la quiero.','Junta 150 de ámbar y compro para todo el invierno.'],
+  pasos:[{ambar:150,txt:'Junta 150 de ámbar'}],
+  cie:['Aceite para todo el invierno. Y una lata de más, por si acaso.'],q:'¿Se lo das todo?',
+  fin:[['Todo','todo',{faro:2},0],['Lo justo para el aceite','justo',{cera:1},60]]}),
+MB('f_sombras','fanal',{t:'Sombras que muerden',cond:gv(1),
+  res:'Algo se mueve en las sombras del Hueco del Rayo.',
+  of:['Mi luz no llega al fondo del Hueco del Rayo. Algo se mueve.','Ve tú. Ocho criaturas. Las que haya.'],
+  pasos:[{en:'Hueco del Rayo',txt:'Ve al Hueco del Rayo'},{matar:{n:8},txt:'Vence a 8 criaturas'}],
+  cie:['Ya no se mueve nada. Bien.'],q:'¿Qué hacéis en el Hueco?',
+  fin:[['Poner un farol','farol',{faro:2},45],['Dejarlo a oscuras: también es su casa','oscuro',{ceniza:1},45]]}),
+MB('f_cristal','fanal',{t:'Cristal de hielo',cond:gv(2),
+  res:'Fanal quiere un cristal de hielo para hacer una lente que no se rompa.',
+  of:['El cristal se rompe. El hielo no, si es del bueno.','En la Puerta de la Atalaya hay carámbanos de los buenos. Tres.'],
+  pasos:[{buscar:'Puerta de la Atalaya',n:3,o:'cristal',txt:'Recoge carámbanos en la Puerta de la Atalaya'}],
+  cie:['Fríos. Duros. Perfectos.'],q:'¿Para qué faro es la lente?',
+  fin:[['Para el de Tizón','tizon',{faro:2},45],['Para uno nuevo, en el camino','nuevo',{ceniza:1},45]]}),
+MB('f_viejo','fanal',{t:'El viejo farero',cond:yy(gv(3),tras('f_mecha')),
+  res:'Fanal y Tizón no se hablan desde hace años. Fanal quiere arreglarlo, pero no sabe cómo.',
+  of:['Tizón y yo discutimos por una lente. Hace treinta inviernos.','Dile… dile que la lente era suya. Que siempre lo supe.'],
+  pasos:[{hablar:'tizon',txt:'Lleva el mensaje de Fanal a Tizón',l:['¿Eso dice? ¿Que la lente era mía?','Treinta inviernos para decir eso.','…Dile que se la regalo. Que siempre fue para él.']}],
+  cie:['¿Me la regala? Viejo tozudo.','…Voy a ir a verle. Mañana. O pasado.'],q:'¿Qué le dices a Fanal?',
+  fin:[['«Hoy. Ve hoy»','hoy',{cera:2},55],['«Cuando estés listo»','listo',{ceniza:1},55]]}),
+MB('f_luz','fanal',{t:'La luz más alta',cond:yy(gv(4),tras('f_cristal')),
+  res:'Fanal quiere que su luz se vea desde la Corona del Fresno.',
+  of:['Si mi luz llega a la Corona, llega a todas partes.','Sube y espera allí. Si la ves, sabré que llega.'],
+  pasos:[{en:'Corona del Fresno',txt:'Sube a la Corona del Fresno'},{hablar:'fanal',txt:'Vuelve y dile si la viste',l:['¿La viste? ¿De verdad?','Entonces llega. Llega a todas partes.']}],
+  cie:['Ahora puedo apagarme tranquilo. Dentro de mucho. Mucho mucho.'],q:'¿Qué le contestas?',
+  fin:[['«Mucho mucho»','mucho',{faro:2},60],['«Que alguien aprenda de ti antes»','aprender',{cera:2},60]]})
+);
 // en qué zona va el altar de cada prueba (el sitio exacto se busca solo)
 const ZONA_PRUEBA={cera:'corteza',ceniza:'marcha',faro:'rayo',dos:'ramas'};
 /* ---------- el Faro Enterrado: un faro de la Era del Faro que el Fresno se tragó al crecer ----------

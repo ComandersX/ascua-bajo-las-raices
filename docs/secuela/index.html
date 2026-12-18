@@ -338,7 +338,7 @@ const TABS=[
   [62,10,'Las ramas de la Copa tienen yemas cerradas, duras como puños. Ninguna se ha abierto en cuatrocientas noches.'],
   [12,15,'Trece nombres grabados en la corteza, en corro. En el centro, uno más: «Pábilo». Alguien ha dibujado una campana al lado, con pies.']
 ].map(([x,y,t])=>({x:x*T+T/2,y:(y+1)*T,t,read:false}));
-const LANT=[[6,100],[114,72],[147,67],[70,30],[134,55],[150,10],[64,10],[10,15]].map(([x,y])=>({x:x*T+T/2,y:(y+1)*T}));
+const LANT=[[6,100],[114,72],[150,67],[70,30],[134,55],[150,10],[64,10],[10,15]].map(([x,y])=>({x:x*T+T/2,y:(y+1)*T}));
 const ARENA={
   yesca:{gx:150,gy:57,gh:11,x0:150,x1:178,y0:57,y1:68,name:'Yesca, la que no frena'},
   carambano:{gx:140,gy:18,gh:13,x0:140,x1:169,y0:12,y1:31,name:'Carámbano, el picamaderos'},
@@ -371,7 +371,7 @@ let broken=[],upg=0,pshots=[],braseroGifts=[];
 let talk=null,story=null,talked={},bellX=null,waxX=null,sealHint=false;
 
 function newGame(){
-  buildMap();mkRelics();mkChests();ocultosCrear();loot=[];etapas={};pagesGot=[];chapter=null;cronOpen=null;barks=[];crit=[];has={dash:true,double:false,wall:false,spark:false,dive:false,faro:false,glide:false};broken=[];upg=0;pshots=[];talked={};beaten={};met={};seals=0;bellX=null;waxX=null;msgQ=[];msg=null;
+  buildMap();mkRelics();mkChests();ocultosCrear();if(typeof capSecretos==='function')capSecretos();loot=[];etapas={};pagesGot=[];chapter=null;cronOpen=null;barks=[];crit=[];has={dash:true,double:false,wall:false,spark:false,dive:false,faro:false,glide:false};broken=[];upg=0;pshots=[];talked={};beaten={};met={};seals=0;bellX=null;waxX=null;msgQ=[];msg=null;
   for(const t of TABS)t.read=false;seen=new Uint8Array(W*H);mapDirty=true;mapOpen=false;dest=nuevoDestino();
   cp={x:LANT[0].x,y:LANT[0].y};curL=0;deaths=0;playT=0;bossDone=false;boss=null;proj=[];
   Object.assign(p,{maxHp:PJ().hp,ess:0,face:1});ambar=0;forjaN={e:0,a:0};ambarP=[];forja=null;objN={escudo:0,corazon:0,aceite:0,frasco:0};jefeBuff={on:0};placePlayer();enemies=ENEM.map(mkEnemy);colocarS();
@@ -412,7 +412,7 @@ function loadGame(){
   curL=Math.min(d.curL||0,LANT.length-1);deaths=d.deaths||0;playT=d.playT||0;bossDone=!!d.bossDone;p.maxHp=d.maxHp||5;
   (d.tabs||[]).forEach((v,i)=>{if(TABS[i])TABS[i].read=!!v});(d.relics||[]).forEach((v,i)=>{if(relics[i])relics[i].got=!!v});
   const ow=d.mw||250;if(ow===W)seen=unpackBits(d.seen,W*H);else{const o=unpackBits(d.seen,ow*H);seen=new Uint8Array(W*H);for(let y=0;y<H;y++)for(let x=0;x<ow;x++)seen[y*W+x]=o[y*ow+x]}
-  mapDirty=true;upg=d.upg||0;broken=(d.broken||[]).map(i=>ow===W?i:Math.floor(i/ow)*W+i%ow);for(const i of broken.slice())set(i%W,Math.floor(i/W),0);
+  mapDirty=true;upg=d.upg||0;broken=(d.broken||[]).map(i=>ow===W?i:Math.floor(i/ow)*W+i%ow).filter(i=>map[i]!==1||pasPuerta(i));for(const i of broken.slice())set(i%W,Math.floor(i/W),0);
   if(beaten.savia)rect(170,32,4,3,0);if(bossDone)rect(20,2,2,14,0);
   (d.chests||[]).forEach((v,i)=>{if(chests[i])chests[i].open=!!v});etapas=d.etapas||{};pagesGot=d.pages||[];ocuCargar(d.ocu);ambar=d.ambar||0;forjaN=Object.assign({e:0,a:0},d.forja||{});objN=Object.assign({escudo:0,corazon:0,aceite:0,frasco:0},d.obj||{});dest=Object.assign(nuevoDestino(),d.dest||{});colocarS();
   cp={x:LANT[curL].x,y:LANT[curL].y};placePlayer();enemies=ENEM.map(mkEnemy);
@@ -1179,7 +1179,7 @@ function step(dt){
   if(state==='dead'){deadT-=dt;updateParts(dt);if(deadT<=0)respawn();return}
   if(hitstop>0){hitstop-=dt;return}
   playT+=dt;updateDestino(dt);
-  if(!P1.down)updatePlayer(dt);coopStep(dt);const ds=dt*D().spd*spdV();updateEnemies(ds);enemigosZona(ds);p=P1;climaTick(ds);misionesTick(ds);pruebasTick(ds);pasTick(ds);if(boss)p=cercano(boss);try{if(!jefePrevio(ds))updateBoss(ds*jefeVel());jefePost(ds)}finally{p=P1}updateProj2(ds);updateProjS(ds);updateProjX(ds);updateProj(ds);proyObstaculos();updateShots(dt);updateParts(dt);interact(dt);updateLoot(dt);interact2();updatePages();updateEtapas();updateLife(dt);updateGuide(dt);tickAmbiente(dt);updateCam(dt);
+  if(!P1.down)updatePlayer(dt);coopStep(dt);const ds=dt*D().spd*spdV();updateEnemies(ds);enemigosZona(ds);p=P1;climaTick(ds);misionesTick(ds);pruebasTick(ds);pasTick(ds);llTick(ds);if(boss)p=cercano(boss);try{if(!jefePrevio(ds))updateBoss(ds*jefeVel());jefePost(ds)}finally{p=P1}updateProj2(ds);updateProjS(ds);updateProjX(ds);updateProj(ds);proyObstaculos();updateShots(dt);updateParts(dt);interact(dt);updateLoot(dt);interact2();updatePages();updateEtapas();updateLife(dt);updateGuide(dt);tickAmbiente(dt);updateCam(dt);
   if(++revealN%6===0)reveal();
 }
 
@@ -2424,7 +2424,7 @@ function flame(c,x,y,s,f,cols){
 }
 
 /* ---- trozos de mapa pre-pintados ---- */
-function renderChunk(cx,cy){
+function renderChunk(cx,cy){const get=veloGet;
   const S=CH*T+PAD*2,CK=Math.min(2,RS),c=document.createElement('canvas');c.width=c.height=Math.ceil(S*CK);const g=c.getContext('2d');g.scale(CK,CK);const L=[];
   const bx=cx*CH,by=cy*CH,rock=(x,y)=>{const t=get(x,y);return t===1||t===6||t===7};
   const palAt=(tx,ty)=>PR[(zoneAt(tx,ty)||[0,0,0,0,0,'umbral'])[5]];
@@ -2504,8 +2504,8 @@ function renderChunk(cx,cy){
       if(lend||rend){const ex=lend?x+4:x+T-4;g.strokeStyle='#2a1d12';g.lineWidth=2;g.beginPath();g.moveTo(ex,y+10);g.quadraticCurveTo(ex+(lend?-3:3),y+22,ex,y+30+hr(tx)*12);g.stroke()}
     }
   }
-  for(let ty=by;ty<by+CH;ty++)for(let tx=bx;tx<bx+CH;tx++){const t=get(tx,ty);if(t!==6&&t!==7)continue;const x=(tx-bx)*T+PAD,y=(ty-by)*T+PAD;
-    g.strokeStyle=t===7?'rgba(255,190,110,.3)':'rgba(230,215,190,.17)';g.lineWidth=1.2;g.beginPath();
+  for(let ty=by;ty<by+CH;ty++)for(let tx=bx;tx<bx+CH;tx++){const t=get(tx,ty);if(t!==6&&t!==7||grietaOculta(tx,ty))continue;const x=(tx-bx)*T+PAD,y=(ty-by)*T+PAD;
+    g.strokeStyle=t===7?'rgba(255,190,110,.3)':'rgba(230,215,190,.1)';g.lineWidth=1;g.beginPath();
     g.moveTo(x+4+hr(tx)*8,y+2);g.lineTo(x+12+hr(ty)*6,y+12);g.lineTo(x+8+hr(tx+ty)*10,y+22);g.lineTo(x+18+hr(tx*2)*8,y+30);
     g.moveTo(x+12+hr(ty)*6,y+12);g.lineTo(x+26,y+10+hr(tx+3)*8);g.stroke()}
   chunkLights.set(cx+','+cy,L);
@@ -3071,7 +3071,7 @@ function draw(){
   bg();
   const sx=(shake?rnd(-shake,shake)*.5:0)+camFx.kx,sy=(shake?rnd(-shake,shake)*.5:0)+camFx.ky,wt=[RS,0,0,RS,Math.round((-cam.x+sx)*RS),Math.round((-cam.y+sy)*RS)];
   ctx.setTransform(...wt);
-  drawRefuge();drawAtalaya();drawTiles();drawRaices();drawEscarcha();drawRemains();drawTabs();drawLanterns();drawMirror();drawChests();drawEchoes();drawCritters();drawVecinos();drawPruebas();drawRelics();drawOcultos();drawPasadizos();drawSeguras();drawPages();drawLoot();drawBarks();drawEnemies();drawOrnatos();drawClimaMundo();drawBoss();drawProj();drawProjS();drawGlide();drawProjX();drawProj2();drawProj3();drawShots();drawPlayer();drawJ2();drawCarga();drawParts(false);drawSeal();
+  drawRefuge();drawAtalaya();drawTiles();drawRaices();drawEscarcha();drawRemains();drawTabs();drawLanterns();drawMirror();drawChests();drawEchoes();drawCritters();drawVecinos();drawPruebas();drawRelics();drawOcultos();drawPasadizos();drawLlaves();drawSeguras();drawPages();drawLoot();drawBarks();drawEnemies();drawOrnatos();drawClimaMundo();drawBoss();drawProj();drawProjS();drawGlide();drawProjX();drawProj2();drawProj3();drawShots();veloTapar();drawPlayer();drawJ2();drawCarga();drawParts(false);drawSeal();
   ctx.setTransform(RS,0,0,RS,0,0);
   lighting();
   ctx.setTransform(...wt);
@@ -3154,12 +3154,16 @@ function ambarTick(dt){
   if(hit.d&&state==='play'&&!paused&&!forja&&!(boss&&boss.alive)&&p.onG&&cercaFarol(p))tiendaAbrir();
   if(ambar>=20&&state==='play'&&!boss)gtip('tienda',`Con el ámbar compras en la tienda de los faroles: ponte junto a uno y pulsa ${kn('d')}.`);
 }
+// el letrero de la tienda va al lado del farol que tiene suelo firme y sin pared (nunca encima de un hoyo)
+function tiendaDx(L){if(L._td!=null&&L._tdm===mapDirty+''+broken.length)return L._td;const tx=Math.floor(L.x/T),ty=Math.round(L.y/T);
+  const firme=d=>{for(let k=1;k<=3;k++){const x=tx+d*k;if(!solid(get(x,ty))||solid(get(x,ty-1))||solid(get(x,ty-2)))return false}return true};
+  L._tdm=mapDirty+''+broken.length;return L._td=firme(1)?86:firme(-1)?-86:0}
 function drawAmbar(){
   for(const m of ambarP){const r=4+Math.sin(time*9+m.s)*.6;
     emis.push(()=>{ctx.globalCompositeOperation='lighter';glow(m.x,m.y,14,'#ffb43c',.45);ctx.globalCompositeOperation='source-over';
       ctx.fillStyle='#ffd37a';ctx.beginPath();ctx.moveTo(m.x,m.y-r-1);ctx.lineTo(m.x+r*.8,m.y);ctx.lineTo(m.x,m.y+r+1);ctx.lineTo(m.x-r*.8,m.y);ctx.closePath();ctx.fill();
       ctx.fillStyle='#fff6dc';ctx.fillRect(m.x-1,m.y-r*.6,1.6,2.2)})}
-  const q=redInv()?red.yo||P2:p,L=state==='play'&&!forja&&!(boss&&boss.alive)&&cercaFarol(q);if(L)prompts.push([L.x+86,L.y-18,'↓ tienda']);
+  const q=redInv()?red.yo||P2:p,L=state==='play'&&!forja&&!(boss&&boss.alive)&&cercaFarol(q);if(L)prompts.push([L.x+tiendaDx(L),L.y-18,'↓ tienda']);
 }
 function gema(x,y,r){ctx.fillStyle='#ffc75a';ctx.beginPath();ctx.moveTo(x,y-r);ctx.lineTo(x+r*.75,y);ctx.lineTo(x,y+r);ctx.lineTo(x-r*.75,y);ctx.closePath();ctx.fill();ctx.fillStyle='#fff3d0';ctx.fillRect(x-1,y-r*.55,2,3)}
 function hudAmbar(){
@@ -3923,7 +3927,11 @@ function avisoIconoEn(m,yT,ySub){
      · la Hilandera (cap. IV, principal): cuelga de tres hilos atados a carretes; sólo cae (y se le puede pegar) si
        se cortan los tres a golpes, y si tardas los vuelve a atar; tiende cuerdas de pared a pared que se hunden con
        el peso; la lanzadera corre por la cuerda donde estás; el telar baja por toda la sala menos un hueco;
-       con las tijeras corta la cuerda que tienes debajo. */
+       con las tijeras corta la cuerda que tienes debajo.
+     · la Docena (cap. V, principal): muchos cuerpos iguales y uno de verdad (su llama late de dos colores); se barajan
+       saltando unas sobre otras o hundiéndose en el suelo; golpear a una igual hace brotar otra; el dominó (la fila se
+       tumba en ola, tumbadas son repisas y al levantarse despiden); el relevo (una chispa salta de llama en llama en
+       arcos bajos o altos); el trueque (se cambia de sitio contigo). */
 const CAPS=[];
 const capEn=(C,z)=>C.zonas.some(q=>q[0]===z);
 const capZona=id=>{const C=CAPS.find(c=>c.id===id);return!!(C&&capEn(C,zone))};
@@ -6521,11 +6529,22 @@ const RECUERDOS=[
   '«Aquí venía a esconderme cuando la campana sonaba demasiado. Huele a resina y a calma.»',
   '«Al que tenga paciencia para golpear paredes: la roca también se cansa.»'];
 function ocuRng(seed){let a=seed>>>0;return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
-function ocultosCrear(){
-  ocultos=[];grietasMapa=null;
+/* OCU_REG: si está puesta, los escondites (y pasadizos y puertas) se buscan sólo dentro de esa región y se añaden
+   detrás de los que ya hay: así los de siempre conservan su número y las partidas guardadas los reconocen.
+   La usan los capítulos (comun/capitulos.js, capSecretos). */
+let OCU_REG=null;
+// dentro de alguna zona del capítulo y lejos de las losas, compuertas y lacres de todos los capítulos (son roca hasta que se abren)
+const ocuEnReg=(x,y)=>!OCU_REG||OCU_REG.zonas.some(q=>x>=q[1]&&x<q[1]+q[3]&&y>=q[2]&&y<q[2]+q[4])&&!OCU_REG.no.some(([a,b,w,h])=>x>a-9&&x<a+w+9&&y>b-6&&y<b+h+6);
+function ocultosCrear(){ocultos=[];grietasMapa=null;ocuGen()}
+function ocuGen(){
   let seed=W*7919+H*104729;for(const l of LANT)seed=seed*31+(l.x|0)+(l.y|0)*7>>>0;
-  const R=ocuRng(seed),evitar=[];
+  if(OCU_REG)seed=(seed^OCU_REG.sal)>>>0;
+  const R=ocuRng(seed),evitar=[],tope=OCU_REG?OCU_REG.ocu:14;
+  for(const o of ocultos)evitar.push([o.wx,o.wy]);
+  if(OCU_REG){for(const m of PAS||[])evitar.push([m.px,m.py],[m.mx,m.my]);for(const m of PUERTAS||[])evitar.push([m.px,m.py],[m.cx,m.cy])}
   for(const l of LANT)evitar.push([l.x/T,l.y/T]);
+  // ni junto a un farol ni junto a un vecino: descansar, comprar y hablar no pueden quedar al borde de un hoyo
+  const cerca=[...LANT.map(l=>[l.x/T,l.y/T]),...NPCS.filter(n=>n.x!=null).map(n=>[n.x/T,n.y/T])];
   for(const n of NPCS)if(n.x!=null)evitar.push([n.x/T,n.y/T]);
   for(const t of TABS)evitar.push([t.x/T,t.y/T]);
   for(const r of relics)evitar.push([r.x/T,r.y/T]);
@@ -6542,16 +6561,17 @@ function ocultosCrear(){
     for(let xx=x-a;xx<=x+a+1;xx++)if(M(xx,y)!==0||M(xx,y-1)!==0||M(xx,y-2)===2)return false;return true};
   for(let y=5;y<H-5;y++)for(let x=8;x<W-8;x++){
     if(M(x,y)!==0||M(x,y-1)!==0||M(x,y+1)!==1||M(x-1,y+1)===2||M(x+1,y+1)===2||M(x,y-2)===2)continue;
-    if(!zoneAt(x,y)||enArena(x,y)||evitar.some(([a,b])=>Math.abs(a-x)<4&&Math.abs(b-y)<3))continue;
-    for(const d of[-1,1])if(cabe(x,y,d))cand.push([x,y,d,R()*.6,'p']);
-    if(bajo(x,y,2))cand.push([x,y,R()<.5?-1:1,R(),'s']);else if(bajo(x,y,1))cand.push([x,y,R()<.5?-1:1,.3+R(),'s1'])}
+    if(!ocuEnReg(x,y)||!zoneAt(x,y)||enArena(x,y)||evitar.some(([a,b])=>Math.abs(a-x)<4&&Math.abs(b-y)<3))continue;
+    const lejos=cerca.some(([a,b])=>Math.abs(a-x)<7&&Math.abs(b-y)<5)?-1:cerca.some(([a,b])=>Math.abs(a-x)<14&&Math.abs(b-y)<7)?0:1;if(lejos<0)continue;
+    for(const d of[-1,1])if(cabe(x,y,d))cand.push([x,y,d,R()*.6,'p',lejos]);
+    if(bajo(x,y,2))cand.push([x,y,R()<.5?-1:1,R(),'s',lejos]);else if(bajo(x,y,1))cand.push([x,y,R()<.5?-1:1,.3+R(),'s1',lejos])}
   cand.sort((a,b)=>a[3]-b[3]);
   const elegidos=[],porZona={};
-  for(const[pase,sep]of[[1,12],[2,12],[4,12],[4,8],[9,6]])for(const c of cand){if(elegidos.length>=14)break;const z=zoneAt(c[0],c[1])[0];
+  for(const[pase,sep,cer]of[[1,12,0],[2,12,0],[4,12,0],[4,8,0],[9,6,0],[2,10,1],[9,6,1]])for(const c of cand){if(elegidos.length>=tope)break;if(!cer&&!c[5])continue;const z=zoneAt(c[0],c[1])[0];
     if((porZona[z]||0)>=pase||elegidos.includes(c))continue;
     if(elegidos.some(e=>Math.hypot(e[0]-c[0],(e[1]-c[1])*1.5)<sep))continue;
     elegidos.push(c);porZona[z]=(porZona[z]||0)+1}
-  const n=elegidos.length,np=n>=8?2:n>=3?1:0,nr=n>=10?2:n>=6?1:0,tipos=[];for(let i=0;i<n;i++)tipos.push(i<np?'piedra':i<np+nr?'recuerdo':'rescoldo');
+  const n=elegidos.length,np=OCU_REG?(n>=3?1:0):n>=8?2:n>=3?1:0,nr=OCU_REG?(n>=2?1:0):n>=10?2:n>=6?1:0,tipos=[];for(let i=0;i<n;i++)tipos.push(i<np?'piedra':i<np+nr?'recuerdo':'rescoldo');
   for(let i=tipos.length-1;i>0;i--){const j=Math.floor(R()*(i+1));[tipos[i],tipos[j]]=[tipos[j],tipos[i]]}
   const usados=new Set();
   elegidos.forEach(([x,y,d,,forma],i)=>{
@@ -6562,20 +6582,36 @@ function ocultosCrear(){
     if(k==='recuerdo'){let j=Math.floor(R()*RECUERDOS.length);while(usados.has(j))j=(j+1)%RECUERDOS.length;usados.add(j);txt=RECUERDOS[j]}
     ocultos.push({k,txt,forma,x:tx*T+T/2,y:(ty+1)*T-26,tx,ty,wx,wy,got:false,zona:zoneAt(x,y)[0]})});
 }
+// los secretos de las regiones añadidas (la zona ampliada de cada parte y los capítulos): escondites enterrados,
+// un pasadizo de mecanismo y puertas con llave, dentro de sus zonas. Van detrás de los del mapa de siempre,
+// la ampliación primero y luego los capítulos en orden: así los números guardados no cambian.
+function capSecretos(){
+  const L=[];
+  if(typeof AMP!=='undefined'&&AMP&&AMP.zonas)L.push(['amp',AMP.zonas,AMP.secretos||{ocu:2,pas:1,ll:{c:1,r:1,j:0}}]);
+  if(typeof CAPS!=='undefined')for(const C of CAPS)L.push([C.id,C.zonas,C.secretos||{ocu:3,pas:1,ll:{c:1,r:1,j:1}}]);
+  const no=[...(typeof AMP!=='undefined'&&AMP&&AMP.puertas||[]),...(typeof CAPS!=='undefined'?CAPS.flatMap(K=>K.puertas):[])].map(P=>P.r);
+  // ni junto a los vecinos de estas regiones ni donde se pelea con el guardián menor
+  const veci=V=>V&&V.tx!=null&&no.push([V.tx-2,V.ty-3,4,4]);
+  if(typeof AMP!=='undefined'&&AMP){veci(AMP.vecino);const m=AMP.menor;if(m&&m.caja)no.push([m.caja[0],m.ty-9,m.caja[1]-m.caja[0],16])}
+  if(typeof CAPS!=='undefined')for(const C of CAPS)veci(C.vecino);
+  for(const[id,z,cfg]of L){if(!z||!z.length)continue;
+    let sal=0;for(const ch of id)sal=sal*131+ch.charCodeAt(0)>>>0;
+    OCU_REG={sal,zonas:z,no,ocu:cfg.ocu,pas:cfg.pas,ll:cfg.ll};
+    try{ocuGen()}catch(e){console.warn(e)}try{if(typeof pasGen==='function')pasGen()}catch(e){console.warn(e)}try{if(typeof llCrear==='function')llCrear()}catch(e){console.warn(e)}
+    OCU_REG=null}
+  OCU_REG=null;chunks.clear();chunkLights.clear();if(typeof veloSucio!=='undefined')veloSucio=true}
 function ocuCargar(a){(a||[]).forEach((v,i)=>{if(ocultos[i])ocultos[i].got=!!v})}
 const rescTot=()=>ocultos.filter(o=>o.k==='rescoldo').length;
 const rescN=()=>ocultos.filter(o=>o.k==='rescoldo'&&o.got).length;
 const rescUmbral=f=>Math.max(1,Math.ceil(rescTot()*f));
 const rescBrillo=()=>(rescTot()&&rescN()>=rescUmbral(.3)?1.3:1)*(1+.2*forjaN.e);
-const rescFuerza=()=>(rescTot()&&rescN()>=rescTot()?1.15:1)*(1+.15*forjaN.a);
+const rescFuerza=()=>(rescTot()&&rescN()>=rescTot()?1.15:1)*(1+.15*forjaN.a)*llBrasa();
 
 /* recoger (solo quien simula la partida) */
 function ocuTick(dt){
   if(state!=='play')return;
   for(const o of ocultos){if(o.got)continue;
-    // la grieta de un escondite sin descubrir suelta chispas cuando estás cerca
-    if(get(o.wx,o.wy)===6&&Math.abs(o.wx*T-p.x)<7*T&&Math.abs(o.wy*T-p.y)<5*T&&Math.random()<dt*1.6)
-      parts.push({x:o.wx*T+rnd(4,T-4),y:o.wy*T+rnd(-T+4,T-4),vx:rnd(-12,12),vy:rnd(-40,-15),life:.9,max:.9,col:'#ffb35a',s:2,g:-10,add:1});
+    // (los escondites ya no sueltan chispas: están enterrados; sólo algunos dejan ver grietas en la roca)
     if(o.forma!=='p'&&get(o.wx,o.wy)===6&&Math.abs(o.wx*T-p.x)<4*T&&Math.abs(o.wy*T-(p.y+p.h))<3*T&&guideOn())gtip('suelo',`Suelo agrietado: salta y golpea hacia abajo (${kn('d')} + ${kn('a')}).`);
     for(const q of jugA())if(ov({x:o.x-16,y:o.y-20,w:32,h:40},q)){ocuCoger(o);break}}
 }
@@ -6598,7 +6634,7 @@ function revelarZona(nom){const z=ZONES.find(z=>z[0]===nom);if(!z)return;const[,
 
 /* dibujo en el mundo */
 function drawOcultos(){
-  for(const o of ocultos){if(o.got||o.x+80<cam.x||o.x-80>cam.x+VW||o.y+80<cam.y||o.y-80>cam.y+VH)continue;
+  for(const o of ocultos){if(o.got||o.x+80<cam.x||o.x-80>cam.x+VW||o.y+80<cam.y||o.y-80>cam.y+VH||velado(o.tx,o.ty))continue;
     const b=Math.sin(time*2.4+o.tx)*4,x=o.x,y=o.y+b;
     if(o.k==='rescoldo'){light(x,y,130,.9,'#ff9a40');
       emis.push(()=>{ctx.globalCompositeOperation='lighter';glow(x,y,34,'#ff8a30',.55+.15*Math.sin(time*5));
@@ -6626,10 +6662,10 @@ function mapaInput(dt){
 function mapaExtra(X,Y,s,seenAt){
   // (sin cuadrícula: el plano de cueva va sobre papel liso)
   const r=Math.max(3,Math.min(7,s*.7)),pu=.6+.4*Math.sin(time*4);
-  // paredes agrietadas vistas (o todas, con la piedra del cartógrafo)
+  // paredes agrietadas: sólo con la piedra del cartógrafo (los escondites están enterrados)
   if(!grietasMapa){grietasMapa=[];for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(map[y*W+x]===6&&map[(y-1)*W+x]!==6)grietasMapa.push([x,y])}
   ctx.fillStyle=`rgba(255,170,90,${.45+.3*pu})`;
-  for(const[x,y]of grietasMapa)if(get(x,y)===6&&seenAt(x,y))ctx.fillRect(X(x+.5)-1.5,Y(y+.5)-1.5,3,3);
+  if(has.carto)for(const[x,y]of grietasMapa)if(get(x,y)===6&&seenAt(x,y))ctx.fillRect(X(x+.5)-1.5,Y(y+.5)-1.5,3,3);
   // cofres
   for(const c of chests){const tx=c.x/T,ty=c.y/T-1;if(!seenAt(tx,ty)&&!has.carto)continue;const x=X(tx),y=Y(ty);
     ctx.fillStyle=c.open?'rgba(150,140,125,.6)':'#e8b860';ctx.fillRect(x-r,y-r*.7,r*2,r*1.4);ctx.fillStyle='rgba(20,12,6,.8)';ctx.fillRect(x-r,y-r*.15,r*2,1.2)}
@@ -6638,7 +6674,7 @@ function mapaExtra(X,Y,s,seenAt){
     ctx.globalCompositeOperation='lighter';glow(x,y,r*3,'#ffd890',.35*pu);ctx.globalCompositeOperation='source-over';
     ctx.fillStyle='#fff0c8';ctx.font=`bold ${Math.round(r*2.2)}px "Alegreya Sans",sans-serif`;ctx.textAlign='center';ctx.fillText('?',x,y+r*.8)}
   // escondites
-  for(const o of ocultos){const vis=o.got||seenAt(o.tx,o.ty)||has.carto;if(!vis)continue;const x=X(o.tx+.5),y=Y(o.ty+.3),c=o.k==='piedra'?'#9fd3ff':o.k==='recuerdo'?'#f0e0c0':'#ffa040';
+  for(const o of ocultos){const vis=o.got||has.carto;if(!vis)continue;const x=X(o.tx+.5),y=Y(o.ty+.3),c=o.k==='piedra'?'#9fd3ff':o.k==='recuerdo'?'#f0e0c0':'#ffa040';
     if(o.got){ctx.fillStyle='rgba(160,150,140,.45)';ctx.beginPath();ctx.arc(x,y,r*.5,0,TAU);ctx.fill();continue}
     ctx.globalCompositeOperation='lighter';glow(x,y,r*3.2,c,.45*pu);ctx.globalCompositeOperation='source-over';
     ctx.fillStyle=c;ctx.beginPath();ctx.moveTo(x,y-r);ctx.lineTo(x+r*.7,y);ctx.lineTo(x,y+r);ctx.lineTo(x-r*.7,y);ctx.closePath();ctx.fill()}
@@ -6683,7 +6719,7 @@ function drawMinimapa(){
   ctx.imageSmoothingEnabled=false;ctx.globalAlpha=.95;const sx=ptx-w/k/2,sy=pty-h/k/2;ctx.drawImage(mapCv,-sx*k+x,-sy*k+y,W*k,H*k);ctx.imageSmoothingEnabled=true;ctx.globalAlpha=1;
   const MX=tx=>x+(tx-sx)*k,MY=ty=>y+(ty-sy)*k;
   LANT.forEach((l,i)=>{const lx=MX(l.x/T),ly=MY(l.y/T-1);if(lx<x||lx>x+w||ly<y||ly>y+h||!seen[Math.floor(l.y/T-1)*W+Math.floor(l.x/T)])return;ctx.fillStyle=i===curL?'#ffe0a0':'#d89a50';ctx.fillRect(lx-2,ly-3,4,6)});
-  for(const o of ocultos){if(o.got||!(has.carto||seen[o.ty*W+o.tx]))continue;const ox=MX(o.tx+.5),oy=MY(o.ty);ctx.fillStyle=o.k==='piedra'?'#9fd3ff':'#ffa040';ctx.fillRect(ox-1.5,oy-1.5,3,3)}
+  for(const o of ocultos){if(o.got||!has.carto)continue;const ox=MX(o.tx+.5),oy=MY(o.ty);ctx.fillStyle=o.k==='piedra'?'#9fd3ff':'#ffa040';ctx.fillRect(ox-1.5,oy-1.5,3,3)}
   const cx=x+w/2,cy=y+h/2;ctx.globalCompositeOperation='lighter';glow(cx,cy,12,'#ff9a3c',.6);ctx.globalCompositeOperation='source-over';
   ctx.fillStyle='#ffe2b0';ctx.beginPath();ctx.arc(cx,cy,2.6,0,TAU);ctx.fill();
   ctx.restore();
@@ -6781,11 +6817,14 @@ const PAS_TIPOS=['palanca','losa','candil'];
 const PAS_N={palanca:'una palanca escondida',losa:'una losa suelta',candil:'un candil apagado'};
 function pasEstado(){return dest.pas||(dest.pas={a:{},g:{}})}
 function pasCrear(){
-  PAS=[];
+  if(!OCU_REG)PAS=[];
   let seed=W*48611+H*15485863;for(const l of LANT)seed=seed*37+(l.x|0)*3+(l.y|0)>>>0;
-  const R=ocuRng(seed^0x5a17),evitar=[];
-  for(const l of LANT)evitar.push([l.x/T,l.y/T,4]);
-  for(const n of NPCS)if(n.x!=null)evitar.push([n.x/T,n.y/T,2.5]);
+  if(OCU_REG)seed=(seed^OCU_REG.sal)>>>0;
+  const R=ocuRng(seed^0x5a17),evitar=[],maxP=OCU_REG?OCU_REG.pas:5;
+  for(const m of PAS)evitar.push([m.px,m.py,8],[m.mx,m.my,3]);
+  if(OCU_REG)for(const m of PUERTAS||[])evitar.push([m.px,m.py,6],[m.cx,m.cy,4]);
+  for(const l of LANT)evitar.push([l.x/T,l.y/T,OCU_REG?9:7]);
+  for(const n of NPCS)if(n.x!=null)evitar.push([n.x/T,n.y/T,OCU_REG?8:6]);
   for(const t of TABS)evitar.push([t.x/T,t.y/T,2.5]);
   for(const r of relics)evitar.push([r.x/T,r.y/T,3]);
   for(const c of chests)evitar.push([c.x/T,c.y/T,3]);
@@ -6794,7 +6833,7 @@ function pasCrear(){
   if(typeof SIGNS!=='undefined')for(const s of SIGNS)evitar.push([s[1],s[2],2.5]);
   if(typeof mirror!=='undefined'&&mirror)evitar.push([mirror.x/T,mirror.y/T,5]);
   // los altares de las pruebas van primero: se colocan ahora y los pasadizos se apartan de ellos
-  try{altares=null;colocarAltares();for(const q of altares||[])evitar.push([q.tx,q.ty,4])}catch(e){}
+  try{if(!OCU_REG){altares=null;colocarAltares()}for(const q of altares||[])evitar.push([q.tx,q.ty,4])}catch(e){}
   const libre=(x,y)=>!evitar.some(([a,b,r])=>Math.abs(a-x)<r&&Math.abs(b-y)<r*.7);
   const enArena=(x,y)=>{for(const k in ARENA){const A=ARENA[k];if(x>=A.x0-2&&x<=A.x1+2&&y>=A.y0-2&&y<=A.y1+2)return true}return false};
   const M=(x,y)=>x<0||y<0||x>=W||y>=H?-1:map[y*W+x];
@@ -6808,12 +6847,13 @@ function pasCrear(){
     for(let xx=x-1;xx<=x+2;xx++)if(M(xx,y)!==0||M(xx,y-1)!==0)return false;return true};
   const cand=[];
   for(let y=6;y<H-6;y++)for(let x=10;x<W-10;x++){
-    if(!suelo(x,y)||!zoneAt(x,y)||enArena(x,y)||!libre(x,y))continue;
+    if(!ocuEnReg(x,y)||!suelo(x,y)||!zoneAt(x,y)||enArena(x,y)||!libre(x,y))continue;
     for(const d of[-1,1])if(cabe(x,y,d))cand.push([x,y,d,R()*.7,'lado']);
-    if(bajo(x,y))cand.push([x,y,R()<.5?-1:1,R(),'suelo'])}
+    // en las regiones añadidas, sólo en la pared: una trampilla que se abre al pisar el mecanismo no puede quedar en el camino
+    if(bajo(x,y)&&!OCU_REG)cand.push([x,y,R()<.5?-1:1,R(),'suelo'])}
   cand.sort((a,b)=>a[3]-b[3]);PAS_DBG=[cand.length,0,0];
   const elegidos=[],porZona={};
-  for(const[tope,sep]of[[1,16],[2,12]])for(const c of cand){if(elegidos.length>=5||tope>1&&elegidos.length>=3)break;const z=zoneAt(c[0],c[1])[0];
+  for(const[tope,sep]of[[1,16],[2,12]])for(const c of cand){if(elegidos.length>=maxP||!OCU_REG&&tope>1&&elegidos.length>=3)break;const z=zoneAt(c[0],c[1])[0];
     if(elegidos.includes(c)||(porZona[z]||0)>=tope||elegidos.some(e=>Math.hypot(e[0]-c[0],(e[1]-c[1])*1.5)<sep)){PAS_DBG[1]++;continue}
     // el mecanismo, lejos de la puerta (de 5 a 14 casillas), en el mismo piso o cerca, y del lado contrario a la roca
     let mec=null;
@@ -6835,6 +6875,9 @@ function pasCrear(){
     evitar.push([mec[0],mec[1],3])}
   pasSincronizar();
 }
+// la función tal cual (los capítulos la envuelven para verla sin lo tallado; capSecretos la quiere con todo)
+const pasGen=pasCrear;
+const pasPuerta=i=>PAS.some(m=>m.puerta.some(([x,y])=>y*W+x===i));
 // tras cargar: lo abierto, abierto
 function pasSincronizar(){const E=pasEstado();for(const m of PAS)if(E.a[m.i])for(const[x,y]of m.puerta)if(get(x,y)!==0){set(x,y,0);mapDirty=true}}
 {const f0=ocultosCrear;ocultosCrear=function(){f0.apply(this,arguments);try{pasCrear()}catch(e){PAS=[]}}}
@@ -7955,6 +7998,208 @@ function ropaMata(e){
   if(p&&!p.onG)c.aire=(c.aire||0)+1;
   c.racha=(c.racha||0)+1;c.rachaMax=Math.max(c.rachaMax||0,c.racha);saveWard()}
 {const f0=hurtEnemy;hurtEnemy=function(e){if(e&&!e.dead){const c=ropaCnt();c.golpes=(c.golpes||0)+1}return f0.apply(this,arguments)}}
+/* ---------- secretos enterrados, llaves y puertas cerradas ----------
+   1. Velo: todo hueco al que no se llega andando desde los faroles, los vecinos o las salas de guardián
+      (cámaras tras grietas, pasadizos de mecanismo, cámaras con puerta) se pinta como roca maciza
+      y no sale en el mapa hasta que se abre. Sólo algunas grietas de escondite se notan en la roca.
+   2. Llaves: las criaturas sueltan a veces una llave de hierro (7 %) o, muy rara vez, una de ámbar (3 %);
+      los guardianes, al caer, sueltan a veces una llave de guardián (20 %), también en la revancha de sus ecos.
+   3. Puertas: de hierro (6), de ámbar (4) y sellos de guardián ultrasecretos (3) en cada parte, talladas
+      en la roca junto a un suelo; detrás hay una cámara con su botín. Se colocan solas, siempre igual. */
+let tapado=null,veloSucio=true,veloCallar=false,grietaTapada=null;
+{const f0=markDirty;markDirty=function(tx,ty){if(!veloCallar)veloSucio=true;return f0.apply(this,arguments)}}
+const veloPasa=t=>t===0||t===2||t===3||t===5;
+function veloCalc(){
+  veloSucio=false;if(!map||!W||!H)return;
+  const n=W*H,R=new Uint8Array(n),q=[];
+  const sembrar=(x,y)=>{x=Math.floor(x);y=Math.floor(y);for(const[dx,dy]of[[0,0],[0,-1],[1,0],[-1,0],[0,-2]]){const xx=x+dx,yy=y+dy;
+    if(xx<0||yy<0||xx>=W||yy>=H)continue;const i=yy*W+xx;if(!R[i]&&veloPasa(map[i])){R[i]=1;q.push(i)}}};
+  for(const l of LANT)sembrar(l.x/T,l.y/T-1);
+  for(const c of NPCS)if(c.x!=null&&c.x>=0)sembrar(c.x/T,c.y/T-1);
+  for(const k in ARENA){const A=ARENA[k];sembrar((A.x0+A.x1)/2,A.y1-1)}
+  if(typeof jugA==='function')for(const s of jugA())sembrar((s.x+s.w/2)/T,(s.y+s.h/2)/T);else sembrar((p.x+p.w/2)/T,(p.y+p.h/2)/T);
+  while(q.length){const i=q.pop(),x=i%W;
+    for(const j of[x>0?i-1:-1,x<W-1?i+1:-1,i-W,i+W]){if(j<0||j>=n||R[j])continue;if(veloPasa(map[j])){R[j]=1;q.push(j)}}}
+  const V=new Uint8Array(n);for(let i=0;i<n;i++)if(!R[i]&&(map[i]===0||map[i]===2||map[i]===3))V[i]=1;
+  // los trozos de mapa que cambian de tapado se vuelven a pintar
+  if(tapado&&tapado.length===n){veloCallar=true;try{for(let i=0;i<n;i++)if(tapado[i]!==V[i])markDirty(i%W,Math.floor(i/W))}finally{veloCallar=false}}
+  else if(typeof chunks!=='undefined'){chunks.clear();chunkLights.clear()}
+  tapado=V}
+const velado=(x,y)=>{if(veloSucio||!tapado)veloCalc();return x>=0&&y>=0&&x<W&&y<H&&tapado?tapado[y*W+x]===1:false};
+const veladoPx=(x,y)=>velado(Math.floor(x/T),Math.floor(y/T));
+// lo que ve el pintor de la cueva: el hueco enterrado es roca
+const veloGet=(x,y)=>{const t=get(x,y);return t!==1&&t!==5&&t!==6&&t!==7&&velado(x,y)?1:t};
+// grietas de escondite: sólo algunas se notan (siempre las mismas)
+function grietasTapar(){grietaTapada=new Set();
+  // los dos escondites más cercanos al primer farol enseñan que existen: sus grietas siempre se notan;
+  // de los demás, sólo uno de cada cinco, y apenas una raya
+  const L0=LANT[0],dd=o=>L0?Math.hypot(o.wx-L0.x/T,o.wy-L0.y/T):0,pri=new Set([...ocultos].sort((a,b)=>dd(a)-dd(b)).slice(0,2));
+  for(const o of ocultos){const h=hr(o.wx*31.7+o.wy*17.3);if(pri.has(o)||h<.2)continue;
+    const L=o.forma==='p'?[[o.wx,o.wy-1],[o.wx,o.wy]]:(()=>{const a=o.forma==='s'?2:1,r=[];for(let x=o.wx-a;x<=o.wx+a+1;x++)r.push([x,o.wy]);return r})();
+    for(const[x,y]of L)grietaTapada.add(y*W+x)}}
+function veloTapar(){velado(0,0);if(!tapado)return;const S=CH*T,x0=Math.max(0,Math.floor(cam.x/T)-1),x1=Math.min(W-1,Math.ceil((cam.x+VW)/T)+1),
+    y0=Math.max(0,Math.floor(cam.y/T)-1),y1=Math.min(H-1,Math.ceil((cam.y+VH)/T)+1);
+  for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){if(!tapado[y*W+x])continue;const cx=Math.floor(x/CH),cy=Math.floor(y/CH),c=chunks.get(cx+','+cy);if(!c)continue;
+    const k=c.width/(S+PAD*2);ctx.drawImage(c,(x*T-(cx*S-PAD))*k,(y*T-(cy*S-PAD))*k,T*k,T*k,x*T,y*T,T,T)}
+  for(let i=frameLights.length-1;i>=0;i--){const l=frameLights[i];if(veladoPx(l[0],l[1]))frameLights.splice(i,1)}}
+const grietaOculta=(x,y)=>!!grietaTapada&&grietaTapada.has(y*W+x)&&get(x,y)===6;
+// lo que está dentro de la roca no se dibuja: criaturas, reliquias y cofres
+{const f0=drawEnemies;drawEnemies=function(){const k=enemies;enemies=k.filter(e=>e.dead||!veladoPx(e.x+e.w/2,e.y+e.h/2));try{return f0.apply(this,arguments)}finally{enemies=k}}}
+{const f0=drawRelics;drawRelics=function(){const k=relics;relics=(k||[]).filter(r=>!veladoPx(r.x,r.y));try{return f0.apply(this,arguments)}finally{relics=k}}}
+{const f0=drawChests;drawChests=function(){const k=chests;chests=k.filter(c=>!veladoPx(c.x,c.y-T/2));try{return f0.apply(this,arguments)}finally{chests=k}}}
+
+/* ---------- llaves ---------- */
+const LL={
+  c:{n:'Llave de hierro',pn:'Puerta de hierro',col:'#c3ccd6',col2:'#6c7682',prob:.07,np:6},
+  r:{n:'Llave de ámbar',pn:'Puerta de ámbar',col:'#ffb846',col2:'#a8641c',prob:.03,np:4},
+  j:{n:'Llave de guardián',pn:'Sello de guardián',col:'#ff7a6a',col2:'#8a2a24',prob:.2,np:3}};
+function llEstado(){if(!dest.ll)dest.ll={c:0,r:0,j:0,a:{},g:{},b:0,vistas:{}};const E=dest.ll;E.a=E.a||{};E.g=E.g||{};E.vistas=E.vistas||{};return E}
+let LLP=[],PUERTAS=[];
+function llSoltar(k,x,y){if(LLP.length>=12)return;LLP.push({k,x,y,vx:rnd(-60,60),vy:-420,t:0,quieta:false});snd('chime');
+  for(let i=0;i<18;i++)parts.push({x,y,vx:rnd(-160,160),vy:rnd(-260,-60),life:.8,max:.8,col:LL[k].col,s:2.5,g:300,add:1})}
+// criaturas: al morir, tirada de llave: ámbar, un 3 % justo; hierro, un 7 % (las curtidas, algo más)
+function llCriaturas(){
+  for(const e of enemies){if(!e.dead||e._ll)continue;e._ll=1;if(e.sum||e.prueba||e.lejos||e._sinLlave||!(e.hp<=0))continue;
+    const f=1+.35*(e.rango||0),u=Math.random(),cx=e.x+e.w/2,cy=e.y+e.h/2;
+    if(u<LL.r.prob)llSoltar('r',cx,cy);else if(u<LL.r.prob+LL.c.prob*f)llSoltar('c',cx,cy)}}
+// guardianes: tirada al caer (primera vez o revancha)
+{const f0=killBoss;killBoss=function(){const b=boss,r=f0.apply(this,arguments);try{if(b&&Math.random()<LL.j.prob)llSoltar('j',b.x+b.w/2,b.y+b.h/2)}catch(e){}return r}}
+function llRecoger(o){const E=llEstado();E[o.k]=(E[o.k]||0)+1;hitstop=.1;flash=Math.max(flash,.3);snd('chime');
+  anillo(o.x,o.y,LL[o.k].col,110,.6,4);burst(o.x,o.y,LL[o.k].col,30,260,-40,1);
+  const q=PUERTAS.filter(m=>m.k===o.k&&!E.a[m.id]).length;
+  say(LL[o.k].n,o.k==='j'?'Se la arrancaste al guardián. Abre un sello de guardián, si das con él':
+    `${o.k==='r'?'Muy rara: abre una puerta de ámbar.':'Abre una puerta de hierro.'} Tienes ${E[o.k]}${q?'':' · ya no quedan puertas de este tipo por abrir'}`,4.5);saveGame()}
+
+/* ---------- puertas ---------- */
+function llCrear(){
+  if(!OCU_REG){PUERTAS=[];LLP=[]}
+  let seed=W*92821+H*2711;for(const l of LANT)seed=seed*41+(l.x|0)*5+(l.y|0)>>>0;
+  if(OCU_REG)seed=(seed^OCU_REG.sal)>>>0;
+  const R=ocuRng(seed^0x77e1),evitar=[];
+  for(const l of LANT)evitar.push([l.x/T,l.y/T,OCU_REG?9:6]);
+  for(const n of NPCS)if(n.x!=null)evitar.push([n.x/T,n.y/T,OCU_REG?8:5]);
+  for(const t of TABS)evitar.push([t.x/T,t.y/T,1.8]);
+  for(const r of relics)evitar.push([r.x/T,r.y/T,1.8]);
+  for(const c of chests)evitar.push([c.x/T,c.y/T,1.8]);
+  for(const o of ocultos)evitar.push([o.wx,o.wy,3],[o.tx,o.ty,2.5]);
+  for(const m of PAS)evitar.push([m.px,m.py,3],[m.mx,m.my,2],[m.cx,m.cy,2.5]);
+  for(const k in ECHO)evitar.push([ECHO[k][0],ECHO[k][1],2]);
+  for(const m of PUERTAS)evitar.push([m.px,m.py,8]);
+  if(typeof SIGNS!=='undefined')for(const s of SIGNS)evitar.push([s[1],s[2],1.8]);
+  if(typeof mirror!=='undefined'&&mirror)evitar.push([mirror.x/T,mirror.y/T,4]);
+  for(const q of altares||[])evitar.push([q.tx,q.ty,4]);
+  const libre=(x,y)=>!evitar.some(([a,b,r])=>Math.abs(a-x)<r&&Math.abs(b-y)<r*.7);
+  const enArena=(x,y)=>{for(const k in ARENA){const A=ARENA[k];if(x>=A.x0-3&&x<=A.x1+3&&y>=A.y0-3&&y<=A.y1+3)return true}return false};
+  const M=(x,y)=>x<0||y<0||x>=W||y>=H?-1:map[y*W+x];
+  const suelo=(x,y)=>M(x,y)===0&&M(x,y-1)===0&&M(x,y-2)===0&&[x-1,x,x+1].every(xx=>M(xx,y+1)===1);
+  const roca=(x0,x1,y0,y1)=>{for(let x=x0;x<=x1;x++)for(let y=y0;y<=y1;y++)if(M(x,y)!==1)return false;return true};
+  // a un lado: puerta de 3 de alto y cámara de 3×3 detrás, en roca maciza
+  const cabe=(x,y,d)=>roca(Math.min(x+d,x+d*5),Math.max(x+d,x+d*5),y-3,y+1);
+  // en el suelo: trampilla de 2 y cámara de 4×2 debajo
+  const bajo=(x,y)=>suelo(x+1,y)&&roca(x-2,x+3,y+1,y+4);
+  const cand=[];
+  for(let y=6;y<H-6;y++)for(let x=10;x<W-10;x++){
+    if(!ocuEnReg(x,y)||!suelo(x,y)||!zoneAt(x,y)||enArena(x,y)||!libre(x,y))continue;
+    for(const d of[-1,1])if(cabe(x,y,d))cand.push([x,y,d,R(),'lado'])
+    if(bajo(x,y))cand.push([x,y,1,R()+.15,'suelo'])}
+  cand.sort((a,b)=>a[3]-b[3]);
+  const elegidos=[],porZona={};
+  // por turnos, para que ninguna clase se quede sin sitio: hierro, ámbar, guardián, hierro, ámbar, hierro…
+  const turno=['c','r','j','c','r','c','j','c','r','c','j','r','c'],falta=OCU_REG?Object.assign({},OCU_REG.ll):{c:LL.c.np,r:LL.r.np,j:LL.j.np};
+  for(const[tope,sep]of[[1,16],[2,12],[3,9],[4,7]])for(const k of turno){if(!falta[k])continue;
+    for(const c of cand){const z=zoneAt(c[0],c[1])[0];
+      if(elegidos.includes(c)||(porZona[z]||0)>=tope||elegidos.some(e=>Math.hypot(e[0]-c[0],(e[1]-c[1])*1.5)<sep))continue;
+      elegidos.push(c);porZona[z]=(porZona[z]||0)+1;falta[k]--;
+      const[x,y,d,,forma]=c;let tiles,cx,cy;
+      if(forma==='lado'){for(let i=2;i<=4;i++)for(let yy=y-2;yy<=y;yy++)set(x+d*i,yy,0);tiles=[[x+d,y-2],[x+d,y-1],[x+d,y]];cx=x+d*3;cy=y}
+      else{for(let xx=x-1;xx<=x+2;xx++)for(let yy=y+2;yy<=y+3;yy++)set(xx,yy,0);tiles=[[x,y+1],[x+1,y+1]];cx=x+(R()<.5?-1:2);cy=y+3}
+      PUERTAS.push({id:tiles[0][0]+','+tiles[0][1],k,d,forma,zona:z,tiles,
+        px:tiles[0][0],py:forma==='lado'?y:y+1,  // casilla de la puerta (lado: la de abajo; suelo: la izquierda de la trampilla)
+        ox:forma==='lado'?x+d+.5:x+1,oy:y+1,     // dónde se planta la jugadora para abrir
+        cx,cy,anim:0,cerca:0,near:false});break}}
+  llSincronizar();grietasTapar();veloSucio=true}
+function llSincronizar(){const E=llEstado();for(const m of PUERTAS)if(E.a[m.id])for(const[x,y]of m.tiles)if(get(x,y)!==0)set(x,y,0)}
+{const f0=ocultosCrear;ocultosCrear=function(){f0.apply(this,arguments);try{llCrear()}catch(e){PUERTAS=[];console.warn(e)}}}
+function llAbrir(m){const E=llEstado();E[m.k]--;E.a[m.id]=1;m.anim=1.2;
+  for(const[x,y]of m.tiles){set(x,y,0);broken.push(y*W+x)}mapDirty=true;
+  shake=Math.max(shake,8);hitstop=.08;snd('boom');
+  for(const[x,y]of m.tiles)for(let i=0;i<12;i++)parts.push({x:x*T+rnd(0,T),y:y*T+rnd(0,T),vx:rnd(-90,90),vy:rnd(-160,-20),life:1,max:1,col:LL[m.k].col,s:2.5,g:260,add:1});
+  say(LL[m.k].pn,m.k==='j'?'El sello se quiebra. Detrás, algo que el guardián guardaba':m.forma==='suelo'?'La trampilla cede. Abajo hay una cámara':'La cerradura cede. Detrás hay una cámara',3.5);saveGame()}
+const LL_PREMIO={
+  c:E=>{ambar+=60;ambarVis=2.5;return'+60 ámbar'},
+  r:E=>{ambar+=180;ambarVis=2.5;if((E.b||0)<6){E.b=(E.b||0)+1;return`+180 ámbar · Brasa antigua (${E.b} de 6): tus golpes hacen un 6 % más`}return'+180 ámbar'},
+  j:E=>{ambar+=400;ambarVis=2.5;for(const q of jugadores()){q.maxHp++;q.hp=q.maxHp}return'+400 ámbar · Una ascua más de vida, para siempre'}};
+const llBrasa=()=>1+.06*((dest&&dest.ll&&dest.ll.b)||0);
+function llTick(dt){
+  if(state!=='play')return;const E=llEstado();
+  // el tapado se rehace si alguien queda dentro de la roca pintada (bajada por otro sitio, carga de partida…)
+  if(tapado&&veladoPx(p.x+p.w/2,p.y+p.h/2))veloSucio=true;
+  llCriaturas();
+  for(let i=LLP.length-1;i>=0;i--){const o=LLP[i];o.t+=dt;
+    if(!o.quieta){o.vy=Math.min(700,o.vy+1500*dt);o.x+=o.vx*dt;o.vx*=Math.pow(.3,dt);const ny=o.y+o.vy*dt;
+      if(o.vy>0&&solidish(get(Math.floor(o.x/T),Math.floor((ny+10)/T)))){o.y=Math.floor((ny+10)/T)*T-10;o.vy=0;o.quieta=true}else o.y=ny;
+      if(solid(get(Math.floor(o.x/T),Math.floor(o.y/T))))o.vx=-o.vx}
+    for(const q of jugA())if(o.t>.4&&Math.abs(q.x+q.w/2-o.x)<22&&Math.abs(q.y+q.h/2-o.y)<30){LLP.splice(i,1);llRecoger(o);break}}
+  for(const m of PUERTAS){
+    if(m.anim>0)m.anim=Math.max(0,m.anim-dt);
+    m.near=false;const dx=Math.abs(p.x+p.w/2-m.ox*T),dy=Math.abs(p.y+p.h-m.oy*T),cerca=dx<(m.forma==='lado'?1.9:1.3)*T&&dy<1.2*T;
+    m.cerca=Math.max(0,Math.min(1,m.cerca+(dx<3.5*T&&dy<2.5*T?dt:-dt)*1.4));
+    if(!E.a[m.id]){
+      // el sello de guardián no se ve hasta tenerlo casi delante; las otras puertas, siempre
+      if(m.k==='j'&&m.cerca<.3)continue;
+      m.near=cerca&&!talk;if(cerca)E.vistas[m.id]=1;
+      if(m.near){
+        if(m.forma==='lado'?hit.u:hit.d){if((E[m.k]||0)>0)llAbrir(m);else{snd('blip',220);say(LL[m.k].pn,m.k==='j'?'Un sello con el emblema de un guardián. Sólo lo abre una llave de guardián: los guardianes la sueltan a veces al caer, también en la revancha':
+          m.k==='r'?'Cerradura de ámbar. Sólo la abre una llave de ámbar, y muy pocas criaturas llevan una':'Cerradura de hierro. Algunas criaturas llevan una llave de hierro encima',4.5)}}}}
+    else if(!E.g[m.id]){
+      for(const q of jugA())if(ov({x:m.cx*T-10,y:m.cy*T-14,w:T+20,h:T+14},q)){E.g[m.id]=1;const txt=LL_PREMIO[m.k](E);
+        hitstop=.12;flash=.35;snd('chime');burst(m.cx*T+T/2,m.cy*T+8,LL[m.k].col,30,280,-40,1);
+        say(m.k==='j'?'Tesoro del guardián':m.k==='r'?'Cámara de ámbar':'Cámara de hierro',txt,5);saveGame();break}}}
+}
+function llLlaveDib(x,y,k,s,a){const c=LL[k];ctx.save();ctx.translate(x,y);ctx.rotate(a||0);ctx.scale(s,s);
+  ctx.strokeStyle=c.col;ctx.fillStyle=c.col;ctx.lineWidth=2.6;ctx.beginPath();ctx.arc(-6,0,4.5,0,TAU);ctx.stroke();
+  ctx.fillRect(-1.5,-1.3,12,2.6);ctx.fillRect(7,0,2.4,4.5);ctx.fillRect(3.5,0,2.2,3.5);
+  if(k==='j'){ctx.fillStyle=c.col2;ctx.beginPath();ctx.arc(-6,0,2,0,TAU);ctx.fill()}ctx.restore()}
+function drawLlaves(){
+  const E=llEstado();
+  for(const o of LLP){const b=o.quieta?Math.sin(time*3+o.x)*3:0;
+    light(o.x,o.y,90,.7,LL[o.k].col);
+    emis.push(()=>{ctx.globalCompositeOperation='lighter';glow(o.x,o.y+b,22,LL[o.k].col,.5);ctx.globalCompositeOperation='source-over';llLlaveDib(o.x,o.y+b,o.k,1.3,Math.sin(time*2+o.x)*.3)})}
+  for(const m of PUERTAS){const lado=m.forma==='lado',x=m.px*T,y=lado?(m.py-2)*T:m.py*T,w=lado?T:2*T,h=lado?3*T:T;
+    if(x+120<cam.x||x-120>cam.x+VW||y+h+60<cam.y||y-60>cam.y+VH)continue;
+    const ab=!!E.a[m.id],kx=x+w/2,ky=lado?y+h*.58:y+h*.45;
+    if(!ab&&m.near&&state==='play'&&(m.k!=='j'||m.cerca>=.3))prompts.push([m.ox*T,lado?y-14:y-46,lado?'↑  abrir':'↓  abrir']);
+    if(!ab){
+      if(m.k==='c'){ctx.fillStyle='#2c241d';ctx.fillRect(x+2,y+(lado?0:2),w-4,h-(lado?0:4));ctx.fillStyle='#46382b';
+        if(lado)for(let i=0;i<3;i++)ctx.fillRect(x+4+i*((w-8)/3),y+2,(w-8)/3-2,h-4);else for(let i=0;i<2;i++)ctx.fillRect(x+4,y+4+i*((h-8)/2),w-8,(h-8)/2-2);
+        ctx.fillStyle='#596470';if(lado)for(const yy of[y+10,y+h/2,y+h-14])ctx.fillRect(x+2,yy,w-4,4);else for(const xx of[x+10,x+w/2-2,x+w-14])ctx.fillRect(xx,y+2,4,h-4);
+        ctx.fillStyle='#1a1410';ctx.beginPath();ctx.arc(kx,ky,3,0,TAU);ctx.fill();ctx.fillRect(kx-1.3,ky,2.6,7)}
+      else if(m.k==='r'){const gr=ctx.createLinearGradient(0,y,0,y+h);gr.addColorStop(0,'#5a3a1c');gr.addColorStop(1,'#2a1a0e');ctx.fillStyle=gr;ctx.beginPath();ctx.roundRect(x+2,y+(lado?0:2),w-4,h-(lado?0:4),lado?[12,12,2,2]:4);ctx.fill();
+        ctx.strokeStyle='rgba(255,180,80,.45)';ctx.lineWidth=1.4;ctx.beginPath();
+        if(lado){ctx.moveTo(x+7,y+h);ctx.lineTo(x+7,y+14);ctx.quadraticCurveTo(x+T/2,y+3,x+T-7,y+14);ctx.lineTo(x+T-7,y+h)}else ctx.roundRect(x+7,y+7,w-14,h-14,3);ctx.stroke();
+        emis.push(()=>{ctx.globalCompositeOperation='lighter';glow(kx,ky,14,'#ffb040',.35+.15*Math.sin(time*3));ctx.globalCompositeOperation='source-over';
+          ctx.fillStyle='#ffd080';ctx.beginPath();ctx.arc(kx,ky,2.6,0,TAU);ctx.fill();ctx.fillRect(kx-1,ky,2,6)})}
+      else if(m.cerca>0){const a=Math.min(1,m.cerca)*.8,cx=kx,cy=lado?ky:y+h*.5;
+        emis.push(()=>{ctx.save();ctx.globalAlpha=a;ctx.globalCompositeOperation='lighter';glow(cx,cy,30,'#ff5a4a',.35);ctx.globalCompositeOperation='source-over';
+          ctx.strokeStyle='#ff8a70';ctx.lineWidth=1.6;ctx.beginPath();ctx.arc(cx,cy,12,0,TAU);ctx.stroke();
+          ctx.beginPath();for(let i=0;i<6;i++){const g=time*.4+i*TAU/6;ctx.moveTo(cx+Math.cos(g)*12,cy+Math.sin(g)*12);ctx.lineTo(cx+Math.cos(g)*17,cy+Math.sin(g)*17)}ctx.stroke();
+          ctx.fillStyle='#ffb09a';ctx.beginPath();ctx.moveTo(cx,cy-6);ctx.lineTo(cx+5,cy);ctx.lineTo(cx,cy+6);ctx.lineTo(cx-5,cy);ctx.closePath();ctx.fill();ctx.restore()})}}
+    else if(m.anim>0){const k=m.anim/1.2;ctx.fillStyle=`rgba(30,22,16,${k})`;if(lado)ctx.fillRect(x+2,y+(1-k)*h,w-4,h*k);else ctx.fillRect(x+2+(1-k)*w/2,y,(w-4)*k,h)}
+    // el botín de la cámara
+    if(ab&&!E.g[m.id]){const bx=m.cx*T+T/2,by=(m.cy+1)*T,b=Math.sin(time*2+m.px)*2,col=LL[m.k].col;light(bx,by-20,150,.9,col);
+      ctx.fillStyle='#3a2f28';ctx.beginPath();ctx.roundRect(bx-13,by-22,26,22,4);ctx.fill();ctx.fillStyle=LL[m.k].col2;ctx.fillRect(bx-15,by-26,30,6);
+      emis.push(()=>{ctx.globalCompositeOperation='lighter';glow(bx,by-36+b,28,col,.55+.15*Math.sin(time*4));ctx.globalCompositeOperation='source-over';
+        ctx.fillStyle=col;ctx.beginPath();ctx.moveTo(bx,by-46+b);ctx.lineTo(bx+7,by-36+b);ctx.lineTo(bx,by-26+b);ctx.lineTo(bx-7,by-36+b);ctx.closePath();ctx.fill()})}}
+}
+// en el marcador, bajo el ámbar: las llaves que llevas
+function hudLlaves(){
+  if(state!=='play'||mapOpen)return;const E=llEstado(),ks=['c','r','j'].filter(k=>E[k]>0);if(!ks.length)return;
+  // en escritorio, a la izquierda del ámbar y en su misma fila (debajo va el minimapa); en el móvil, bajo el ámbar
+  ctx.save();ctx.globalAlpha=1;ctx.font='bold 17px "Alegreya Sans",sans-serif';const wa=ctx.measureText(String(ambar)).width+46;
+  ctx.font='bold 15px "Alegreya Sans",sans-serif';const w=ks.length*48+10,x=MOVIL?VW-150:VW-16-wa-8-w,y=MOVIL?144:14;
+  ctx.fillStyle='rgba(8,10,16,.75)';ctx.strokeStyle='rgba(200,200,210,.4)';ctx.lineWidth=1.2;ctx.beginPath();ctx.roundRect(x,y,w,26,13);ctx.fill();ctx.stroke();
+  ks.forEach((k,i)=>{const cx=x+14+i*48;llLlaveDib(cx+6,y+13,k,1,0);ctx.textAlign='left';ctx.fillStyle=LL[k].col;ctx.fillText('×'+E[k],cx+20,y+18)});ctx.restore()}
+{const f0=hudAmbar;hudAmbar=function(){const r=f0.apply(this,arguments);try{hudLlaves()}catch(e){}return r}}
 /* ---------- zonas seguras: junto a cada vecino no entra ningún bicho ----------
    Alrededor de cada vecino hay un corro de luz. Los bichos que nacerían dentro no aparecen,
    los que llegan desde fuera se dan la vuelta en el borde, y lo que disparan se apaga al cruzarlo.

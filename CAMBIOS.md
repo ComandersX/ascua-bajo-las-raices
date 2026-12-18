@@ -44,6 +44,37 @@ Cambios que ya se pueden probar en la web y que entrarán en la próxima versió
   - **Ramales opcionales, en cualquier orden:** Los Telares Viejos, una galería alta con su propio farol, y El Hondo del Ovillo, una hondonada bajo La Devanadera. Cada uno tiene su tablilla.
   - **Segunda entrada:** una grieta en el suelo de la Galería de las Mechas Cortas, del capítulo I, baja directamente a Los Tendederos. Todo se sube con salto sencillo.
   - Tiene tres faroles, cuatro tablillas, criaturas nuevas en su sitio y su tarjeta de capítulo. Colada, en Los Crisoles, cuenta adónde iba la cera.
+- **Secretos enterrados de verdad.** Antes las cámaras escondidas se veían como cueva abierta bajo el suelo o tras la pared, con el tesoro brillando dentro, y el mapa marcaba las grietas y los escondites en cuanto pasabas cerca.
+  - Ahora, todo hueco al que no se llega andando se pinta como roca maciza y no sale en el mapa hasta que lo abres. Vale para los escondites tras grietas, los pasadizos de palanca, losa o candil, y las cámaras con puerta.
+  - Al romperlo o abrirlo, aparece en pantalla y en el mapa.
+  - Sólo se notan siempre las grietas de los dos escondites más cercanos al primer farol, para enseñar que existen. Del resto, sólo una de cada cinco, y apenas como una raya fina en la roca. Las demás hay que adivinarlas.
+  - Las grietas ya no echan chispas. Nada de lo que hay dentro de la roca se ve ni alumbra: criaturas, reliquias, cofres, objetos de misión, ni sus luces.
+  - Los escondites, pasadizos y puertas ya no se colocan junto a un farol ni junto a un vecino. Antes, al romper el suelo de un escondite, podía quedar un hoyo al lado del farol y de la tienda.
+  - En las partidas guardadas, el hoyo de un escondite que ahora está en otro sitio vuelve a ser roca al cargar.
+  - **Los capítulos y las zonas ampliadas también tienen sus secretos.** Antes, las regiones nuevas (los capítulos I a V de la parte principal y las zonas ampliadas) se quedaban sin escondites ni puertas con llave. Ahora cada capítulo trae tres escondites enterrados y hasta tres puertas con llave (de hierro, de ámbar y de guardián), y algunos un pasadizo con su mecanismo, siempre en la pared, nunca en el suelo del camino. El Faro Enterrado, la zona ampliada de la secuela, también trae los suyos. En las de la víspera y la parte principal no caben: son pequeñas y casi todo es terreno del guardián menor. Los secretos de siempre no se mueven: las partidas guardadas siguen reconociéndolos.
+  - En los capítulos se apartan todavía más de faroles y vecinos, y nunca quedan junto a las losas y compuertas que se abren con la historia, ni donde se pelea con un guardián menor.
+  - La piedra del cartógrafo sigue mostrando grietas y escondites.
+- **Llaves y puertas cerradas.** No todo se abre a golpes:
+  - **Puertas de hierro:** las abre una llave de hierro, que sueltan las criaturas un 7 % de las veces (algo más las curtidas). Detrás hay +60 ámbar.
+  - **Puertas de ámbar:** las abre una llave de ámbar, que sólo sueltan las criaturas un 3 % de las veces. Detrás hay +180 ámbar y una Brasa antigua: cada una hace tus golpes un 6 % más fuertes, hasta 6.
+  - **Sellos de guardián, ultrasecretos:** no se ven hasta tenerlos casi delante. Los abre una llave de guardián, que los guardianes sueltan sólo un 20 % de las veces al caer, también en la revancha de sus ecos. Detrás hay +400 ámbar y una ascua más de vida para siempre.
+  - Las puertas van talladas en la roca (a un lado, con ↑) o en el suelo como trampillas (con ↓). Se colocan solas, siempre en el mismo sitio y lejos de faroles y vecinos: 5 en la parte principal, 4 en la víspera y 6 en la secuela.
+  - Las llaves caen al suelo y se recogen al pasar. Las que llevas se ven en el marcador, junto al ámbar.
+
+- **Faroles y tienda bien puestos.** El letrero de la tienda sale siempre al lado del farol que tiene suelo firme, nunca encima de un hoyo. En la secuela, el farol del Paso del Cierzo estaba al borde de un foso de pinchos y se ha movido tres casillas. Todos los faroles de las tres partes tienen ahora suelo firme a los dos lados y ningún pincho cerca.
+- **Capítulo V: La Cerería de los Iguales.** Al caer la Hilandera se suelta el gran ovillo que taponaba el Hondo del Ovillo y deja un pozo. Abajo, bajo el Hilado, las mechas sin memoria se bañaban doce veces en cera blanca hasta salir todas iguales. Lo que salía torcido se barría: la rebaba.
+  - **Camino principal:** el Pozo del Ovillo, Las Tinas (con tinas de cera hirviendo en el suelo), el Secadero de los Iguales, la Bajada de los Cabos y la Sala de la Docena.
+  - **Ramales, en cualquier orden:** Las Perchas, encima del Secadero, con un atajo que sube a Los Tendederos (la losa sólo cede empujándola desde abajo); y La Hornada, debajo de Las Tinas, con sus hornos, que da la vuelta por un túnel hasta el pie de la Bajada.
+  - Tiene tres faroles, cuatro tablillas, criaturas nuevas y su tarjeta de capítulo. Todo se vuelve a subir con salto sencillo.
+  - **Rebaba, la barrendera:** una gota que sobró de un baño. Guarda las velas que salieron torcidas. Su misión, «Las velas torcidas», pide recoger tres en La Hornada, vencer a la Docena y volver con ella. Al final se elige qué hacer con las velas, con cuatro finales.
+  - **La Docena, jefe mediano:** una fila de velas blancas iguales, y sólo una es ella. Su llama late de dos colores cada poco; en la segunda mitad, sólo se le nota si estás cerca.
+    - Entre ataques se barajan: saltan unas por encima de otras y, en la segunda mitad, a veces se hunden en el suelo y salen en otro sitio.
+    - Golpear a una igual no le hace nada a nadie: brota otra (hasta doce) y la fila castiga. Cada cuarto de vida que pierde la Docena, una igual se derrite.
+    - **El dominó:** la fila se tumba vela a vela desde una punta. Tumbadas sirven de repisa, y al levantarse te despiden hacia arriba.
+    - **El relevo:** una chispa salta de llama en llama, en arcos bajos que hay que saltar y altos bajo los que hay que quedarse. Los arcos se ven dibujados antes.
+    - **El trueque:** se cambia de sitio contigo. Si estás atento, así se delata.
+    - Ningún otro jefe usa estos ataques. Probada con teclas: en Brasa tranquila se gana en unos 30 s; en Llama firme, entre 60 y 90 s; en Rescoldo final, unos 100 s, y no siempre. Es un escalón más difícil que la Hilandera.
+
 - **Más difícil desde el principio.** En Llama firme y Rescoldo final:
   - Las criaturas aguantan un golpe más.
   - Ya en la primera zona casi un tercio son curtidas o feroces.

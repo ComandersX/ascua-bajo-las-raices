@@ -195,6 +195,16 @@ Cambios que ya se pueden probar en la web y que entrarán en la próxima versió
   - Las cartas forman una mano gigante que te sigue y cae de plano, o una flecha que apunta, tensa y cruza la sala. A golpes se espantan sobres, y una forma con menos cartas pega en menos sitio.
   - En la segunda mitad cambia las placas de los casilleros después de cada entrega y da dos palmadas seguidas.
 - Al vencerlo, Pavesa gana el doble salto. Hollín lee la carta, medio borrada por el agua del muelle, y con eso la historia de Pavesa queda completa por ahora.
+- **Tea tiene su propia historia. Capítulo I: El Vivero de la Raíz.** Al elegir a Tea, la partida empieza con su propio prólogo, contado por ella: despierta en una maceta del Semillero de la Raíz, el único pabilo encendido de la fila, entre macetas mordidas y con rastro de baba. La región nueva tiene forma de cueva: el Semillero, la Galería de las Raíces, el Vivero de la Raíz, la Acequia Seca y el Invernadero Roto. Tiene tres faroles, tres tablillas, criaturas en su sitio y su tarjeta de capítulo, que solo sale en la partida de Tea. Todo se pasa con el salto sencillo.
+- **Liquen, la jardinera:** una polilla vieja que sigue regando el Vivero. Cuenta que la Raíz no fundía sus velas, las criaba, y te da una misión, «Semillas perdidas», con tres finales.
+- **La Glotona, jefe mediano de Tea:** un caracol del tamaño de una casa que se come los brotes del Invernadero. Pelea como ningún otro guardián:
+  - En la sala hay tres macetas con brotes. Va a por la más crecida y se la come a bocados, y cada bocado la cura. Los brotes vuelven a crecer si nadie se los come.
+  - Solo saca el cuerpo de la concha para comer: entonces es blanda y se le puede pegar. Con unos cuantos golpes se encoge y se va a por otra maceta.
+  - Si echas la cúpula de cera de Tea (su definitiva) sobre una maceta y la muerde, se le pegan los dientes y se queda quieta y blanda un rato.
+  - Por donde se arrastra deja un rastro de baba que resbala. Cuando se encoge y tiembla, la baba hierve y quema a ras de suelo.
+  - Se alza y saca una lengua de dientes, larga y a ras de suelo, que se esquiva saltando. Al arrastrarse, aparta de un empujón a quien se le pone delante.
+  - En la segunda mitad pone huevos, y las crías van a mordisquear las macetas. Un golpe las aplasta.
+- Al vencerla, Tea gana el agarre a las paredes y los brotes del Invernadero prenden. Liquen le da la vuelta a la etiqueta de la maceta de Tea y lee lo que nadie quiso apuntar en el registro. Con eso, la historia de Tea queda completa por ahora.
 
 **Cambiado (en el ordenador)**
 - Debajo del juego ya no salen los botones de sonido, el volumen ni el texto de ayuda: todo eso está en Opciones, dentro del juego.
@@ -215,6 +225,7 @@ Cambios que ya se pueden probar en la web y que entrarán en la próxima versió
 
 **Arreglado**
 - Al acercar el mapa, los nombres de las zonas que quedaban fuera se amontonaban en el borde. Ahora no se dibujan.
+- **Las partidas de Pavesa o Tea empezadas antes de que tuvieran historia propia se quedaban sin poder avanzar:** la guía las mandaba a su región nueva, a la que no se llega desde el mapa de siempre. Ahora siguen con la historia de siempre. Para jugar la historia de Pavesa o la de Tea hay que empezar una partida nueva con ella.
 - **Los guardianes se recuperaban aunque les estuvieras pegando.** La regla de «se recupera tras 7 segundos sin golpes» sólo se reiniciaba con la Chispa, no con la aguja, así que en cuanto pasaban 7 segundos de combate el guardián recobraba vida mientras lo golpeabas. Ahora cualquier daño cuenta como golpe. Pasaba en las tres partes.
 - **Capítulo I, probado jugando con las teclas de principio a fin:**
   - La trampa del Apagavelas no se podía escapar en ninguna dificultad: hacían falta más golpes de los que caben por la espera de la aguja. Ahora cuenta cada pulsación, y aporreando a ritmo normal se sale en un segundo o dos.

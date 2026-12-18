@@ -5812,7 +5812,10 @@ hzBoton('k','Definitiva','right:41vmin;bottom:36vmin','<svg viewBox="0 0 24 24" 
 const HILOS={};
 function hilo(llama,H){H.llama=llama;H.id=H.id||llama;HILOS[llama]=H;return H}
 let hiloCh=chId;   // la llama de la partida en curso (en compañía, chId cambia un momento para cada llama)
-const hiloDe=(ch=hiloCh)=>HILOS[ch]||null;
+/* una partida empezada antes de que su llama tuviera hilo propio sigue con la historia de siempre (está en el mapa
+   de siempre y no puede llegar a su región): se guarda en la partida como hiloP 'comun' */
+let hiloViejo=false;
+const hiloDe=(ch=hiloCh)=>ch===hiloCh&&hiloViejo?null:HILOS[ch]||null;
 const hiloId=(ch=hiloCh)=>(HILOS[ch]&&HILOS[ch].id)||'comun';
 const HILO_KEY=slotKey(0)+'-hilos';
 const hilosMarcas=()=>{try{return JSON.parse(localStorage.getItem(HILO_KEY)||'{}')||{}}catch(e){return{}}};
@@ -5821,20 +5824,23 @@ const hiloCompleto=ch=>{const m=hilosMarcas()[ch];return!!m&&m.hilo===hiloId(ch)
 const hilosTodos=()=>CHARS.every(c=>hiloCompleto(c.id));
 function hiloMarcar(ch){const M=hilosMarcas();M[ch]={hilo:hiloId(ch),t:Date.now()};try{localStorage.setItem(HILO_KEY,JSON.stringify(M))}catch(e){}}
 // la partida nueva: cada llama despierta en su sitio
-{const f0=newGame;newGame=function(){hiloCh=chId;const r=f0.apply(this,arguments);const H=hiloDe();
+{const f0=newGame;newGame=function(){hiloCh=chId;hiloViejo=false;const r=f0.apply(this,arguments);const H=hiloDe();
   if(H&&H.inicio&&LANT[H.inicio.farol]){curL=H.inicio.farol;const L=LANT[curL];cp={x:L.x,y:L.y};placePlayer();cam.x=p.x-VW/2;cam.y=p.y-VH/2;clampCam()}
   hiloAviso=hiloCompleto(hiloCh);return r}}
 /* el farol de la partida se guarda también por su sitio: los faroles se cuentan en el orden en que se cargan las regiones,
    y una región que se añada antes (otro capítulo) movería los números; al cargar, se busca el farol que está en ese sitio */
 {const f0=saveGame;saveGame=function(){const r=f0.apply(this,arguments);
-  try{const k=slotKey(slot),d=JSON.parse(localStorage.getItem(k)||'null'),L=LANT[curL];if(d&&L){d.curLxy=[L.x,L.y];localStorage.setItem(k,JSON.stringify(d))}}catch(e){}return r}}
+  try{const k=slotKey(slot),d=JSON.parse(localStorage.getItem(k)||'null'),L=LANT[curL];if(d){if(L)d.curLxy=[L.x,L.y];d.hiloP=hiloViejo?'comun':hiloId();localStorage.setItem(k,JSON.stringify(d))}}catch(e){}return r}}
 {const f0=loadGame;loadGame=function(){const r=f0.apply(this,arguments);
   try{const d=r&&readSave(),xy=d&&d.curLxy,L=LANT[curL];
     if(xy&&!(L&&L.x===xy[0]&&L.y===xy[1])){const j=LANT.findIndex(q=>q.x===xy[0]&&q.y===xy[1]);
       if(j>=0){curL=j;cp={x:LANT[j].x,y:LANT[j].y};placePlayer();cam.x=p.x-VW/2;cam.y=p.y-VH/2;clampCam();
-        const z=zoneAt((p.x+p.w/2)/T,(p.y+p.h/2)/T);if(z){zone=z[0];zoneKey=z[5];zoneT=3.2;const t=PR[zoneKey];for(const c in cur)cur[c]=t[c].slice()}}}}catch(e){}return r}}
+        const z=zoneAt((p.x+p.w/2)/T,(p.y+p.h/2)/T);if(z){zone=z[0];zoneKey=z[5];zoneT=3.2;const t=PR[zoneKey];for(const c in cur)cur[c]=t[c].slice()}}}
+    // ¿partida de antes del hilo de su llama? (sin hiloP, y con su farol fuera de las regiones de ese hilo)
+    const H=HILOS[hiloCh];if(d&&H){if(d.hiloP!=null)hiloViejo=d.hiloP==='comun';
+      else{const F=LANT[curL],z=F&&zoneAt(F.x/T,(F.y-8)/T),C=z&&CAPS.find(C=>(H.etapas||[]).includes('cap_'+C.id)&&capEn(C,z[0]));hiloViejo=!C}}}catch(e){}return r}}
 // y con su prólogo
-{const f0=beginJourney;beginJourney=function(){const H=hiloDe(chId);if(!H||!H.prologo)return f0.apply(this,arguments);
+{const f0=beginJourney;beginJourney=function(){hiloViejo=false;const H=hiloDe(chId);if(!H||!H.prologo)return f0.apply(this,arguments);
   wardOpen=null;saveWard();setup=null;newGame();
   const d=H.despertar||['Despiertas en el último rescoldo','Alguien te observa desde la penumbra…'];
   startStory(H.prologo.slice(),()=>{state='play';fade=1;saveGame();say(d[0],d[1],4)})}}
@@ -5855,16 +5861,16 @@ function hilosInstalar(){if(hilosListo)return;hilosListo=true;
   if(typeof pasCrear==='function')pasCrear=tapar(pasCrear);
   // las etapas de la Crónica: las de un hilo (H.etapas) sólo salen en su partida; una llama con hilo propio no ve las de siempre
   if(typeof ETAPAS!=='undefined')for(const E of ETAPAS){const c0=E.c,de=Object.keys(HILOS).find(c=>(HILOS[c].etapas||[]).includes(E.id));
-    E.c=function(){if(de)return de===hiloCh&&c0.apply(this,arguments);if(hiloDe())return false;return c0.apply(this,arguments)}}
+    E.c=function(){if(de)return de===hiloCh&&!hiloViejo&&c0.apply(this,arguments);if(hiloDe())return false;return c0.apply(this,arguments)}}
   // el logro de hablar con todos los vecinos cuenta sólo los de tu historia (H.vecinos)
   if(typeof PRENDA_LOGRO!=='undefined'&&PRENDA_LOGRO.velo)PRENDA_LOGRO.velo.v=()=>{const V=NPCS.filter(n=>!hiloNpcAjeno(n.id));return V.length&&V.every(n=>talked[n.id])?1:0}}
 // ¿es este vecino de la historia de otra llama? (los de un hilo, en la partida de otra; los de siempre, en la de una llama con hilo propio)
-function hiloNpcAjeno(id){const de=Object.keys(HILOS).find(c=>(HILOS[c].vecinos||[]).includes(id));if(de)return de!==hiloCh;return!!hiloDe()}
+function hiloNpcAjeno(id){const de=Object.keys(HILOS).find(c=>(HILOS[c].vecinos||[]).includes(id));if(de)return de!==hiloCh||hiloViejo;return!!hiloDe()}
 // ¿está completa la historia de la partida en curso?
 function hiloHecho(){const H=hiloDe();if(H&&H.hecho)return!!H.hecho();return!!bossDone&&!(hiloObjBase||objective)()}
 let hiloAviso=false,hiloT=0;
 {const f0=step;step=function(dt){if(!hilosListo)hilosInstalar();const r=f0.apply(this,arguments);
-  if(state==='play'&&!paused&&!talk&&!boss&&++hiloT%60===0&&!hiloAviso&&!(typeof redInv==='function'&&redInv()))try{
+  if(state==='play'&&!paused&&!talk&&!boss&&++hiloT%60===0&&!hiloAviso&&!hiloViejo&&!(typeof redInv==='function'&&redInv()))try{
     if(hiloHecho()){hiloAviso=true;if(!hiloCompleto(hiloCh)){hiloMarcar(hiloCh);const n=(CHARS.find(c=>c.id===hiloCh)||PJ()).n;
       say(`Historia de ${n} completada`,hilosTodos()?'Las tres llamas han terminado su historia':'Queda guardado en este dispositivo',5);snd('chime');
       const H=hiloDe();if(H&&H.alCompletar)H.alCompletar()}}}catch(e){}

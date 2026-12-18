@@ -5842,7 +5842,10 @@ hzBoton('k','Definitiva','right:41vmin;bottom:36vmin','<svg viewBox="0 0 24 24" 
 const HILOS={};
 function hilo(llama,H){H.llama=llama;H.id=H.id||llama;HILOS[llama]=H;return H}
 let hiloCh=chId;   // la llama de la partida en curso (en compañía, chId cambia un momento para cada llama)
-const hiloDe=(ch=hiloCh)=>HILOS[ch]||null;
+/* una partida empezada antes de que su llama tuviera hilo propio sigue con la historia de siempre (está en el mapa
+   de siempre y no puede llegar a su región): se guarda en la partida como hiloP 'comun' */
+let hiloViejo=false;
+const hiloDe=(ch=hiloCh)=>ch===hiloCh&&hiloViejo?null:HILOS[ch]||null;
 const hiloId=(ch=hiloCh)=>(HILOS[ch]&&HILOS[ch].id)||'comun';
 const HILO_KEY=slotKey(0)+'-hilos';
 const hilosMarcas=()=>{try{return JSON.parse(localStorage.getItem(HILO_KEY)||'{}')||{}}catch(e){return{}}};
@@ -5851,20 +5854,23 @@ const hiloCompleto=ch=>{const m=hilosMarcas()[ch];return!!m&&m.hilo===hiloId(ch)
 const hilosTodos=()=>CHARS.every(c=>hiloCompleto(c.id));
 function hiloMarcar(ch){const M=hilosMarcas();M[ch]={hilo:hiloId(ch),t:Date.now()};try{localStorage.setItem(HILO_KEY,JSON.stringify(M))}catch(e){}}
 // la partida nueva: cada llama despierta en su sitio
-{const f0=newGame;newGame=function(){hiloCh=chId;const r=f0.apply(this,arguments);const H=hiloDe();
+{const f0=newGame;newGame=function(){hiloCh=chId;hiloViejo=false;const r=f0.apply(this,arguments);const H=hiloDe();
   if(H&&H.inicio&&LANT[H.inicio.farol]){curL=H.inicio.farol;const L=LANT[curL];cp={x:L.x,y:L.y};placePlayer();cam.x=p.x-VW/2;cam.y=p.y-VH/2;clampCam()}
   hiloAviso=hiloCompleto(hiloCh);return r}}
 /* el farol de la partida se guarda también por su sitio: los faroles se cuentan en el orden en que se cargan las regiones,
    y una región que se añada antes (otro capítulo) movería los números; al cargar, se busca el farol que está en ese sitio */
 {const f0=saveGame;saveGame=function(){const r=f0.apply(this,arguments);
-  try{const k=slotKey(slot),d=JSON.parse(localStorage.getItem(k)||'null'),L=LANT[curL];if(d&&L){d.curLxy=[L.x,L.y];localStorage.setItem(k,JSON.stringify(d))}}catch(e){}return r}}
+  try{const k=slotKey(slot),d=JSON.parse(localStorage.getItem(k)||'null'),L=LANT[curL];if(d){if(L)d.curLxy=[L.x,L.y];d.hiloP=hiloViejo?'comun':hiloId();localStorage.setItem(k,JSON.stringify(d))}}catch(e){}return r}}
 {const f0=loadGame;loadGame=function(){const r=f0.apply(this,arguments);
   try{const d=r&&readSave(),xy=d&&d.curLxy,L=LANT[curL];
     if(xy&&!(L&&L.x===xy[0]&&L.y===xy[1])){const j=LANT.findIndex(q=>q.x===xy[0]&&q.y===xy[1]);
       if(j>=0){curL=j;cp={x:LANT[j].x,y:LANT[j].y};placePlayer();cam.x=p.x-VW/2;cam.y=p.y-VH/2;clampCam();
-        const z=zoneAt((p.x+p.w/2)/T,(p.y+p.h/2)/T);if(z){zone=z[0];zoneKey=z[5];zoneT=3.2;const t=PR[zoneKey];for(const c in cur)cur[c]=t[c].slice()}}}}catch(e){}return r}}
+        const z=zoneAt((p.x+p.w/2)/T,(p.y+p.h/2)/T);if(z){zone=z[0];zoneKey=z[5];zoneT=3.2;const t=PR[zoneKey];for(const c in cur)cur[c]=t[c].slice()}}}
+    // ¿partida de antes del hilo de su llama? (sin hiloP, y con su farol fuera de las regiones de ese hilo)
+    const H=HILOS[hiloCh];if(d&&H){if(d.hiloP!=null)hiloViejo=d.hiloP==='comun';
+      else{const F=LANT[curL],z=F&&zoneAt(F.x/T,(F.y-8)/T),C=z&&CAPS.find(C=>(H.etapas||[]).includes('cap_'+C.id)&&capEn(C,z[0]));hiloViejo=!C}}}catch(e){}return r}}
 // y con su prólogo
-{const f0=beginJourney;beginJourney=function(){const H=hiloDe(chId);if(!H||!H.prologo)return f0.apply(this,arguments);
+{const f0=beginJourney;beginJourney=function(){hiloViejo=false;const H=hiloDe(chId);if(!H||!H.prologo)return f0.apply(this,arguments);
   wardOpen=null;saveWard();setup=null;newGame();
   const d=H.despertar||['Despiertas en el último rescoldo','Alguien te observa desde la penumbra…'];
   startStory(H.prologo.slice(),()=>{state='play';fade=1;saveGame();say(d[0],d[1],4)})}}
@@ -5885,16 +5891,16 @@ function hilosInstalar(){if(hilosListo)return;hilosListo=true;
   if(typeof pasCrear==='function')pasCrear=tapar(pasCrear);
   // las etapas de la Crónica: las de un hilo (H.etapas) sólo salen en su partida; una llama con hilo propio no ve las de siempre
   if(typeof ETAPAS!=='undefined')for(const E of ETAPAS){const c0=E.c,de=Object.keys(HILOS).find(c=>(HILOS[c].etapas||[]).includes(E.id));
-    E.c=function(){if(de)return de===hiloCh&&c0.apply(this,arguments);if(hiloDe())return false;return c0.apply(this,arguments)}}
+    E.c=function(){if(de)return de===hiloCh&&!hiloViejo&&c0.apply(this,arguments);if(hiloDe())return false;return c0.apply(this,arguments)}}
   // el logro de hablar con todos los vecinos cuenta sólo los de tu historia (H.vecinos)
   if(typeof PRENDA_LOGRO!=='undefined'&&PRENDA_LOGRO.velo)PRENDA_LOGRO.velo.v=()=>{const V=NPCS.filter(n=>!hiloNpcAjeno(n.id));return V.length&&V.every(n=>talked[n.id])?1:0}}
 // ¿es este vecino de la historia de otra llama? (los de un hilo, en la partida de otra; los de siempre, en la de una llama con hilo propio)
-function hiloNpcAjeno(id){const de=Object.keys(HILOS).find(c=>(HILOS[c].vecinos||[]).includes(id));if(de)return de!==hiloCh;return!!hiloDe()}
+function hiloNpcAjeno(id){const de=Object.keys(HILOS).find(c=>(HILOS[c].vecinos||[]).includes(id));if(de)return de!==hiloCh||hiloViejo;return!!hiloDe()}
 // ¿está completa la historia de la partida en curso?
 function hiloHecho(){const H=hiloDe();if(H&&H.hecho)return!!H.hecho();return!!bossDone&&!(hiloObjBase||objective)()}
 let hiloAviso=false,hiloT=0;
 {const f0=step;step=function(dt){if(!hilosListo)hilosInstalar();const r=f0.apply(this,arguments);
-  if(state==='play'&&!paused&&!talk&&!boss&&++hiloT%60===0&&!hiloAviso&&!(typeof redInv==='function'&&redInv()))try{
+  if(state==='play'&&!paused&&!talk&&!boss&&++hiloT%60===0&&!hiloAviso&&!hiloViejo&&!(typeof redInv==='function'&&redInv()))try{
     if(hiloHecho()){hiloAviso=true;if(!hiloCompleto(hiloCh)){hiloMarcar(hiloCh);const n=(CHARS.find(c=>c.id===hiloCh)||PJ()).n;
       say(`Historia de ${n} completada`,hilosTodos()?'Las tres llamas han terminado su historia':'Queda guardado en este dispositivo',5);snd('chime');
       const H=hiloDe();if(H&&H.alCompletar)H.alCompletar()}}}catch(e){}
@@ -14659,6 +14665,336 @@ function sdDibujar(b){
   if(!b.dormido&&b.alive){ctx.save();ctx.globalCompositeOperation='lighter';glow(sx,sy,46,'#ffd25a',mare?.35:.18);ctx.restore();light(sx,sy,70,.3,'#ffd890')}
   if(mare){for(let k=0;k<3;k++){const a=b.ojo*4+k*TAU/3;ctx.fillStyle='#ffe6a0';ctx.beginPath();ctx.arc(sx+Math.cos(a)*24,sy-24+Math.sin(a)*6,2.5,0,TAU);ctx.fill()}}
   if(b.dormido){ctx.fillStyle='rgba(255,240,200,.6)';ctx.font='14px serif';ctx.fillText('z',sx+18,sy-20-4*Math.sin(time*2))}}
+/* ---------- Historia de Tea · Capítulo I: El Vivero de la Raíz ----------
+   La Raíz no fundía sus velas: las criaba. En el Vivero plantaba pabilos en macetas de barro y los regaba con sebo
+   tibio hasta que prendían solos. Lo torcido se podaba y lo mezclado se arrancaba. Cuando la Raíz se fue, el Vivero
+   se quedó con Liquen, una polilla vieja que seguía regando, y con la Glotona, un caracol enorme que se comía los
+   brotes antes de que prendieran. Entonces prendió uno: Tea. No sabe quién la plantó, pero sabe contar, y faltan pabilos.
+   Región propia en las filas de debajo del mapa, a la derecha de la de Pavesa (las dos empiezan en la fila 301):
+   sólo se llega jugando con Tea (hilo 'tea'). Todo se pasa con el salto sencillo: al vencer a la Glotona, Tea gana
+   el agarre a las paredes. */
+const TEY=301;   // fila de arriba de la región (la misma franja que Pavesa, de x 171 a 296)
+const TE={x0:171,x1:296,y0:TEY,y1:TEY+42};
+const TE_L0=LANT.length;   // el primer farol de la región: donde despierta Tea
+function teMancha(cx,cy,rx,ry,s){
+  for(let y=Math.floor(cy-ry-2);y<=cy+ry+2;y++)for(let x=Math.floor(cx-rx-2);x<=cx+rx+2;x++){
+    if(x<TE.x0||x>TE.x1||y<TE.y0||y>TE.y1)continue;
+    const dx=(x-cx)/rx,dy=(y-cy)/ry,d=dx*dx+dy*dy,n=hr(x*5.31+y*7.77+s)*.38+.22*Math.sin(x*.6+s)*Math.cos(y*.8+s*.3);
+    if(d<.78+n)set(x,y,0)}}
+function teTunel(x0,y0,x1,y1,r,s){const n=Math.max(2,Math.ceil(Math.hypot(x1-x0,y1-y0)));
+  for(let i=0;i<=n;i++){const t=i/n,o=Math.sin(t*Math.PI*2+s)*1.2*Math.sin(t*Math.PI);teMancha(x0+(x1-x0)*t,y0+(y1-y0)*t+o,r,r*.9,s+i*.17)}}
+const teSuelo=(x0,x1,y)=>{for(let x=x0;x<=x1;x++)set(x,y,1)};
+const teEs=()=>hiloCh==='tea';
+const TEr=r=>TEY+r;
+capitulo({
+  id:'te1',nivel:.75,
+  tallar(){
+    // el Semillero: una cueva baja con bancales de macetas, donde despierta Tea
+    teMancha(182,TEr(20),11,7.5,1);rect(172,TEr(21),21,7,0);teSuelo(171,196,TEr(28));
+    plat(178,TEr(25),4);plat(184,TEr(22),4);rect(190,TEr(26),1,2,1);
+    // la Galería de las Raíces: un pasillo con raíces gruesas que cruzan el suelo
+    rect(193,TEr(22),11,6,0);teTunel(194,TEr(24),203,TEr(24),2.6,3);rect(193,TEr(22),11,6,0);teSuelo(193,206,TEr(28));
+    rect(198,TEr(26),1,2,1);
+    // el Vivero de la Raíz: una cueva alta con bancales en zigzag hasta un nicho
+    teMancha(218,TEr(18),15,11,4);rect(204,TEr(22),3,6,0);rect(206,TEr(22),25,8,0);rect(212,TEr(12),14,9,0);teSuelo(204,233,TEr(30));
+    plat(208,TEr(27),5);plat(214,TEr(24),5);plat(220,TEr(21),5);plat(226,TEr(18),4);plat(220,TEr(15),4);
+    // bajada a la Acequia Seca: dos escalones de tres casillas
+    rect(231,TEr(24),6,6,0);teSuelo(231,236,TEr(30));rect(237,TEr(27),4,6,0);teSuelo(237,240,TEr(33));
+    // la Acequia Seca: un canal sin agua, con dos zanjas de espinos
+    teMancha(252,TEr(30),11,4.5,6);rect(241,TEr(29),21,7,0);teSuelo(237,265,TEr(36));
+    rect(246,TEr(36),3,1,0);rect(246,TEr(37),3,1,2);rect(254,TEr(36),3,1,0);rect(254,TEr(37),3,1,2);
+    plat(252,TEr(33),5);
+    // el pasillo y el Invernadero Roto: la sala de la Glotona, con dos repisas y tres macetas en el suelo
+    rect(262,TEr(30),4,6,0);teSuelo(262,265,TEr(36));
+    rect(267,TEr(20),29,18,0);teMancha(281,TEr(20),14,3,9);rect(267,TEr(20),29,18,0);teSuelo(265,296,TEr(38));
+    for(let y=TEr(14);y<TEr(38);y++){set(266,y,y>=TEr(30)&&y<TEr(36)?0:1);set(296,y,1)}
+    plat(275,TEr(35),4);plat(285,TEr(35),4)},
+  zonas:[['El Semillero',171,TEr(10),22,19,'tesemillero'],['La Galería de las Raíces',193,TEr(20),11,9,'tesemillero'],
+    ['El Vivero de la Raíz',204,TEr(5),27,26,'tevivero'],['La Acequia Seca',231,TEr(24),35,15,'teacequia'],
+    ['El Invernadero Roto',266,TEr(14),31,25,'teinvernadero']],
+  temas:{
+    tesemillero:{pal:{skyT:'#2a3420',skyB:'#0a0e06',far:'#28321e',mid:'#1a2214',near:'#10160c',fog:'#c8d8a0',ray:'#f4ffd0',dark:'#040602',moss:'#a8d070',rim:'#4a5a34',acc:'#ffb070'},
+      musica:{root:55,sc:'dor',bpm:56,ch:[[0,2,4],[3,5,7],[4,6,8],[0,2,4]],mel:'bell',den:.14,bass:'drone',pad:.07,echo:1},base:'raiz',fam:'raiz'},
+    tevivero:{pal:{skyT:'#30381e',skyB:'#0c1006',far:'#2c341c',mid:'#1e2412',near:'#12170a',fog:'#d8e4a8',ray:'#fffbe0',dark:'#050702',moss:'#c0e080',rim:'#5a6a38',acc:'#ffc070'},
+      musica:{root:52,sc:'dor',bpm:62,ch:[[0,2,4],[5,7,9],[3,5,7],[4,6,8]],mel:'box',den:.2,bass:'drone',pad:.05},base:'copa',fam:'raiz'},
+    teacequia:{pal:{skyT:'#2e2a22',skyB:'#0c0a08',far:'#2a261e',mid:'#1c1914',near:'#12100c',fog:'#c8b89c',ray:'#f4ecd8',dark:'#050403',moss:'#b0c088',rim:'#4e4636',acc:'#ffb878'},base:'xilema',fam:'agua'},
+    teinvernadero:{pal:{skyT:'#263a2c',skyB:'#08100a',far:'#22342a',mid:'#16241c',near:'#0e1812',fog:'#b8e0c0',ray:'#effff0',dark:'#030604',moss:'#a8e0a0',rim:'#3e5a46',acc:'#ffb070'},base:'corteza',fam:'piedra'}},
+  lant:[[176,TEr(27)],[209,TEr(29)],[242,TEr(35)]],
+  tabs:[[188,TEr(27),'Una tablilla clavada en un bancal: «Semillero de la Raíz. Regar con sebo tibio, nunca con agua. No encender antes de tiempo: lo que se enciende antes de tiempo, se tuerce».'],
+    [186,TEr(21),'Una etiqueta de barro, medio enterrada: «Aquí se planta lo que no tiene sitio arriba. La Raíz no pregunta de qué cera eres. Pregunta si agarras».'],
+    [222,TEr(14),'«Normas del Vivero: se poda lo torcido. Se arranca lo que mezcla. Se quema lo que florece de dos colores.» Debajo, con otra letra: «Yo no he arrancado nada. L.»']],
+  carteles:[['→ Vivero de la Raíz',200,TEr(24.4)],['↓ Acequia Seca · Invernadero',233,TEr(26.4)]],
+  // ninguna criatura al lado de un farol ni de Liquen
+  enem:[['c',186,TEr(27)],['s',195,TEr(27)],['c',201,TEr(27)],['f',199,TEr(24)],
+    ['f',228,TEr(15)],['s',231,TEr(29)],['f',214,TEr(19)],
+    ['c',250,TEr(35)],['f',252,TEr(31)],['j',258,TEr(35)],['s',261,TEr(35)],['c',244,TEr(35)]],
+  vecino:{id:'liquenraiz',name:'Liquen, la jardinera',tx:219,ty:TEr(29),voz:{g:'f',e:'mayor'},
+    spec:{e:'polilla',ala:'#c8dca8',ala2:'#5a7a3a',cuerpo:'#a8b88c',bufanda:'#c86a3a'},
+    bark:['(Riega una maceta vacía. Por si acaso.)','De pabilo a vela, despacio. Así se hacía.','Esta prende. Esta no. Esta… ya veremos.'],
+    lineas(){
+      if(dest.f.te_fin)return['Ahora que prenden, da gusto regar. Ve tranquila: yo me quedo con ellas.',
+        'Si encuentras a quien te plantó, dile que la maceta catorce salió terca. Que lo sepa.'];
+      if(beaten.glotona){dest.f.te_fin=1;return['¿Ya? ¿La Glotona? …Los brotes del Invernadero están prendiendo. Desde aquí se ve el brillo. Uno, dos… ¡tres!',
+        'Espera. Déjame ver una cosa. Tu maceta, la del Semillero, tiene la etiqueta por debajo. (Le da la vuelta.)',
+        '«Maceta catorce. Tea. Injerto: Raíz y Ceniza. No apuntar en el registro.»',
+        'Un injerto. De dos fuegos. Por eso no te apuntaron: lo que mezcla, se arranca. Eso decían las normas.',
+        'Pues mira. Lo que mezcla es lo único que ha prendido aquí en cien años.',
+        'Dicen que a los de dos fuegos que no arrancaban los bajaban a la Hondura. Si quieres saber quién te plantó, yo empezaría por ahí.']}
+      if(dest.f.te_liquen)return['Baja por la Acequia Seca, hacia el este. El Invernadero está al fondo.',
+        'Sólo saca el cuerpo de la concha para comer. Ahí es blanda. Pégale mientras come y no la dejes terminar.',
+        'Si echas tu escudo de cera sobre una maceta, la tapa. Y si muerde la cera, se le pegan los dientes: lo he visto con la cera de las macetas.',
+        'Y no pises la baba, que resbala. Cuando la Glotona se encoge y tiembla, la baba hierve.'];
+      dest.f.te_liquen=1;
+      return['(Una polilla vieja riega macetas con una regadera de sebo. Te ve. Se le cae la regadera.)',
+        '¡Ay! Una que ha prendido. Después de tanto tiempo regando cosas que no prendían…',
+        'Soy Liquen. Cuidaba el Vivero cuando aquí había quien mandara. La Raíz no fundía sus velas: las criaba. De pabilo a vela, despacio.',
+        'Luego la Raíz se fue y vino ella: la Glotona. Un caracol del tamaño de una casa. Se come los brotes antes de que prendan. Por eso no prendía ninguno.',
+        'Se ha metido en el Invernadero Roto, al fondo de la acequia, con las últimas macetas. Para comérselas despacio.',
+        '…Y tú tienes cara de ir. Pones la misma cara que ponía la Raíz cuando alguien le decía que no.']}},
+  mision:MB('te_semillas','liquenraiz',{t:'Semillas perdidas',cond:()=>teEs()&&!!dest.f.te_liquen,
+    res:'Liquen cuida el Vivero de la Raíz. Se le han desperdigado semillas por los bancales.',
+    of:['Ya que vas… La Glotona me tiró la bolsa de semillas por los bancales. Yo vuelo mal: tengo las alas viejas.','Tráeme tres. Las plantaré en las macetas mordidas.'],
+    pasos:[{buscar:'El Vivero de la Raíz',n:3,o:'semilla',txt:'Recoge semillas en los bancales del Vivero de la Raíz'},
+      {txt:'Vuelve con Liquen, en el Vivero de la Raíz',ok:()=>zone==='El Vivero de la Raíz'}],
+    cie:['Tres. Esta es de la Raíz, seguro. Esta, de la Cera. Y esta… no sé. Está mezclada.','¿Dónde las planto?'],
+    q:'Liquen sostiene las tres semillas. ¿Qué le dices?',
+    fin:[['Plántalas juntas, en la misma maceta','juntas',{cera:1,ceniza:1},60],
+      ['Una en cada maceta mordida','mordidas',{cera:2},60],
+      ['Guárdalas hasta que no quede Glotona','guardar',{faro:2},60]]}),
+  etapa:{n:'Tea · Capítulo I',t:'El Vivero de la Raíz',ep:'«Se poda lo torcido. Se arranca lo que mezcla.»',au:'Normas del Vivero',
+    r:'La Raíz no fundía sus velas: las criaba. En el Vivero, bajo un techo de raíces, plantaba pabilos en macetas de barro y los regaba con sebo tibio hasta que prendían solos. Lo torcido se podaba y lo mezclado se arrancaba. Cuando la Raíz se fue, el Vivero se quedó con una polilla vieja que seguía regando y con una plaga que se comía los brotes antes de que prendieran. Entonces prendió uno. Se llamaba Tea, no sabía quién la había plantado y no pensaba dejar que mordieran a los demás.'},
+  abierto:teEs,
+  hecho:()=>!!dest.f.te_fin,
+  objetivo:()=>teObjetivo(),
+  entra:1
+});
+ECHO.glotona=[281,TEr(37)];
+NPC_BARK.liquenraiz=NPC_BARK.liquenraiz||[];
+function teObjetivo(){
+  if(!dest.f.te_liquen)return['Sigue el pasillo de raíces hasta el Vivero de la Raíz',219,TEr(29)];
+  if(!beaten.glotona)return['Baja por la Acequia Seca y entra en el Invernadero Roto',279,TEr(37)];
+  if(!dest.f.te_fin)return['Cuéntale a Liquen que los brotes prenden, en el Vivero de la Raíz',219,TEr(29)];
+  return null}
+hilo('tea',{id:'tea1',inicio:{farol:TE_L0},etapas:['cap_te1'],vecinos:['liquenraiz'],
+  prologo:['Me llamo Tea. Una tea es un palo que arde para alumbrar a otros. Me parece bien.',
+    'Desperté en una maceta. Una fila de macetas, en una cueva con techo de raíces. En cada maceta había un pabilo. Todos apagados. Menos yo.',
+    'Algunas macetas estaban vacías. Mordidas. Con un rastro brillante alrededor, como de baba.',
+    'No sé quién me plantó. No sé por qué sólo prendí yo. Pero sé contar, y faltan pabilos.',
+    'Nadie va a morder a los que quedan. No mientras yo esté encendida.'],
+  despertar:['Despiertas en el Semillero','Al este, alguien tararea entre las plantas'],
+  objetivo:()=>teObjetivo(),
+  hecho:()=>!!dest.f.te_fin});
+
+/* ---------- la Glotona: jefe mediano del capítulo I de Tea ----------
+   Un caracol del tamaño de una casa que se come los brotes del Invernadero.
+   Mecánicas propias (ningún otro jefe las usa):
+   · defender: en la sala hay tres macetas con brotes de pabilo (tres alturas). La Glotona va a por la más crecida y
+     se la come a bocados; cada bocado la cura. Los brotes vuelven a crecer despacio si nadie se los come.
+   · sólo saca el cuerpo de la concha para comer: entonces es blanda y se le puede pegar. A los seis golpes se encoge
+     y se va a por otra maceta (en la segunda mitad, hambrienta, aguanta ocho).
+   · el Escudo de Cera de Tea tapa la maceta que cubre: si muerde la cera, se le pegan los dientes y se queda quieta
+     y blanda un rato. Las crías tampoco lo cruzan.
+   · al arrastrarse aparta de un empujón a quien se le pone delante.
+   · la baba: por donde se arrastra deja un rastro que resbala (cuesta arrancar y cuesta frenar).
+   · la baba hierve: se encoge, tiembla, y todo su rastro burbujea y quema a ras de suelo.
+   · la rádula: se alza y saca una lengua de dientes, larga y a ras de suelo, hacia la llama que tiene delante.
+   · en la segunda mitad pone huevos: las crías van a mordisquear las macetas (un golpe las aplasta).
+   Animaciones propias: la concha en espiral, los cuernos con ojos que se estiran y se esconden, el pie que ondula al
+   arrastrarse, los bocados; al morir, la concha se raja y de las grietas salen tallos con pabilos encendidos. */
+const GLA={x0:267,x1:296,suelo:TEr(38)};
+const GL_MAC=[271.5,281.5,291.5];   // las tres macetas (centro, en casillas)
+const glSuelo=()=>GLA.suelo*T,glX0=()=>GLA.x0*T,glX1=()=>GLA.x1*T;
+const glConchaX=b=>b.x+b.w/2-b.face*12;
+const GLK=1.5;   // tamaño del dibujo de la Glotona
+function glCabeza(b){const fr=b.face>0?b.x+b.w:b.x,st=b.st;
+  const ext=st==='come'||st==='pegada'?6+Math.sin(b.ojo*9)*2:st==='encoge'||st==='hierveT'||st==='pone'||b.dormido||!b.alive?-44:st==='radT'||st==='rad'?2:0;
+  return fr+b.face*ext}
+const glBoca=b=>glCabeza(b)+b.face*13;
+// el Escudo de Cera de Tea que está en pie en la sala: un muro ({x,y,w,h,golpes}) o una cúpula ({x,y,r})
+const glMuros=()=>typeof hzMuros==='undefined'?[]:hzMuros.filter(w=>w.r?!(w.t>=w.dur)&&!w.fin:w.golpes>0&&w.d&&w.d.x&&Math.abs(w.y+w.h-glSuelo())<20);
+// ¿tapa este escudo el punto x (a ras de suelo)?
+const glTapa=(w,x)=>w.r?Math.hypot(w.x-x,w.y-(glSuelo()-20))<w.r+10:Math.abs(w.x+w.w/2-x)<44;
+function glAtk(l){const o=p;p=l;try{return atkBox()}finally{p=o}}
+function glElige(b){let best=-1,bv=0,bd=-1;const Lv=llamasVivas(),hay=b.mac.filter(m=>m.v>0).length;
+  b.mac.forEach((m,i)=>{if(m.v<=0||(i===b.ult&&hay>1))return;
+    const d=Lv.length?Math.min(...Lv.map(l=>Math.abs(l.x+l.w/2-m.x))):0;
+    if(m.v>bv||(m.v===bv&&d>bd)){best=i;bv=m.v;bd=d}});return best}
+function glSitio(b,i){const m=b.mac[i],x=b.x+b.w/2>m.x?m.x+16:m.x-16-b.w;return Math.max(glX0()+4,Math.min(glX1()-b.w-4,x))}
+function glEncoge(b,k){b.st='encoge';b.k=k||.9;b.golpes=0;sfx(240,.3,'sine',.04,90)}
+function glBaba(b){const cx=b.x+b.w/2,R=b.rastro,u=R[R.length-1];if(!u||Math.abs(u.x-cx)>=12){R.push({x:cx,t:9});if(R.length>160)R.shift()}}
+capJefe('glotona',{
+  nombre:'la Glotona',voz:{g:'f',e:'mayor'},
+  arena:{gx:266,gy:TEr(30),gh:6,x0:267,x1:296,y0:TEr(20),y1:TEr(38),name:'La Glotona, la que se comió el vivero'},
+  intro:['(Algo enorme se mueve entre las macetas. Deja un brillo detrás. Mastica.)',
+    'Mmm… Otro brote. Uno que anda. Uno que se ha encendido solo…',
+    'Los encendidos saben a humo. Los apagados saben a cera tierna. Pero tengo hambre de los dos.',
+    'Apártate de mis macetas, llamita. O ponte delante. Me da igual: por delante también se come.'],
+  corto:['(La Glotona saca los cuernos, despacio.)','Mmm… Has vuelto. Las macetas también.'],
+  crear(A){const fl=glSuelo(),mac=GL_MAC.map(x=>({x:x*T,v:3,t:0,esc:0,brillo:0}));mac[2].v=2;
+    return{x:284*T,y:fl-70,w:100,h:70,max:36,face:-1,st:'espera',k:1,mac,obj:-1,ult:-1,mord:0,golpes:0,hpAnt:null,rastro:[],crias:[],
+      radCd:2.2,hvCd:8,poneCd:99,f2:0,ojo:0,rad:0,radN:0,muerto:0,hidden:true}},
+  ia(b,dt){
+    const sp=D().spd||1,ds=dt*sp,fl=glSuelo(),Lv=llamasVivas(),F2=b.f2;b._calma=0;
+    b.k-=ds;b.ojo+=dt;b.radCd-=ds;b.hvCd-=ds;b.poneCd-=ds;
+    // los golpes que ha recibido en esta comida
+    if(b.hpAnt!=null&&b.hp<b.hpAnt)b.golpes++;b.hpAnt=b.hp;
+    if(b.hp<=b.max/2&&!b.f2){b.f2=1;b.poneCd=1.2;say('La Glotona','Mmmás… Mmmás brotes. Y mmmás bocas para comerlos.',2.5);shake=Math.max(shake,8)}
+    // el muro de cera de Tea (su Escudo de Cera) tapa la maceta que tiene al lado
+    const Mu=glMuros();
+    for(const m of b.mac)if(Mu.some(w=>glTapa(w,m.x))){if(!(m.esc>0))burst(m.x,fl-24,'#ffb070',14,160);m.esc=Math.max(m.esc,.5)}
+    // las macetas: los brotes vuelven a crecer si nadie se los come
+    b.mac.forEach((m,i)=>{m.esc=Math.max(0,m.esc-dt);m.brillo=Math.max(0,m.brillo-dt);
+      const comida=(b.st==='come'||b.st==='pegada')&&b.obj===i,cria=b.crias.some(c=>c.obj===i&&c.come);
+      if(m.v<3&&!comida&&!cria){m.t+=dt;if(m.t>=(m.v?6:8)){m.t=0;m.v++;m.brillo=.6;sfx(1200,.12,'triangle',.02,1500)}}else if(m.v>=3)m.t=0});
+    // ¿hay una llama delante, a tiro de lengua?
+    const frente=l=>{const dx=(l.x+l.w/2-glCabeza(b))*b.face;return dx>-10&&dx<(F2?7.5:6.5)*T&&Math.abs(l.y+l.h-fl)<1.6*T};
+    if(b.st==='repta'||b.st==='espera'){
+      if(b.radCd<=0&&Lv.some(frente)){b.st='radT';b.k=.6;b.rad=0;b.radN=F2?2:1;sfx(520,.5,'sawtooth',.02,900)}
+      else if(b.hvCd<=0&&b.rastro.length>=8){b.st='hierveT';b.k=1.1;sfx(90,1,'sawtooth',.04,200)}
+      else if(F2&&b.poneCd<=0&&b.crias.length<2){b.st='pone';b.k=1.1;sfx(300,.4,'sine',.03,160)}
+      else if(b.st==='espera'){const o=glElige(b);if(o>=0){b.obj=o;b.st='repta'}}
+      else{const m=b.mac[b.obj];
+        if(!m||m.v<=0){const n=glElige(b);if(n<0){b.st='espera';b.obj=-1}else b.obj=n}
+        else{const tx=glSitio(b,b.obj),d=tx-b.x;
+          if(Math.abs(d)<3){b.x=tx;b.face=m.x<b.x+b.w/2?-1:1;b.st='come';b.mord=0;b.golpes=0}
+          else{b.face=Math.sign(d);b.x+=Math.sign(d)*Math.min(Math.abs(d),(F2?118:96)*sp*dt);glBaba(b)}}}
+      // la cabeza, al arrastrarse, aparta de un empujón a quien se le pone delante (no quema: no es una trampa)
+      if(b.st==='repta'){const hx=glCabeza(b),cj={x:hx-14,y:fl-32,w:28,h:32};
+        for(const l of Lv)if(l.kb<=0&&ov(cj,{x:l.x,y:l.y,w:l.w,h:l.h})){l.kb=.2;l.kbv=b.face*340;l.vy=Math.min(l.vy,-260);l.onG=false;sfx(200,.12,'sine',.03,120)}}}
+    else if(b.st==='come'){const m=b.mac[b.obj];
+      if(m.esc>0){m.esc=0;for(const w of glMuros())if(!w.r&&glTapa(w,m.x))w.golpes=0;b.st='pegada';b.k=3.2;burst(m.x,fl-24,'#ffb070',22,200);flotar(m.x,fl-64,'¡Se le pegan los dientes!','#ffd0a0',15);snd('hit',true)}
+      else if(b.golpes>=(F2?8:6))glEncoge(b);
+      else{b.mord+=ds;if(b.mord>=(F2?2:2.2)){b.mord=0;m.v--;m.brillo=0;b.hp=Math.min(b.max,b.hp+1);b.hpAnt=b.hp;
+        flotar(m.x,fl-54,'Ñam','#c8e8a0',15);sfx(180,.18,'square',.03,120);burst(m.x,fl-26,'#9ad070',8,120);
+        if(m.v<=0){b.ult=b.obj;glEncoge(b,.5)}}}}
+    else if(b.st==='pegada'){if(b.k<=0)glEncoge(b)}
+    else if(b.st==='encoge'){b.x=Math.max(glX0()+4,Math.min(glX1()-b.w-4,b.x-b.face*50*dt));
+      if(b.k<=0){b.ult=b.obj;b.obj=glElige(b);b.st=b.obj<0?'espera':'repta';b.hvCd=Math.min(b.hvCd,1.2)}}
+    else if(b.st==='radT'){if(b.k<=0){b.st='rad';b.k=.75;b.rad=0;snd('dash')}}
+    else if(b.st==='rad'){const L=(F2?7.5:6.5)*T,t=.75-b.k,mx=glBoca(b);
+      b.rad=t<.18?L*t/.18:t<.3?L:Math.max(0,L*(1-(t-.3)/.45));
+      b.rad=Math.min(b.rad,b.face>0?glX1()-mx:mx-glX0());
+      if(t<.3&&b.rad>8)pegar({x:b.face>0?mx:mx-b.rad,y:fl-30,w:b.rad,h:26},mx);
+      if(b.k<=0){b.radN--;if(b.radN>0){b.st='radT';b.k=.45;const q=masCerca(glCabeza(b),fl);if(q)b.face=q.x+q.w/2<b.x+b.w/2?-1:1}
+        else{b.st=b.obj>=0?'repta':'espera';b.radCd=F2?2.6:3.6}}}
+    else if(b.st==='hierveT'){if(b.k<=0){b.st='hierve';b.k=.5;snd('boom');shake=Math.max(shake,6)}}
+    else if(b.st==='hierve'){for(const r of b.rastro){pegar({x:r.x-8,y:fl-16,w:16,h:16},r.x);
+        if(Math.random()<.2)parts.push({x:r.x+rnd(-6,6),y:fl-3,vx:0,vy:-rnd(60,150),life:.4,max:.4,col:Math.random()<.5?'#ffb060':'#c8f0a0',s:rnd(2,4),g:0,add:1})}
+      if(b.k<=0){b.rastro=[];b.st=b.obj>=0?'repta':'espera';b.hvCd=F2?7:9}}
+    else if(b.st==='pone'){if(b.k<=0){const cx=glConchaX(b);
+        for(const s of[-1,1])b.crias.push({x:Math.max(glX0()+12,Math.min(glX1()-12,cx+s*34)),obj:-1,huevo:1.3,nib:0,dir:s,come:0});
+        b.poneCd=13;b.st=b.obj>=0?'repta':'espera';burst(cx,fl-20,'#f0f0e0',12,140)}}
+    // el rastro de baba se seca poco a poco
+    for(const r of b.rastro)r.t-=dt;if(b.rastro.length&&b.rastro[0].t<=0)b.rastro=b.rastro.filter(r=>r.t>0);
+    // las crías: van a la maceta más cercana y la mordisquean (la cera las para)
+    for(const c of b.crias){if(c.huevo>0){c.huevo-=dt;continue}
+      if(c.obj<0||b.mac[c.obj].v<=0){let best=-1,bd=1e9;b.mac.forEach((m,i)=>{if(m.v>0&&Math.abs(m.x-c.x)<bd){bd=Math.abs(m.x-c.x);best=i}});c.obj=best;c.come=0}
+      if(c.obj<0)continue;const m=b.mac[c.obj],d=m.x-c.x;
+      if(Math.abs(d)>12){c.dir=Math.sign(d);const nx=c.x+c.dir*42*sp*dt;if(!Mu.some(w=>w.r?!glTapa(w,c.x)&&glTapa(w,nx):Math.sign(w.x+w.w/2-c.x)!==Math.sign(w.x+w.w/2-nx)))c.x=nx;c.come=0}
+      else{c.come=1;if(m.esc<=0){c.nib+=dt;if(c.nib>=3.2){c.nib=0;m.v=Math.max(0,m.v-1);flotar(m.x,fl-50,'Ñam','#c8e8a0',13)}}}}
+    for(const l of Lv){if(!(l.atk>0))continue;const hb=glAtk(l);
+      for(const c of b.crias)if(!c.muerta&&ov(hb,{x:c.x-10,y:fl-16,w:20,h:16})){c.muerta=1;burst(c.x,fl-6,'#c8d0a8',10,140);sfx(700,.08,'triangle',.03,300)}}
+    if(b.crias.some(c=>c.muerta))b.crias=b.crias.filter(c=>!c.muerta);
+    b.hidden=!(b.st==='come'||b.st==='pegada');b.y=fl-b.h},
+  muere(b,dt){b.muerto+=dt;b.hidden=true;b.st='encoge';b.crias=[];b.y=glSuelo()-b.h;for(const r of b.rastro)r.t=Math.min(r.t,1.5)-dt;b.rastro=b.rastro.filter(r=>r.t>0)},
+  limpiar(b){b.crias=[];b.rastro=[]},
+  fin(b){dest.f.te_concha=Math.round(glConchaX(b));
+    startTalk('La Glotona',['(La concha se raja con un crujido de barro seco.)','Mmm… Sólo quería… algo que no se acabara.',
+      'Los de la Raíz plantaban y plantaban. Y yo comía y comía. Era un buen trato. Hasta que se fueron.','…Riégalos tú, entonces. A ver si a ti no se te acaban.'],
+      ()=>{flash=.5;const nuevo=!has.wall;has.wall=true;
+        if(nuevo)say('Agarre de Tea',`Pegada a una pared, ${kn('j')} para saltar`,4.5);
+        say('Tea · Capítulo I','Los brotes del Invernadero prenden. Liquen querrá saberlo',5);saveGame()})},
+  dibujar(b){glDibujar(b)}
+});
+// en el combate, la cámara sube: el nombre del jefe no tapa el suelo de la sala
+{const f0=clampCam;clampCam=function(){f0.apply(this,arguments);if(boss&&boss.alive&&boss.kind==='glotona')cam.y=Math.min(H*T-VH,glSuelo()-440)}}
+// la baba resbala: en el suelo, sobre el rastro, la llama tarda en arrancar y en frenar
+function glResbala(l,dt){const b=boss;
+  if(!b||!b.alive||b.dormido||b.kind!=='glotona'||state!=='play'||!l.onG||l.dash>0||l.kb>0){l._glV=null;return}
+  const cx=l.x+l.w/2;if(Math.abs(l.y+l.h-glSuelo())>4||!b.rastro.some(r=>Math.abs(r.x-cx)<12)){l._glV=null;return}
+  if(!dest.f.te_baba){dest.f.te_baba=1;say('La baba resbala','Cuesta arrancar y cuesta frenar',3)}
+  if(l._glV==null)l._glV=l.vx;l._glV+=(l.vx-l._glV)*Math.min(1,dt*1.5);const ex=l._glV-l.vx;
+  if(Math.abs(ex)>2){const vx=l.vx,vy=l.vy;l.vx=ex;l.vy=0;moveEnt(l,dt,false);if(l.hitWall)l._glV=0;l.vx=vx;l.vy=vy;l.onG=true}}
+{const f0=updatePlayer;updatePlayer=function(dt){const r=f0.apply(this,arguments);try{glResbala(p,dt)}catch(e){}return r}}
+// después del combate, las macetas siguen en el Invernadero, con sus brotes encendidos, y la concha rajada
+{const f0=drawRemains;drawRemains=function(){const r=f0.apply(this,arguments);
+  try{if(beaten.glotona&&!(boss&&boss.kind==='glotona')){const fl=glSuelo();
+    if(!(glX1()<cam.x-80||glX0()>cam.x+VW+80||fl<cam.y-40||TEr(20)*T>cam.y+VH+40)){
+      if(dest.f.te_concha)glConcha(dest.f.te_concha,fl-30*GLK,-1,9,false,28*GLK);GL_MAC.forEach(x=>glMaceta(x*T,fl,3,0,true,0))}}}catch(e){}return r}}
+function glMaceta(x,fl,v,esc,encendida,br){
+  ctx.fillStyle='#8a4a2a';ctx.beginPath();ctx.moveTo(x-12,fl-22);ctx.lineTo(x+12,fl-22);ctx.lineTo(x+9,fl);ctx.lineTo(x-9,fl);ctx.closePath();ctx.fill();
+  ctx.fillStyle='#a85a34';ctx.fillRect(x-14,fl-26,28,6);ctx.fillStyle='rgba(0,0,0,.25)';ctx.fillRect(x-9,fl-9,18,3);
+  ctx.fillStyle='#3a2a1a';ctx.fillRect(x-11,fl-27,22,2);
+  if(v>0){const h=6+v*7,sw=Math.sin(time*1.7+x)*1.5,tx=x+sw,ty=fl-27-h;
+    ctx.strokeStyle='#6aa040';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x,fl-27);ctx.quadraticCurveTo(tx,fl-27-h*.6,tx,ty);ctx.stroke();
+    ctx.fillStyle='#8ac858';for(let k=0;k<v;k++){const yy=fl-31-k*6,s=k%2?1:-1;ctx.beginPath();ctx.ellipse(x+s*5+sw*.5,yy,5,2.2,s*.5,0,TAU);ctx.fill()}
+    ctx.fillStyle='#e8dcc0';ctx.fillRect(tx-1.5,ty-6,3,6);ctx.fillStyle='#2a2018';ctx.fillRect(tx-.75,ty-8,1.5,3);
+    if(encendida){flame(ctx,tx,ty-8,.35,1);light(tx,ty-10,60,.35,'#ffb060')}
+    else if(v>=3){ctx.save();ctx.globalCompositeOperation='lighter';glow(tx,ty-6,10,'#ffb060',.12+.08*Math.sin(time*3+x));ctx.restore()}}
+  if(br>0){ctx.save();ctx.globalCompositeOperation='lighter';glow(x,fl-40,26,'#b8f080',br*.6);ctx.restore()}
+  if(esc>0){const a=Math.min(1,esc);ctx.fillStyle=`rgba(255,176,112,${.22*a})`;ctx.strokeStyle=`rgba(255,205,150,${.7*a})`;ctx.lineWidth=2;
+    ctx.beginPath();ctx.ellipse(x,fl-2,20,52,0,Math.PI,TAU);ctx.closePath();ctx.fill();ctx.stroke();
+    ctx.fillStyle=`rgba(255,240,210,${.35*a})`;ctx.beginPath();ctx.ellipse(x-8,fl-36,3,10,-.3,0,TAU);ctx.fill()}}
+// la concha en espiral, de radio r (rajada y con tallos al morir: mu > 0)
+function glConcha(cx,cy,f,mu,temb,r){r=r||28;const e=r/28;ctx.save();ctx.translate(cx,cy);if(temb)ctx.rotate(Math.sin(time*40)*.06);
+  ctx.fillStyle='#8a5a30';ctx.beginPath();ctx.arc(0,0,r,0,TAU);ctx.fill();
+  ctx.fillStyle='#a8743e';ctx.beginPath();ctx.arc(-f*3*e,-3*e,r-5*e,0,TAU);ctx.fill();
+  ctx.strokeStyle='#4a2e14';ctx.lineWidth=3*e;ctx.beginPath();for(let a=0;a<TAU*2.6;a+=.2){const q=(2+a*1.55)*e;ctx.lineTo(-f*Math.cos(a)*q,Math.sin(a)*q-2*e)}ctx.stroke();
+  ctx.strokeStyle='rgba(80,50,20,.5)';ctx.lineWidth=1.2*e;for(let k=0;k<7;k++){const a=-2.8+k*.5;ctx.beginPath();ctx.moveTo(Math.cos(a)*(r-9*e),Math.sin(a)*(r-9*e));ctx.lineTo(Math.cos(a)*(r-1),Math.sin(a)*(r-1));ctx.stroke()}
+  ctx.strokeStyle='rgba(255,230,180,.35)';ctx.lineWidth=2*e;ctx.beginPath();ctx.arc(0,0,r-3*e,-2.6,-1.4);ctx.stroke();
+  if(mu>0){ctx.strokeStyle='#2a1808';ctx.lineWidth=1.8*e;const g=Math.min(1,mu*1.2);
+    for(let k=0;k<5;k++){const a=-.4-k*.55;ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(Math.cos(a)*r*g,Math.sin(a)*r*g);ctx.stroke()}
+    const t=Math.max(0,Math.min(1,(mu-.6)/1.2));
+    for(let k=0;k<3;k++){const a=-1-k*.55,bx=Math.cos(a)*r*.8,by=Math.sin(a)*r*.8,h=t*(18+k*5)*e;if(h<1)continue;
+      ctx.strokeStyle='#6aa040';ctx.lineWidth=2*e;ctx.beginPath();ctx.moveTo(bx,by);ctx.lineTo(bx+Math.cos(a)*4,by-h);ctx.stroke();
+      ctx.fillStyle='#e8dcc0';ctx.fillRect(bx+Math.cos(a)*4-1.5,by-h-5,3,5);if(t>=1)flame(ctx,bx+Math.cos(a)*4,by-h-6,.28,1)}}
+  ctx.restore()}
+function glDibujar(b){
+  const fl=glSuelo();if(glX1()<cam.x-80||glX0()>cam.x+VW+80||fl<cam.y-40||TEr(20)*T>cam.y+VH+40)return;
+  // el rastro de baba (brilla; en naranja cuando va a hervir)
+  const hv=b.st==='hierveT'?.5+.5*Math.sin(time*30):b.st==='hierve'?1:0;
+  for(const r of b.rastro){const a=Math.min(1,r.t/3);
+    ctx.fillStyle=hv?`rgba(255,${150-hv*60|0},60,${.4+.45*hv})`:`rgba(205,235,215,${.3*a})`;const hh=hv?3+4*hv:3;ctx.fillRect(r.x-7,fl-hh,14,hh);
+    if(hv&&(r.x|0)%3===0){ctx.save();ctx.globalCompositeOperation='lighter';glow(r.x,fl-4,18,'#ff9a40',.18*hv);ctx.restore()}
+    if(b.st==='hierve'){const u=(time*3+r.x*.05)%1;ctx.strokeStyle=`rgba(255,200,120,${.8*(1-u)})`;ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(r.x,fl-6-u*14,2+u*3,0,TAU);ctx.stroke()}
+    if(!hv&&Math.sin(time*3+r.x*.1)>.85){ctx.fillStyle=`rgba(255,255,255,${.6*a})`;ctx.fillRect(r.x-1,fl-4,2,1)}}
+  // las macetas
+  for(const m of b.mac)glMaceta(m.x,fl,m.v,m.esc,false,m.brillo);
+  // las crías y sus huevos
+  for(const c of b.crias){if(c.huevo>0){const tb=c.huevo<.4?Math.sin(time*50)*1.5:0;ctx.fillStyle='#f2efe0';ctx.beginPath();ctx.ellipse(c.x+tb,fl-6,6,7,0,0,TAU);ctx.fill();
+      ctx.strokeStyle='rgba(120,120,100,.6)';ctx.lineWidth=1;ctx.stroke();continue}
+    const w=Math.sin(time*8+c.x)*1.5;ctx.fillStyle='#b8c4a0';ctx.beginPath();ctx.ellipse(c.x+c.dir*3,fl-3,10+w,3.5,0,0,TAU);ctx.fill();
+    ctx.strokeStyle='#b8c4a0';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(c.x+c.dir*10,fl-4);ctx.lineTo(c.x+c.dir*13,fl-12);ctx.stroke();
+    ctx.fillStyle='#8a5a30';ctx.beginPath();ctx.arc(c.x-c.dir*2,fl-9,6.5,0,TAU);ctx.fill();ctx.strokeStyle='#4a2e14';ctx.lineWidth=1.2;ctx.beginPath();ctx.arc(c.x-c.dir*2,fl-9,3,0,TAU);ctx.stroke()}
+  // la Glotona
+  const f=b.face,mu=b.muerto||0,scx=glConchaX(b),hx=glCabeza(b),fuera=hx*f>(f>0?b.x+b.w:b.x)*f-20,mare=b.st==='pegada';
+  const K=GLK;ctx.fillStyle='rgba(0,0,0,.35)';ctx.beginPath();ctx.ellipse(scx,fl-1,54*K,6,0,0,TAU);ctx.fill();
+  // el pie: ondula al arrastrarse
+  const ond=b.st==='repta'?Math.sin(b.ojo*10)*3:0,tx=scx-f*46*K,col=b.fl>0?'#f4fbe8':mare?'#d8c8a0':'#b8c4a0';
+  ctx.fillStyle=col;ctx.beginPath();ctx.moveTo(tx,fl);ctx.quadraticCurveTo(tx+f*8*K,fl-10*K+ond,scx,fl-15*K);
+  if(fuera){ctx.quadraticCurveTo(hx-f*10*K,fl-24*K-ond,hx,fl-24*K);ctx.quadraticCurveTo(hx+f*12*K,fl-20*K,hx+f*10*K,fl)}else ctx.lineTo(scx+f*30*K,fl);
+  ctx.closePath();ctx.fill();
+  ctx.strokeStyle='rgba(255,255,255,.3)';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(tx+f*10*K,fl-6*K);ctx.quadraticCurveTo(scx,fl-14*K,fuera?hx-f*6*K:scx+f*18*K,fl-18*K);ctx.stroke();
+  ctx.fillStyle='rgba(80,100,70,.35)';for(let k=0;k<5;k++){ctx.beginPath();ctx.arc(tx+f*(14+k*16)*K,fl-(6+(k%2)*3)*K,2.6,0,TAU);ctx.fill()}
+  // la cabeza y los cuernos con ojos (se esconden al encogerse)
+  if(fuera&&mu<=0){const hy=fl-(22+(b.st==='radT'?10:0)+(b.st==='come'?Math.abs(Math.sin(b.mord*9))*3:0))*K;
+    const L=(b.st==='radT'?34:b.st==='come'?20:26)*K;
+    for(const s of[-1,1]){const bx=hx+(f*2+s*3)*K,ex=hx+(f*(8+s*5)+Math.sin(b.ojo*2+s)*3)*K,ey=hy-6*K-L+Math.cos(b.ojo*1.7+s)*2;
+      ctx.strokeStyle=col;ctx.lineWidth=3.5*K;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(bx,hy-4*K);ctx.quadraticCurveTo(bx+f*2*K,hy-L*.6,ex,ey);ctx.stroke();ctx.lineCap='butt';
+      ctx.fillStyle='#1a1a14';ctx.beginPath();ctx.arc(ex,ey,3*K,0,TAU);ctx.fill();ctx.fillStyle='#fff';ctx.fillRect(ex-1+f*1.5,ey-3,2,2)}
+    ctx.strokeStyle=col;ctx.lineWidth=2.5*K;ctx.beginPath();ctx.moveTo(hx+f*8*K,hy+2*K);ctx.lineTo(hx+f*15*K,hy+6*K);ctx.stroke();
+    if(b.st==='radT'){ctx.fillStyle=`rgba(255,240,240,${.5+.5*Math.sin(time*30)})`;ctx.beginPath();ctx.arc(glBoca(b),fl-17,3,0,TAU);ctx.fill();
+      const L2=(b.f2?7.5:6.5)*T;ctx.save();ctx.setLineDash([4,7]);ctx.strokeStyle='rgba(255,160,160,.35)';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(glBoca(b),fl-17);ctx.lineTo(glBoca(b)+f*L2,fl-17);ctx.stroke();ctx.restore()}
+    if(mare){ctx.fillStyle='rgba(255,176,112,.8)';ctx.beginPath();ctx.ellipse(glBoca(b),fl-20,11,8,0,0,TAU);ctx.fill();
+      for(let k=0;k<3;k++){const a=b.ojo*4+k*TAU/3;ctx.fillStyle='#ffe6a0';ctx.beginPath();ctx.arc(hx+Math.cos(a)*16*K,hy-36*K+Math.sin(a)*5,2.6,0,TAU);ctx.fill()}}}
+  // la rádula: una lengua de dientes a ras de suelo
+  if(b.st==='rad'&&b.rad>2){const mx=glBoca(b),y=fl-17;ctx.strokeStyle='#c87a7a';ctx.lineWidth=8;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(mx,y);ctx.lineTo(mx+f*b.rad,y);ctx.stroke();ctx.lineCap='butt';
+    ctx.fillStyle='#f4ece0';for(let d=6;d<b.rad;d+=8){const x=mx+f*d;ctx.beginPath();ctx.moveTo(x,y-4);ctx.lineTo(x+f*4,y-9);ctx.lineTo(x+f*6,y-4);ctx.fill();ctx.beginPath();ctx.moveTo(x,y+4);ctx.lineTo(x+f*4,y+9);ctx.lineTo(x+f*6,y+4);ctx.fill()}}
+  // la concha (tiembla antes de hervir la baba y al poner)
+  ctx.save();if(b.fl>0)ctx.filter='brightness(1.8)';
+  glConcha(scx,fl-30*K-(b.st==='pone'?4+3*Math.sin(time*20):0),f,mu,b.st==='hierveT',28*K);ctx.restore();
+  if(b.dormido)return;
+  if(b.alive&&!b.hidden){ctx.save();ctx.globalCompositeOperation='lighter';glow(hx,fl-18,30,'#d8ffd0',.12);ctx.restore()}}
 /* ---------- bucle ---------- */
 newGame();state='title';syncAudioUI();
 window._t={get,ZONES,ENEM,dest:()=>dest,quedan,coop:()=>coop,P1,P2,unirJ2,dejarJ2,golpear:q=>{golpeJ=q;return hurt(q.x+q.w/2+10)},hablar:(n,l,e)=>startTalk(n,l,e),pregunta,hit2:()=>hit2,down2:()=>down2,killBoss:()=>{if(boss&&boss.alive){boss.hp=0;killBoss()}},loadGame,newGame,setState:v=>state=v,getState:()=>state,talk:()=>talk,story:()=>story,msg:()=>msg,zone:()=>zone,interact:()=>0,openCron,openWard,toggleMap,openOpts,titleItems,pauseItems,aTitulo,TABS,NPCS,LANT,CHESTS,ECHO,ARENA,setPaused:v=>paused=v,optOpen:()=>optOpen,objective:typeof objective==='function'?objective:null};

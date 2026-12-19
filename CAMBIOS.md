@@ -143,6 +143,20 @@ Cambios que ya se pueden probar en la web y que entrarán en la próxima versió
     - **El vertido:** ladea la cabeza y un chorro de ceniza cae sobre un sitio marcado. Deja un montón: dentro vas despacio y, si te quedas, te ahogas. Los montones resbalan cuando se inclina la artesa, caen por la punta y se deshacen con dos golpes.
     - En la segunda mitad hace **el volteo**, la artesa a un lado y al otro varias veces seguidas, y suelta granzas más grandes, que aguantan dos golpes.
     - Ningún otro jefe usa estos ataques. Probada con teclas: en Brasa tranquila se gana en medio minuto, con uno o dos golpes recibidos; en Llama firme, en un minuto o algo más, y el jugador automático gana más o menos la mitad de las veces, casi sin vidas; en Rescoldo final, con cinco vidas, todavía no la ha vencido.
+- **Capítulo XI: La Hullera.** Al vencer a la Cernedora, la rejilla del suelo de La Rejilla cede y debajo baja un pozo muy hondo. Los rescoldos que ella enterraba no se apagaban: bajaban, prensados por la ceniza, hasta volverse carbón, y en la Hullera los picaban para los hornos del Consejo. Del carbón sale el grisú, un aire que nadie ve y que estalla al ver una llama.
+  - **El mapa crece hacia abajo** (de 345 a 420 filas) para hacerle sitio: la Hullera está debajo de todo, y el pozo pasa entre las regiones de Pavesa y de Tea sin tocarlas.
+  - **Camino principal:** El Pozo del Cabrestante, La Bocamina, La Galería de los Entibos, Las Vetas (una sima alta con repisas a los dos lados), El Refugio de Cisco, Los Hornos de Coque, El Pasadizo del Vagón y La Sala del Grisú.
+  - **Ramal:** El Socavón, debajo de La Bocamina, que baja por un pozo de repisas hasta una galería honda.
+  - **Atajos:** desde el Refugio se sube por un hueco y, saltando, se empuja una losa que da a La Galería de los Entibos. Y al vencer a la Grisú se viene abajo la pared oeste de su sala, que da a El Socavón.
+  - Tiene cuatro faroles, tres tablillas, criaturas nuevas, su tarjeta de capítulo y sus propios escondites, llaves y puertas. Los de los capítulos anteriores siguen donde estaban.
+  - **Cisco, el que se volvió carbón:** un rescoldo que la Cernedora enterró hace tanto que se fue volviendo carbón por fuera. Su misión, «Las lámparas de malla», pide traer tres lámparas de minero (en El Socavón, en Los Hornos de Coque y en lo alto de Las Vetas), vencer a la Grisú y volver con él. Tiene cuatro finales.
+  - **La Grisú, jefa mediana:** una nube de grisú con cara, el aire de las vetas. No se le puede pegar: sólo le hacen daño sus propias bolsas de grisú al estallar y los techos que se le caen encima.
+    - **Las bolsas de grisú:** las suelta en abanico y flotan despacio hacia ti. Si te tocan se encienden y estallan al medio segundo. Un golpe de aguja las enciende y las lanza hacia donde golpeas (de lado o hacia arriba): así se le mandan. Estallan en cadena.
+    - **La huida:** si te acercas, huye dejando un rastro de bolsas detrás.
+    - **Te envuelve:** se hincha, se lanza sobre ti y te envuelve. Dentro no se respira: un golpe la hace estallar encima de las dos, y a ella le duele más.
+    - **Los entibos:** tres puntales sujetan el techo. Una explosión al lado rompe uno, cruje, y ese tramo de techo se viene abajo sobre quien esté debajo, también ella.
+    - En la segunda mitad se mete en **una veta** de la pared y el suelo suelta una fila de bolsas de lado a lado; sale por la pared de enfrente. Las bolsas van más deprisa.
+    - Ningún otro jefe usa estos ataques. Probada con teclas: en Brasa tranquila se gana en un cuarto de minuto o medio minuto, con uno o dos golpes recibidos; en Llama firme, entre medio minuto y algo más de un minuto, y el jugador automático gana casi siempre pero acaba con una sola vida; en Rescoldo final gana la mitad de las veces.
 - **Los escondites de cada capítulo no se mueven al añadir otro.** Los escondites, pasadizos y puertas se colocan a partir de los faroles. Ahora no cuentan los faroles ni las puertas de los capítulos que llegan después, así que los de los capítulos I a V siguen exactamente donde estaban, también en las partidas guardadas.
 
 - **Más difícil desde el principio.** En Llama firme y Rescoldo final:
@@ -207,13 +221,21 @@ Cambios que ya se pueden probar en la web y que entrarán en la próxima versió
 - Al vencerla, Tea gana el agarre a las paredes y los brotes del Invernadero prenden. Liquen le da la vuelta a la etiqueta de la maceta de Tea y lee lo que nadie quiso apuntar en el registro. Con eso, la historia de Tea queda completa por ahora.
 
 **Cambiado (más difícil, sin repetir)**
-- **Caer cuesta.** Al caer, el brillo y la energía de la definitiva que llevabas se quedan en un **rescoldo**: una brasa que late en el último suelo firme que pisaste. Vuelves al farol sin ellos. Si llegas al rescoldo, lo recuperas todo, pero si caes otra vez antes de recogerlo, se apaga y se pierde. En Brasa tranquila no se pierde: se junta con lo nuevo. Si el rescoldo queda fuera de la pantalla, una flecha en el borde lo señala. Se guarda con la partida. (En compañía, de momento, caer sigue sin costar nada.)
+- **Caer cuesta: tu cera se enfría.** Al caer, el brillo y la energía de la definitiva que llevabas se cuajan dentro de ti como **cera fría**. Vuelves al farol sin poder usarlos, y el fuego de tus propios golpes los vuelve a fundir: cada golpe que das devuelve un poco, sin tener que volver a ningún sitio. Llevas goterones grises encima mientras te quede cera fría, y el marcador dice cuánta. Al volver a caer, la costra se agrieta y se desprende una parte: nada en Brasa tranquila, una cuarta parte en Llama firme y la mitad en Rescoldo final. Se guarda con la partida. (En compañía, de momento, caer sigue sin costar nada.)
 - **Las criaturas de siempre aprenden algo nuevo**, cada tipo lo suyo y siempre con un aviso antes:
   - El **escarabajo** te ve a su altura, tiembla con un brillo rojo y un «!», y embiste.
   - La **polilla** se para en el aire, marca con una línea adónde va y se lanza en picado.
   - La **vela saltarina** a veces esquiva tu golpe saltando hacia atrás.
   - La **planta** escupe adonde vas a estar, no adonde estás.
   - El modo cambia cuánto lo hacen: en Rescoldo final embisten y pican más a menudo, la vela esquiva casi la mitad de las veces y la planta apunta del todo.
+- **Los seis guardianes de siempre tienen una tercera fase**, cada uno la suya. Cuando les queda menos de un tercio de vida, se paran un momento, dicen algo y cambian la pelea:
+  - **El Campanero** toca a recogida, a compás: en cada toque tiembla todo el suelo y hace daño a quien lo pise. Un anillo dorado se cierra sobre ti para marcar el compás, y suena un «tic» justo antes: hay que estar en el aire en el golpe.
+  - **La Madre Cirio** planta cirios por los que no volvieron. Mientras ardan, la cera la protege: hay que apagarlos a golpes de aguja, y si tardas, los vuelve a encender.
+  - **Lúmina** suelta nubes de polvo de escamas. Si te tocan, izquierda y derecha se cambian un momento. Se deshacen a golpes.
+  - **La Raíz Sedienta** agrieta el suelo bajo tus pies y saca raíces que te atrapan y te beben el brillo (y ella se cura un poco). Golpeando te sueltas antes.
+  - **Nevisca** hiela el suelo: resbalas, cuesta arrancar y cuesta frenar.
+  - **Tizón** encadena tajos de tres en tres, pero si le golpeas mientras prepara uno, lo desarmas: queda aturdido y le haces más daño.
+  - El modo cambia cuánto aprieta cada una: el compás es más rápido, hay más cirios y más duros, el polvo y las raíces llegan más a menudo y duran más.
 - **Los tres modos suben.** Brasa tranquila deja de ser un paseo: las criaturas aguantan un golpe más, los guardianes tienen su vida y su velocidad normales, estás menos rato intocable tras un golpe y curarse cuesta algo más. Llama firme y Rescoldo final dan más vida a los guardianes y encarecen curarse.
 
 **Añadido (tu viaje)**

@@ -355,10 +355,11 @@ Cambios que ya se pueden probar en la web y que entrarán en la próxima versió
   - **Ascua, Llama Oscura:** deja un pozo de sombra que frena y daña, o llega un segundo estallido.
   - **Pavesa, Enjambre de Chispas:** el tótem te sigue, o también quema a las criaturas cercanas.
   - **Tea, Escudo de Cera:** al deshacerse la cúpula, cura a quien siga dentro o revienta y aturde.
-- **El frío.** Cada capítulo de la historia principal pide un calor mínimo, que es la suma de los niveles fundidos: del capítulo III (1) al XII (10).
+- **El frío.** Cada capítulo de la historia principal pide un calor mínimo, que es la suma de los niveles fundidos: del capítulo III (1) al XII (10). Después sube uno cada dos capítulos, hasta 14: los dos últimos niveles quedan como poder de sobra.
   - Con menos calor, la llama tirita y pierde una ascua cada pocos segundos, salvo junto a un farol. Se ve la viñeta de escarcha y el «Calor» que tienes y el que hace falta.
-  - Brasa tranquila pide la mitad. Rescoldo final pide uno más y el frío muerde más deprisa.
+  - Brasa tranquila pide la mitad y el crisol le cobra menos. Rescoldo final pide lo mismo, pero cada nivel cuesta más, las criaturas sueltan menos y el frío muerde más deprisa.
   - En compañía, cada llama tiene su propio calor.
+- **Cuentas ajustadas.** Recorriendo los capítulos una vez, sin volver a cazar, se llega justo al calor que pide cada uno en Llama firme. Para ir sobrado hay que volver a por criaturas, secretos y cofres. Mejorarlo todo cuesta mucho más que el camino.
 - Las partidas de antes reciben materiales por cada guardián que ya vencieron, para poder fundir enseguida lo que piden los capítulos a los que ya llegaron.
 
 **Añadido (revanchas con rango, en las tres partes)**

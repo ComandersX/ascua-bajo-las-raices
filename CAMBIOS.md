@@ -411,6 +411,7 @@ Cambios que ya se pueden probar en la web y que entrarán en la próxima versió
 - **Al volver a un guardián** (después de apagarte, por ejemplo) ya no se detiene nada: su frase sale abajo y se va sola, y el combate empieza tras un respiro corto. La primera vez se sigue presentando.
 
 **Arreglado**
+- **Un objeto de las Ceras Perdidas que da +1 ascua de vida sacaba el aviso de «Ascua nueva».** Ese aviso sólo sale una vez en toda la trilogía, así que luego no salía al encontrar una ascua de verdad. Ahora la vida que dan los objetos no cuenta como ascua nueva.
 - Al acercar el mapa, los nombres de las zonas que quedaban fuera se amontonaban en el borde. Ahora no se dibujan.
 - **Las partidas de Pavesa o Tea empezadas antes de que tuvieran historia propia se quedaban sin poder avanzar:** la guía las mandaba a su región nueva, a la que no se llega desde el mapa de siempre. Ahora siguen con la historia de siempre. Para jugar la historia de Pavesa o la de Tea hay que empezar una partida nueva con ella.
 - **Los guardianes se recuperaban aunque les estuvieras pegando.** La regla de «se recupera tras 7 segundos sin golpes» sólo se reiniciaba con la Chispa, no con la aguja, así que en cuanto pasaban 7 segundos de combate el guardián recobraba vida mientras lo golpeabas. Ahora cualquier daño cuenta como golpe. Pasaba en las tres partes.

@@ -510,8 +510,10 @@ Cambios que ya se pueden probar en la web y que entrarán en la próxima versió
 - Debajo del juego ya no salen los botones de sonido, el volumen ni el texto de ayuda: todo eso está en Opciones, dentro del juego.
 
 **Cambiado (el mapa)**
+- **El mapa se descubre al explorar.** Lo que aún no has pisado no se ve, pero las zonas vecinas de las que ya conoces salen como manchas negras: sabes que ahí hay algo, no qué. Al entrar en ellas toman su forma y su color.
+- **El minimapa, rehecho (en el ordenador).** Antes era la imagen vieja del mapa ampliada a cuadros. Ahora es el mismo plano de cueva que el mapa grande, con las salas del color de su zona, las paredes onduladas y su trazo de tinta, y las manchas negras de lo que falta por explorar. Encima sólo lleva lo que orienta: tu llama y hacia dónde miras, los faroles, los guardianes que quedan y el objetivo, con una flecha en el borde si queda fuera. Debajo pone la zona en la que estás.
 - **El mapa, rehecho para que se lea y sea bonito, en las tres partes.** Cada sala lleva el color de su zona, más oscuro junto a la pared, y un solo trazo fino de tinta con una sombra suave por fuera. Las paredes ondulan como la roca, así que las salas largas ya no parecen cajas.
-- **Se abre de cerca, alrededor de tu llama.** Con salto te acercas, con ataque te alejas y con las flechas lo recorres. La vista más lejana ocupa todo el ancho del pergamino y se recorre de arriba abajo; ya no es una tira diminuta. Una barra a la derecha marca qué parte del mundo estás viendo y dónde estás tú.
+- **Se abre de cerca, alrededor de tu llama.** Con salto te acercas, con ataque te alejas y con las flechas lo recorres. La vista más lejana enseña todo lo que has explorado sin ampliarlo: al principio el mapa es pequeño y crece a medida que pasas por zonas nuevas. Una barra a la derecha marca qué parte del mundo estás viendo y dónde estás tú.
 - **De lejos sólo se ve lo que orienta:** tu llama, el farol donde descansaste, los guardianes que quedan y las misiones. Los cofres, reliquias, escondites, vecinos y las plataformas aparecen al acercarte.
 - **Pocos nombres y sin pisarse:** sólo se ven de cerca, como mucho unos pocos a la vez. Primero sale el de la zona en la que estás y luego los de las zonas más grandes, en el punto más céntrico de lo que has recorrido.
 

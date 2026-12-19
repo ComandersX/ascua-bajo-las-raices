@@ -11259,6 +11259,116 @@ function medTexto(){const M=medDe(),L=[];
 {const f0=drawCron;drawCron=function(){const r=f0.apply(this,arguments);
   try{ctx.save();ctx.font='14px "Alegreya Sans",sans-serif';ctx.textAlign='left';ctx.fillStyle='#e0a868';ctx.fillText(`Tiempo ${medHora(playT)}   ·   Caídas ${deaths}`,40,40);ctx.restore()}catch(e){}
   return r}}
+/* ---------- el minimapa y el mapa que se descubre ----------
+   La autora: el minimapa «se ve fatal» (era la imagen vieja del mapa, una casilla = un píxel, ampliada a cuadros) y el
+   mapa tiene que desbloquearse: las zonas sin explorar, en negro, y el mapa pequeño hasta que vas pasando por zonas.
+   - Minimapa: el mismo plano de cueva que el mapa grande (salas con el color de su zona, paredes onduladas con un trazo
+     de tinta), dibujado sólo alrededor de la llama en un lienzo pequeño que se rehace al moverse o al descubrir algo.
+     Encima, sólo lo que orienta: la llama, los faroles, los guardianes sin vencer y el objetivo (si queda fuera, una
+     flecha en el borde). Abajo, la zona en que estás.
+   - Mapa grande: las zonas vecinas de lo explorado que aún no has pisado se ven como manchas negras (se sabe que hay
+     algo, no qué), y el mapa no se amplía para llenar el marco: al principio es pequeño y crece contigo.
+   El ruido de las paredes depende de la posición en el mundo, así que el dibujo no tiembla al moverse. */
+const MM={r:4,NX:92,NY:56,cv:null,X0:0,Y0:0,ver:-1,t:0,fr:null,frVer:-1};
+// ruido de valor con hash: igual para la misma casilla del mundo, se mire desde donde se mire
+function mmHash(x,y,s){let h=(x*374761393+y*668265263+s*1442695041)|0;h=(h^(h>>>13))*1274126177|0;return((h^(h>>>16))>>>0)/4294967295}
+function mmRuido(px,py,g,s){const fx=px/g,fy=py/g,x0=Math.floor(fx),y0=Math.floor(fy),tx=fx-x0,ty=fy-y0,sx=tx*tx*(3-2*tx),sy=ty*ty*(3-2*ty),
+  q=(i,j)=>mmHash(x0+i,y0+j,s);return(q(0,0)*(1-sx)+q(1,0)*sx)*(1-sy)+(q(0,1)*(1-sx)+q(1,1)*sx)*sy}
+// zonas que tocan lo explorado y aún no has pisado: [[x0,y0,x1,y1],...]
+function mmFrontera(){if(MM.fr&&MM.frVer===mapaVer)return MM.fr;const zb=mapInfo&&mapInfo.zb||{},vis=ZONES.filter(z=>zb[z[0]]),out=[];
+  for(const z of ZONES){if(zb[z[0]])continue;const a=[z[1],z[2],z[1]+z[3]-1,Math.min(MZH-1,z[2]+z[4]-1)];if(a[1]>=MZH)continue;
+    if(vis.some(v=>v[1]-3<=a[2]&&v[1]+v[3]+2>=a[0]&&v[2]-3<=a[3]&&v[2]+v[4]+2>=a[1]))out.push(a)}
+  MM.frVer=mapaVer;return MM.fr=out}
+const mmEnFrontera=(x,y,F)=>F.some(a=>x>=a[0]&&x<=a[2]&&y>=a[1]&&y<=a[3]);
+// dibuja, en un lienzo de cw×ch a r píxeles por casilla desde la casilla (X0,Y0), lo explorado y las manchas negras
+function mmPlano(X0,Y0,NX,NY,r,pad){const cw=NX*r+pad*2,ch=NY*r+pad*2,F=mmFrontera(),dentro=(x,y)=>x>=0&&y>=0&&x<W&&y<MZH;
+  const B=mcLienzo(cw,ch),bx=B.getContext('2d'),N=mcLienzo(cw,ch),nx=N.getContext('2d'),Z=mcLienzo(cw,ch),zx=Z.getContext('2d');bx.fillStyle=nx.fillStyle='#fff';
+  for(let y=Y0;y<Y0+NY;y++)for(let x=X0;x<X0+NX;x++){if(!dentro(x,y))continue;const i=y*W+x;if(solid(map[i]))continue;const qx=pad+(x-X0)*r,qy=pad+(y-Y0)*r;
+    if(seen[i]){bx.fillRect(qx-.5,qy-.5,r+1,r+1);zx.fillStyle=mpTono(mapaZK(x,y)).suelo;zx.fillRect(qx-r,qy-r,r*3,r*3)}
+    else if(mmEnFrontera(x,y,F))nx.fillRect(qx-.5,qy-.5,r+1,r+1)}
+  // forma: suavizada y con la pared ondulada (ruido del mundo)
+  const forma=(src,bl,amp)=>{const S=mcLienzo(cw,ch),sx=S.getContext('2d');sx.filter=`blur(${bl}px)`;sx.drawImage(src,0,0);sx.filter='none';
+    const d=sx.getImageData(0,0,cw,ch),a=d.data,wx0=X0*r-pad,wy0=Y0*r-pad;
+    for(let py=0,i=3;py<ch;py++)for(let px=0;px<cw;px++,i+=4){const v=a[i]/255;if(v<=.04||v>=.96){a[i]=v>=.96?255:0;a[i-3]=a[i-2]=a[i-1]=255;continue}
+      const X=px+wx0,Y=py+wy0,n=(mmRuido(X,Y,r*4.2,7)-.5)*.62+(mmRuido(X,Y,r*1.4,8)-.5)*.24,w=n*amp*Math.min(1,(.96-v)*4,(v-.04)*4),t=(v+w-.4)*7+.5;
+      a[i-3]=a[i-2]=a[i-1]=255;a[i]=t<=0?0:t>=1?255:t*255}sx.putImageData(d,0,0);return S};
+  const C=mcLienzo(cw,ch),c=C.getContext('2d');
+  // las manchas negras de lo que aún no has pisado
+  if(F.length){const Sn=forma(N,r*2.2,1.3),R1=mcDilatar(Sn,r*.5,'rgba(190,150,100,1)',10),rx=R1.getContext('2d');rx.globalCompositeOperation='destination-out';rx.drawImage(Sn,0,0);
+    c.globalAlpha=.22;c.drawImage(R1,0,0);c.globalAlpha=1;const K=mcLienzo(cw,ch),kx=K.getContext('2d');kx.drawImage(Sn,0,0);kx.globalCompositeOperation='source-in';kx.fillStyle='#030202';kx.fillRect(0,0,cw,ch);
+    c.globalAlpha=.94;c.drawImage(K,0,0);c.globalAlpha=1}
+  const S=forma(B,r*1.3,1);
+  {const D=mcDilatar(S,r*.6,'#000',10);c.globalAlpha=.6;c.drawImage(D,0,0);c.globalAlpha=1}
+  {const A=mcLienzo(cw,ch),ax=A.getContext('2d');ax.filter=`blur(${r*1.2}px)`;ax.drawImage(Z,0,0);ax.filter='none';
+    const I=mcLienzo(cw,ch),ix=I.getContext('2d');ix.fillStyle='#000';ix.fillRect(0,0,cw,ch);ix.globalCompositeOperation='destination-out';ix.drawImage(S,0,0);
+    ax.globalAlpha=.5;ax.filter=`blur(${r*1.1}px)`;ax.drawImage(I,0,0);ax.filter='none';ax.globalAlpha=1;ax.globalCompositeOperation='destination-in';ax.drawImage(S,0,0);c.drawImage(A,0,0)}
+  {const T2=mcDilatar(S,Math.max(1,r*.3),'#ecd3a6',10),t2=T2.getContext('2d');t2.globalCompositeOperation='destination-out';t2.drawImage(S,0,0);c.globalAlpha=.9;c.drawImage(T2,0,0);c.globalAlpha=1}
+  return C}
+function mmConstruir(cx,cy){const{r,NX,NY}=MM;MM.X0=Math.round(cx-NX/2);MM.Y0=Math.round(cy-NY/2);MM.cv=mmPlano(MM.X0,MM.Y0,NX,NY,r,r*2);MM.ver=mapaVer;MM.t=0}
+function mmPapel(w,h){if(MM.papel&&MM.papel.width===w&&MM.papel.height===h)return MM.papel;const c=mcLienzo(w,h),x=c.getContext('2d');x.fillStyle='#16110b';x.fillRect(0,0,w,h);
+  const d=x.getImageData(0,0,w,h),a=d.data;for(let i=0;i<a.length;i+=4){const n=(mmHash(i>>2,3,5)-.5)*7;a[i]+=n;a[i+1]+=n*.9;a[i+2]+=n*.7}x.putImageData(d,0,0);return MM.papel=c}
+miniTick=function(dt){miniT-=dt;MM.t+=dt;if(miniT<=0){miniT=.5;if(mapDirty&&!MOVIL&&state==='play'&&!mapOpen)buildMapImage()}};
+drawMinimapa=function(){
+  if(MOVIL||state!=='play'||paused||!mapInfo||boss&&boss.alive||talk||mapOpen)return;
+  let y=50;if(guideOn()&&typeof objective==='function'){const ob=objective();if(ob){ctx.font='16px "Alegreya Sans",sans-serif';y=50+34+wrapText(ob[0],300).slice(0,3).length*20+10}}
+  const w=204,h=122,x=VW-w-16,r=MM.r,ptx=(p.x+p.w/2)/T,pty=(p.y+p.h/2)/T;
+  // se rehace al salir de la parte del centro o al descubrir algo (como mucho cada 1,2 s)
+  if(!MM.cv||Math.abs(ptx-(MM.X0+MM.NX/2))>MM.NX/2-w/r/2-3||Math.abs(pty-(MM.Y0+MM.NY/2))>MM.NY/2-h/r/2-3||(MM.ver!==mapaVer&&MM.t>1.2))mmConstruir(ptx,pty);
+  const pad=r*2,ox=x+w/2-(ptx-MM.X0)*r-pad,oy=y+h/2-(pty-MM.Y0)*r-pad,MX=tx=>ox+pad+(tx-MM.X0)*r,MY=ty=>oy+pad+(ty-MM.Y0)*r;
+  ctx.save();
+  ctx.shadowColor='rgba(0,0,0,.6)';ctx.shadowBlur=10;ctx.fillStyle='#0c0907';ctx.beginPath();ctx.roundRect(x,y,w,h,9);ctx.fill();ctx.shadowBlur=0;
+  ctx.save();ctx.beginPath();ctx.roundRect(x+2,y+2,w-4,h-4,7);ctx.clip();
+  ctx.globalAlpha=.92;ctx.drawImage(mmPapel(w,h),x,y);ctx.globalAlpha=1;
+  ctx.drawImage(MM.cv,ox,oy);
+  const inn=(a,b,m)=>a>x+m&&a<x+w-m&&b>y+m&&b<y+h-m;
+  // faroles
+  LANT.forEach((l,i)=>{const tx=l.x/T,ty=l.y/T-1;if(!seen[Math.floor(ty)*W+Math.floor(tx)])return;const lx=MX(tx),ly=MY(ty);if(!inn(lx,ly,-6))return;
+    if(i===curL){ctx.globalCompositeOperation='lighter';glow(lx,ly,10,'#ffb45a',.35);ctx.globalCompositeOperation='source-over'}
+    ctx.fillStyle='#2a1c10';ctx.fillRect(lx-2.5,ly-3.5,5,7);ctx.fillStyle=i===curL?'#ffe0a0':'#d89a50';ctx.fillRect(lx-1.5,ly-2.5,3,4.5)});
+  // guardianes sin vencer
+  for(const k in ARENA){if(beaten[k])continue;const A=ARENA[k],tx=(A.x0+A.x1)/2,ty=(A.y0+A.y1)/2;if(!seen[Math.floor(A.y1-2)*W+Math.floor(tx)])continue;const bx=MX(tx),by=MY(ty);if(!inn(bx,by,-6))continue;
+    ctx.fillStyle='#ff6a6a';ctx.beginPath();ctx.moveTo(bx,by-4);ctx.lineTo(bx+3,by);ctx.lineTo(bx,by+4);ctx.lineTo(bx-3,by);ctx.closePath();ctx.fill()}
+  // el objetivo: dentro, una estrella; fuera, una flecha en el borde
+  if(guideOn()&&typeof objective==='function'){const ob=objective();if(ob){let gx=MX(ob[1]+.5),gy=MY(ob[2]);const pu=1+.15*Math.sin(time*5);
+    if(inn(gx,gy,8)){ctx.fillStyle='#ffd28a';ctx.beginPath();for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,rr=(i%2?2.4:5.5)*pu;ctx.lineTo(gx+Math.cos(a)*rr,gy+Math.sin(a)*rr)}ctx.closePath();ctx.fill()}
+    else{const cx=x+w/2,cy=y+h/2,a=Math.atan2(gy-cy,gx-cx),k=Math.min((w/2-10)/Math.abs(Math.cos(a)||1e-6),(h/2-10)/Math.abs(Math.sin(a)||1e-6)),ex=cx+Math.cos(a)*k,ey=cy+Math.sin(a)*k;
+      ctx.save();ctx.translate(ex,ey);ctx.rotate(a);ctx.fillStyle=`rgba(255,210,138,${.7+.3*Math.sin(time*5)})`;ctx.beginPath();ctx.moveTo(6,0);ctx.lineTo(-4,-5);ctx.lineTo(-2,0);ctx.lineTo(-4,5);ctx.closePath();ctx.fill();ctx.restore()}}}
+  // las otras llamas
+  if(coop)for(const s of unidas()){const q=s.q;if(q.down||q===p)continue;const qx=MX((q.x+q.w/2)/T),qy=MY((q.y+q.h/2)/T);if(!inn(qx,qy,0))continue;ctx.fillStyle=JCOL[s.n];ctx.beginPath();ctx.arc(qx,qy,2.4,0,TAU);ctx.fill()}
+  // la llama, en el centro, y hacia dónde mira
+  const cx=x+w/2,cy=y+h/2;ctx.globalCompositeOperation='lighter';glow(cx,cy,14,'#ff9a3c',.5+.15*Math.sin(time*5));ctx.globalCompositeOperation='source-over';
+  ctx.fillStyle='#ffe2b0';ctx.beginPath();ctx.arc(cx,cy,2.8,0,TAU);ctx.fill();
+  ctx.fillStyle='rgba(255,220,160,.85)';ctx.beginPath();ctx.moveTo(cx+p.face*9,cy);ctx.lineTo(cx+p.face*5,cy-3);ctx.lineTo(cx+p.face*5,cy+3);ctx.closePath();ctx.fill();
+  // viñeta: el borde se funde con el marco
+  const g=ctx.createRadialGradient(cx,cy,Math.min(w,h)*.32,cx,cy,Math.max(w,h)*.62);g.addColorStop(0,'rgba(8,6,4,0)');g.addColorStop(1,'rgba(8,6,4,.7)');ctx.fillStyle=g;ctx.fillRect(x,y,w,h);
+  ctx.restore();
+  ctx.strokeStyle='rgba(200,150,90,.55)';ctx.lineWidth=1.4;ctx.beginPath();ctx.roundRect(x+.5,y+.5,w-1,h-1,9);ctx.stroke();
+  ctx.strokeStyle='rgba(200,150,90,.16)';ctx.lineWidth=1;ctx.beginPath();ctx.roundRect(x+4,y+4,w-8,h-8,6);ctx.stroke();
+  ctx.restore();
+  ctx.font='12px "Alegreya Sans",sans-serif';ctx.textAlign='left';ctx.fillStyle='rgba(224,168,104,.75)';const zn=zone||'';ctx.fillText(zn.length>26?zn.slice(0,25)+'…':zn,x+4,y+h+14);
+  ctx.textAlign='right';ctx.fillStyle='rgba(225,210,190,.55)';ctx.fillText(`${kn('m')} mapa`,x+w-4,y+h+14);
+};
+
+// el mapa grande: manchas negras de lo que aún no has pisado, y pequeño al principio
+{const f0=mpConstruir;mpConstruir=function(){f0.apply(this,arguments);const F=mmFrontera();if(!F.length||!MP.cv)return;
+  const E=mpEstatico(),R=E.R,pad=E.pad,CW=MP.cv.width,CH=MP.cv.height;
+  // las manchas, a la escala del mapa grande: se dibujan por trozos de la frontera, para no recorrer el mundo entero
+  const C=mcLienzo(CW,CH),c=C.getContext('2d');
+  for(const a of F){const X0=a[0]-3,Y0=a[1]-3,NX=a[2]-a[0]+7,NY=a[3]-a[1]+7,pp=R*2,P=mmPlanoNegro(X0,Y0,NX,NY,R,pp);c.drawImage(P,pad+X0*R-pp,pad+Y0*R-pp)}
+  c.drawImage(MP.cv,0,0);const f=MP.cv.getContext('2d');f.clearRect(0,0,CW,CH);f.drawImage(C,0,0)}}
+// sólo las manchas negras de un trozo (lo explorado ya lo pinta el mapa grande)
+function mmPlanoNegro(X0,Y0,NX,NY,r,pad){const cw=NX*r+pad*2,ch=NY*r+pad*2,F=mmFrontera(),N=mcLienzo(cw,ch),nx=N.getContext('2d');nx.fillStyle='#fff';
+  for(let y=Y0;y<Y0+NY;y++)for(let x=X0;x<X0+NX;x++){if(x<0||y<0||x>=W||y>=MZH)continue;const i=y*W+x;if(solid(map[i])||seen[i]||!mmEnFrontera(x,y,F))continue;nx.fillRect(pad+(x-X0)*r-.5,pad+(y-Y0)*r-.5,r+1,r+1)}
+  const S=mcLienzo(cw,ch),sx=S.getContext('2d');sx.filter=`blur(${r*2.2}px)`;sx.drawImage(N,0,0);sx.filter='none';
+  {const d=sx.getImageData(0,0,cw,ch),a=d.data,wx0=X0*r-pad,wy0=Y0*r-pad;
+    for(let py=0,i=3;py<ch;py++)for(let px=0;px<cw;px++,i+=4){const v=a[i]/255;if(v<=.04||v>=.96){a[i]=v>=.96?255:0;continue}const n=(mmRuido(px+wx0,py+wy0,r*4.2,7)-.5)*.8,t=(v+n*Math.min(1,(.96-v)*4,(v-.04)*4)-.4)*7+.5;a[i]=t<=0?0:t>=1?255:t*255}sx.putImageData(d,0,0)}
+  const C=mcLienzo(cw,ch),c=C.getContext('2d');const R1=mcDilatar(S,r*.5,'rgb(190,150,100)',10),rx=R1.getContext('2d');rx.globalCompositeOperation='destination-out';rx.drawImage(S,0,0);
+  c.globalAlpha=.2;c.drawImage(R1,0,0);c.globalAlpha=1;sx.globalCompositeOperation='source-in';sx.fillStyle='#030202';sx.fillRect(0,0,cw,ch);c.globalAlpha=.94;c.drawImage(S,0,0);c.globalAlpha=1;return C}
+// los límites del mapa incluyen las manchas, y el mapa no se amplía para llenar el marco
+mpEncaje=function(){const m=mapInfo,{pw,ph}=mpMarco(),M=4;let x0=m.bx0,y0=m.by0,x1=m.bx1,y1=m.by1;
+  for(const a of mmFrontera()){x0=Math.min(x0,a[0]);y0=Math.min(y0,a[1]);x1=Math.max(x1,a[2]);y1=Math.max(y1,a[3])}
+  const bx=Math.max(0,x0-M),by=Math.max(0,y0-M),bw=Math.min(W,x1+M+1)-bx,bh=Math.min(H,y1+M+1)-by;
+  return{fit:Math.min((pw-40)/bw,(ph-40)/bh*1.6,3.4),bx,by,bw,bh}};
 /* ---------- misiones de los vecinos y legado de la nación de las velas ----------
    Cada parte define MISIONES (en su 6_misiones.js). Una misión la ofrece un vecino cuando se cumplen sus condiciones
    (guardianes, decisiones, otras misiones, el arma, el clima…), tiene pasos que se comprueban solos y termina con una

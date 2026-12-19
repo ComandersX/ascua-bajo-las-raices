@@ -15,6 +15,10 @@ Las versiones para descargar están en [Releases](https://github.com/ComandersX/
 
 Cambios que ya se pueden probar en la web y que entrarán en la próxima versión para Windows y móvil.
 
+## 1.19.0 · Catorce capítulos — 19-12-2026
+
+> Si tienes la 1.18, el botón Actualizar descarga el instalador completo, porque las voces nuevas sólo viajan en él.
+
 **Añadido (el Cuaderno de la llama)**
 - **El Cuaderno de la llama: un libro antiguo con todo lo que sabes hacer.** Se abre con **G** (o desde Pausa › Tu viaje › Cuaderno de la llama).
   - Tiene tapas de cuero con cantoneras de latón, páginas de pergamino, un marcapáginas de tela y pestañas para cada sección. Al abrirlo, la tapa gira sobre el lomo. Las hojas se pasan como en un libro de verdad, con su sombra y su curva, y al saltar lejos pasan varias de golpe.

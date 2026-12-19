@@ -6749,14 +6749,12 @@ function drawProjS(){
   for(const o of proj)if(o.k==='fire'){const cx=o.x+o.w/2,fy=o.y+o.h,a=Math.min(1,o.life*2);light(cx,fy-6,110,.6*a,'#ff9a40');
     emis.push(()=>{ctx.globalAlpha=a;for(let k=0;k<3;k++)flame(ctx,o.x+8+k*12,fy,.42+.1*Math.sin(time*9+k),1);ctx.globalAlpha=1})}
 }
-/* ---------- los guardianes se recuperan si los dejas tranquilos (poco, y con tope) ----------
-   Tras JEFE_ESPERA segundos sin recibir un golpe, el guardián empieza a recobrar vida despacio (un 1 % por segundo),
-   con motas de luz que se le meten dentro y la barra latiendo. Un golpe lo corta en seco.
-   Tiene tope: en todo el combate no recobra más de JEFE_TOPE de su vida, y nunca vuelve a subir por encima del
-   tercio en que está (lo que ya le quitaste de una fase no lo recupera). No pasa mientras está escondido, agotado,
-   cambiando de fase, ni mientras tú estás caída. (Antes recobraba hasta un 5 % por segundo sin límite: los jugadores
-   se quedaban minutos esperando a que dejara de curarse.) */
-const JEFE_ESPERA=12,JEFE_RITMO=.01,JEFE_TOPE=.1;
+/* ---------- los guardianes se recuperan si los dejas tranquilos (hasta el 100 %) ----------
+   Regla de la autora: tras JEFE_ESPERA segundos sin recibir un golpe, el guardián recobra vida poco a poco (un 3 % por
+   segundo, cada vez más deprisa hasta el 5 %) y llega hasta el 100 %, sin tope. Las motas de luz se le meten dentro y la
+   barra late. Un golpe lo corta en seco. No pasa mientras está escondido ni mientras tú estás caída; agotado o cambiando
+   de fase espera, y sigue después. */
+const JEFE_ESPERA=7;
 {const f0=hurtBoss;hurtBoss=function(n){if(boss){boss._calma=0;boss._rec=0}return f0.apply(this,arguments)}}
 {const f0=updateBoss;updateBoss=function(dt){f0.apply(this,arguments);const b=boss;
   if(!b||!b.alive||b.hp==null||!b.max)return;
@@ -6765,12 +6763,10 @@ const JEFE_ESPERA=12,JEFE_RITMO=.01,JEFE_TOPE=.1;
   if(b.hidden||state!=='play'||p.hp<=0){b._rec=0;return}
   if(b.agot>0||b.transT>0){b._rec=Math.max(0,(b._rec||0)-dt*3);return}
   b._calma=(b._calma||0)+dt;
-  // el techo: lo que le quede de tope en este combate y el tercio en que está
-  const tercio=Math.ceil(b.hp/b.max*3-1e-6)/3,techo=Math.min(b.max,b.max*tercio,b.hp+b.max*Math.max(0,JEFE_TOPE-(b._recTot||0)));
-  if(b._calma<JEFE_ESPERA||b.hp>=techo-1e-6){b._rec=Math.max(0,(b._rec||0)-dt*3);return}
-  const n=Math.min(techo-b.hp,b.max*JEFE_RITMO*dt);
-  b.hp+=n;b._recTot=(b._recTot||0)+n/b.max;b._hpv=b.hp;b._rec=Math.min(1,(b._rec||0)+dt*3);
-  if(!b._avisoRec){b._avisoRec=1;say('El guardián se recupera','Si pasa mucho rato sin golpes, recobra un poco de vida. Sólo un poco: lo que le quites de una fase no lo recupera.',4)}
+  if(b._calma<JEFE_ESPERA||b.hp>=b.max){b._rec=Math.max(0,(b._rec||0)-dt*3);return}
+  const v=Math.min(.05,.03+(b._calma-JEFE_ESPERA)*.002);
+  b.hp=Math.min(b.max,b.hp+b.max*v*dt);b._hpv=b.hp;b._rec=Math.min(1,(b._rec||0)+dt*3);
+  if(!b._avisoRec){b._avisoRec=1;say('El guardián se recupera','Si pasa mucho rato sin golpes, recobra vida hasta curarse del todo.',3)}
   // motas que vuelven a su cuerpo
   if(Math.random()<.5){const cx=b.x+b.w/2,cy=b.y+(b.h||60)/2,a=Math.random()*TAU,d=rnd(60,110),t=rnd(.45,.7);
     parts.push({x:cx+Math.cos(a)*d,y:cy+Math.sin(a)*d,vx:-Math.cos(a)*d/t,vy:-Math.sin(a)*d/t,life:t,max:t,col:Math.random()<.5?'#9effa8':'#fff1b0',s:rnd(2,3.5),g:0,add:1})}}}

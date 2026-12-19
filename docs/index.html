@@ -145,7 +145,7 @@ footer{color:#5d6a7c;font-size:14px;margin-top:18px}
 <script>
 {
 const cv=document.getElementById('c'),ctx=cv.getContext('2d',{alpha:false});
-const VW=960,VH=540,T=32,W=300,H=420,OCU_H0=185;
+const VW=960,VH=540,T=32,W=300,H=560,OCU_H0=185;
 const MOVIL=matchMedia('(pointer:coarse)').matches;
 if(MOVIL)document.body.classList.add('movil');
 let RS=1,hiRes=true;try{if(localStorage.getItem('ascua-nitidez')==='0')hiRes=false}catch(e){}
@@ -4036,7 +4036,14 @@ function avisoIconoEn(m,yT,ySub){
        segundo y estallan), un golpe de aguja las enciende y las lanza hacia donde se golpea, y estallan en cadena. Huye
        de la llama dejando un rastro de bolsas; se lanza a envolverla (dentro, un golpe la hace estallar encima de las
        dos); en la segunda mitad se mete en una veta de la pared y el suelo suelta una fila de bolsas de lado a lado.
-       Tres entibos sujetan el techo: una explosión al lado los rompe y ese tramo de techo se viene abajo. */
+       Tres entibos sujetan el techo: una explosión al lado los rompe y ese tramo de techo se viene abajo.
+     · el Calafate (cap. XII, principal): un cirio enorme y negro de brea, con la caldera a la espalda y una brocha
+       de mango largo. La brea pesa: cada pegote es una capa (hasta tres) y con cada capa se salta menos y se anda más
+       despacio; se cae sola con el tiempo y embestir la sacude de golpe. No quema al tocarlo: aparta y embrea. El
+       brochazo (alza la brocha con su arco y barre por delante) deja el suelo pringado; los pegotes caen en parábola
+       y pringan donde caen; la marea (remueve la caldera en el suelo y la brea sube por todo el dique: sólo el casco y
+       las repisas quedan fuera). La brea arde: un golpe de aguja al suelo pringado lo prende de punta a punta, y si
+       él está encima se chamusca, se queda quieto y le duele; en la segunda mitad tira estopa ardiendo a los charcos. */
 const CAPS=[];
 const capEn=(C,z)=>C.zonas.some(q=>q[0]===z);
 const capZona=id=>{const C=CAPS.find(c=>c.id===id);return!!(C&&capEn(C,zone))};
@@ -15095,6 +15102,420 @@ function c11Decorado(){
   ctx.restore()}
 {const f0=drawEnemies;drawEnemies=function(){try{c11Decorado()}catch(e){}return f0.apply(this,arguments)}}
 {const f0=updatePlayer;updatePlayer=function(dt){const r=f0.apply(this,arguments);try{c11Atajos(p)}catch(e){}return r}}
+/* ---------- Capítulo XII: La Brea ----------
+   El carbón de la Hullera no iba a los hornos tal cual: abajo, en la Destilería, lo cocían en alambiques hasta sacarle
+   la brea. Con brea el Consejo calafateaba las barcas que cruzaban el lago negro hacia sus hornos… y con brea tapaba
+   también otra cosa: las llamas apagadas, embreadas para que ninguna volviera a prender.
+   Región nueva debajo de todo (la principal pasa de H 420 a 560; las filas 412–489 son de los capítulos II de Pavesa
+   y Tea): al vencer a la Grisú cede una losa del suelo de El Socavón y un pozo estrecho (x 146–147) baja hasta La
+   Destilería. Al este, El Embarcadero y El Refugio de Galipote; por un hueco del embarcadero se baja al Lago de Brea,
+   que se cruza en barcas hasta Las Gradas; abajo, El Varadero lleva al Dique Seco, donde espera el Calafate.
+   Ramal: El Pecio, al oeste de Las Gradas. Atajos: la escotilla del suelo de la Destilería, empujada desde Las Gradas,
+   y, al vencer al Calafate, la compuerta del dique y la trampilla del Refugio, unidas por un pozo. */
+const C12={x0:4,x1:296,y0:490,y1:557};
+function c12Mancha(cx,cy,rx,ry,s,ymin){
+  for(let y=Math.floor(cy-ry-2);y<=cy+ry+2;y++)for(let x=Math.floor(cx-rx-2);x<=cx+rx+2;x++){
+    if(x<C12.x0+1||x>C12.x1-1||y<(ymin||C12.y0+1)||y>C12.y1-1)continue;
+    const dx=(x-cx)/rx,dy=(y-cy)/ry,d=dx*dx+dy*dy,n=hr(x*3.71+y*6.13+s)*.3+.2*Math.sin(x*.57+s)*Math.cos(y*.83+s*.5);
+    if(d<.78+n)set(x,y,0)}}
+// el objeto de misión: una llama embreada, una bola de brea con una lucecita dentro
+OBJ_MIS.embreada=['Llama embreada','#3a2e26'];
+{const f0=dibObjMis;dibObjMis=function(k,x,y,t){if(k!=='embreada')return f0.apply(this,arguments);
+  ctx.save();ctx.translate(x,y+4);
+  ctx.fillStyle='#120e0c';ctx.beginPath();ctx.ellipse(0,0,10,12,0,0,TAU);ctx.fill();
+  // la brea que gotea
+  ctx.beginPath();ctx.moveTo(-4,10);ctx.quadraticCurveTo(-3,17+Math.sin(t*2)*2,-1,10);ctx.fill();
+  ctx.fillStyle='rgba(255,255,255,.28)';ctx.beginPath();ctx.ellipse(-4,-5,3,5,-.4,0,TAU);ctx.fill();
+  // la lucecita de dentro, que late
+  const l=.5+.5*Math.sin(t*3.3);ctx.globalCompositeOperation='lighter';glow(1,1,14,'#ff9040',.16+.14*l);
+  ctx.fillStyle=`rgba(255,${150+60*l|0},70,${.35+.3*l})`;ctx.beginPath();ctx.ellipse(1,1,2,3,0,0,TAU);ctx.fill();
+  ctx.restore()}}
+// la escotilla: se empuja desde abajo, saltando en lo alto del pasadizo que sube de Las Gradas
+function c12Atajos(l){if(!l||state!=='play')return;const cx=(l.x+l.w/2)/T,fy=(l.y+l.h)/T;
+  if(!dest.f.c12_atajo&&cx>63.2&&cx<65.8&&fy<505.95&&fy>505){dest.f.c12_atajo=1;shake=Math.max(shake,6);snd('boom');burst(64.5*T,505*T,'#3a2e26',18,220)}}
+const C12_BARCAS=[];for(let i=0;i<18;i++)C12_BARCAS.push([228-9*i,527-(i%2)*2,i?7:9]);
+
+const C12_MIS=capitulo({
+  id:'c12',nivel:3,H0:560,
+  tallar(){
+    // El Pozo de la Pez: del suelo de El Socavón hasta La Destilería
+    rect(146,412,2,79,0);for(let y=414;y<=489;y+=3)plat(146,y,2);
+    // La Destilería
+    rect(62,491,119,13,0);c12Mancha(120,492,50,1.4,1,491);
+    // El Embarcadero y El Refugio de Galipote
+    rect(181,495,69,9,0);c12Mancha(215,496,26,1.2,2,494);
+    rect(250,494,43,10,0);c12Mancha(270,495,16,1.2,3,493);
+    // el hueco del embarcadero, que da al lago
+    rect(233,504,3,2,0);
+    // El Lago de Brea: la brea del fondo traga (pinchos que se ven como brea)
+    rect(70,506,171,26,0);c12Mancha(155,507,70,2,4,506);rect(74,531,163,1,2);
+    // la boca oeste del lago, el pasadizo de la escotilla y Las Gradas
+    rect(62,505,8,27,0);rect(24,505,38,51,0);
+    // El Pecio, al oeste, unido a Las Gradas por abajo
+    rect(4,530,18,26,0);rect(22,547,2,9,0);
+    // El Varadero y El Dique Seco
+    rect(62,541,137,15,0);c12Mancha(130,542,50,1.2,5,541);
+    rect(200,543,47,13,0);rect(199,549,1,7,0);
+    // el pozo de la trampilla: del Refugio al dique (cerrado por las dos puntas hasta vencer al Calafate)
+    rect(250,504,4,52,0);rect(247,549,3,7,0);
+    // repisas: una casilla sobre la siguiente
+    for(const[x,y,w]of[
+      // debajo del pozo, en La Destilería
+      [144,492,5],[144,495,5],[144,498,5],[144,501,5],
+      // los alambiques de la Destilería (arriba, la primera llama embreada)
+      [160,501,5],[166,498,5],[170,495,5],
+      // las barcas del lago, y el islote alto de la segunda llama embreada
+      ...C12_BARCAS,[150,522,4],[146,519,4],
+      // el pasadizo de la escotilla
+      [62,529,5],[62,526,5],[62,523,5],[62,520,5],[62,517,5],[62,514,5],[62,511,5],[62,508,5],[62,506,4],
+      // Las Gradas: a izquierda y derecha
+      ...[553,547,541,535,529,523,517,511].map(y=>[28,y,12]),...[550,544,538,532,526,520,514,508].map(y=>[45,y,14]),
+      // El Pecio: el casco partido (arriba, la tercera llama embreada)
+      [6,553,6],[12,550,6],[6,547,6],[12,544,6],[6,541,6],[12,538,6],[6,535,6],
+      // El Dique Seco: el casco en grada y las dos repisas de los lados
+      [216,551,15],[203,548,5],[239,548,5],
+      // el pozo de la trampilla
+      [250,553,4],[250,550,4],[250,547,4],[250,544,4],[250,541,4],[250,538,4],[250,535,4],[250,532,4],[250,529,4],[250,526,4],
+      [250,523,4],[250,520,4],[250,517,4],[250,514,4],[250,511,4],[250,508,4],[250,506,4]])plat(x,y,w)},
+  zonas:[['La Destilería',61,490,120,15,'destileria'],['El Embarcadero',181,494,69,11,'embarcadero'],['El Refugio de Galipote',250,493,43,12,'refgalipote'],
+    ['El Lago de Brea',70,505,171,28,'lagobrea'],['Las Gradas',24,505,46,51,'gradas'],['El Pecio',4,529,20,27,'pecio'],
+    ['El Varadero',62,540,137,16,'varadero'],['El Dique Seco',199,542,48,14,'dique'],['El Pozo de la Trampilla',250,505,4,51,'refgalipote']],
+  temas:{
+    destileria:{pal:{skyT:'#261c16',skyB:'#080504',far:'#30241c',mid:'#221812',near:'#140e0a',fog:'#c89a70',ray:'#ffe0c0',dark:'#040302',moss:'#a07a58',rim:'#4a3424',acc:'#f0a060'},
+      musica:{root:39,sc:'phr',bpm:56,ch:[[0,2,4],[1,3,5],[5,7,9],[4,6,8]],mel:'box',den:.07,bass:'drone',pad:.16,choir:.14},base:'raiz',fam:'piedra'},
+    embarcadero:{pal:{skyT:'#1e1a18',skyB:'#060505',far:'#28221e',mid:'#1a1614',near:'#100d0b',fog:'#a8988a',ray:'#ece2d6',dark:'#020202',moss:'#8a7a6a',rim:'#3a302a',acc:'#d8b890'},base:'raiz',fam:'piedra'},
+    refgalipote:{pal:{skyT:'#2a1e16',skyB:'#090604',far:'#34261c',mid:'#261a12',near:'#180f0a',fog:'#dcae84',ray:'#ffe8cc',dark:'#050302',moss:'#b48a62',rim:'#5c3c26',acc:'#ffb478'},
+      musica:{root:43,sc:'dor',bpm:52,ch:[[0,2,4],[3,5,7],[4,6,8],[0,2,4]],mel:'flute',den:.06,bass:'drone',pad:.2,choir:.18},base:'cera',fam:'piedra'},
+    lagobrea:{pal:{skyT:'#141414',skyB:'#030303',far:'#1c1c1e',mid:'#121214',near:'#0a0a0c',fog:'#7c7a80',ray:'#d8d8e0',dark:'#010101',moss:'#68666c',rim:'#2a2a2e',acc:'#b0b0c0'},
+      musica:{root:35,sc:'aeo',bpm:48,ch:[[0,2,4],[5,7,9],[3,5,7],[4,6,8]],mel:'pluck',den:.05,bass:'drone',pad:.2,choir:.2},base:'raiz',fam:'piedra'},
+    gradas:{pal:{skyT:'#221c18',skyB:'#070505',far:'#2c241e',mid:'#1e1814',near:'#120e0c',fog:'#b09c88',ray:'#efe4d6',dark:'#030202',moss:'#907c66',rim:'#40342a',acc:'#dcb890'},base:'raiz',fam:'piedra'},
+    pecio:{pal:{skyT:'#181a1c',skyB:'#040505',far:'#202428',mid:'#16181c',near:'#0c0e10',fog:'#8a9096',ray:'#dce2e8',dark:'#020203',moss:'#707880',rim:'#30363c',acc:'#b8c4d0'},base:'raiz',fam:'piedra'},
+    varadero:{pal:{skyT:'#241c16',skyB:'#070504',far:'#2e241c',mid:'#201812',near:'#140e0a',fog:'#b49878',ray:'#f0e0c8',dark:'#030202',moss:'#94785a',rim:'#44342a',acc:'#e0b080'},base:'raiz',fam:'piedra'},
+    dique:{pal:{skyT:'#261a12',skyB:'#080403',far:'#32221a',mid:'#241812',near:'#160e0a',fog:'#c8946a',ray:'#ffdcbc',dark:'#040202',moss:'#a47454',rim:'#543422',acc:'#ff9a50'},
+      musica:{root:38,sc:'phr',bpm:84,ch:[[0,2,4],[1,3,5],[0,2,4],[6,8,10]],mel:'saw',den:.1,bass:'pulse',pad:.08,choir:.14},base:'cera',fam:'piedra'}},
+  lant:[[100,503],[270,503],[40,555],[190,555]],
+  tabs:[[120,503,'En la panza de un alambique, raspado con la uña: «El carbón entra negro y sale más negro. Lo que gotea, a las barcas».'],
+    [215,503,'Un tablón del embarcadero, con letras de brea: «Ninguna barca cruza sin calafatear. Ninguna llama cruza sin embrear».'],
+    [100,555,'En el costado de una barca a medio hacer alguien ha tallado tres rayas, y debajo: «Las tres que no quise tapar».']],
+  carteles:[['← La Destilería · → El Embarcadero',152,503.4]],
+  // ninguna criatura junto a un farol, a Galipote, donde se cae o donde se sale de un atajo
+  enem:[
+    ['f',110,497],['j',125,503],['s',176,503],
+    ['c',200,503],['f',225,499],
+    ['f',200,518],['f',160,515],['f',110,518],['f',85,517],
+    ['f',40,522],['f',52,540],
+    ['f',14,545],['c',12,555],
+    ['j',72,555],['c',92,555],['s',120,555],['f',140,548],['j',158,555],['c',174,555]],
+  puertas:[{r:[146,411,2,1],abierta:()=>!!beaten.grisu,col:'#4a4440',dib:'losa',
+      aviso:['El Pozo de la Pez','Con el aire limpio, una losa del suelo de El Socavón ha cedido. Debajo baja otro pozo, y huele a brea.']},
+    {r:[63,504,3,1],abierta:()=>!!dest.f.c12_atajo,col:'#3a2e26',dib:'losa',
+      aviso:['Un atajo','La escotilla cede hacia arriba: de Las Gradas se sube a La Destilería.']},
+    {r:[247,549,3,7],abierta:()=>!!beaten.calafate,col:'#3a2e26',dib:'compuerta',
+      aviso:['La compuerta del dique','Sin el Calafate, la compuerta del este se abre sola: un pozo sube hasta el Refugio de Galipote.']},
+    {r:[250,504,4,1],abierta:()=>!!beaten.calafate,col:'#3a2e26',dib:'losa'}],
+  vecino:{id:'galipote',name:'Galipote, el que se quedó pegado',tx:282,ty:503,voz:{g:'m',e:'mayor'},
+    spec:{e:'cera',cera:'#5a4434',ropa:'#2a1e16',ropa2:'#140e0a',acc:'cazo',extra:'delantal',ojo:'#ffb060',esc:1.02},
+    bark:['(Tira de un pie. El pie no sale.)','Mira dónde pisas: la brea no suelta.','Huele a barca nueva. A eso olía yo.'],
+    lineas(){
+      if(hecha('c12_embreadas'))return{fundir:['Les fundí la brea despacio, al calor del refugio. Tres llamas tiznadas, pero llamas.','Ahora no hay quien las calle.'],
+        barca:['Se fueron en la barca más vieja del varadero, remando hacia arriba. Yo les tapé las grietas. Es lo que sé hacer.','Que crucen. Por una vez, hacia el otro lado.'],
+        guardar:['Las he dejado como estaban, embreadas, en un estante. Dentro siguen ardiendo, y ahí nadie las encuentra.','A veces es mejor que no te vean brillar.'],
+        negras:['Las encendí con la brea puesta. Arden negras, con humo, pero arden.','El Consejo no reconocería ni una.']}[misSt('c12_embreadas').v]||['…'];
+      if(beaten.calafate)return['El dique está callado. Ya nadie embrea a nadie.','¿Traes a las tres? Vamos a ver qué hacemos con ellas.'];
+      if(dest.f.ga_hablo)return['El Calafate está en el Dique Seco. Se baja por el hueco del embarcadero, se cruza el lago en barca y se sigue por El Varadero.',
+        'Te va a manchar de brea. Cuanta más lleves, menos saltas y más despacio vas. Embestir te la sacude.',
+        'Con la brocha deja el suelo pringado: no lo pises. Y cuando remueva la caldera, sube al casco, que la brea crece.',
+        'Una cosa: tú eres llama, y la brea arde. Si le das con la aguja al suelo pringado, prende. Y a él no le gusta nada el fuego.'];
+      dest.f.ga_hablo=1;
+      return['¡Eh! ¡Tú, la que brilla! No pises la orilla, que yo pisé y aquí sigo.','Me llamo Galipote. Era ayudante del Calafate: calentaba la brea, mezclaba la estopa, tapaba grietas.',
+        'Un día me mandó a tapar otra cosa: llamas apagadas, para que no volvieran a prender. Embreadas.',
+        'Tapé muchas. Tres no las tapé del todo: les dejé un respiro, un agujerito. Y las escondí.',
+        'Una en lo alto de los alambiques, otra en el islote del lago y otra en El Pecio, al oeste de Las Gradas.',
+        '¿Me las traes? Yo no me muevo de aquí. Literalmente.']}},
+  mision:MB('c12_embreadas','galipote',{t:'Las tres embreadas',cond:()=>!!dest.f.ga_hablo,
+    res:'Galipote fue ayudante del Calafate, que embreaba las llamas apagadas para que no volvieran a prender. Tres las dejó con un respiro y las escondió.',
+    of:['Una en lo alto de los alambiques de la Destilería, otra en el islote del lago y otra en El Pecio.','Y que el Calafate no vuelva a embrear a nadie.'],
+    pasos:[{buscar:'El Refugio de Galipote',n:3,o:'embreada',txt:'Tres llamas embreadas: los alambiques, el islote del lago y El Pecio'},
+      {txt:'Vence al Calafate, en el Dique Seco',ok:()=>!!beaten.calafate},
+      {txt:'Vuelve con Galipote, en su refugio',ok:()=>zone==='El Refugio de Galipote'}],
+    cie:['Las tres. Y las tres con su agujerito, respirando.','Dentro siguen encendidas. ¿Qué hacemos con ellas?'],
+    q:'Galipote tiene a las tres embreadas. ¿Qué le dices?',
+    fin:[['Fúndeles la brea, aquí, despacio','fundir',{cera:2},190,1],
+      ['Que crucen el lago en una barca','barca',{faro:1,ceniza:1},190],
+      ['Déjalas embreadas: así nadie las apaga','guardar',{ceniza:2},190],
+      ['Enciéndelas con la brea puesta','negras',{faro:2},190,1]]}),
+  etapa:{n:'Capítulo XII',t:'La Brea',ep:'«Lo que la brea tapa, la brea guarda.»',au:'Dicho de los calafates',
+    r:'El carbón de la Hullera no iba a los hornos tal cual: abajo lo cocían en alambiques hasta sacarle la brea. Con brea el Consejo calafateaba las barcas que cruzaban el lago negro… y con brea tapaba también las llamas apagadas, embreadas para que ninguna volviera a prender.'},
+  abierto:()=>!!beaten.grisu,
+  hecho:()=>!!beaten.calafate,
+  antes:()=>!beaten.nevisca,
+  objetivo(){
+    if(!dest.f.cap_c12)return['En El Socavón, una losa del suelo ha cedido: otro pozo baja todavía más',147,410];
+    if(!dest.f.ga_hablo)return['Alguien llama desde el este, pasado El Embarcadero',280,503];
+    return['Cruza el Lago de Brea en barca, baja Las Gradas y sigue por El Varadero hasta el Dique Seco',200,555]},
+  entra:1
+});
+{const M=MISIONES.find(m=>m.id==='c12_embreadas');if(M)M.pasos[0]._s=[[171,494],[147,518],[8,534]]}
+ECHO.calafate=[192,555];
+NPC_BARK.galipote=NPC_BARK.galipote||[];
+
+/* ---------- el Calafate: jefe mediano del capítulo XII ----------
+   Un cirio viejo y enorme, negro de brea hasta las cejas, con la caldera de pez a la espalda y una brocha de mango
+   largo. Calafatea el casco a medio hacer que hay en el dique… y a quien se le acerque.
+   Mecánicas propias (ningún otro jefe las usa):
+   · la brea pesa: cada pegote que te da es una capa (hasta tres). Cada capa te hace saltar menos y andar más despacio.
+     Se cae sola si pasa un rato sin que te caiga más, y embestir te la sacude de golpe.
+   · el brochazo: alza la brocha por detrás (se ve el arco) y barre por delante; el suelo que barre queda pringado un
+     buen rato, y quien lo pisa se va cubriendo de brea.
+   · los pegotes: tira bolas de pez en parábola a donde estás; donde caen, pringan el suelo.
+   · la marea: remueve la caldera y la brea sube por todo el dique; sólo el casco y las repisas quedan por encima. Dentro
+     te cubres de brea deprisa y quema a ratos.
+   · el fuego: la brea arde, y tú eres llama. Un golpe de aguja al suelo pringado lo enciende de punta a punta; si él
+     está encima, se chamusca, se queda quieto y le duele. En la segunda mitad tira estopa ardiendo a los charcos.
+   Animaciones propias: el andar pesado con la caldera humeando, la brocha que se alza goteando y barre, el brazo que
+   lanza, la caldera en el suelo removida con el cucharón, la brea que sube con burbujas, el suelo que arde y el
+   Calafate chamuscado, sacudiéndose las llamas. */
+const CFX0=200*T,CFX1=247*T,CFTE=543*T,CFFL=556*T,CF_MAREA=2.6*T;
+const cfJug=()=>typeof jugadores==='function'?jugadores().filter(l=>l&&!l.down):[p];
+const cfSp=()=>{try{return D().spd||1}catch(e){return 1}};
+function cfDanar(b,l,sx,ult){if(!l||l.inv>0)return false;golpeJ=l;b.ult=ult;return hurt(sx)}
+function cfHerir(b,n){const h=b.hidden;b.hidden=false;try{hurtBoss(n)}finally{b.hidden=h}}
+// las capas de brea de cada llama
+function cfCapa(l,n){if(!l)return;const a=l._brea||0;l._brea=Math.min(3,a+(n||1));l._breaT=5;
+  if(a<l._brea){burst(l.x+l.w/2,l.y+l.h/2,'#1a1410',8,140);if(!cfCapa.dijo){cfCapa.dijo=1;say('Embreada','Pesas más: saltas menos y vas más despacio. Embestir te sacude la brea',2.6)}}}
+// el nivel de la marea (0 a 1) y la superficie
+const cfSup=b=>CFFL-(b?b.marea:0)*CF_MAREA;
+function cfCharco(b,x0,x1,t){x0=Math.max(CFX0+4,x0);x1=Math.min(CFX1-4,x1);if(x1-x0<20)return;
+  // si toca otro, se juntan
+  for(const c of b.cha)if(x0<c.x1+8&&x1>c.x0-8&&!c.fuego){c.x0=Math.min(c.x0,x0);c.x1=Math.max(c.x1,x1);c.t=Math.max(c.t,t);return}
+  b.cha.push({x0,x1,t,fuego:0,ard:0})}
+function cfPrende(b,c,quien){if(c.fuego>0)return;c.fuego=2.6;snd('boom');sfx(260,.5,'sawtooth',.03,90);
+  for(let x=c.x0;x<c.x1;x+=24)burst(x,CFFL-6,'#ff8a30',3,200);
+  if(quien==='j'&&!b.dijoP){b.dijoP=1;say('¡La brea prende!','Si él está encima, se chamusca',2)}}
+capJefe('calafate',{
+  nombre:'el Calafate',voz:{g:'m',e:'mayor'},
+  arena:{gx:199,gy:549,gh:7,x0:200,x1:246,y0:543,y1:556,name:'El Calafate, el que embrea'},
+  intro:['(Un cirio viejo, enorme, negro de brea hasta las cejas. Lleva una caldera humeando a la espalda y pasa la brocha por el casco de una barca a medio hacer.)',
+    '… Una llama. Suelta. Sin calafatear.','Las barcas se embrean para que no entre el agua. Las llamas, para que no salga la luz.','Quieta. Esto no duele. Sólo pega.'],
+  corto:['(La caldera borbotea.)','Otra vez tú. Te quedó una grieta sin tapar.'],
+  crear(A){for(const l of cfJug())if(l){l._brea=0;l._breaT=0}
+    return{x:222*T,y:CFFL-96,w:70,h:96,max:22,face:-1,st:'ronda',k:1.4,cha:[],bol:[],est:[],marea:0,mareaT:0,vx:0,
+      brocha:0,brazo:0,cuchara:0,chamusca:0,quemaT:0,ult:'',ultSt:'',muerto:0,andar:0,golpeT:0}},
+  ia(b,dt){
+    const f2=b.hp<=b.max/2,J=cfJug(),sp=cfSp();b.hidden=false;
+    if(!b.guia){b.guia=1;if(typeof gtip==='function'&&typeof guideOn==='function'&&guideOn())gtip('boss_calafate','La brea del Calafate pesa: cada capa te hace saltar menos. Embiste para sacudírtela. Golpea el suelo pringado para que arda cuando él esté encima.')}
+    if(f2&&!b.f2){b.f2=1;say('El Calafate','La estopa, que tarda en arder. Tú no.',2.4);shake=Math.max(shake,8);snd('toll',34)}
+    const cx=b.x+b.w/2;let cerca=null,dc=1e9;for(const l of J){const d=Math.abs(l.x+l.w/2-cx);if(d<dc){dc=d;cerca=l}}
+    b.golpeT=Math.max(0,b.golpeT-dt);
+    cfCharcos(b,dt,J);cfBolas(b,dt,J);cfEstopa(b,dt);cfMarea(b,dt,J);
+    // el cuerpo no quema: aparta (pesa mucho), y deja una capa de brea si te arrolla andando
+    for(const l of J)if(ov(l,{x:b.x+8,y:b.y+10,w:b.w-16,h:b.h-10})){const lc=l.x+l.w/2,lado=lc<cx?-1:1;
+      l.x=lado<0?b.x+8-l.w:b.x+b.w-8;l.x=Math.max(CFX0+2,Math.min(CFX1-2-l.w,l.x));
+      if(l.x+l.w>b.x+8&&l.x<b.x+b.w-8)l.x=lado<0?b.x+b.w-8:b.x+8-l.w;
+      if(!(l._cfArr>0)){l._cfArr=1.2;cfCapa(l,1)}}
+    for(const l of J)if(l._cfArr>0)l._cfArr-=dt;
+    const anda=(v)=>{b.x+=v*dt;b.x=Math.max(CFX0+6,Math.min(CFX1-6-b.w,b.x));b.andar+=Math.abs(v)*dt};
+    if(b.st==='chamusca'){b.k-=dt;b.brocha=Math.max(0,b.brocha-dt*3);if(Math.random()<.5)parts.push({x:b.x+rnd(0,b.w),y:b.y+rnd(10,b.h),vx:rnd(-30,30),vy:-rnd(60,140),life:.6,max:.6,col:Math.random()<.5?'#ff8a30':'#3a3028',s:3,g:-100,add:0});
+      if(b.k<=0){b.st='ronda';b.k=(f2?.6:.9)/sp}}
+    else if(b.st==='ronda'){b.k-=dt;
+      if(cerca){const d=cerca.x+cerca.w/2-cx;b.face=Math.sign(d)||b.face;if(Math.abs(d)>110)anda(Math.sign(d)*(f2?92:72)*sp)}
+      if(b.k<=0)cfElegir(b,f2,cerca)}
+    else if(b.st==='brocha_av'){b.k-=dt;b.brocha=Math.min(1,b.brocha+dt*2.2);if(b.k<=0){b.st='brocha';b.k=.32;b.pego=new Set();snd('whoosh');sfx(120,.35,'sawtooth',.03,60)}}
+    else if(b.st==='brocha'){b.k-=dt;b.brocha=-1;const f=b.face,x0=f>0?b.x+b.w-10:b.x-170,caja={x:x0,y:CFFL-120,w:180,h:120};
+      for(const l of J)if(!b.pego.has(l)&&ov(l,caja)){b.pego.add(l);if(cfDanar(b,l,cx,'brocha'))cfCapa(l,1)}
+      if(b.k<=0){cfCharco(b,x0+10,x0+190,f2?10:8);b.st='ronda';b.k=(f2?.75:1.05)/sp;b.brocha=0}}
+    else if(b.st==='bola_av'){b.k-=dt;b.brazo=Math.min(1,b.brazo+dt*2.5);if(b.k<=0){b.st='bola';b.k=.4;b.brazo=-1;
+      const n=f2?3:2,t=cerca||p;for(let i=0;i<n;i++){const tx=t.x+t.w/2+(i-(n-1)/2)*70+rnd(-20,20),ty=CFFL-10,x0=b.x+b.w/2+b.face*20,y0=b.y+16,tt=.85+i*.08,g=1400;
+        b.bol.push({x:x0,y:y0,vx:(tx-x0)/tt,vy:(ty-y0-.5*g*tt*tt)/tt,g,r:11,t:0})}
+      sfx(180,.3,'triangle',.03,90)}}
+    else if(b.st==='bola'){b.k-=dt;if(b.k<=0){b.st='ronda';b.k=(f2?.7:1)/sp;b.brazo=0}}
+    else if(b.st==='marea_av'){b.k-=dt;b.cuchara+=dt*6;const pared=b.mx;anda(Math.sign(pared-cx)*130*sp);
+      if(b.k<=0&&Math.abs(pared-cx)<20){b.st='marea';b.mareaT=0;snd('toll',30);sfx(70,1.2,'sawtooth',.04,50)}else if(b.k<-1.5){b.st='marea';b.mareaT=0}}
+    else if(b.st==='marea'){b.cuchara+=dt*5;b.mareaT+=dt;const sube=1.2,dura=f2?3.8:3.2;
+      b.marea=b.mareaT<sube?b.mareaT/sube:b.mareaT<sube+dura?1:Math.max(0,1-(b.mareaT-sube-dura)/sube);
+      b._calma=0;
+      if(b.mareaT>sube*2+dura){b.marea=0;b.st='ronda';b.k=(f2?.6:.9)/sp}}
+    else if(b.st==='estopa_av'){b.k-=dt;b.brazo=Math.min(1,b.brazo+dt*2.5);if(b.k<=0){b.st='bola';b.k=.4;b.brazo=-1;
+      // a un charco, o a la llama si no hay charcos
+      const c=b.cha.filter(c=>!c.fuego).sort((a,c2)=>Math.abs((a.x0+a.x1)/2-cx)-Math.abs((c2.x0+c2.x1)/2-cx)).pop();
+      const tx=c?(c.x0+c.x1)/2:(cerca||p).x+(cerca||p).w/2,x0=b.x+b.w/2,y0=b.y+16,tt=.9,g=1400;
+      b.est.push({x:x0,y:y0,vx:(tx-x0)/tt,vy:(CFFL-8-y0-.5*g*tt*tt)/tt,g,t:0});sfx(300,.3,'sawtooth',.03,150)}}
+    // le pegan: lo apunta, y se gira hacia quien le pegó
+    if(b.fl>0&&b.golpeT<=0){b.golpeT=.3}
+  },
+  muere(b,dt){b.muerto+=dt;b.bol=[];b.est=[];b.marea=Math.max(0,b.marea-dt);for(const c of b.cha)c.t=Math.min(c.t,1);cfCharcos(b,dt,[]);
+    if(Math.random()<.4)parts.push({x:b.x+rnd(0,b.w),y:b.y+rnd(0,b.h),vx:rnd(-30,30),vy:-rnd(20,80),life:.9,max:.9,col:'#2a2420',s:3,g:-40,add:0})},
+  limpiar(b){b.cha=[];b.bol=[];b.est=[];b.marea=0;for(const l of cfJug())if(l){l._brea=0;l._breaT=0}},
+  fin(b){if(typeof ambarSoltar==='function')ambarSoltar(222*T,550*T,46);
+    startTalk('El Calafate',['(El Calafate se sienta en el casco a medio hacer. La brocha se le escurre de la mano.)',
+      '… Tapé tantas grietas. Barcas, paredes, llamas.','Me dijeron que lo que se tapa bien no se pierde. Que la brea guarda.','… Y guardaba. Pero a oscuras.'],
+      ()=>{flash=.5;say('Capítulo XII','El dique se ha quedado quieto. Galipote querrá saberlo',5);saveGame()})},
+  dibujar(b){cfDibujar(b)},
+  encima(b){}
+});
+function cfElegir(b,f2,cerca){
+  const op=f2?[['brocha',.32],['bola',.24],['marea',.2],['estopa',.24]]:[['brocha',.45],['bola',.33],['marea',.22]];
+  const ok=op.filter(([k])=>k!==b.ultSt);let tot=0;for(const[,w]of ok)tot+=w;
+  let r=Math.random()*tot,el=ok[0][0];for(const[k,w]of ok){if(r<w){el=k;break}r-=w}
+  if(el==='estopa'&&!b.cha.some(c=>!c.fuego))el='brocha';
+  b.ultSt=el;const sp=cfSp();
+  if(el==='brocha'){b.st='brocha_av';b.k=(f2?.6:.74)/sp;if(!b.dijoB){b.dijoB=1;say('El brochazo','Alza la brocha y barre por delante: el suelo queda pringado',2.4)}}
+  else if(el==='bola'){b.st='bola_av';b.k=.55/sp;if(!b.dijoO){b.dijoO=1;say('Pegotes de pez','Caen donde estás; donde caen, pringan',2.2)}}
+  else if(el==='marea'){b.st='marea_av';b.k=.9/sp;const cx=b.x+b.w/2;b.mx=cx<(CFX0+CFX1)/2?CFX0+50:CFX1-50;
+    if(!b.dijoM){b.dijoM=1;say('La marea','Remueve la caldera y la brea sube: al casco o a las repisas',2.6)}}
+  else{b.st='estopa_av';b.k=.6/sp;if(!b.dijoE){b.dijoE=1;say('Estopa ardiendo','La tira a los charcos: arden de punta a punta',2.2)}}}
+// los charcos de brea del suelo: pringan a quien los pisa, y arden
+function cfCharcos(b,dt,J){
+  for(const c of b.cha){
+    if(c.fuego>0){c.fuego-=dt;c.ard+=dt;if(c.fuego<=0){c.t=0}
+      for(const l of J)if(l.y+l.h>CFFL-30&&l.x+l.w>c.x0+8&&l.x<c.x1-8)cfDanar(b,l,(c.x0+c.x1)/2,'fuego');
+      if(boss===b&&b.alive&&b.st!=='chamusca'&&b.x+b.w-12>c.x0&&b.x+12<c.x1){cfHerir(b,3);b.st='chamusca';b.k=1.3;b.brocha=0;b.brazo=0;
+        if(b.marea>0){b.marea=0}if(!b.dijoC){b.dijoC=1;say('¡Se chamusca!','Quieto un momento, sacudiéndose las llamas',2)}}
+      continue}
+    c.t-=dt;
+    // los pisan
+    for(const l of J){if(l.onG&&l.y+l.h>=CFFL-2&&l.x+l.w>c.x0+4&&l.x<c.x1-4){l._cfPis=(l._cfPis||0)+dt;if(l._cfPis>.6){l._cfPis=0;cfCapa(l,1)}}
+      // la aguja los enciende
+      const o=p;p=l;let toca=false;try{toca=l.atk>0&&ov(atkBox(),{x:c.x0,y:CFFL-14,w:c.x1-c.x0,h:16})}catch(e){}finally{p=o}
+      if(toca)cfPrende(b,c,'j')}}
+  b.cha=b.cha.filter(c=>c.t>0)}
+function cfBolas(b,dt,J){
+  for(const q of b.bol){q.t+=dt;q.vy+=q.g*dt;q.x+=q.vx*dt;q.y+=q.vy*dt;
+    for(const l of J)if(Math.hypot(l.x+l.w/2-q.x,l.y+l.h/2-q.y)<q.r+12){q.fin=1;if(cfDanar(b,l,q.x,'pegote'))cfCapa(l,1);else cfCapa(l,1)}
+    if(q.y>=cfSup(b)-4){q.fin=1;burst(q.x,cfSup(b)-4,'#1a1410',10,180);if(q.y>=CFFL-10)cfCharco(b,q.x-50,q.x+50,7)}
+    if(q.x<CFX0||q.x>CFX1)q.fin=1}
+  b.bol=b.bol.filter(q=>!q.fin)}
+function cfEstopa(b,dt){
+  for(const q of b.est){q.t+=dt;q.vy+=q.g*dt;q.x+=q.vx*dt;q.y+=q.vy*dt;
+    if(Math.random()<.6)parts.push({x:q.x,y:q.y,vx:rnd(-20,20),vy:rnd(-40,0),life:.4,max:.4,col:'#ff9a40',s:2,g:0,add:1});
+    for(const l of cfJug())if(Math.hypot(l.x+l.w/2-q.x,l.y+l.h/2-q.y)<22){q.fin=1;cfDanar(b,l,q.x,'estopa')}
+    if(q.y>=CFFL-8){q.fin=1;const c=b.cha.find(c=>q.x>c.x0-20&&q.x<c.x1+20);if(c)cfPrende(b,c,'e');else{cfCharco(b,q.x-30,q.x+30,3);const c2=b.cha.find(c=>q.x>c.x0-20&&q.x<c.x1+20);if(c2)cfPrende(b,c2,'e')}}}
+  b.est=b.est.filter(q=>!q.fin)}
+function cfMarea(b,dt,J){if(b.marea<=0)return;const s=cfSup(b);
+  for(const l of J){if(l.y+l.h>s+6){l._cfMar=(l._cfMar||0)+dt;l._cfMarD=(l._cfMarD||0)+dt;
+      if(l._cfMar>.45){l._cfMar=0;cfCapa(l,1)}
+      if(l._cfMarD>1.6){l._cfMarD=0;cfDanar(b,l,l.x+l.w/2+(Math.random()<.5?-1:1),'marea')}}
+    else{l._cfMarD=Math.max(0,(l._cfMarD||0)-dt)}}}
+// la brea que lleva encima cada llama: salta menos, anda más despacio; se cae sola o se sacude embistiendo
+{const f0=updatePlayer;updatePlayer=function(dt){const x0=p.x,d0=p.dash>0;const r=f0.apply(this,arguments);
+  try{c12Atajos(p);
+    if(p._brea>0){
+      if(p.dash>0&&!d0){p._brea=0;burst(p.x+p.w/2,p.y+p.h/2,'#1a1410',16,260);say('','Te sacudes la brea',1)}
+      else{p._breaT-=dt;if(p._breaT<=0){p._brea--;p._breaT=2.5}
+        const n=p._brea;if(p.vy<0)p.vy+=2000*.24*n*dt;
+        if(!(p.dash>0)&&!(p.kb>0))p.x=x0+(p.x-x0)*(1-.11*n)}}}catch(e){}return r}}
+{const f0=drawPlayer;drawPlayer=function(){const r=f0.apply(this,arguments);try{if(p._brea>0&&state==='play'){const n=p._brea;ctx.save();ctx.fillStyle='#0e0a08';
+  for(let i=0;i<n*3;i++){const a=hr(i*7.1)*p.w,yy=p.y+p.h*(.3+.6*hr(i*3.3)),g=(time*1.5+hr(i))%1;
+    ctx.beginPath();ctx.ellipse(p.x+a,yy,3,4,0,0,TAU);ctx.fill();ctx.beginPath();ctx.ellipse(p.x+a,yy+4+g*6,1.4,2.4,0,0,TAU);ctx.fill()}
+  ctx.restore()}}catch(e){}return r}}
+// la cámara: todo pasa a ras de suelo, así que el suelo queda por encima de los avisos y del nombre del jefe
+{const f0=clampCam;clampCam=function(){f0.apply(this,arguments);if(boss&&boss.alive&&boss.kind==='calafate')cam.y=Math.min(H*T-VH,CFFL-350)}}
+{const f0=respawn;respawn=function(){for(const l of cfJug())if(l){l._brea=0;l._breaT=0}return f0.apply(this,arguments)}}
+/* --- dibujo --- */
+function cfCasco(){// el casco a medio hacer, en su grada, debajo de la repisa de en medio
+  const x0=216*T,x1=231*T,y=551*T;ctx.save();
+  ctx.fillStyle='#3a2616';ctx.beginPath();ctx.moveTo(x0-10,y+6);ctx.quadraticCurveTo((x0+x1)/2,y+110,x1+10,y+6);ctx.closePath();ctx.fill();
+  ctx.strokeStyle='#5a3c22';ctx.lineWidth=2;for(let i=1;i<5;i++){ctx.beginPath();ctx.moveTo(x0-10+i*3,y+6+i*14);ctx.quadraticCurveTo((x0+x1)/2,y+110-i*4,x1+10-i*3,y+6+i*14);ctx.stroke()}
+  // las cuadernas que asoman y la grada
+  ctx.fillStyle='#24180e';for(let i=0;i<6;i++){const xx=x0+20+i*72;ctx.fillRect(xx,y+10,6,40)}
+  ctx.fillStyle='#2c2018';ctx.fillRect(x0+20,CFFL-14,12,14);ctx.fillRect(x1-32,CFFL-14,12,14);
+  ctx.restore()}
+function cfCharcoDib(c){ctx.save();const y=CFFL;
+  ctx.fillStyle='#0c0907';ctx.beginPath();ctx.moveTo(c.x0,y);for(let x=c.x0;x<=c.x1;x+=12)ctx.lineTo(x,y-5-2*Math.sin(x*.07+time*2));ctx.lineTo(c.x1,y);ctx.closePath();ctx.fill();
+  ctx.fillStyle='rgba(255,255,255,.14)';for(let x=c.x0+8;x<c.x1-8;x+=34)ctx.fillRect(x,y-5,10,1.5);
+  if(c.fuego>0){ctx.globalCompositeOperation='lighter';for(let x=c.x0+6;x<c.x1;x+=16){const h=22+12*Math.sin(x*.3+time*16)+10*Math.min(1,c.fuego);
+      const g=ctx.createLinearGradient(x,y,x,y-h);g.addColorStop(0,'rgba(255,170,60,.85)');g.addColorStop(1,'rgba(255,80,20,0)');ctx.fillStyle=g;
+      ctx.beginPath();ctx.moveTo(x-8,y);ctx.quadraticCurveTo(x,y-h*1.2,x+8,y);ctx.fill()}
+    glow((c.x0+c.x1)/2,y-14,(c.x1-c.x0)*.6,'#ff7a20',.25)}
+  ctx.restore()}
+function cfMareaDib(b){if(b.marea<=0)return;const s=cfSup(b);ctx.save();
+  ctx.fillStyle='rgba(10,8,6,.96)';ctx.beginPath();ctx.moveTo(CFX0,CFFL);for(let x=CFX0;x<=CFX1;x+=16)ctx.lineTo(x,s+3*Math.sin(x*.05+time*3));ctx.lineTo(CFX1,CFFL);ctx.closePath();ctx.fill();
+  ctx.strokeStyle='rgba(255,255,255,.16)';ctx.lineWidth=1.5;ctx.beginPath();for(let x=CFX0;x<=CFX1;x+=16)ctx.lineTo(x,s+3*Math.sin(x*.05+time*3)+1);ctx.stroke();
+  // burbujas
+  for(let i=0;i<10;i++){const x=CFX0+hr(i*5.3)*(CFX1-CFX0),k=(time*.8+hr(i*2.1))%1;ctx.strokeStyle=`rgba(255,255,255,${.2*(1-k)})`;ctx.beginPath();ctx.arc(x,s+4-k*4,3+k*5,Math.PI,TAU);ctx.stroke()}
+  ctx.restore()}
+function cfFigura(b,x,y,dorm){// x,y: centro de los pies
+  const w=b.w,h=b.h,t=time,bob=dorm?Math.sin(t)*1.5:Math.abs(Math.sin(b.andar*.05))*3,f=b.face||-1;ctx.save();ctx.translate(x,y);
+  if(b.st==='chamusca')ctx.translate(Math.sin(t*50)*2,0);
+  // la caldera a la espalda (en el suelo, al remover)
+  const rem=b.st==='marea'||b.st==='marea_av';const kx=rem?f*48:-f*30,ky=rem?-26:-h*.62-bob;
+  ctx.save();ctx.translate(kx,ky);ctx.fillStyle='#2a2420';ctx.beginPath();ctx.ellipse(0,0,24,20,0,0,Math.PI);ctx.fill();ctx.fillRect(-24,-6,48,8);
+  ctx.fillStyle='#3a3430';ctx.fillRect(-26,-8,52,4);ctx.fillStyle='#0a0806';ctx.beginPath();ctx.ellipse(0,-7,22,5,0,0,TAU);ctx.fill();
+  for(let i=0;i<3;i++){const k=(t*.6+i/3)%1;ctx.fillStyle=`rgba(90,84,78,${.4*(1-k)})`;ctx.beginPath();ctx.arc(Math.sin(i*2+t)*8,-10-k*40,6+k*10,0,TAU);ctx.fill()}
+  if(rem){// el cucharón
+    ctx.strokeStyle='#5a4028';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(Math.cos(b.cuchara)*12,-6+Math.sin(b.cuchara)*3);ctx.lineTo(-f*30,-50);ctx.stroke()}
+  ctx.restore();
+  // el cuerpo: un cirio enorme, negro de brea, con chorretones
+  const g=ctx.createLinearGradient(-w/2,0,w/2,0);g.addColorStop(0,'#1a1410');g.addColorStop(.35,'#3a2e26');g.addColorStop(1,'#120e0c');
+  ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(-w*.42,0);ctx.lineTo(-w*.38,-h*.86-bob);ctx.quadraticCurveTo(0,-h-6-bob,w*.38,-h*.86-bob);ctx.lineTo(w*.42,0);ctx.closePath();ctx.fill();
+  ctx.fillStyle='#0a0806';for(let i=0;i<6;i++){const xx=-w*.36+i*w*.14,l=14+hr(i*3.7)*26+Math.sin(t*.8+i)*3;ctx.beginPath();ctx.moveTo(xx-4,-h*.86-bob);ctx.quadraticCurveTo(xx,-h*.86-bob+l*1.4,xx+4,-h*.86-bob);ctx.fill()}
+  ctx.fillStyle='rgba(255,255,255,.12)';ctx.fillRect(-w*.24,-h*.8-bob,4,h*.6);
+  // el delantal de cuero
+  ctx.fillStyle='#4a3020';ctx.beginPath();ctx.moveTo(-w*.3,-h*.5-bob);ctx.lineTo(w*.3,-h*.5-bob);ctx.lineTo(w*.34,-6);ctx.lineTo(-w*.34,-6);ctx.closePath();ctx.fill();
+  ctx.strokeStyle='#2a1a10';ctx.lineWidth=2;ctx.strokeRect(-w*.12,-h*.4-bob,w*.24,h*.14);
+  // la mecha, corta y gorda, con una llama mortecina; los ojos
+  ctx.fillStyle='#0a0806';ctx.fillRect(-2,-h-12-bob,4,10);
+  ctx.save();ctx.globalCompositeOperation='lighter';glow(0,-h-14-bob,18,'#ff8a40',dorm?.08:.18);ctx.restore();
+  ctx.fillStyle=dorm?'rgba(255,150,70,.4)':'#ffb060';ctx.beginPath();ctx.ellipse(0,-h-16-bob,3.4,6+Math.sin(t*9),0,0,TAU);ctx.fill();
+  const ey=-h*.7-bob;ctx.fillStyle=b.st==='chamusca'?'#fff0c0':'#ffb060';
+  for(const k of[-1,1]){if(dorm){ctx.fillRect(f*6+k*11-4,ey,8,2)}else{ctx.beginPath();ctx.ellipse(f*6+k*11,ey,3.2,b.st==='brocha_av'?1.6:3.2,0,0,TAU);ctx.fill()}}
+  // el brazo con la brocha
+  if(!dorm){let a;if(b.st==='brocha_av')a=-2.4*b.brocha-.4;else if(b.st==='brocha')a=1.1;else if(b.st==='bola_av'||b.st==='estopa_av')a=-2.2*b.brazo;else if(b.brazo<0)a=.9;else a=.5+Math.sin(b.andar*.05)*.15;
+    ctx.save();ctx.translate(f*w*.3,-h*.62-bob);ctx.scale(f,1);ctx.rotate(a);
+    ctx.fillStyle='#2a201a';ctx.fillRect(-6,0,12,34);
+    if(b.st!=='bola_av'&&b.st!=='estopa_av'&&b.st!=='bola'){ctx.strokeStyle='#6a4a2a';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(0,30);ctx.lineTo(0,110);ctx.stroke();
+      ctx.fillStyle='#0a0806';ctx.fillRect(-12,104,24,26);ctx.fillStyle='#4a3a2a';ctx.fillRect(-12,100,24,6);
+      if(b.st==='brocha_av'){for(let i=0;i<3;i++){const k=(t*2+i/3)%1;ctx.beginPath();ctx.ellipse(-6+i*6,130+k*20,2,3,0,0,TAU);ctx.fill()}}}
+    else{ctx.fillStyle=b.st==='estopa_av'?'#d8b070':'#0a0806';ctx.beginPath();ctx.arc(0,40,11,0,TAU);ctx.fill();
+      if(b.st==='estopa_av'){ctx.globalCompositeOperation='lighter';glow(0,40,26,'#ff8a30',.4)}}
+    ctx.restore()}
+  if(b.st==='chamusca'){ctx.save();ctx.globalCompositeOperation='lighter';for(let i=0;i<5;i++){const xx=-w*.35+i*w*.17,hh=20+10*Math.sin(t*14+i*2);glow(xx,-h*.3-i*6,hh,'#ff7a20',.35)}ctx.restore()}
+  ctx.restore()}
+function cfDibujar(b){cfCasco();
+  if(b.dormido){cfFigura(b,b.x+b.w/2,b.y+b.h,true);return}
+  for(const c of b.cha)cfCharcoDib(c);
+  // el arco de la brocha antes del barrido
+  if(b.st==='brocha_av'){ctx.save();ctx.strokeStyle=`rgba(255,200,140,${.25+.3*b.brocha})`;ctx.setLineDash([8,8]);ctx.lineWidth=3;const f=b.face,cx=b.x+b.w/2+f*b.w*.3;
+    ctx.beginPath();ctx.arc(cx,CFFL-60,140,f>0?-Math.PI*.6:Math.PI*.6+Math.PI*.0,f>0?Math.PI*.45:Math.PI*1.6,f<0);ctx.stroke();ctx.setLineDash([]);ctx.restore()}
+  if(b.st==='brocha'){ctx.save();ctx.globalAlpha=.5;ctx.fillStyle='#0a0806';const f=b.face,x0=f>0?b.x+b.w-10:b.x-170;ctx.beginPath();ctx.moveTo(x0+(f>0?0:180),CFFL);ctx.quadraticCurveTo(x0+90,CFFL-180,x0+(f>0?180:0),CFFL);ctx.closePath();ctx.fill();ctx.restore()}
+  cfFigura(b,b.x+b.w/2,b.y+b.h,false);
+  if(b.fl>0){ctx.save();ctx.globalCompositeOperation='lighter';glow(b.x+b.w/2,b.y+b.h/2,70,'#ffe0a0',Math.min(.5,b.fl*4));ctx.restore()}
+  for(const q of b.bol){ctx.save();ctx.fillStyle='#0a0806';ctx.beginPath();ctx.arc(q.x,q.y,q.r,0,TAU);ctx.fill();ctx.fillStyle='rgba(255,255,255,.3)';ctx.beginPath();ctx.arc(q.x-3,q.y-4,3,0,TAU);ctx.fill();ctx.restore()}
+  for(const q of b.est){ctx.save();ctx.fillStyle='#c8a060';ctx.beginPath();ctx.arc(q.x,q.y,9,0,TAU);ctx.fill();ctx.globalCompositeOperation='lighter';glow(q.x,q.y,24,'#ff8a30',.45);ctx.restore()}
+  cfMareaDib(b)}
+// fuera del combate: el casco, y el Calafate sentado (o nada, si ya está vencido: sólo el casco)
+function cfQuieta(){if(CFX1<cam.x-60||CFX0>cam.x+VW+60||CFFL<cam.y-20||CFTE>cam.y+VH)return;cfCasco();
+  if(beaten.calafate){ctx.save();ctx.fillStyle='#0a0806';ctx.fillRect(223*T,550*T,12,22);ctx.fillStyle='#6a4a2a';ctx.fillRect(222*T,549*T+18,60,4);ctx.restore()}}
+{const f0=drawEnemies;drawEnemies=function(){const r=f0.apply(this,arguments);try{if(!(boss&&boss.kind==='calafate'))cfQuieta()}catch(e){}return r}}
+// la región se ve como tal: alambiques, la brea del lago con sus barcas, el pecio, cascos en el varadero
+function c12Decorado(){
+  if(!(cam.x<297*T&&cam.x+VW>3*T&&cam.y<557*T&&cam.y+VH>410*T))return;
+  const vis=(x,y,w,h)=>x+w>cam.x-20&&x<cam.x+VW+20&&y+h>cam.y-20&&y<cam.y+VH+20;
+  ctx.save();
+  // la cuerda del pozo
+  if(vis(140*T,410*T,14*T,82*T)){ctx.strokeStyle='rgba(120,96,70,.5)';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(147*T,412*T);ctx.lineTo(147*T+Math.sin(time*.6)*6,491*T);ctx.stroke()}
+  // los alambiques: panzas de cobre con su serpentín
+  for(const[x,s]of[[78,1],[132,1.2],[168,1.4]]){const X=x*T,Y=504*T;if(!vis(X-80,Y-200,160,200))continue;
+    ctx.fillStyle='#5a3a22';ctx.beginPath();ctx.ellipse(X,Y-40*s,34*s,40*s,0,0,TAU);ctx.fill();ctx.fillStyle='#7a5030';ctx.beginPath();ctx.ellipse(X-10*s,Y-52*s,10*s,16*s,-.3,0,TAU);ctx.fill();
+    ctx.strokeStyle='#6a4428';ctx.lineWidth=5*s;ctx.beginPath();ctx.moveTo(X,Y-80*s);ctx.quadraticCurveTo(X+20*s,Y-130*s,X+60*s,Y-110*s);ctx.stroke();
+    ctx.save();ctx.globalCompositeOperation='lighter';glow(X,Y-6,30*s,'#ff6a20',.18+.06*Math.sin(time*2+x));ctx.restore();
+    // la gota de brea que cae del serpentín
+    const k=(time*.7+x)%1;ctx.fillStyle='#0a0806';ctx.beginPath();ctx.ellipse(X+60*s,Y-104*s+k*90*s,2.5,4,0,0,TAU);ctx.fill()}
+  // la brea del lago, que tapa los pinchos del fondo, y sus barcas
+  if(vis(74*T,525*T,163*T,8*T)){ctx.fillStyle='#070505';ctx.fillRect(74*T,531*T-6,163*T,T+6);
+    ctx.strokeStyle='rgba(255,255,255,.12)';ctx.lineWidth=1.5;ctx.beginPath();for(let x=74*T;x<=237*T;x+=20)ctx.lineTo(x,531*T-6+2*Math.sin(x*.03+time*1.5));ctx.stroke();
+    for(let i=0;i<8;i++){const x=(80+hr(i*4.7)*150)*T,k=(time*.5+hr(i))%1;ctx.strokeStyle=`rgba(255,255,255,${.18*(1-k)})`;ctx.beginPath();ctx.arc(x,531*T-6,2+k*6,Math.PI,TAU);ctx.stroke()}}
+  for(const[x,y,w]of C12_BARCAS){const X=x*T,Y=y*T;if(!vis(X-10,Y-10,w*T+20,50))continue;const s=Math.sin(time*1.3+x)*2;
+    ctx.fillStyle='#3a2616';ctx.beginPath();ctx.moveTo(X-6,Y+8+s);ctx.quadraticCurveTo(X+w*T/2,Y+38+s,X+w*T+6,Y+8+s);ctx.closePath();ctx.fill();
+    ctx.strokeStyle='#5a3c22';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(X,Y+14+s);ctx.quadraticCurveTo(X+w*T/2,Y+30+s,X+w*T,Y+14+s);ctx.stroke()}
+  // el pecio: un casco partido, de lado
+  if(vis(4*T,530*T,18*T,26*T)){ctx.strokeStyle='rgba(70,52,36,.8)';ctx.lineWidth=6;for(let i=0;i<5;i++){ctx.beginPath();ctx.arc(13*T,546*T,(5+i*1.6)*T,-1.2,1.2+i*.1);ctx.stroke()}}
+  // cascos a medio hacer en el varadero
+  for(const x of[84,112,150,176]){const X=x*T,Y=556*T;if(!vis(X-90,Y-90,180,90))continue;ctx.strokeStyle='rgba(90,62,36,.7)';ctx.lineWidth=4;
+    for(let i=0;i<5;i++){ctx.beginPath();ctx.moveTo(X-70+i*35,Y-6);ctx.quadraticCurveTo(X-70+i*35+6,Y-70,X-70+i*35+18,Y-82);ctx.stroke()}
+    ctx.beginPath();ctx.moveTo(X-80,Y-78);ctx.lineTo(X+90,Y-78);ctx.stroke()}
+  ctx.restore()}
+{const f0=drawEnemies;drawEnemies=function(){try{c12Decorado()}catch(e){}return f0.apply(this,arguments)}}
 /* ---------- Historia de Pavesa · Capítulo I: Las Ruinas del Faro ----------
    Pavesa despierta dentro de la linterna caída del Faro Mayor, la de la facción que mandaba. Alguien le dijo su nombre
    muy bajito al encenderla y se fue. En la Estafeta del Faro, Hollín, el mensajero, ordena cartas que nadie va a leer:

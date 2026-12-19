@@ -6826,14 +6826,18 @@ function drawProjS(){
    Regla de la autora: tras JEFE_ESPERA segundos sin recibir un golpe, el guardián recobra vida poco a poco (un 3 % por
    segundo, cada vez más deprisa hasta el 5 %) y llega hasta el 100 %, sin tope. Las motas de luz se le meten dentro y la
    barra late. Un golpe lo corta en seco. No pasa mientras está escondido ni mientras tú estás caída; agotado o cambiando
-   de fase espera, y sigue después. */
+   de fase espera, y sigue después.
+   Los jefes de capítulo a los que sólo se puede pegar en ciertos momentos llevan b.ventanas=1: para ellos cuenta como
+   ataque cualquier tajo de una llama, acierte o no (si sólo contara acertarles, se curarían mientras esperas tu momento).
+   Se curan igual, hasta el 100 %, si dejas de atacar; y aunque estén escondidos, porque a algunos nunca se les ve. */
 const JEFE_ESPERA=7;
 {const f0=hurtBoss;hurtBoss=function(n){if(boss){boss._calma=0;boss._rec=0}return f0.apply(this,arguments)}}
 {const f0=updateBoss;updateBoss=function(dt){f0.apply(this,arguments);const b=boss;
   if(!b||!b.alive||b.hp==null||!b.max)return;
   // cualquier daño cuenta como golpe (la aguja, la zambullida, el sangrado…), no solo lo que pasa por hurtBoss
   if(b._hpv!=null&&b.hp<b._hpv-1e-6){b._calma=0;b._rec=0}b._hpv=b.hp;
-  if(b.hidden||state!=='play'||p.hp<=0){b._rec=0;return}
+  if(b.ventanas&&jugadores().some(q=>q&&!q.down&&q.atk>0)){b._calma=0;b._rec=0}
+  if((b.hidden&&!b.ventanas)||state!=='play'||p.hp<=0){b._rec=0;return}
   if(b.agot>0||b.transT>0){b._rec=Math.max(0,(b._rec||0)-dt*3);return}
   b._calma=(b._calma||0)+dt;
   if(b._calma<JEFE_ESPERA||b.hp>=b.max){b._rec=Math.max(0,(b._rec||0)-dt*3);return}
@@ -12139,8 +12143,8 @@ capJefe('fiel',{
       else if(q.st==='puesta'){q.y=b.top[q.lado]-34;if(q.t<=0){q.st='recoge'}}
       else if(q.st==='recoge'){const meta=FI_VIGA-fiLado(q.lado)*b.tau*FI_D+14;q.y=Math.max(meta,q.y-420*dt);if(q.y<=meta+1)q.st='fin'}}
     b.pes=b.pes.filter(q=>q.st!=='fin');
-    // al Fiel sólo se le llega cuando él suelta una pesa: no se recupera con el tiempo (ver jefes_recuperan.js)
-    b._calma=0;
+    // al Fiel sólo se le llega cuando él suelta una pesa: se cura si dejas de atacar, no si sólo no le aciertas (ver jefes_recuperan.js)
+    b.ventanas=1;
     // las anillas de lastre: vuelan en arco; pesan a quien tocan; un golpe de aguja las rompe
     for(const a of b.ani){a.t+=dt;a.vy+=900*dt;a.x+=a.vx*dt;a.y+=a.vy*dt;
       for(const l of J){const cx=l.x+l.w/2,cy=l.y+l.h/2;
@@ -12498,8 +12502,8 @@ capJefe('hilandera',{
     if(!b.guia){b.guia=1;if(typeof gtip==='function'&&typeof guideOn==='function'&&guideOn())gtip('boss_hilandera','Golpea los tres carretes para soltar sus hilos: el de arriba se alcanza desde una cuerda. Cuando caiga, pégale.')}
     if(f2&&!b.f2){b.f2=1;for(const c of b.car)c.max=2;
       say('La Hilandera','¡Me has deshecho media madeja! Ahora hilaré con tijeras.',2.6);shake=Math.max(shake,8);snd('toll',50)}
-    // sólo se le llega cuando cae: no se recupera con el tiempo (ver jefes_recuperan.js)
-    b._calma=0;
+    // sólo se le llega cuando cae: se cura si dejas de atacar, no si sólo no le aciertas (ver jefes_recuperan.js)
+    b.ventanas=1;
     const colg=hiColgada(b);b.hidden=colg||b.st==='cae';
     if(colg){b.sw+=dt;b.bx=HICX+Math.sin(b.sw*1.3)*18;b.by=HI_CUELGA}
     if(b.st==='enreda'||b.st==='cae'){b.x=b.bx-40;b.y=b.by-26;b.w=80;b.h=56}else{b.x=b.bx-36;b.y=b.by-30;b.w=72;b.h=60}
@@ -12895,7 +12899,7 @@ capJefe('docena',{
       dom:null,chis:[],tru:null,bar:null,ultimo:'',muerto:0,sw:0,pulso:0}},
   ia(b,dt){
     const f2=b.hp<=b.max/2,J=doJug().filter(l=>l&&!l.down),R=doReal(b);
-    b._calma=0;b.sw+=dt;b.pulso=(b.pulso+dt)%(f2?2.1:1.7);
+    b.ventanas=1;b.sw+=dt;b.pulso=(b.pulso+dt)%(f2?2.1:1.7);
     if(b.hpV==null)b.hpV=b.hp;
     if(!b.guia){b.guia=1;if(typeof gtip==='function'&&typeof guideOn==='function'&&guideOn())gtip('boss_docena','Sólo una vela es la Docena: su llama late de dos colores. Pégale a esa; si golpeas a una igual, sale otra.')}
     if(f2&&!b.f2){b.f2=1;say('La Docena','¡Ninguna es distinta! ¡Ninguna!',2.4);shake=Math.max(shake,8);snd('toll',46)}
@@ -13265,7 +13269,7 @@ capJefe('horaria',{
     num:[],faltan:{},sol:null,atr:null,cu:null,prisa:0,ultimo:'',enHub:0,hist:new Map(),muerto:0,hpV:null,para:0}},
   ia(b,dt){
     const f2=b.hp<=b.max/2,J=hoJug().filter(l=>l&&!l.down),sp=hoSp();
-    b._calma=0;b.x=HOX-15;b.y=HOHUB-72;b.w=30;b.h=72;b.hidden=false;
+    b.ventanas=1;b.x=HOX-15;b.y=HOHUB-72;b.w=30;b.h=72;b.hidden=false;
     if(!b.guia){b.guia=1;if(typeof gtip==='function'&&typeof guideOn==='function'&&guideOn())gtip('boss_horaria','Desde el suelo no se alcanza a la Horaria: súbete a la aguja larga cuando pase baja por la izquierda y te llevará hasta el eje.')}
     if(f2&&!b.f2){b.f2=1;say('La Horaria','¡Se acabó tu hora!',2.4);shake=Math.max(shake,8);snd('toll',40)}
     // las agujas: la larga en el sentido del reloj; la corta al revés (en la segunda mitad, cambia)
@@ -13671,7 +13675,7 @@ capJefe('carcelera',{
     fan:CR_FAN.map(x=>({x:x*T,y:CRFL-86,vib:0,cd:0})),anillas:[{x:CRX0+8,y:CRFL-34},{x:CRX1-8,y:CRFL-34}],
     gr:[],rejas:[],sil:0,giro:0,grCd:3,rejCd:6,hpV:null,muerto:0,alza:0,trompa:0,paso:0}},
   ia(b,dt){
-    const f2=b.hp<=b.max/2,J=crJug().filter(l=>l&&!l.down),sp=crSp();b._calma=0;
+    const f2=b.hp<=b.max/2,J=crJug().filter(l=>l&&!l.down),sp=crSp();b.ventanas=1;
     if(b.hpV==null)b.hpV=b.hp;
     if(!b.guia){b.guia=1;if(typeof gtip==='function'&&typeof guideOn==='function'&&guideOn())gtip('boss_carcelera','La Carcelera no ve: oye. Golpea un fanal para que vaya hacia él y pégale por la espalda.')}
     if(f2&&!b.f2){b.f2=1;say('La Carcelera','¡Ya os oigo a todas!',2.4);shake=Math.max(shake,8);snd('toll',36);b.rejCd=.8}
@@ -14103,7 +14107,7 @@ capJefe('espejera',{
   crear(A){for(const l of esJug())if(l)l._esRev=0;return{x:ESX0+(ESX1-ESX0)/2-27,y:ESFL-114,w:54,h:108,max:28,face:-1,st:'flota',k:1.6,tx:null,
     esp:ES_ESP.map(m=>({...m,obj:m.a,vib:0})),haz:null,prisma:null,vid:[],cono:null,vueltaCd:4,alfa:1,muerto:0,bob:0,forzar:null}},
   ia(b,dt){
-    const f2=b.hp<=b.max/2,J=esJug().filter(l=>l&&!l.down),sp=esSp();b._calma=0;b.bob+=dt;
+    const f2=b.hp<=b.max/2,J=esJug().filter(l=>l&&!l.down),sp=esSp();b.ventanas=1;b.bob+=dt;
     if(!b.guia){b.guia=1;if(typeof gtip==='function'&&typeof guideOn==='function'&&guideOn())gtip('boss_espejera','La Espejera te mira en sus espejos. Golpea el espejo cuando lo cruce su luz y se la devolverás.')}
     if(f2&&!b.f2){b.f2=1;say('La Espejera','¡Daos la vuelta! Así os veo mejor.',2.4);shake=Math.max(shake,8);snd('toll',40);b.vueltaCd=1}
     if(f2)b.vueltaCd-=dt;
@@ -14520,7 +14524,7 @@ capJefe('sopladora',{
   crear(A){for(const l of soJug())if(l){l._soVx=0;l._soHumo=0}return{x:SOX0+(SOX1-SOX0)/2-50,y:SOFL-64,w:100,h:64,max:24,face:-1,st:'reposa',k:1.8,
     inf:0,anil:[],pav:[],humo:[],remo:null,band:null,coz:0,tras:0,ultToma:0,muerto:0,tx:null,chorro:0,pavT:0,nAn:0}},
   ia(b,dt){
-    const f2=b.hp<=b.max/2,J=soJug().filter(l=>l&&!l.down),sp=soSp();b._calma=0;b.ultToma+=dt;
+    const f2=b.hp<=b.max/2,J=soJug().filter(l=>l&&!l.down),sp=soSp();b.ventanas=1;b.ultToma+=dt;
     for(const l of soJug())if(l)l._soVx=0;
     if(!b.guia){b.guia=1;if(typeof gtip==='function'&&typeof guideOn==='function'&&guideOn())gtip('boss_sopladora','La Sopladora sólo se puede herir cuando toma aire y se hincha. Lo que toma, lo suelta por delante: ponte detrás o en una repisa.')}
     if(f2&&!b.f2){b.f2=1;say('La Sopladora','¿Todavía ardes? Pues humo. Mucho humo.',2.4);shake=Math.max(shake,8);snd('toll',40)}
@@ -15355,8 +15359,8 @@ capJefe('grisu',{
       tx:0,ty:0,veta:null,ultSt:'',respira:0}},
   ia(b,dt){
     const f2=b.hp<=b.max/2,J=grJug(),sp=grSp();b.hidden=true;
-    // sólo se le hace daño con explosiones: no se recupera sola
-    b._calma=0;
+    // sólo se le hace daño con explosiones: se cura si dejas de atacar (ver jefes_recuperan.js)
+    b.ventanas=1;
     if(!b.guia){b.guia=1;if(typeof gtip==='function'&&typeof guideOn==='function'&&guideOn())gtip('boss_grisu','A la Grisú no se le puede pegar: enciende sus bolsas de grisú cuando estén junto a ella (un golpe de aguja) y aléjate antes de que estallen.')}
     if(f2&&!b.f2){b.f2=1;say('La Grisú','Las vetas son mías. Todas.',2.4);shake=Math.max(shake,8);snd('toll',34)}
     b.respira+=dt;b.inf=Math.max(0,b.inf-dt*1.5);b.huiCd=Math.max(0,b.huiCd-dt);
@@ -16132,7 +16136,7 @@ capJefe('sindestino',{
     return{x:cx-20,y:fl-30,w:40,h:30,max:34,st:'alza',k:1.3,L,cas:[1,0,2,3],cert:null,certCd:2.5,ent:0,f2:0,dev:[],forma:null,
       hidden:true,ojo:0,barT:0,muerto:0,dobles:0,prox:'mano'}},
   ia(b,dt){
-    const sp=D().spd||1,ds=dt*sp,fl=sdSuelo(),Lv=llamasVivas();b._calma=0;
+    const sp=D().spd||1,ds=dt*sp,fl=sdSuelo(),Lv=llamasVivas();b.ventanas=1;
     b.k-=ds;b.ojo+=dt;b.barT=Math.max(0,b.barT-dt*1.5);
     if(b.hp<=b.max/2&&!b.f2){b.f2=1;say('El Sin Destino','¡Remitente desconocido! ¡Devolver! ¡Devolver todo!',2.5);shake=Math.max(shake,8)}
     // los golpes de las llamas: espantan sobres y lanzan la carta certificada
@@ -16422,7 +16426,7 @@ capJefe('glotona',{
     return{x:284*T,y:fl-70,w:100,h:70,max:36,face:-1,st:'espera',k:1,mac,obj:-1,ult:-1,mord:0,golpes:0,hpAnt:null,rastro:[],crias:[],
       radCd:2.2,hvCd:8,poneCd:99,f2:0,ojo:0,rad:0,radN:0,muerto:0,hidden:true}},
   ia(b,dt){
-    const sp=D().spd||1,ds=dt*sp,fl=glSuelo(),Lv=llamasVivas(),F2=b.f2;b._calma=0;
+    const sp=D().spd||1,ds=dt*sp,fl=glSuelo(),Lv=llamasVivas(),F2=b.f2;b.ventanas=1;
     b.k-=ds;b.ojo+=dt;b.radCd-=ds;b.hvCd-=ds;b.poneCd-=ds;
     // los golpes que ha recibido en esta comida
     if(b.hpAnt!=null&&b.hp<b.hpAnt)b.golpes++;b.hpAnt=b.hp;

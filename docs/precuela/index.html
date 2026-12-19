@@ -6796,14 +6796,18 @@ function drawProjS(){
    Regla de la autora: tras JEFE_ESPERA segundos sin recibir un golpe, el guardián recobra vida poco a poco (un 3 % por
    segundo, cada vez más deprisa hasta el 5 %) y llega hasta el 100 %, sin tope. Las motas de luz se le meten dentro y la
    barra late. Un golpe lo corta en seco. No pasa mientras está escondido ni mientras tú estás caída; agotado o cambiando
-   de fase espera, y sigue después. */
+   de fase espera, y sigue después.
+   Los jefes de capítulo a los que sólo se puede pegar en ciertos momentos llevan b.ventanas=1: para ellos cuenta como
+   ataque cualquier tajo de una llama, acierte o no (si sólo contara acertarles, se curarían mientras esperas tu momento).
+   Se curan igual, hasta el 100 %, si dejas de atacar; y aunque estén escondidos, porque a algunos nunca se les ve. */
 const JEFE_ESPERA=7;
 {const f0=hurtBoss;hurtBoss=function(n){if(boss){boss._calma=0;boss._rec=0}return f0.apply(this,arguments)}}
 {const f0=updateBoss;updateBoss=function(dt){f0.apply(this,arguments);const b=boss;
   if(!b||!b.alive||b.hp==null||!b.max)return;
   // cualquier daño cuenta como golpe (la aguja, la zambullida, el sangrado…), no solo lo que pasa por hurtBoss
   if(b._hpv!=null&&b.hp<b._hpv-1e-6){b._calma=0;b._rec=0}b._hpv=b.hp;
-  if(b.hidden||state!=='play'||p.hp<=0){b._rec=0;return}
+  if(b.ventanas&&jugadores().some(q=>q&&!q.down&&q.atk>0)){b._calma=0;b._rec=0}
+  if((b.hidden&&!b.ventanas)||state!=='play'||p.hp<=0){b._rec=0;return}
   if(b.agot>0||b.transT>0){b._rec=Math.max(0,(b._rec||0)-dt*3);return}
   b._calma=(b._calma||0)+dt;
   if(b._calma<JEFE_ESPERA||b.hp>=b.max){b._rec=Math.max(0,(b._rec||0)-dt*3);return}

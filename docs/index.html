@@ -145,7 +145,7 @@ footer{color:#5d6a7c;font-size:14px;margin-top:18px}
 <script>
 {
 const cv=document.getElementById('c'),ctx=cv.getContext('2d',{alpha:false});
-const VW=960,VH=540,T=32,W=300,H=560,OCU_H0=185;
+const VW=960,VH=540,T=32,W=300,H=716,OCU_H0=185;
 const MOVIL=matchMedia('(pointer:coarse)').matches;
 if(MOVIL)document.body.classList.add('movil');
 let RS=1,hiRes=true;try{if(localStorage.getItem('ascua-nitidez')==='0')hiRes=false}catch(e){}
@@ -7481,6 +7481,8 @@ function f3Dibujar(){const b=boss;if(!b||!b.alive)return;
      · La Cernedora: brasas enterradas que resbalan con la artesa y revientan; golpeadas antes, van a su cabeza.
      · La Grisú: su grisú se te pega y tira de ella hacia ti; golpéala para que le estalle a ella antes que a ti.
      · El Calafate: un casco a tu medida. Pone la quilla bajo tus pies y alza el casco; si te encierra, a golpes.
+     · El Guardagujas: el parte. Tira partes desde su garita, que bajan dando vueltas. El del sello verde te deja subir
+       sin que te barra (hasta que lo pica entero); el del sello rojo es una multa y te manda una vagoneta.
    Sólo en la principal; el modo cambia cuánto aprieta cada una. */
 const F3C={};
 Object.assign(F3_DICE,{
@@ -7907,6 +7909,53 @@ F3C.calafate={
       if(C.st==='cerrado'){ctx.fillStyle='#ffd890';ctx.font='bold 12px sans-serif';ctx.textAlign='center';ctx.fillText('▮'.repeat(Math.max(0,C.hp)),C.x,top-10)}
       ctx.globalAlpha=1}
     ctx.restore()}};
+
+/* ---- El Guardagujas: el parte ---- */
+F3_DICE.guardagujas=['«¿Quieres subir? Pues con parte. Si es bueno.»','Caen partes de su garita: con el del sello verde puedes subir y no te barre. El del sello rojo es una multa'];
+const F3_PARTE=()=>f3M([8,7,6]);
+// ¿quién está arriba, en la garita donde está él?
+const gaEnGarita=b=>{const g=gaGarita(b.lado);return f3Ll().filter(l=>l.y+l.h<=GAG+4&&l.x+l.w>g[0]-4&&l.x<g[1]+4)};
+F3C.guardagujas={
+  entra(b){b.partes=[];b.parT=1.4;b._kSav=null},
+  antes(b,dt){b._kSav=null;
+    // con parte en regla, la barra no sale: él deja subir (pero sigue con lo suyo)
+    if(b.st!=='garita')return;const en=gaEnGarita(b);if(!en.length||en.some(l=>!(l._parte>0)))return;
+    if(b.k-dt<=0){gaElegir(b,b.hp<=b.max/2,null);return}
+    b._kSav=b.k;b.k=99},
+  paso(b,dt){if(b._kSav!=null){if(b.st==='garita')b.k=b._kSav-dt;b._kSav=null}
+    const L=f3Ll(),arriba=b.st!=='cae'&&b.st!=='sube'&&b.st!=='cruza';
+    for(const l of L)if(l._parte>0){const h0=Math.ceil(l._parte/l._parteMax*3);l._parte-=dt;const h1=Math.ceil(Math.max(0,l._parte)/l._parteMax*3);
+      if(h1<h0){sfx(1200,.05,'square',.03,900);burst(l.x+l.w/2,l.y-22,'#f0e8d0',3,80)}
+      if(l._parte<=0){l._parte=0;flotar(l.x+l.w/2,l.y-26,'Parte picado','#d8c8a8',14)}}
+    // tira partes cuando no queda ninguno en el aire y nadie lleva uno bueno
+    if(arriba&&!b.partes.length&&!L.some(l=>l._parte>0)&&(b.parT-=dt)<=0){
+      const n=1+f3M([0,1,2]),x=gaCxG(b.lado),malo=new Set();while(malo.size<n-1)malo.add(Math.floor(Math.random()*n));
+      for(let i=0;i<n;i++)b.partes.push({x:x+rnd(-10,10),y:GAG-70,vx:-b.lado*(110+i*120+rnd(0,40)),vy:-rnd(60,140),t:0,fase:rnd(0,TAU),bueno:!malo.has(i),suelo:0});
+      sfx(900,.12,'triangle',.03,1300);if(!F3C.guardagujas.dijo){F3C.guardagujas.dijo=1;say('Los partes','Coge el del sello verde: con él sube a su garita y no te barre',2.6)}}
+    for(const P of b.partes){P.t+=dt;
+      if(P.enSuelo){P.suelo-=dt;continue}
+      P.vx*=Math.pow(.35,dt);P.vy=Math.min(f3M([55,65,75]),P.vy+260*dt);P.x+=(P.vx+Math.sin(P.t*3+P.fase)*45)*dt;P.y+=P.vy*dt;
+      P.x=Math.max(GAX0+12,Math.min(GAX1-12,P.x));if(P.y>=GAFL-6){P.y=GAFL-6;P.enSuelo=1;P.suelo=f3M([2.2,1.5,1])}}
+    // cogerlo: basta con tocarlo, en el aire o en el suelo
+    for(const P of b.partes){if(P.cogido)continue;const caja={x:P.x-14,y:P.y-10,w:28,h:20};const l=L.find(q=>ov(q,caja));if(!l)continue;P.cogido=1;
+      if(P.bueno){l._parteMax=F3_PARTE();l._parte=l._parteMax;snd('chime');flotar(P.x,P.y-14,'Parte en regla','#a8f0a0',15)}
+      else{snd('toll',50);flotar(P.x,P.y-14,'¡Multa!','#ff8060',17);gaSoltar(b,1,b.lado);shake=Math.max(shake,5)}}
+    b.partes=b.partes.filter(P=>!P.cogido&&!(P.enSuelo&&P.suelo<=0));
+    if(!b.partes.length&&b.parT<=0)b.parT=f3M([4,5,6])},
+  limpiar(b){b.partes=[];b._kSav=null;for(const l of f3Ll())l._parte=0},
+  dibujar(b){
+    // la cara se ve sólo cuando el papel da la vuelta hacia ti (en Brasa tranquila, siempre)
+    for(const P of b.partes){const gira=P.enSuelo?1:Math.cos(P.t*f3M([0,2.6,3.6])+P.fase),cara=diff===0||gira>0,w=Math.max(3,Math.abs(diff===0?1:gira)*28),a=P.enSuelo?Math.min(1,P.suelo*2):1;
+      ctx.save();ctx.globalAlpha=a;ctx.translate(P.x,P.y);ctx.rotate(P.enSuelo?0:Math.sin(P.t*2+P.fase)*.35);
+      ctx.fillStyle=cara?'#efe4c8':'#cfc4a8';ctx.fillRect(-w/2,-9,w,18);ctx.strokeStyle='#6a5a40';ctx.lineWidth=1;ctx.strokeRect(-w/2,-9,w,18);
+      if(cara&&w>10){ctx.fillStyle='#8a7a60';ctx.fillRect(-w/2+3,-4,w*.45,1.5);ctx.fillRect(-w/2+3,0,w*.35,1.5);
+        ctx.fillStyle=P.bueno?'#40b050':'#d03828';ctx.beginPath();ctx.arc(w/2-7,1,5,0,TAU);ctx.fill();
+        if(!P.bueno){ctx.strokeStyle='#d03828';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(-w/2+2,-8);ctx.lineTo(w/2-2,8);ctx.stroke()}}
+      ctx.restore()}
+    // el parte de quien lo lleva, encima de la cabeza, con los agujeros que le va picando
+    for(const l of f3Ll())if(l._parte>0){const x=l.x+l.w/2,y=l.y-20,h=3-Math.ceil(l._parte/l._parteMax*3);
+      ctx.fillStyle='#efe4c8';ctx.fillRect(x-11,y-6,22,12);ctx.strokeStyle='#40b050';ctx.lineWidth=1.5;ctx.strokeRect(x-11,y-6,22,12);
+      ctx.fillStyle='#1a1410';for(let i=0;i<h;i++){ctx.beginPath();ctx.arc(x-6+i*6,y,1.8,0,TAU);ctx.fill()}}}};
 /* ---------- cada guardián con su método y sus ataques propios: ninguno comparte tipo de ataque ----------
    Principal: Campanero (anillos, onda de suelo, badajo) · Madre Cirio (cera que se encharca, goteo del techo)
    Lúmina (orbes) · Raíz Sedienta (raíces, semillas, barrido, madriguera) · Nevisca (abanico de hielo, ventisca,
@@ -16386,6 +16435,585 @@ function c12Decorado(){
     ctx.beginPath();ctx.moveTo(X-80,Y-78);ctx.lineTo(X+90,Y-78);ctx.stroke()}
   ctx.restore()}
 {const f0=drawEnemies;drawEnemies=function(){try{c12Decorado()}catch(e){}return f0.apply(this,arguments)}}
+/* ---------- Capítulo XIII: La Vía Negra ----------
+   Las barcas del Calafate no eran el único camino. Debajo del Dique Seco el Consejo tendió una vía: vagonetas que
+   bajaban cargadas de carbón, de brea… y de llamas embreadas, cuesta abajo hasta sus hornos. Subían vacías. Un
+   guardagujas decidía, aguja a aguja, qué vagón seguía bajando y cuál se quedaba en una vía muerta.
+   Región nueva debajo de todo (la principal pasa de H 640 a 716; las filas 560–639 son de los capítulos III de Pavesa
+   y Tea, que dejan de roca las columnas x 246–255): al vencer al Calafate cede una losa al fondo del pozo de la
+   trampilla y un pozo (x 251–252) baja hasta El Apeadero. Al este, La Garita de Balasto. Al oeste, El Viaducto (sólo
+   se cruza en dresina), El Andén del Oeste y la bajada en zigzag: La Rampa de las Agujas, El Apartadero Alto, La Rampa
+   Larga, El Apartadero Bajo y La Rampa Honda, hasta Las Cocheras y, al oeste, La Vía Muerta. Al este de Las Cocheras,
+   la Placa Giratoria, donde espera el Guardagujas. Atajo: al vencerlo, el montacargas sube de la Placa al Apeadero.
+   Mecánica propia: la vía. Las vagonetas siguen sus raíles (también por encima de huecos), ruedan cuesta abajo y se
+   paran en los topes. La dresina se conduce subida en ella (← →; ↑ ↓ en el montacargas); a las demás se las empuja a
+   golpes de aguja. Las agujas se cambian golpeando su palanca. En los cambios de sentido, la vía sube un trecho hasta
+   un tope y la vagoneta vuelve sola por el otro ramal. Una dresina que nadie usa vuelve a su andén al rato. */
+const C13={x0:2,x1:298,y0:640,y1:713};
+function c13Mancha(cx,cy,rx,ry,s,ymin){
+  for(let y=Math.floor(cy-ry-2);y<=cy+ry+2;y++)for(let x=Math.floor(cx-rx-2);x<=cx+rx+2;x++){
+    if(x<C13.x0+1||x>C13.x1-1||y<(ymin||C13.y0+1)||y>C13.y1-1)continue;
+    const dx=(x-cx)/rx,dy=(y-cy)/ry,d=dx*dx+dy*dy,n=hr(x*5.17+y*3.29+s)*.3+.2*Math.sin(x*.53+s)*Math.cos(y*.71+s*.5);
+    if(d<.78+n)set(x,y,0)}}
+// una rampa: un túnel en escalera que sigue la vía (se baja andando o en vagoneta)
+function c13Rampa(x0,y0,x1,y1,alto){const a=Math.min(x0,x1),b=Math.max(x0,x1);
+  for(let x=a;x<=b;x++){const yr=Math.round(y0+(x-x0)*(y1-y0)/(x1-x0));for(let y=yr-alto;y<yr;y++)set(x,y,0)}}
+
+/* --- la vía: raíles, agujas y vagonetas --- */
+const VN_G=820,VN_FR=34,VN_MAX=470,VN_MOTOR=380,VN_MOTMAX=290,VN_HC=30;
+const VN_T={},VN_SW={},VN_C=[];
+// enlace: null = tope; {t,en:'ini'|'fin'}; {sw, op:[enlace, enlace]}
+function vnVia(id,pts,o){o=o||{};const P=pts.map(([x,y])=>[x*T,y*T]),seg=[];let L=0;
+  for(let i=0;i<P.length-1;i++){const dx=P[i+1][0]-P[i][0],dy=P[i+1][1]-P[i][1],l=Math.hypot(dx,dy);seg.push({s0:L,l,ux:dx/l,uy:dy/l});L+=l}
+  return VN_T[id]={id,P,seg,L,ini:o.ini||null,fin:o.fin||null,puente:o.puente||null,vert:!!o.vert,zona:o.zona||null}}
+function vnPos(V,s){s=Math.max(0,Math.min(V.L,s));let i=0;while(i<V.seg.length-1&&s>V.seg[i].s0+V.seg[i].l)i++;const g=V.seg[i],k=s-g.s0;
+  return[V.P[i][0]+g.ux*k,V.P[i][1]+g.uy*k,g.ux,g.uy]}
+function vnAguja(id,x,y,nodo,st){return VN_SW[id]={id,x,y,nodo,st:st||0,t:0,cd:0}}
+function vnEnlace(e){if(!e)return null;if(e.sw){const S=VN_SW[e.sw];return e.op[S?S.st:0]}return e}
+// un coche: k 'dresina' | 'sellado' | 'carbon' | 'jaula'
+function vnCoche(o){const c=Object.assign({k:'dresina',t:null,s:0,d:1,v:0,w:90,freno:1,libreT:0,solo:0,home:null,tren:null,sx:0,sy:0,px:0,py:0,vis:1},o);
+  c.home=c.home||{t:c.t,s:c.s};c.tren=[c];VN_C.push(c);vnPonPos(c);c.px=c.sx;c.py=c.sy;return c}
+function vnPonPos(c){const[x,y]=vnPos(VN_T[c.t],c.s);c.sx=x;c.sy=y}
+const vnTop=c=>c.sy-VN_HC;
+const vnCaja=c=>({x:c.sx-c.w/2,y:c.sy-VN_HC,w:c.w,h:VN_HC});
+// avanza un coche ds por la vía, cruzando enlaces; devuelve 'tope' si choca
+function vnMover(c,ds){let V=VN_T[c.t];c.s+=c.d*ds;
+  for(let n=0;n<4;n++){
+    if(c.s>V.L){const o=c.s-V.L,e=vnEnlace(V.fin);if(!e){c.s=V.L;return 'tope'}const N=VN_T[e.t];
+      // sale por el final: se entra por el principio o por el final del siguiente
+      c.t=e.t;V=N;if(e.en==='ini')c.s=o;else c.s=N.L-o;
+      c.d=(e.en==='ini'?1:-1)*Math.sign(ds||1);continue}
+    if(c.s<0){const o=-c.s,e=vnEnlace(V.ini);if(!e){c.s=0;return 'tope'}const N=VN_T[e.t];c.t=e.t;V=N;
+      if(e.en==='ini')c.s=o;else c.s=N.L-o;c.d=(e.en==='ini'?1:-1)*Math.sign(ds||1);continue}
+    break}
+  return null}
+// el tren: los coches enganchados se mueven a la vez (misma velocidad)
+function vnTrenes(){const vis=new Set(),L=[];for(const c of VN_C){if(vis.has(c.tren))continue;vis.add(c.tren);L.push(c.tren)}return L}
+function vnSentido(c){const[, , ux,uy]=vnPos(VN_T[c.t],c.s);return[ux*c.d,uy*c.d]}
+const vnRiders=c=>(typeof jugadores==='function'?jugadores():[p]).filter(l=>l&&l._vn===c);
+function vnEnganchar(a,b){if(a.tren===b.tren)return;const v=(a.tren.length*a.tren[0].v+b.tren.length*b.tren[0].v)/(a.tren.length+b.tren.length);
+  // b.tren se pone con el sentido de a: la velocidad es del tren, no de cada coche
+  const ta=a.tren,tb=b.tren;const[ax]=vnSentido(a),[bx]=vnSentido(b);if(Math.sign(ax)!==Math.sign(bx)&&Math.abs(ax)>.2&&Math.abs(bx)>.2)for(const c of tb)c.d=-c.d;
+  const t=[...ta,...tb];for(const c of t){c.tren=t;c.v=v}snd('door');sfx(320,.12,'square',.03,180);burst((a.sx+b.sx)/2,a.sy-14,'#c8b090',8,120)}
+function vnSoltar(c){const t=c.tren.filter(q=>q!==c);c.tren=[c];for(const q of t)q.tren=t}
+let vnAvisoTope=0;
+function vnTick(dt){
+  const J=typeof jugadores==='function'?jugadores().filter(q=>q&&!q.down):[p];
+  for(const S of Object.values(VN_SW)){S.t=Math.max(0,S.t-dt);S.cd=Math.max(0,S.cd-dt)}
+  for(const tr of vnTrenes()){const c0=tr[0];
+    if(tr.some(c=>c.quieto))continue;
+    let v=c0.v;const n=tr.length;
+    // la gravedad: cada coche tira según su cuesta (en el sentido del tren)
+    let g=0;for(const c of tr){const[,uy]=vnSentido(c);g+=VN_G*uy}g/=n;
+    const montado=tr.some(c=>c.k==='dresina'&&vnRiders(c).length)||tr.some(c=>c.k==='jaula'&&vnRiders(c).length);
+    const frena=tr.some(c=>c.freno)&&!montado&&!tr.some(c=>c.libreT>0);
+    if(frena&&Math.abs(v)<40&&Math.abs(g)<VN_G*.6){v=0;g=0}
+    if(tr.some(c=>c.vert))g=0;
+    v+=g*dt;
+    // el motor de la dresina (o del montacargas): quien va encima conduce
+    for(const c of tr){if(c.k!=='dresina'&&c.k!=='jaula')continue;for(const l of vnRiders(c)){
+      let dir=0;const[sx,sy]=vnSentido(c);
+      if(c.k==='jaula'){const ar=l===p?down.u:l._vnU,ab=l===p?down.d:l._vnD;dir=(ar?-1:0)+(ab?1:0);if(dir)dir*=Math.sign(sy)||1}
+      else{const iz=l===p?down.l:l._vnL,de=l===p?down.r:l._vnR;dir=(iz?-1:0)+(de?1:0);if(dir)dir*=Math.sign(sx)||1}
+      if(dir){const a=VN_MOTOR*dir/n;if(Math.sign(v)===Math.sign(dir)&&Math.abs(v)>VN_MOTMAX)v-=Math.sign(v)*VN_FR*dt;else v+=a*dt;c.motor=(c.motor||0)+Math.abs(v)*dt}
+      else if(c.k==='jaula'){v*=Math.max(0,1-dt*6)}}}
+    const fr=frena?900:tr.some(c=>c.ga)?(tr.some(c=>c.libreT>0)?30:210):VN_FR;if(Math.abs(v)<=fr*dt)v=0;else v-=Math.sign(v)*fr*dt;
+    v=Math.max(-VN_MAX,Math.min(VN_MAX,v));
+    // se mueve cada coche; si uno choca con un tope, rebota el tren entero
+    let choque=null;for(const c of tr){c.px=c.sx;c.py=c.sy;const r=vnMover(c,v*dt);if(r&&!choque)choque=c}
+    if(choque){const vi=v;v=-v*(choque.k==='carbon'?.4:.28);if(Math.abs(v)<25)v=0;
+      if(Math.abs(vi)>120){snd('boom');shake=Math.max(shake,Math.min(8,Math.abs(vi)/60));burst(choque.sx,choque.sy-12,'#d0b080',10,200)}
+      if(typeof vnAlTope==='function')vnAlTope(choque,vi)}
+    for(const c of tr){c.v=v;vnPonPos(c);if(c.libreT>0)c.libreT-=dt}}
+  // choques entre trenes en la misma vía: la dresina engancha a los vagones sellados; los demás rebotan
+  for(let i=0;i<VN_C.length;i++)for(let j=i+1;j<VN_C.length;j++){const a=VN_C[i],b=VN_C[j];if(a.tren===b.tren||a.t!==b.t||!a.vis||!b.vis)continue;
+    if(Math.abs(a.s-b.s)>(a.w+b.w)/2)continue;
+    const eng=(x,y)=>(x.k==='dresina'||x.tren.some(q=>q.k==='dresina'))&&(y.k==='sellado'&&!y.entregado||y.k==='dresina'&&!vnRiders(y).length)&&y.tren.length===1;
+    if(eng(a,b))vnEnganchar(a,b);else if(eng(b,a))vnEnganchar(b,a);
+    else{// separarlos y cambiar velocidades (en el sentido de la vía)
+      const sa=a.v*a.d,sb=b.v*b.d,m=(a.s+b.s)/2,lado=a.s<b.s?-1:1,dd=(a.w+b.w)/2+1;
+      const qa=a.tren.length,qb=b.tren.length;const ga=a.ga&&b.ga?.45:.6,na=(sa*(qa-qb)+2*qb*sb)/(qa+qb)*ga,nb=(sb*(qb-qa)+2*qa*sa)/(qa+qb)*ga;
+      if(!a.tren.some(q=>q.quieto)){const da=m+lado*dd/2-a.s;for(const q of a.tren){q.s=Math.max(0,Math.min(VN_T[q.t].L,q.s+da*q.d*a.d))}for(const q of a.tren){q.v=na*a.d;vnPonPos(q)}}
+      if(!b.tren.some(q=>q.quieto)){const db=m-lado*dd/2-b.s;for(const q of b.tren){q.s=Math.max(0,Math.min(VN_T[q.t].L,q.s+db*q.d*b.d))}for(const q of b.tren){q.v=nb*b.d;vnPonPos(q)}}
+      if(Math.abs(sa-sb)>140){snd('boom');burst((a.sx+b.sx)/2,a.sy-14,'#d0b080',8,160)}
+      if(typeof vnAlChocar==='function')vnAlChocar(a,b,Math.abs(sa-sb))}}
+  // las llamas: suben, van encima, se bajan; las que va a atropellar un coche rápido se llevan un golpe
+  for(const l of J){vnLlama(l,dt)}
+  // golpes de aguja: empujan coches y cambian agujas
+  for(const l of J){if(!(l.atk>0))continue;const o=p;p=l;let hb=null;try{hb=atkBox()}catch(e){}finally{p=o}if(!hb)continue;
+    for(const c of VN_C){if(!c.vis||c.quieto||l.hitSet&&l.hitSet.has(c))continue;const k=vnCaja(c);k.y-=28;k.h+=28;if(!ov(hb,k))continue;l.hitSet&&l.hitSet.add(c);
+      const[sx]=vnSentido(c);const f=l.face||1,dir=Math.abs(sx)>.15?Math.sign(sx)*f:0;if(!dir)continue;
+      const imp=(c.k==='carbon'?340:200)/c.tren.length;for(const q of c.tren){q.v+=dir*imp;q.libreT=c.k==='carbon'?3:1.6}
+      snd('hit');burst(c.sx-f*c.w/2,c.sy-16,'#e0c090',6,140);if(typeof vnAlEmpujar==='function')vnAlEmpujar(c,l)}
+    for(const S of Object.values(VN_SW)){if(S.cd>0||l.hitSet&&l.hitSet.has(S))continue;const caja={x:S.x*T-10,y:S.y*T-46,w:20+T*.6,h:46};
+      if(!ov(hb,caja))continue;l.hitSet&&l.hitSet.add(S);
+      // no se cambia con un coche encima del cruce
+      const ocupado=VN_C.some(c=>c.vis&&Math.hypot(c.sx-S.nodo[0]*T,c.sy-S.nodo[1]*T)<c.w*.7);
+      if(ocupado){S.t=.3;sfx(140,.12,'square',.03,90);continue}
+      S.st=1-S.st;S.cd=.35;S.t=.5;snd('door');sfx(520,.08,'square',.03,260);
+      if(!vnAguja.dijo){vnAguja.dijo=1;say('La aguja','Has cambiado el desvío: la luz dice por dónde sigue la vía',2.6)}}}
+  // dresinas que nadie usa: al rato vuelven solas a su andén
+  for(const c of VN_C){if(c.k!=='dresina'&&c.k!=='jaula')continue;const lejos=!J.some(l=>Math.hypot(l.x+l.w/2-c.sx,l.y+l.h/2-c.sy)<12*T);
+    const fuera=c.t!==c.home.t||Math.abs(c.s-c.home.s)>3*T;
+    if(lejos&&fuera&&!vnRiders(c).length&&Math.abs(c.v)<5){c.solo+=dt;if(c.solo>6){vnACasa(c)}}else c.solo=0}}
+function vnACasa(c){const t=c.tren.slice();for(const q of t){vnSoltar(q)}
+  for(const q of t){if(q.entregado)continue;q.t=q.home.t;q.s=q.home.s;q.d=1;q.v=0;q.solo=0;vnPonPos(q);q.px=q.sx;q.py=q.sy;burst(q.sx,q.sy-14,'#c8b090',8,120)}}
+function vnLlama(l,dt){const fy=l.y+l.h,cx=l.x+l.w/2;
+  if(l._vn){const c=l._vn;
+    // se baja: salta, embiste, la empujan o se sale por un lado
+    const salta=l===p?(hit.j||down.j):(l._vnJ||l.vy<-200);if((salta&&l.vy<-60)||l.down||!c.vis){l._vn=null;l._vnPb=fy;return}
+    const dx=c.sx-c.px,dy=c.sy-c.py;
+    if(c.k==='dresina'||c.k==='jaula'){l.x=c.sx+l._vnOff-l.w/2;l.vx=0}
+    else{l._vnOff+=l.x+l.w/2-(c.px+l._vnOff);l.x=c.sx+l._vnOff-l.w/2;if(Math.abs(l._vnOff)>c.w/2+l.w/2-4){l._vn=null;return}}
+    const ny=vnTop(c)-l.h;
+    if(typeof libreEn==='function'&&!libreEn(l.x,ny,l.w,l.h)){// la vía pasa por donde ella no cabe: se queda
+      l.x-=dx;l._vn=null;return}
+    l.y=ny;l.vy=0;l.onG=true;l._vnPb=l.y+l.h;return}
+  if(l.vy<0||(l.drop>0)){l._vnPb=fy;return}
+  for(const c of VN_C){if(!c.vis)continue;const top=vnTop(c);
+    if(cx<c.sx-c.w/2-2||cx>c.sx+c.w/2+2)continue;
+    const pb=l._vnPb==null?fy:l._vnPb;
+    if(fy>=top-3&&fy<=top+18&&pb<=top+8){l._vn=c;l._vnOff=cx-c.sx;l.y=top-l.h;l.vy=0;l.onG=true;
+      if(c.k==='dresina'&&!vnLlama.dijo){vnLlama.dijo=1;say('La dresina','Subida en ella, ← y → la llevan por la vía. Salta para bajarte',3)}
+      if(c.k==='jaula'&&!vnLlama.dijoJ){vnLlama.dijoJ=1;say('El montacargas','↑ y ↓ lo suben y lo bajan',2.4)}
+      break}}
+  // atropellos: un coche que va deprisa y no la lleva encima (a las criaturas también)
+  if(l===p)for(const c of VN_C){if(!c.vis||Math.abs(c.v)<170||c.ga)continue;const k=vnCaja(c);
+    for(const e of enemies){if(e.dead||e.hp<=0||!ov(e,k))continue;if(e._vnT>0&&e._vnT>time)continue;e._vnT=time+.4;try{hurtEnemy(e,3,Math.sign(c.v*c.d)||1)}catch(er){}}}
+  if(!l._vn&&!(l.inv>0))for(const c of VN_C){if(!c.vis||Math.abs(c.v)<200)continue;if(!ov(l,vnCaja(c)))continue;
+    golpeJ=l;if(typeof vnAtropello==='function'&&vnAtropello(c,l))break;hurt(c.sx);break}
+  l._vnPb=l.y+l.h}
+// los mandos de las llamas que no son la tuya (en compañía): se leen de sus propias teclas si las hay
+{const f0=step;step=function(dt){f0.apply(this,arguments);try{if(state==='play'&&VN_C.length)vnTick(dt)}catch(e){console.error(e)}}}
+{const f0=respawn;respawn=function(){for(const l of(typeof jugadores==='function'?jugadores():[p]))if(l)l._vn=null;return f0.apply(this,arguments)}}
+/* dibujo de la vía, las agujas y los coches */
+function vnVis(x,y,w,h){return x+w>cam.x-40&&x<cam.x+VW+40&&y+h>cam.y-40&&y<cam.y+VH+40}
+function vnDibVia(V){const P=V.P;let bx=1e9,by=1e9,ex=-1e9,ey=-1e9;for(const[x,y]of P){bx=Math.min(bx,x);by=Math.min(by,y);ex=Math.max(ex,x);ey=Math.max(ey,y)}
+  if(!vnVis(bx,by-20,ex-bx,ey-by+60))return;ctx.save();
+  // el puente (caballete de hierro) donde la vía pasa por encima de un hueco
+  if(V.puente){const[x0,x1,y0,y1]=V.puente.map(q=>q*T);ctx.strokeStyle='#3a3230';ctx.lineWidth=3;
+    for(let x=x0;x<x1;x+=48){ctx.beginPath();ctx.moveTo(x,y0+6);ctx.lineTo(x+24,y1);ctx.lineTo(x+48,y0+6);ctx.stroke()}
+    ctx.beginPath();ctx.moveTo(x0,y0+6);ctx.lineTo(x1,y0+6);ctx.stroke()}
+  // caballetes: donde debajo de la vía no hay suelo, postes de hierro hasta la roca
+  if(!V.vert){ctx.strokeStyle='#3a3230';ctx.lineWidth=3;for(const g of V.seg){const i=V.seg.indexOf(g),[x0,y0]=P[i];for(let k=12;k<g.l;k+=44){const x=x0+g.ux*k,y=y0+g.uy*k;
+      const tx=Math.floor(x/T);let ty=Math.floor((y+2)/T);if(solid(get(tx,ty)))continue;let n=0;while(n<14&&!solid(get(tx,ty+n)))n++;
+      ctx.beginPath();ctx.moveTo(x-10,y);ctx.lineTo(x,(ty+n)*T);ctx.lineTo(x+10,y);ctx.stroke()}}}
+  // traviesas
+  ctx.fillStyle='#2a2018';for(const g of V.seg){const i=V.seg.indexOf(g),[x0,y0]=P[i];for(let k=8;k<g.l;k+=22){const x=x0+g.ux*k,y=y0+g.uy*k;
+      ctx.save();ctx.translate(x,y);ctx.rotate(Math.atan2(g.uy,g.ux));ctx.fillRect(-3,-6,7,7);ctx.restore()}}
+  // los raíles
+  if(V.vert){ctx.strokeStyle='rgba(140,130,120,.5)';ctx.lineWidth=2;for(const o of[-40,40]){ctx.beginPath();ctx.moveTo(P[0][0]+o,P[0][1]);ctx.lineTo(P[1][0]+o,P[1][1]-90);ctx.stroke()}ctx.restore();return}
+  ctx.strokeStyle='#1a1410';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(P[0][0],P[0][1]-5);for(const[x,y]of P)ctx.lineTo(x,y-5);ctx.stroke();
+  ctx.strokeStyle='#a09890';ctx.lineWidth=2.5;ctx.beginPath();ctx.moveTo(P[0][0],P[0][1]-5);for(const[x,y]of P)ctx.lineTo(x,y-5);ctx.stroke();
+  ctx.strokeStyle='rgba(255,240,220,.45)';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(P[0][0],P[0][1]-6);for(const[x,y]of P)ctx.lineTo(x,y-6);ctx.stroke();
+  // topes
+  for(const[e,i]of[[V.ini,0],[V.fin,P.length-1]]){if(e)continue;const[x,y]=P[i],o=i?-1:1;const g=V.seg[i?V.seg.length-1:0];if(Math.abs(g.uy)>.9)continue;
+    ctx.fillStyle='#4a2a1a';ctx.fillRect(x-(o>0?0:10),y-22,10,22);ctx.fillStyle='#c8402a';ctx.fillRect(x-(o>0?-2:12),y-20,4,8)}
+  ctx.restore()}
+function vnDibAguja(S){const X=S.x*T,Y=S.y*T;if(!vnVis(X-40,Y-80,80,80))return;ctx.save();
+  ctx.fillStyle='#2a2420';ctx.fillRect(X-8,Y-12,22,12);
+  const a=(S.st?.45:-.45)+(S.t>0?Math.sin(S.t*40)*.08:0);ctx.translate(X+3,Y-10);ctx.rotate(a);
+  ctx.strokeStyle='#8a8078';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(0,-34);ctx.stroke();
+  ctx.fillStyle='#c8c0b0';ctx.beginPath();ctx.arc(0,-36,5,0,TAU);ctx.fill();ctx.restore();
+  // la luz del cambio: verde por un ramal, ámbar por el otro, y la punta del ramal elegido brilla
+  ctx.save();const col=S.st?'#ffb040':'#70e090';ctx.globalCompositeOperation='lighter';glow(X+3,Y-54,16,col,.5);ctx.fillStyle=col;ctx.beginPath();ctx.arc(X+3,Y-54,3.5,0,TAU);ctx.fill();
+  const e=S.op&&S.op[S.st];if(e){const V=VN_T[e.t];if(V){const s=e.en==='ini'?Math.min(V.L,70):Math.max(0,V.L-70),s0=e.en==='ini'?0:V.L;const[a1,b1]=vnPos(V,s0),[a2,b2]=vnPos(V,s);
+      ctx.strokeStyle=col;ctx.globalAlpha=.55+.25*Math.sin(time*5);ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(a1,b1-3);ctx.lineTo(a2,b2-3);ctx.stroke()}}
+  ctx.restore()}
+function vnDibCoche(c){if(!c.vis||!vnVis(c.sx-c.w,c.sy-90,c.w*2,110))return;const[sx,sy]=vnSentido(c);
+  const ang=c.k==='jaula'?0:Math.atan2(sy*Math.sign(sx||1),Math.abs(sx)||1)*(sx<0?-1:1);ctx.save();ctx.translate(c.sx,c.sy);ctx.rotate(Math.abs(sx)>.2?Math.atan2(sy,sx)-(sx<0?Math.PI:0):0);
+  const w=c.w,h=VN_HC,rueda=(c.motor||0)+c.s;
+  // ruedas
+  if(c.k!=='jaula'){ctx.fillStyle='#1a1614';for(const x of[-w/2+16,w/2-16]){ctx.beginPath();ctx.arc(x,-11,7,0,TAU);ctx.fill();ctx.strokeStyle='#6a625c';ctx.lineWidth=1.5;
+    ctx.beginPath();ctx.moveTo(x,-11);ctx.lineTo(x+Math.cos(rueda*.08)*6,-11+Math.sin(rueda*.08)*6);ctx.stroke()}}
+  if(c.k==='dresina'){// plataforma de tablas y el balancín de la bomba
+    ctx.fillStyle='#4a3424';ctx.fillRect(-w/2,-h+4,w,10);ctx.fillStyle='#6a4a30';for(let x=-w/2+2;x<w/2;x+=14)ctx.fillRect(x,-h+4,10,3);
+    ctx.fillStyle='#2a201a';ctx.fillRect(-3,-h-14,6,18);const bal=Math.sin((c.motor||0)*.03)*.35;
+    ctx.save();ctx.translate(0,-h-14);ctx.rotate(bal);ctx.fillStyle='#8a7060';ctx.fillRect(-28,-3,56,5);ctx.restore()}
+  else if(c.k==='sellado'){// vagón cerrado, embreado, con el parte clavado
+    ctx.fillStyle='#16100c';ctx.fillRect(-w/2+2,-h-18,w-4,h+10);ctx.fillStyle='#2a2018';ctx.fillRect(-w/2,-h-22,w,6);
+    ctx.fillStyle='#0a0806';for(let i=0;i<5;i++){const x=-w/2+10+i*17,l=6+hr(i*2.3)*10;ctx.beginPath();ctx.moveTo(x-3,-h-16);ctx.quadraticCurveTo(x,-h-16+l*1.5,x+3,-h-16);ctx.fill()}
+    ctx.fillStyle=c.entregado?'#a0c8a0':'#e8dcc0';ctx.fillRect(-10,-h-8,20,14);ctx.fillStyle='#5a4a3a';ctx.fillRect(-7,-h-5,14,1.5);ctx.fillRect(-7,-h-1,10,1.5);
+    const l=.5+.5*Math.sin(time*2.6+c.s*.01);ctx.save();ctx.globalCompositeOperation='lighter';glow(w/2-14,-h-4,12,'#ff9040',.12+.1*l);ctx.restore()}
+  else if(c.k==='carbon'){// vagoneta de carbón, con brasas
+    ctx.fillStyle='#2a2422';ctx.beginPath();ctx.moveTo(-w/2,-h-6);ctx.lineTo(w/2,-h-6);ctx.lineTo(w/2-8,-4);ctx.lineTo(-w/2+8,-4);ctx.closePath();ctx.fill();
+    ctx.fillStyle='#0c0a0a';ctx.beginPath();ctx.moveTo(-w/2+4,-h-6);for(let i=0;i<=6;i++)ctx.lineTo(-w/2+4+i*(w-8)/6,-h-12-6*hr(i*3.1+c.w));ctx.lineTo(w/2-4,-h-6);ctx.fill();
+    ctx.save();ctx.globalCompositeOperation='lighter';for(let i=0;i<4;i++){const x=-w/2+14+i*(w-28)/3;glow(x,-h-10,8,'#ff6a20',.25+.15*Math.sin(time*6+i))}ctx.restore();
+    ctx.strokeStyle='#4a4440';ctx.lineWidth=2;ctx.strokeRect(-w/2+2,-h-4,w-4,h-2)}
+  else if(c.k==='jaula'){ctx.strokeStyle='#5a524c';ctx.lineWidth=3;ctx.strokeRect(-w/2+3,-h-64,w-6,h+62);ctx.fillStyle='#3a3230';ctx.fillRect(-w/2,-h,w,8);
+    for(let x=-w/2+14;x<w/2;x+=16){ctx.beginPath();ctx.moveTo(x,-h-64);ctx.lineTo(x,-h);ctx.stroke()}
+    ctx.strokeStyle='#8a8078';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(0,-h-64);ctx.lineTo(0,-h-1400);ctx.stroke()}
+  if(Math.abs(c.v)>260&&c.k!=='jaula'){ctx.globalCompositeOperation='lighter';for(const x of[-w/2+16,w/2-16])if(Math.random()<.6)parts.push({x:c.sx+x*Math.sign(sx||1),y:c.sy-2,vx:-c.v*c.d*.2+rnd(-40,40),vy:-rnd(40,140),life:.3,max:.3,col:'#ffc060',s:2,g:300,add:1})}
+  ctx.restore()}
+function vnDibujar(){for(const V of Object.values(VN_T))if(V.id!=='monta'||VN_JAULA.vis)vnDibVia(V);for(const S of Object.values(VN_SW))vnDibAguja(S);for(const c of VN_C)vnDibCoche(c)}
+{const f0=drawEnemies;drawEnemies=function(){try{if(VN_C.length)vnDibujar()}catch(e){}return f0.apply(this,arguments)}}
+
+/* --- la red de la Vía Negra --- */
+// La Vía Alta: del tope del Apeadero, por el viaducto, hasta el borde de la Rampa de las Agujas
+vnVia('alta',[[256,651],[192,651],[141,651],[104,651]],{fin:{t:'a1',en:'ini'},puente:[141,192,651,658]});
+vnVia('a1',[[104,651],[60,667]],{ini:{t:'alta',en:'fin'},fin:{t:'s1',en:'ini'}});
+vnVia('s1',[[60,667],[45,663.5]],{ini:{sw:'ag1',op:[{t:'b1',en:'ini'},{t:'a1',en:'fin'}]}});
+vnVia('b1',[[60,667],[176,681]],{ini:{t:'s1',en:'ini'},fin:{t:'s2',en:'ini'}});
+vnVia('s2',[[176,681],[193,677.5]],{ini:{sw:'ag2',op:[{t:'a2',en:'ini'},{t:'b1',en:'fin'}]}});
+vnVia('a2',[[176,681],[130,697]],{ini:{t:'s2',en:'ini'},fin:{t:'muerta',en:'ini'}});
+vnVia('muerta',[[130,697],[8,697]],{ini:{sw:'ag3',op:[{t:'cocheras',en:'ini'},{t:'a2',en:'fin'}]}});
+vnVia('cocheras',[[130,697],[226,697]],{ini:{t:'muerta',en:'ini'}});
+vnVia('patio',[[239,711],[267,711]]);
+vnVia('monta',[[253.5,711],[253.5,652.95]],{vert:true});
+// las agujas: palanca junto al cruce (x, fila del suelo), el cruce, y los dos ramales que elige
+{const a=vnAguja('ag1',63.4,667,[60,667]);a.op=VN_T.s1.ini.op;}
+{const a=vnAguja('ag2',172.6,681,[176,681]);a.op=VN_T.s2.ini.op;}
+{const a=vnAguja('ag3',134,697,[130,697]);a.op=VN_T.muerta.ini.op;}
+// los coches
+const VN_D1=vnCoche({k:'dresina',t:'alta',s:28*T});
+const VN_D3=vnCoche({k:'dresina',t:'cocheras',s:(150-130)*T});
+const VN_SELL=[vnCoche({k:'sellado',t:'s1',s:VN_T.s1.L-50,mis:1}),vnCoche({k:'sellado',t:'s2',s:VN_T.s2.L-50,mis:2}),vnCoche({k:'sellado',t:'cocheras',s:VN_T.cocheras.L-50,mis:3})];
+const VN_JAULA=vnCoche({k:'jaula',t:'monta',s:0,w:92,vert:1});
+// la jaula sólo sube con el Guardagujas vencido; antes ni se ve
+// los vagones sellados: llegan a la Vía Muerta y se quedan; los que ya estaban entregados en la partida, ahí
+function c13Entregados(){return[1,2,3].filter(k=>dest.f['c13_v'+k]).length}
+function c13Aparcar(c,n){c.entregado=1;c.quieto=1;vnSoltar(c);c.t='muerta';c.d=1;c.v=0;c.s=VN_T.muerta.L-50-(n-1)*(c.w+8);vnPonPos(c);c.px=c.sx;c.py=c.sy}
+function c13Vagones(){// coloca los sellados según la partida (al cargar o empezar)
+  let n=0;for(const c of VN_SELL){c.quieto=0;c.entregado=0;vnSoltar(c);
+    if(dest.f['c13_v'+c.mis]){n++;c13Aparcar(c,dest.f['c13_v'+c.mis])}
+    else{c.t=c.home.t;c.s=c.home.s;c.d=1;c.v=0;vnPonPos(c)}}
+  for(const c of[VN_D1,VN_D3,VN_JAULA]){vnSoltar(c);c.t=c.home.t;c.s=c.home.s;c.d=1;c.v=0;vnPonPos(c)}
+  VN_JAULA.vis=beaten.guardagujas?1:0;
+  if(beaten.guardagujas){VN_JAULA.t='monta';VN_JAULA.s=VN_T.monta.L;vnPonPos(VN_JAULA)}}
+{const f0=newGame;newGame=function(){const r=f0.apply(this,arguments);try{c13Vagones()}catch(e){}return r}}
+{const f0=loadGame;loadGame=function(){const r=f0.apply(this,arguments);try{c13Vagones()}catch(e){}return r}}
+// llegan a la Vía Muerta: los vagones sellados del tren se quedan aparcados
+function c13Entregas(){for(const c of VN_SELL){if(c.entregado||c.t!=='muerta'||c.tren.length<2)continue;
+    if(c.sx<44*T&&Math.abs(c.v)<160){const n=c13Entregados()+1;dest.f['c13_v'+c.mis]=n;c13Aparcar(c,n);snd('chime');
+      say('Vía Muerta',['El primer vagón sellado, a salvo','Dos vagones sellados en la Vía Muerta','Los tres vagones, en la Vía Muerta. Balasto querrá saberlo'][n-1],3);saveGame()}}
+  // y los aparcados hacen de tope para los que llegan
+  const n=c13Entregados();if(n){const lim=VN_T.muerta.L-50-(n-1)*(90+8)-(90+8);
+    for(const c of VN_C){if(c.entregado||c.t!=='muerta')continue;if(c.s>lim){for(const q of c.tren){q.s-=c.s-lim}const vi=c.v;for(const q of c.tren){q.v=-q.v*.25;vnPonPos(q)}if(Math.abs(vi)>120)snd('boom')}}}}
+{const f0=step;step=function(dt){f0.apply(this,arguments);try{if(state==='play')c13Entregas()}catch(e){}}}
+
+const C13_MIS=capitulo({
+  id:'c13',nivel:3.3,H0:716,
+  tallar(){
+    // el pozo de la losa: del fondo del pozo de la trampilla (Dique Seco) hasta El Apeadero
+    rect(251,556,2,85,0);for(let y=559;y<=638;y+=3)plat(251,y,2);
+    // El Apeadero y La Garita de Balasto
+    rect(206,641,58,10,0);c13Mancha(234,642,24,1.3,1,641);
+    rect(264,644,32,7,0);c13Mancha(280,645,12,1,2,644);
+    // El Viaducto: la vía pasa por encima de un foso de carbonilla ardiendo
+    rect(140,641,66,10,0);c13Mancha(172,642,28,1.3,3,641);rect(142,651,50,8,0);rect(142,658,50,1,2);
+    // El Andén del Oeste
+    rect(104,642,36,9,0);c13Mancha(122,643,14,1,4,642);
+    // la bajada en zigzag: rampas en escalera que siguen la vía, y los dos apartaderos de los cambios de sentido
+    c13Rampa(104,651,60,667,5);
+    c13Rampa(60,667,45,664,6);rect(36,657,12,7,0);c13Mancha(42,658,7,1.2,5,657);
+    c13Rampa(60,667,176,681,5);
+    c13Rampa(176,681,194,678,6);rect(188,670,13,8,0);c13Mancha(194,671,6,1.2,6,670);
+    c13Rampa(176,681,130,697,5);
+    // Las Cocheras y La Vía Muerta
+    rect(60,688,174,9,0);c13Mancha(140,689,60,1.4,7,688);
+    rect(4,690,56,7,0);c13Mancha(30,691,20,1.2,8,690);
+    // la bajada a la Placa Giratoria
+    rect(230,697,4,8,0);rect(230,705,8,6,0);
+    // la Placa Giratoria
+    rect(238,697,30,14,0);
+    // el pozo del montacargas: de la Placa al Apeadero (cerrado por la trampilla hasta vencer al Guardagujas)
+    rect(252,652,3,45,0);
+    for(const[x,y,w]of[
+      // dentro del pozo de la losa, al llegar
+      // los apartaderos: repisas para subir al tope
+      [38,661,4],[44,659,3],
+      [190,674,4],[196,672,4],
+      // la bajada a la Placa
+      [231,701,3],
+      // la Placa Giratoria: escalones y las dos garitas
+      [246,707,3],[257,707,3],[239,703,6],[262,703,6]])plat(x,y,w)},
+  zonas:[['El Apeadero',206,640,58,12,'apeadero'],['La Garita de Balasto',264,643,32,9,'garita'],['El Viaducto',140,640,66,20,'viaducto'],
+    ['El Andén del Oeste',104,641,36,11,'anden'],['La Rampa de las Agujas',60,651,44,17,'rampa'],['El Apartadero Alto',34,656,26,12,'apartadero'],
+    ['La Rampa Larga',60,664,116,19,'rampa'],['El Apartadero Bajo',176,668,26,14,'apartadero'],['La Rampa Honda',130,679,46,10,'rampa'],
+    ['Las Cocheras',60,687,174,11,'cocheras'],['La Vía Muerta',4,689,56,9,'viamuerta'],['La Bajada de la Placa',230,697,8,14,'cocheras'],
+    ['El Pozo del Montacargas',252,652,3,45,'apeadero'],['La Placa Giratoria',238,696,30,15,'placa']],
+  temas:{
+    apeadero:{pal:{skyT:'#1e1c1e',skyB:'#060506',far:'#28262a',mid:'#1a181c',near:'#100e12',fog:'#a49ca8',ray:'#ece4f0',dark:'#020203',moss:'#847c88',rim:'#38343c',acc:'#d8c8a0'},
+      musica:{root:40,sc:'aeo',bpm:66,ch:[[0,2,4],[5,7,9],[3,5,7],[4,6,8]],mel:'pluck',den:.08,bass:'pulse',pad:.12,choir:.1},base:'raiz',fam:'piedra'},
+    garita:{pal:{skyT:'#2a2016',skyB:'#090604',far:'#34281c',mid:'#261c12',near:'#18100a',fog:'#d8b088',ray:'#ffe8cc',dark:'#050302',moss:'#b08c64',rim:'#5a4028',acc:'#ffc070'},
+      musica:{root:45,sc:'dor',bpm:58,ch:[[0,2,4],[3,5,7],[4,6,8],[0,2,4]],mel:'flute',den:.06,bass:'drone',pad:.2,choir:.16},base:'cera',fam:'piedra'},
+    viaducto:{pal:{skyT:'#24160e',skyB:'#070302',far:'#2e1c12',mid:'#22140c',near:'#140a06',fog:'#c87a4a',ray:'#ffd0a8',dark:'#040201',moss:'#a0603a',rim:'#4a2a18',acc:'#ff8a40'},base:'raiz',fam:'piedra'},
+    anden:{pal:{skyT:'#1c1c20',skyB:'#050506',far:'#26262c',mid:'#18181c',near:'#0e0e12',fog:'#9898a8',ray:'#e4e4f0',dark:'#020203',moss:'#7c7c8c',rim:'#34343c',acc:'#c8c8a0'},base:'raiz',fam:'piedra'},
+    rampa:{pal:{skyT:'#1a1614',skyB:'#050404',far:'#242020',mid:'#181414',near:'#0e0c0b',fog:'#988c84',ray:'#e8e0d8',dark:'#020202',moss:'#7c7068',rim:'#342e2a',acc:'#d0b890'},
+      musica:{root:38,sc:'phr',bpm:72,ch:[[0,2,4],[1,3,5],[5,7,9],[0,2,4]],mel:'box',den:.09,bass:'pulse',pad:.1,choir:.1},base:'raiz',fam:'piedra'},
+    apartadero:{pal:{skyT:'#181818',skyB:'#040404',far:'#202020',mid:'#161616',near:'#0c0c0c',fog:'#888888',ray:'#e0e0e0',dark:'#020202',moss:'#707070',rim:'#303030',acc:'#c0b090'},base:'raiz',fam:'piedra'},
+    cocheras:{pal:{skyT:'#201a16',skyB:'#060504',far:'#2a221c',mid:'#1c1612',near:'#120e0a',fog:'#a8927c',ray:'#ece0d0',dark:'#030202',moss:'#8a745e',rim:'#3e3226',acc:'#e0b880'},base:'raiz',fam:'piedra'},
+    viamuerta:{pal:{skyT:'#141618',skyB:'#030404',far:'#1c2024',mid:'#121518',near:'#0a0c0e',fog:'#7c868e',ray:'#d4dce4',dark:'#010202',moss:'#646e76',rim:'#2a3036',acc:'#a8b8c8'},
+      musica:{root:36,sc:'aeo',bpm:46,ch:[[0,2,4],[5,7,9],[3,5,7],[4,6,8]],mel:'pluck',den:.05,bass:'drone',pad:.22,choir:.2},base:'raiz',fam:'piedra'},
+    placa:{pal:{skyT:'#24180e',skyB:'#070402',far:'#301e12',mid:'#22160c',near:'#160c06',fog:'#d08850',ray:'#ffd8b0',dark:'#040201',moss:'#a46a3e',rim:'#52321c',acc:'#ffa040'},
+      musica:{root:40,sc:'phr',bpm:96,ch:[[0,2,4],[1,3,5],[0,2,4],[6,8,10]],mel:'saw',den:.12,bass:'pulse',pad:.08,choir:.12},base:'cera',fam:'piedra'}},
+  lant:[[224,650],[118,650],[214,696],[30,696]],
+  tabs:[[245,650,'Una placa de latón atornillada al andén: «Bajan llenas. Suben vacías. Lo que baja no se apunta dos veces».'],
+    [40,663,'Rayado en la pared del apartadero, con un clavo: «Aquí no llega nadie a mirar. Por eso lo dejé aquí».'],
+    [80,696,'Un parte de vagón, clavado en la pared de las cocheras, con la casilla del destino en blanco.']],
+  carteles:[['← La Vía Alta · → La Garita',240,650.4],['← La Vía Muerta · → La Placa Giratoria',112,696.4]],
+  // ninguna criatura junto a un farol, a Balasto, donde se cae, donde se baja de una vagoneta o al salir de un atajo
+  enem:[
+    ['c',199,650],['f',166,645],
+    ['c',112,650],
+    ['f',82,656],
+    ['f',112,670],['f',150,674],
+    ['f',160,684],
+    ['j',72,696],['j',125,696],['c',160,696],['s',184,696],
+    ['f',50,692],['c',46,696]],
+  puertas:[{r:[251,556,2,1],abierta:()=>!!beaten.calafate,col:'#3a2e26',dib:'losa',
+      aviso:['La Vía Negra','Al fondo del pozo de la trampilla, una losa suena hueca y cede. Debajo, otro pozo, y al fondo un traqueteo de ruedas.']},
+    {r:[252,651,3,1],abierta:()=>!!beaten.guardagujas,col:'#3a3230',dib:'losa',
+      aviso:['El montacargas','Sin el Guardagujas, la trampilla del Apeadero se abre: el montacargas sube y baja de la Placa Giratoria.']}],
+  vecino:{id:'balasto',name:'Balasto, el que contaba vagones',tx:288,ty:650,voz:{g:'m',e:'mayor'},
+    spec:{e:'cera',cera:'#8a7a66',ropa:'#2a2a34',ropa2:'#16161c',acc:'farol',extra:'gorra',ojo:'#ffd080',esc:.96},
+    bark:['(Cuenta en voz baja con los dedos. Pierde la cuenta. Vuelve a empezar.)','Ciento doce. Ciento trece…','Si oyes ruedas cuesta abajo, apártate de la vía.'],
+    lineas(){
+      if(hecha('c13_sellados'))return{abrir:['Les quitamos la brea a los tres vagones. Salieron tiznadas, parpadeando, y no sabían dónde estaban.','Les dije que en una vía muerta. Se rieron. Hacía mucho que nadie se reía aquí.'],
+        galipote:['Subieron en el montacargas, de uno en uno. Galipote los esperaba arriba con el cazo caliente.','Dice que esta vez las fundirá él. Despacio.'],
+        dormir:['Siguen en la Vía Muerta, cerrados. Les llevo luz los domingos.','Nadie busca nada en una vía muerta. Por eso es el mejor sitio.'],
+        parte:['Les hice un parte a cada uno, con su nombre en la casilla del destino. «Se quedan».','Es la primera vez que esa casilla dice algo.']}[misSt('c13_sellados').v]||['…'];
+      if(beaten.guardagujas&&c13Entregados()>=3)return['Los tres en la Vía Muerta, y la Placa en silencio.','Ven, que te cuento qué hay dentro.'];
+      if(dest.f.ba_hablo)return['Tres vagones sellados: uno en el Apartadero Alto, otro en el Bajo y otro al fondo de Las Cocheras.',
+        'Súbete a una dresina y bájalos por la vía: al chocar con ellos se enganchan. Llévalos a la Vía Muerta, al oeste de Las Cocheras.',
+        'Las agujas se cambian golpeando la palanca. La luz dice por dónde sigue la vía. En los cambios de sentido la vía sube a un tope y la vagoneta vuelve sola por el otro lado.',
+        'El Guardagujas está en la Placa Giratoria. Suelta vagonetas de carbón cuesta abajo. A golpes se las devuelves: si una le da a su garita, se cae.',
+        'Si sube el farol rojo, todo se para. Si es verde, todo corre hacia ti.'];
+      dest.f.ba_hablo=1;
+      return['¡Alto! ¿Bajas o subes? Aquí todo baja o sube, nada se queda.','Soy Balasto. Contaba vagones: los que bajaban llenos a los hornos y los que subían vacíos.',
+        'Un día bajaron llenos de llamas. Embreadas, como las de arriba. Y no los apunté. A tres los dejé en los apartaderos, sin parte, para que nadie los mandara bajar.',
+        'Pero aquí abajo los vagones sin parte acaban bajando igual. El Guardagujas los encuentra.','Llévalos a la Vía Muerta. Allí no va nadie.']}},
+  mision:MB('c13_sellados','balasto',{t:'Los vagones sin parte',cond:()=>!!dest.f.ba_hablo,
+    res:'Balasto contaba los vagones que bajaban a los hornos. Tres, llenos de llamas embreadas, los escondió sin parte en los apartaderos.',
+    of:['Uno en el Apartadero Alto, otro en el Bajo y otro al fondo de Las Cocheras.','Que lleguen a la Vía Muerta, donde no va nadie.'],
+    pasos:[{txt:'Lleva los tres vagones sellados a la Vía Muerta, enganchados a una dresina',ok:()=>c13Entregados()>=3},
+      {txt:'Vence al Guardagujas, en la Placa Giratoria',ok:()=>!!beaten.guardagujas},
+      {txt:'Vuelve con Balasto, a su garita',ok:()=>zone==='La Garita de Balasto'}],
+    cie:['Los tres. Sin parte, sin destino, y en la Vía Muerta.','Dentro hay llamas embreadas, como las de Galipote. ¿Qué hacemos con ellos?'],
+    q:'Balasto tiene a los tres vagones sellados. ¿Qué le dices?',
+    fin:[['Ábrelos: que salgan las que haya dentro','abrir',{cera:2},210,1],
+      ['Súbelos en el montacargas, con Galipote','galipote',{faro:1,ceniza:1},210],
+      ['Déjalos cerrados en la Vía Muerta, donde nadie busca','dormir',{ceniza:2},210],
+      ['Hazles un parte con su nombre','parte',{faro:2},210,1]]}),
+  etapa:{n:'Capítulo XIII',t:'La Vía Negra',ep:'«Lo que baja no se apunta dos veces.»',au:'Placa del Apeadero',
+    r:'Debajo del Dique Seco el Consejo tendió una vía: vagonetas cargadas de carbón, de brea y de llamas embreadas, cuesta abajo hasta sus hornos. Subían vacías. Un guardagujas decidía, aguja a aguja, qué vagón seguía bajando y cuál se quedaba en una vía muerta.'},
+  abierto:()=>!!beaten.calafate,
+  hecho:()=>!!beaten.guardagujas,
+  antes:()=>!beaten.nevisca,
+  objetivo(){
+    if(!dest.f.cap_c13)return['En el Dique Seco, al fondo del pozo de la trampilla, una losa suena hueca',251,555];
+    if(!dest.f.ba_hablo)return['Alguien cuenta en voz alta al este del Apeadero',288,650];
+    if(c13Entregados()<3)return['Lleva los vagones sellados a la Vía Muerta: súbete a una dresina y bájalos por la vía',30,696];
+    return['Al este de Las Cocheras se baja a la Placa Giratoria',232,696]},
+  entra:1
+});
+ECHO.guardagujas=[234,710];
+NPC_BARK.balasto=NPC_BARK.balasto||[];
+
+/* ---------- el Guardagujas: jefe mediano del capítulo XIII ----------
+   Un cirio alto y flaco, con gorra de ferroviario, un farol de señales colgado del brazo y una barra de agujas más larga
+   que él. Vive arriba, en dos garitas a los lados de la Placa Giratoria, y desde ellas manda las vagonetas.
+   Mecánicas propias (ningún otro jefe las usa):
+   · la vagoneta suelta: empuja una vagoneta de carbón desde su garita y baja rodando por la vía del suelo hasta la otra
+     punta; choca con el tope, vuelve más despacio y se para. Rodando atropella; parada es un escalón.
+   · se la devuelves: a golpes de aguja una vagoneta coge velocidad hacia donde miras. Si una le da con fuerza al tope de
+     debajo de su garita, la garita tiembla, él se cae a la vía y ahí abajo le duele (y se le puede pegar un rato).
+   · el farol: lo alza en rojo (todas las vagonetas frenan en seco y se quedan quietas un rato) o en verde (todas salen
+     disparadas hacia la llama más cercana). Hay que leer el color.
+   · el silbato: el vapor sale en chorro a la altura de las garitas, de punta a punta: abajo no llega.
+   · la barra: si subes a su garita, alza la barra de agujas y barre la garita (avisa con un destello).
+   · segunda mitad: el convoy (tres vagonetas enganchadas) y el cable: cruza a la otra garita colgado del tendido y va
+     soltando carbonilla encendida donde estás (la sombra avisa).
+   Animaciones propias: la barra que empuja la vagoneta desde la garita, el farol que sube y cambia de color, el silbato
+   que tiembla y escupe vapor, la caída a la vía con la gorra volando, el subir por la escalerilla y el cruce colgado. */
+const GAX0=238*T,GAX1=268*T,GAFL=711*T,GAG=703*T,GAGO=[239*T,245*T],GAGE=[262*T,268*T];
+const gaJug=()=>typeof jugadores==='function'?jugadores().filter(l=>l&&!l.down):[p];
+const gaSp=()=>{try{return D().spd||1}catch(e){return 1}};
+function gaDanar(b,l,sx,ult){if(!l||l.inv>0)return false;golpeJ=l;b.ult=ult;return hurt(sx)}
+function gaHerir(b,n){const h=b.hidden;b.hidden=false;try{hurtBoss(n)}finally{b.hidden=h}}
+const gaGarita=lado=>lado<0?GAGO:GAGE;
+const gaCxG=lado=>{const g=gaGarita(lado);return(g[0]+g[1])/2};
+function gaQuitar(c){const i=VN_C.indexOf(c);if(i>=0)VN_C.splice(i,1);vnSoltar(c)}
+function gaLimpiarCarros(b){for(const c of(b.car||[]))gaQuitar(c);b.car=[]}
+function gaSoltar(b,n,lado){const V=VN_T.patio,dir=-lado;// sale de su garita hacia la otra punta
+  const tren=[];for(let i=0;i<n;i++){const s=lado<0?60+i*96:V.L-60-i*96;const c=vnCoche({k:'carbon',t:'patio',s,w:88,freno:0});c.home=null;c.ga=1;c.v=dir*(b.f2?520:470)*gaSp();c.d=1;tren.push(c);b.car.push(c)}
+  if(n>1){for(const c of tren){c.tren=tren}}
+  // como mucho cuatro en la vía: la más vieja se rompe
+  while(b.car.length>(b.f2?5:3)){const o=b.car.shift();burst(o.sx,o.sy-14,'#3a3430',14,220);snd('boom');gaQuitar(o)}}
+capJefe('guardagujas',{
+  nombre:'el Guardagujas',voz:{g:'m',e:'joven'},
+  arena:{gx:237,gy:704,gh:7,x0:238,x1:267,y0:697,y1:711,name:'El Guardagujas, el que manda las vías'},
+  intro:['(En una garita alta, a un lado de la Placa Giratoria, un cirio flaco con gorra de ferroviario se apoya en una barra de agujas. Un farol le cuelga del brazo.)',
+    '¿Y tu parte? Sin parte no se sube. Sin parte, se baja.','Todo lo que llega a mi placa sigue bajando. Las vagonetas, el carbón, las llamas.','Tú también. Vía libre.'],
+  corto:['(Suena una campana. Las vías tiemblan.)','Otra vez sin parte. Vía libre.'],
+  crear(A){return{x:gaCxG(1)-20,y:GAG-92,w:40,h:92,max:34,face:-1,lado:1,st:'garita',k:1.6,car:[],chorro:null,cop:[],ult:'',ultSt:'',muerto:0,
+      barra:0,farol:0,color:0,pito:0,colg:0,cruza:null,caidaT:0,senT:0,gorra:null,andar:0,quieto:0}},
+  ia(b,dt){
+    const f2=b.hp<=b.max/2,J=gaJug(),sp=gaSp();b.ventanas=1;
+    if(!b.guia){b.guia=1;if(typeof gtip==='function'&&typeof guideOn==='function'&&guideOn())gtip('boss_guardagujas','Las vagonetas del Guardagujas atropellan rodando. Golpéalas hacia su garita: si una le da al tope de debajo, se cae a la vía.')}
+    if(f2&&!b.f2){b.f2=1;say('El Guardagujas','¡Convoy! Tres enganchadas, y yo por el cable.',2.4);shake=Math.max(shake,8);snd('toll',36)}
+    const garX=gaCxG(b.lado);
+    // el farol rojo: las vagonetas quietas un rato
+    if(b.senT>0){b.senT-=dt;for(const c of b.car){c.quieto=b.senT>0?1:0;if(c.quieto)c.v=0}}
+    else for(const c of b.car)c.quieto=0;
+    gaCopos(b,dt,J);gaChorro(b,dt,J);
+    let cerca=null,dc=1e9;for(const l of J){const d=Math.abs(l.x+l.w/2-(b.x+b.w/2))+(l.y+l.h<GAG+4?0:200);if(d<dc){dc=d;cerca=l}}
+    b.barra=Math.max(0,b.barra-dt*2);
+    if(b.st==='garita'){b.x=garX-b.w/2;b.y=GAG-b.h;b.hidden=false;b.k-=dt;
+      // alguien ha subido a su garita: la barra
+      const g=gaGarita(b.lado),enG=J.find(l=>l.y+l.h<=GAG+4&&l.x+l.w>g[0]-4&&l.x<g[1]+4);
+      if(enG&&b.k<1.2){b.st='barra_av';b.k=(f2?.38:.48)/sp;b.face=Math.sign(enG.x+enG.w/2-garX)||b.face;if(!b.dijoBa){b.dijoBa=1;say('La barra','Si subes a su garita, la barre: salta cuando destelle',2.2)}}
+      else if(b.k<=0)gaElegir(b,f2,cerca)}
+    else if(b.st==='barra_av'){b.k-=dt;b.barra=Math.min(1,b.barra+dt*4);if(b.k<=0){b.st='barra';b.k=.22;b.pego=new Set();snd('whoosh')}}
+    else if(b.st==='barra'){b.k-=dt;const g=gaGarita(b.lado),caja={x:g[0]-30,y:GAG-60,w:g[1]-g[0]+60,h:64};
+      for(const l of J)if(!b.pego.has(l)&&ov(l,caja)){b.pego.add(l);if(gaDanar(b,l,garX,'barra')){l.vx=(l.x+l.w/2<garX?-1:1)*380;l.vy=-260}}
+      if(b.k<=0){b.st='garita';b.k=(f2?.7:1)/sp}}
+    else if(b.st==='suelta_av'){b.k-=dt;b.barra=Math.min(1,b.barra+dt*2);if(Math.random()<.3)burst(garX-b.lado*40,GAFL-30,'#a09080',2,60);
+      if(b.k<=0){gaSoltar(b,b.n||1,b.lado);b.st='garita';b.k=(f2?1:1.3)/sp;snd('boom');sfx(90,.5,'sawtooth',.04,60)}}
+    else if(b.st==='farol_av'){b.k-=dt;b.farol=Math.min(1,b.farol+dt*2.4);
+      if(b.k<=0){if(b.color<0){b.senT=f2?2.6:3.2;snd('chime')}else{// verde: todo corre hacia la llama más cercana
+          for(const c of b.car){const l=gaJug().sort((a,q)=>Math.abs(a.x-c.sx)-Math.abs(q.x-c.sx))[0];if(!l)continue;const dir=Math.sign(l.x+l.w/2-c.sx)||1;for(const q of c.tren){q.v=dir*Math.max(Math.abs(q.v),f2?320:280)}}
+          sfx(700,.25,'square',.03,900)}
+        b.st='garita';b.k=(f2?.9:1.2)/sp}}
+    else if(b.st==='pito_av'){b.k-=dt;b.pito=Math.min(1,b.pito+dt*1.6);if(Math.random()<.5)parts.push({x:garX+b.lado*-10,y:GAG-96,vx:rnd(-20,20),vy:-rnd(40,90),life:.5,max:.5,col:'#e0e0e8',s:4,g:-30,add:0});
+      if(b.k<=0){b.st='pito';b.k=.75;b.chorro={dir:-b.lado,t:0,pego:new Set()};sfx(880,.7,'square',.035,860);sfx(660,.7,'square',.02,650)}}
+    else if(b.st==='pito'){b.k-=dt;if(b.k<=0){b.st='garita';b.k=(f2?.8:1.1)/sp;b.pito=0}}
+    else if(b.st==='cruza'){// colgado del cable, a la otra garita, soltando carbonilla encendida
+      const C=b.cruza;C.t+=dt*sp;const k=Math.min(1,C.t/C.d);b.x=C.x0+(C.x1-C.x0)*k-b.w/2;b.y=GAG-b.h-120*Math.sin(k*Math.PI)-30;b.colg=1;
+      C.c-=dt;if(C.c<=0&&k<.9){C.c=.42/sp;const l=cerca||p;b.cop.push({x:l.x+l.w/2+rnd(-30,30),y:b.y+b.h,t:0,av:.55})}
+      if(k>=1){b.lado=-b.lado;b.st='garita';b.k=.7/sp;b.colg=0;b.face=-b.lado}}
+    else if(b.st==='cae'){// se cae de la garita a la vía: ahí abajo le duele
+      b.vy=(b.vy||0)+1800*dt;b.y+=b.vy*dt;if(!b.toco)b.x+=(b.cxF-b.x)*Math.min(1,dt*5);
+      if(b.y+b.h>=GAFL){b.y=GAFL-b.h;if(!b.toco){b.toco=1;b.k=[3.1,2.6,2.2][Math.max(0,Math.min(2,typeof diff==='number'?diff:1))];shake=Math.max(shake,10);snd('boom');burst(b.x+b.w/2,GAFL-4,'#c8b090',16,220);gaHerir(b,4)}}
+      b.k-=dt;if(b.k<=0){b.st='sube';b.k=.9/sp}}
+    else if(b.st==='sube'){b.k-=dt;const k=1-Math.max(0,b.k)/(.9/sp);b.y=GAFL-b.h-(GAFL-GAG)*k;b.x+=(garX-b.w/2-b.x)*Math.min(1,dt*8);if(b.k<=0){b.st='garita';b.k=.6/sp;b.y=GAG-b.h}}
+    if(b.gorra){const g=b.gorra;g.vy+=1200*dt;g.x+=g.vx*dt;g.y+=g.vy*dt;g.a+=dt*8;if(g.y>GAFL-6){g.y=GAFL-6;g.vx*=.6;g.vy=0}}
+    b.andar+=dt},
+  muere(b,dt){b.muerto+=dt;b.chorro=null;b.cop=[];if(b.y+b.h<GAFL){b.vy=(b.vy||0)+1600*dt;b.y=Math.min(GAFL-b.h,b.y+b.vy*dt)}
+    for(const c of b.car){c.quieto=0;c.v*=.9}},
+  limpiar(b){gaLimpiarCarros(b);b.chorro=null;b.cop=[];b.senT=0},
+  fin(b){gaLimpiarCarros(b);if(typeof ambarSoltar==='function')ambarSoltar(253*T,708*T,50);
+    VN_JAULA.vis=1;VN_JAULA.t='monta';VN_JAULA.s=0;VN_JAULA.v=0;vnPonPos(VN_JAULA);
+    startTalk('El Guardagujas',['(El Guardagujas se queda sentado en la vía, con la barra cruzada sobre las rodillas. La gorra rueda hasta el tope.)',
+      '… Nunca cambié ninguna aguja hacia arriba. Ni una vez.','Me dijeron: todo baja. Y yo miraba que bajara bien. Que no descarrilara nada.','… Lo que hay más abajo, eso nunca lo miré.'],
+      ()=>{flash=.5;say('Capítulo XIII','La Placa se ha quedado quieta. El montacargas sube al Apeadero. Balasto querrá saberlo',5);saveGame()})},
+  dibujar(b){gaDibujar(b)},
+  encima(b){}
+});
+function gaElegir(b,f2,cerca){
+  const op=f2?[['suelta',.3],['convoy',.2],['farol',.18],['pito',.14],['cruza',.18]]:[['suelta',.46],['farol',.27],['pito',.27]];
+  const ok=op.filter(([k])=>k!==b.ultSt);let tot=0;for(const[,w]of ok)tot+=w;
+  let r=Math.random()*tot,el=ok[0][0];for(const[k,w]of ok){if(r<w){el=k;break}r-=w}
+  // sin vagonetas en la vía, el farol no sirve de nada: suelta una
+  if(el==='farol'&&!b.car.length)el='suelta';
+  b.ultSt=el;const sp=gaSp();
+  if(el==='suelta'||el==='convoy'){b.st='suelta_av';b.n=el==='convoy'?3:1;b.k=(el==='convoy'?.95:(f2?.6:.75))/sp;snd('toll',60);
+    if(el==='convoy'&&!b.dijoCv){b.dijoCv=1;say('El convoy','Tres vagonetas enganchadas: no se saltan, se sube encima o se esquiva arriba',2.6)}
+    else if(!b.dijoS){b.dijoS=1;say('Vagoneta suelta','Baja rodando por la vía del suelo. Golpéala hacia su garita',2.6)}}
+  else if(el==='farol'){b.st='farol_av';b.k=.9/sp;b.farol=0;b.color=Math.random()<.5?-1:1;
+    if(!b.dijoF){b.dijoF=1;say('El farol','Rojo: todo se para. Verde: todo corre hacia ti',2.6)}}
+  else if(el==='pito'){b.st='pito_av';b.k=(f2?.7:.85)/sp;b.pito=0;if(!b.dijoP){b.dijoP=1;say('El silbato','El vapor sale a la altura de las garitas. Abajo no llega',2.4)}}
+  else{b.st='cruza';b.cruza={t:0,d:1.7,x0:gaCxG(b.lado),x1:gaCxG(-b.lado),c:.5};if(!b.dijoC){b.dijoC=1;say('El cable','Cruza colgado y suelta carbonilla donde estás',2.2)}}}
+// la vagoneta que le da al tope de debajo de su garita lo tira a la vía
+function vnAlTope(c,vi){const b=boss;if(!b||!b.alive||b.kind!=='guardagujas'||!c.ga)return;
+  const lado=c.sx<(GAX0+GAX1)/2?-1:1;if(lado!==b.lado||Math.abs(vi)<170)return;
+  if(b.st==='cae'||b.st==='sube'||b.st==='cruza')return;
+  b.st='cae';b.k=9;b.vy=-380;b.toco=0;b.barra=0;b.farol=0;b.pito=0;b.chorro=null;b.cxF=gaCxG(b.lado)-b.lado*170-b.w/2;
+  b.gorra={x:b.x+b.w/2,y:b.y,vx:-b.lado*160,vy:-320,a:0};
+  if(!b.dijoCa){b.dijoCa=1;say('¡Se cae!','La garita tiembla y el Guardagujas cae a la vía. Pégale',2.2)}}
+function vnAtropello(c,l){const b=boss;if(!b||!b.alive||b.kind!=='guardagujas'||!c.ga)return false;
+  if(gaDanar(b,l,c.sx,'vagoneta')){l.vx=Math.sign(c.v*c.d||1)*320;l.vy=-240}return true}
+function gaChorro(b,dt,J){const C=b.chorro;if(!C)return;C.t+=dt;const x0=gaCxG(b.lado),len=Math.min(1,C.t/.25)*(GAX1-GAX0);
+  const caja=C.dir>0?{x:x0,y:GAG-80,w:len,h:84}:{x:x0-len,y:GAG-80,w:len,h:84};C.caja=caja;
+  for(const l of J)if(!C.pego.has(l)&&ov(l,caja)){C.pego.add(l);gaDanar(b,l,x0,'silbato')}
+  if(C.t>.75)b.chorro=null}
+function gaCopos(b,dt,J){for(const q of b.cop){q.av-=dt;if(q.av>0)continue;q.t+=dt;q.vy=(q.vy||0)+1400*dt;q.y+=q.vy*dt;
+    for(const l of J)if(Math.abs(l.x+l.w/2-q.x)<16&&q.y>l.y&&q.y<l.y+l.h){q.fin=1;gaDanar(b,l,q.x,'carbonilla')}
+    if(q.y>=GAFL-4){q.fin=1;burst(q.x,GAFL-4,'#ff8a30',8,160)}}
+  b.cop=b.cop.filter(q=>!q.fin)}
+// la cámara: todo pasa a ras de la vía, las garitas arriba
+{const f0=clampCam;clampCam=function(){f0.apply(this,arguments);if(boss&&boss.alive&&boss.kind==='guardagujas')cam.y=Math.min(H*T-VH,GAFL-430)}}
+/* --- dibujo --- */
+function gaGaritaDib(lado,activa){const g=gaGarita(lado),x0=g[0],x1=g[1],y=GAG;ctx.save();
+  // patas, escalerilla y la caseta
+  ctx.strokeStyle='#3a3230';ctx.lineWidth=4;for(const x of[x0+6,x1-6]){ctx.beginPath();ctx.moveTo(x,y+6);ctx.lineTo(x,GAFL);ctx.stroke()}
+  ctx.lineWidth=2;for(let yy=y+20;yy<GAFL;yy+=22){ctx.beginPath();ctx.moveTo(x0+6,yy);ctx.lineTo(x1-6,yy+11);ctx.stroke()}
+  ctx.fillStyle='#2a201a';ctx.fillRect(x0-2,y-4,x1-x0+4,8);
+  ctx.fillStyle='rgba(40,30,24,.85)';ctx.fillRect(x0+4,y-110,x1-x0-8,8);ctx.fillRect(x0+4,y-110,5,106);ctx.fillRect(x1-9,y-110,5,106);
+  ctx.fillStyle=activa?'rgba(255,200,120,.10)':'rgba(255,200,120,.04)';ctx.fillRect(x0+9,y-102,x1-x0-18,98);
+  // la palanca grande de la garita
+  ctx.strokeStyle='#8a8078';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo((x0+x1)/2+lado*30,y-2);ctx.lineTo((x0+x1)/2+lado*30+(activa?-lado*10:lado*14),y-50);ctx.stroke();
+  ctx.restore()}
+function gaPlaca(){// la placa giratoria del centro, que gira despacio (su raíl cambia de largo al girar)
+  const cx=(GAX0+GAX1)/2,y=GAFL,r=4*T,a=time*.4;ctx.save();
+  ctx.fillStyle='#1c1614';ctx.beginPath();ctx.ellipse(cx,y+4,r,10,0,0,TAU);ctx.fill();ctx.strokeStyle='#4a4038';ctx.lineWidth=2;ctx.stroke();
+  const l=Math.abs(Math.cos(a))*r;ctx.strokeStyle='#8a8480';ctx.lineWidth=2.5;ctx.beginPath();ctx.moveTo(cx-l,y-1+Math.sin(a)*4);ctx.lineTo(cx+l,y-1-Math.sin(a)*4);ctx.stroke();
+  ctx.restore()}
+function gaCable(){ctx.save();ctx.strokeStyle='rgba(120,110,100,.6)';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(gaCxG(-1),GAG-150);ctx.quadraticCurveTo((GAX0+GAX1)/2,GAG-60,gaCxG(1),GAG-150);ctx.stroke();ctx.restore()}
+function gaFigura(b,x,y,dorm){// x,y: centro de los pies
+  const w=b.w,h=b.h,t=time,f=b.face||-1;ctx.save();ctx.translate(x,y);
+  if(b.st==='cae'&&b.y+b.h>=GAFL-1)ctx.rotate(-f*.9);
+  // el cuerpo: un cirio flaco, gris de hollín, con el chaleco de ferroviario
+  const g=ctx.createLinearGradient(-w/2,0,w/2,0);g.addColorStop(0,'#6a625a');g.addColorStop(.4,'#a89c8c');g.addColorStop(1,'#544c46');
+  ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(-w*.4,0);ctx.lineTo(-w*.36,-h*.9);ctx.quadraticCurveTo(0,-h-4,w*.36,-h*.9);ctx.lineTo(w*.4,0);ctx.closePath();ctx.fill();
+  ctx.fillStyle='#2a2a34';ctx.fillRect(-w*.42,-h*.62,w*.84,h*.34);ctx.fillStyle='#c8a050';ctx.fillRect(-2,-h*.58,4,4);ctx.fillRect(-2,-h*.46,4,4);
+  // la gorra (si no se le ha caído)
+  if(!b.gorra){ctx.fillStyle='#1c1c24';ctx.fillRect(-w*.42,-h-6,w*.84,8);ctx.fillRect(-w*.3,-h-14,w*.6,10);ctx.fillStyle='#c8a050';ctx.fillRect(-4,-h-12,8,4)}
+  // la mecha y la llamita
+  ctx.fillStyle='#1a1614';ctx.fillRect(-1.5,-h-22,3,10);ctx.save();ctx.globalCompositeOperation='lighter';glow(0,-h-24,14,'#ffb060',dorm?.08:.2);ctx.restore();
+  ctx.fillStyle=dorm?'rgba(255,180,90,.4)':'#ffc070';ctx.beginPath();ctx.ellipse(0,-h-26,2.6,5+Math.sin(t*10),0,0,TAU);ctx.fill();
+  // los ojos
+  const ey=-h*.78;ctx.fillStyle='#ffd090';for(const k of[-1,1]){if(dorm)ctx.fillRect(f*4+k*7-3,ey,6,1.6);else{ctx.beginPath();ctx.ellipse(f*4+k*7,ey,2.4,b.st==='barra_av'?1:2.6,0,0,TAU);ctx.fill()}}
+  // la barra de agujas
+  if(!dorm){let a;if(b.st==='barra_av')a=-2.2*b.barra;else if(b.st==='barra')a=1.4;else if(b.st==='suelta_av')a=.9+b.barra*.6;else a=.35+Math.sin(t*1.5)*.05;
+    ctx.save();ctx.translate(f*w*.3,-h*.62);ctx.scale(f,1);ctx.rotate(a);ctx.fillStyle='#4a4440';ctx.fillRect(-4,0,8,26);
+    ctx.strokeStyle='#9a928a';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(0,22);ctx.lineTo(0,120);ctx.stroke();ctx.fillStyle='#c8c0b0';ctx.fillRect(-6,116,12,8);
+    if(b.st==='barra_av'&&b.barra>.6){ctx.globalCompositeOperation='lighter';glow(0,120,20,'#fff0c0',.5)}ctx.restore();
+    // el farol, en el otro brazo
+    const fa=b.st==='farol_av'?-2.6*b.farol:.3;ctx.save();ctx.translate(-f*w*.32,-h*.6);ctx.rotate(-f*fa);ctx.fillStyle='#3a3430';ctx.fillRect(-3,0,6,24);
+    const col=b.st==='farol_av'?(b.color<0?'#ff4030':'#50f070'):'#ffd070';ctx.fillStyle='#2a2420';ctx.fillRect(-9,24,18,20);ctx.fillStyle=col;ctx.fillRect(-6,28,12,12);
+    ctx.globalCompositeOperation='lighter';glow(0,34,b.st==='farol_av'?60*b.farol:18,col,b.st==='farol_av'?.55:.25);ctx.restore();
+    // el silbato, en la gorra, que tiembla
+    if(b.pito>0){ctx.save();ctx.translate(Math.sin(t*60)*2*b.pito,-h-40);ctx.fillStyle='#c8a050';ctx.fillRect(-4,0,8,18);ctx.restore()}}
+  if(b.st==='cae'&&b.y+b.h>=GAFL-1){ctx.save();ctx.globalCompositeOperation='lighter';for(let i=0;i<3;i++)glow(rnd(-10,10),-h*.5+rnd(-10,10),14,'#fff0c0',.2);ctx.restore()}
+  ctx.restore()}
+function gaDibujar(b){gaCable();gaGaritaDib(-1,b.lado<0);gaGaritaDib(1,b.lado>0);gaPlaca();
+  if(b.dormido){gaFigura(b,b.x+b.w/2,b.y+b.h,true);return}
+  // el farol rojo: las vagonetas paradas brillan en rojo
+  if(b.senT>0){ctx.save();ctx.globalCompositeOperation='lighter';for(const c of b.car)glow(c.sx,c.sy-16,50,'#ff3020',.25);ctx.restore()}
+  // aviso de la vagoneta: la vía tiembla y chispea delante de su garita
+  if(b.st==='suelta_av'){ctx.save();ctx.strokeStyle=`rgba(255,200,120,${.3+.3*Math.sin(time*30)})`;ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(GAX0+10,GAFL-2);ctx.lineTo(GAX1-10,GAFL-2);ctx.stroke();ctx.restore()}
+  // el chorro de vapor
+  if(b.chorro&&b.chorro.caja){const c=b.chorro.caja;ctx.save();const a=Math.max(0,1-b.chorro.t/.75);ctx.fillStyle=`rgba(230,232,240,${.55*a+.2})`;
+    for(let x=c.x;x<c.x+c.w;x+=26){ctx.beginPath();ctx.arc(x+13,c.y+c.h/2+Math.sin(x*.1+time*20)*8,24+8*Math.sin(x*.3+time*12),0,TAU);ctx.fill()}ctx.restore()}
+  if(b.st==='pito_av'){ctx.save();ctx.strokeStyle=`rgba(230,232,240,${.25+.25*b.pito})`;ctx.setLineDash([10,10]);ctx.lineWidth=2;const y=GAG-40;ctx.beginPath();ctx.moveTo(GAX0+10,y);ctx.lineTo(GAX1-10,y);ctx.stroke();ctx.setLineDash([]);ctx.restore()}
+  // la carbonilla que cae, con su sombra
+  for(const q of b.cop){ctx.save();if(q.av>0){ctx.fillStyle=`rgba(0,0,0,${.35+.3*(1-q.av/.55)})`;ctx.beginPath();ctx.ellipse(q.x,GAFL-2,16,4,0,0,TAU);ctx.fill()}
+    else{ctx.fillStyle='#2a2220';ctx.beginPath();ctx.arc(q.x,q.y,7,0,TAU);ctx.fill();ctx.globalCompositeOperation='lighter';glow(q.x,q.y,16,'#ff7a20',.45)}ctx.restore()}
+  gaFigura(b,b.x+b.w/2,b.y+b.h,false);
+  if(b.colg){ctx.save();ctx.strokeStyle='#8a8078';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(b.x+b.w/2,b.y);ctx.lineTo(b.x+b.w/2,b.y-26);ctx.stroke();ctx.restore()}
+  if(b.gorra){const g=b.gorra;ctx.save();ctx.translate(g.x,g.y);ctx.rotate(g.a);ctx.fillStyle='#1c1c24';ctx.fillRect(-16,-4,32,8);ctx.fillRect(-11,-12,22,9);ctx.restore()}
+  if(b.fl>0){ctx.save();ctx.globalCompositeOperation='lighter';glow(b.x+b.w/2,b.y+b.h/2,60,'#ffe0a0',Math.min(.5,b.fl*4));ctx.restore()}}
+// fuera del combate: las garitas y la placa (y él dormido en la suya, si no está vencido)
+// (dormido, lo dibuja su molde: aquí sólo la Placa cuando ya está vencido)
+function gaQuieta(){if(!beaten.guardagujas||GAX1<cam.x-60||GAX0>cam.x+VW+60||GAFL<cam.y-20||690*T>cam.y+VH)return;gaCable();gaGaritaDib(-1,false);gaGaritaDib(1,false);gaPlaca()}
+{const f0=drawEnemies;drawEnemies=function(){const r=f0.apply(this,arguments);try{if(!(boss&&boss.kind==='guardagujas'))gaQuieta()}catch(e){}return r}}
+// la región se ve como tal: el foso del viaducto ardiendo, los vagones viejos de las cocheras, las señales
+function c13Decorado(){
+  if(!(cam.x<297*T&&cam.x+VW>3*T&&cam.y<713*T&&cam.y+VH>550*T))return;
+  const vis=(x,y,w,h)=>x+w>cam.x-20&&x<cam.x+VW+20&&y+h>cam.y-20&&y<cam.y+VH+20;ctx.save();
+  // la cuerda del pozo de la losa
+  if(vis(246*T,556*T,12*T,86*T)){ctx.strokeStyle='rgba(120,96,70,.5)';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(252*T,556*T);ctx.lineTo(252*T+Math.sin(time*.5)*6,641*T);ctx.stroke()}
+  // la carbonilla del foso del viaducto
+  if(vis(142*T,652*T,50*T,8*T)){ctx.save();ctx.globalCompositeOperation='lighter';for(let i=0;i<12;i++){const x=(144+i*4)*T;glow(x,658*T,40,'#ff5a1a',.12+.06*Math.sin(time*2+i))}ctx.restore()}
+  // vagones viejos, volcados, en Las Cocheras
+  for(const[x,r]of[[90,.2],[172,-.15],[212,.1]]){const X=x*T,Y=697*T;if(!vis(X-60,Y-60,120,60))continue;ctx.save();ctx.translate(X,Y-10);ctx.rotate(r);
+    ctx.fillStyle='#1e1a18';ctx.fillRect(-40,-24,80,24);ctx.strokeStyle='#3a3430';ctx.lineWidth=2;ctx.strokeRect(-40,-24,80,24);ctx.restore()}
+  // las señales de la vía: postes con su farolillo apagado
+  for(const[x,y]of[[200,651],[100,651],[66,697],[220,697]]){const X=x*T,Y=y*T;if(!vis(X-20,Y-130,40,130))continue;
+    ctx.fillStyle='#2a2422';ctx.fillRect(X-2,Y-110,4,110);ctx.fillStyle='#1a1614';ctx.fillRect(X-8,Y-120,16,16);ctx.fillStyle='rgba(255,80,40,.25)';ctx.beginPath();ctx.arc(X,Y-112,4,0,TAU);ctx.fill()}
+  ctx.restore()}
+{const f0=drawEnemies;drawEnemies=function(){try{c13Decorado()}catch(e){}return f0.apply(this,arguments)}}
 /* ---------- Historia de Pavesa · Capítulo I: Las Ruinas del Faro ----------
    Pavesa despierta dentro de la linterna caída del Faro Mayor, la de la facción que mandaba. Alguien le dijo su nombre
    muy bajito al encenderla y se fue. En la Estafeta del Faro, Hollín, el mensajero, ordena cartas que nadie va a leer:

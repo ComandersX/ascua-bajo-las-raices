@@ -15,6 +15,43 @@ Las versiones para descargar están en [Releases](https://github.com/ComandersX/
 
 Cambios que ya se pueden probar en la web y que entrarán en la próxima versión para Windows y móvil.
 
+**Añadido (el Cuaderno de la llama)**
+- **El Cuaderno de la llama: un libro antiguo con todo lo que sabes hacer.** Se abre con **G** (o desde Pausa › Tu viaje › Cuaderno de la llama).
+  - Tiene tapas de cuero con cantoneras de latón, páginas de pergamino, un marcapáginas de tela y pestañas para cada sección. Al abrirlo, la tapa gira sobre el lomo. Las hojas se pasan como en un libro de verdad, con su sombra y su curva, y al saltar lejos pasan varias de golpe.
+  - La primera página es la portada con el índice: ↑ ↓ eligen y Enter lleva a la página.
+  - Cada cosa que sabes hacer tiene su pliego:
+    - a la izquierda, una lámina con un vídeo corto que se repite: la propia llama haciendo el movimiento;
+    - debajo, la tecla del teclado y el botón del mando de cada acción, que se encienden justo cuando hay que pulsarlos;
+    - a la derecha, con letra capital: cómo se hace, cuándo usarlo, ventajas e inconvenientes.
+  - Hay páginas para:
+    - moverse: andar y saltar, la Embestida (la barrida), el doble salto, trepar por paredes y la Zambullida (el Picado en la secuela);
+    - luchar: el golpe de cada arma, golpear arriba y abajo, curarse, los combos y el remate, y la parada;
+    - las técnicas;
+    - poderes: la Chispa, la habilidad y la definitiva de tu llama, y el Farero;
+    - tu llama y el mundo: el farol, el crisol, el inventario, el armario, las Ceras Perdidas, las pruebas de los altares, las piedras imán y el mapa.
+  - ← → pasan la hoja y ↑ ↓ saltan de sección. Con el ratón se pueden pulsar las pestañas y los bordes de las hojas.
+- **Las páginas se desbloquean.** Lo que aún no tienes sale como «Página sellada», con un sello de lacre y una pista de dónde conseguirlo.
+  - Cuando consigues algo nuevo (un poder de un guardián, una técnica de la tienda, tu primer objeto…), el libro se abre solo en su página en cuanto estás tranquila: sin criaturas cerca, en el suelo y sin ceremonias ni diálogos a medias.
+  - El sello se parte, el vídeo aparece, la tinta escribe la página y cae un sello rojo de «¡Nuevo!».
+  - Jugando en línea sólo sale un aviso, para no frenar a nadie.
+- **Las técnicas tienen su sección en el cuaderno.** Cada una tiene una lámina con su vídeo: Tres pabilos, Mecha al cielo, Estocada de vela, Gota de cera, Remolino, Salto de pavesa y Eco de mecha.
+  - La secuencia se ve con las teclas y con los botones del mando, que se encienden en orden.
+  - También se ven su espera, sus ramas, el nivel que tienes y la rama que llevas elegida.
+- **El tutorial ahora es de práctica.** En vez de carteles, encima de la llama salen las teclas que toca pulsar, laten en el momento justo («¡ahora!») y cuentan los intentos hasta que te sale.
+  - Enseña a moverte, saltar alto, golpear, rematar, golpear arriba y abajo y curarte.
+  - También la habilidad, la Chispa, las paredes, el doble salto, la Zambullida, embestir en el suelo y en el aire, las grietas, el mapa y el cuaderno.
+  - Con la guía apagada no sale.
+- **Opciones › Controles, rehecha.** A la izquierda, todas las acciones con su tecla principal y la alternativa (ahora con el Cuaderno). A la derecha, un panel nuevo de **Atajos rápidos** con dibujos de las teclas:
+  - golpe arriba y abajo, la Zambullida y el Remate;
+  - apuntar la definitiva y curarse;
+  - descansar en el farol y entrar en una grieta;
+  - el armario desde la pausa y el cuaderno;
+  - el ratón y la segunda llama.
+- Los textos del cuaderno y del tutorial muestran la tecla que tenga puesta cada jugador (o el botón del mando).
+
+**Cambiado (el crisol)**
+- **Las vetas del crisol se cambian gratis.** Desde el nivel 3, en cualquier farol puedes pasar de una veta a la otra cuantas veces quieras, sin gastar nada (antes sólo se podía refundir en el nivel 4, pagando ceniza). En el nivel 3, la misma ventana deja fundir el nivel 4.
+
 **Añadido (técnicas de combate)**
 - **Técnicas: combos de varias teclas.** Además del golpe de siempre, ahora se pueden encadenar siete técnicas, cada una con su secuencia y su espera:
   - **Tres pabilos** (golpe, golpe, golpe): el tercer tajo seguido barre por delante, más ancho y más fuerte.

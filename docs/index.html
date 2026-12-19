@@ -145,7 +145,7 @@ footer{color:#5d6a7c;font-size:14px;margin-top:18px}
 <script>
 {
 const cv=document.getElementById('c'),ctx=cv.getContext('2d',{alpha:false});
-const VW=960,VH=540,T=32,W=300,H=758,OCU_H0=185,MAZ_Y0=716;
+const VW=960,VH=540,T=32,W=300,H=838,OCU_H0=185,MAZ_Y0=796;
 const MOVIL=matchMedia('(pointer:coarse)').matches;
 if(MOVIL)document.body.classList.add('movil');
 let RS=1,hiRes=true;try{if(localStorage.getItem('ascua-nitidez')==='0')hiRes=false}catch(e){}
@@ -7706,38 +7706,53 @@ function drawProjS(){
   for(const o of proj)if(o.k==='fire'){const cx=o.x+o.w/2,fy=o.y+o.h,a=Math.min(1,o.life*2);light(cx,fy-6,110,.6*a,'#ff9a40');
     emis.push(()=>{ctx.globalAlpha=a;for(let k=0;k<3;k++)flame(ctx,o.x+8+k*12,fy,.42+.1*Math.sin(time*9+k),1);ctx.globalAlpha=1})}
 }
-/* ---------- los guardianes se recuperan si los dejas tranquilos (hasta el 100 %) ----------
-   Regla de la autora: tras JEFE_ESPERA segundos sin recibir un golpe, el guardián recobra vida poco a poco (un 3 % por
-   segundo, cada vez más deprisa hasta el 5 %) y llega hasta el 100 %, sin tope. Las motas de luz se le meten dentro y la
-   barra late. Un golpe lo corta en seco. No pasa mientras está escondido ni mientras tú estás caída; agotado o cambiando
+/* ---------- los guardianes se recuperan si los dejas tranquilos (hasta el 100 %, como mucho dos veces) ----------
+   Regla de la autora: tras un rato sin recibir un golpe, el guardián recobra vida poco a poco (un 2 % por segundo, cada
+   vez más deprisa hasta el 3,5 %) y puede llegar hasta el 100 %. El rato no es fijo: se sortea cada vez entre
+   JEFE_ESPERA y JEFE_ESPERA2 segundos. Como mucho se cura JEFE_CURAS veces por combate (cuenta cada vez que empieza
+   a curarse, aunque un golpe lo corte); después ya no se recupera. Las motas de luz se le meten dentro y la
+   barra late. Un golpe lo corta en seco. El rato que una llama pasa curándose no le cuenta al guardián: mientras
+   alguna se cura, su espera se para y, si ya se estaba curando él, también se para (no se curan los dos a la vez). No pasa mientras está escondido ni mientras tú estás caída; agotado o cambiando
    de fase espera, y sigue después.
    Los jefes de capítulo a los que sólo se puede pegar en ciertos momentos llevan b.ventanas=1: para ellos cuenta como
    ataque cualquier tajo de una llama, acierte o no (si sólo contara acertarles, se curarían mientras esperas tu momento).
-   Se curan igual, hasta el 100 %, si dejas de atacar; y aunque estén escondidos, porque a algunos nunca se les ve. */
-const JEFE_ESPERA=7;
-{const f0=hurtBoss;hurtBoss=function(n){if(boss){boss._calma=0;boss._rec=0}return f0.apply(this,arguments)}}
-{const f0=updateBoss;updateBoss=function(dt){f0.apply(this,arguments);const b=boss;
+   Se curan igual, hasta el 100 %, si dejas de atacar; y aunque estén escondidos, porque a algunos nunca se les ve.
+   Vale para todos: jefes de zona, de capítulo, de Pavesa y Tea, revanchas, precuela, secuela y mazmorras. */
+const JEFE_ESPERA=11,JEFE_ESPERA2=19,JEFE_CURAS=2;
+const jefeEspera=b=>(b._espera==null&&(b._espera=JEFE_ESPERA+Math.random()*(JEFE_ESPERA2-JEFE_ESPERA)),b._espera);
+// un golpe corta la cura y sortea otra espera
+function jefeCalma0(b){b._curando=0;b._calma=0;b._rec=0;b._espera=null}
+{const f0=hurtBoss;hurtBoss=function(n){if(boss)jefeCalma0(boss);return f0.apply(this,arguments)}}
+// la cura de cualquier guardián, un paso de dt; la llaman este envoltorio y los jefes que no pasan por él (los de las mazmorras)
+function jefeRecupera(b,dt){
   if(!b||!b.alive||b.hp==null||!b.max)return;
   // cualquier daño cuenta como golpe (la aguja, la zambullida, el sangrado…), no solo lo que pasa por hurtBoss
-  if(b._hpv!=null&&b.hp<b._hpv-1e-6){b._calma=0;b._rec=0}b._hpv=b.hp;
-  if(b.ventanas&&jugadores().some(q=>q&&!q.down&&q.atk>0)){b._calma=0;b._rec=0}
+  if(b._hpv!=null&&b.hp<b._hpv-1e-6)jefeCalma0(b);b._hpv=b.hp;
+  if(b.ventanas&&jugadores().some(q=>q&&!q.down&&q.atk>0))jefeCalma0(b);
   if((b.hidden&&!b.ventanas)||state!=='play'||p.hp<=0){b._rec=0;return}
   if(b.agot>0||b.transT>0){b._rec=Math.max(0,(b._rec||0)-dt*3);return}
+  // mientras una llama se cura, el guardián no cuenta ese rato ni se cura
+  if(jugadores().some(q=>q&&!q.down&&q.heal>0)){b._rec=Math.max(0,(b._rec||0)-dt*3);return}
   b._calma=(b._calma||0)+dt;
-  if(b._calma<JEFE_ESPERA||b.hp>=b.max){b._rec=Math.max(0,(b._rec||0)-dt*3);return}
-  const v=Math.min(.05,.03+(b._calma-JEFE_ESPERA)*.002);
+  // fuera de una cura (o al acabarla, curado del todo) se apaga; y si ya gastó sus curas, no empieza otra
+  if(b._calma<jefeEspera(b)||b.hp>=b.max){b._curando=0;b._rec=Math.max(0,(b._rec||0)-dt*3);return}
+  if(!b._curando&&(b._curas||0)>=JEFE_CURAS){b._rec=Math.max(0,(b._rec||0)-dt*3);return}
+  // empieza una cura: cuenta como uno de sus usos
+  if(!b._curando){b._curando=1;b._curas=(b._curas||0)+1}
+  const v=Math.min(.035,.02+(b._calma-b._espera)*.0015);
   b.hp=Math.min(b.max,b.hp+b.max*v*dt);b._hpv=b.hp;b._rec=Math.min(1,(b._rec||0)+dt*3);
-  if(!b._avisoRec){b._avisoRec=1;say('El guardián se recupera','Si pasa mucho rato sin golpes, recobra vida hasta curarse del todo.',3)}
+  if(!b._avisoRec){b._avisoRec=1;say('El guardián se recupera','Si pasa un rato sin golpes, recobra vida. Como mucho, dos veces por combate.',3)}
   // motas que vuelven a su cuerpo
   if(Math.random()<.5){const cx=b.x+b.w/2,cy=b.y+(b.h||60)/2,a=Math.random()*TAU,d=rnd(60,110),t=rnd(.45,.7);
-    parts.push({x:cx+Math.cos(a)*d,y:cy+Math.sin(a)*d,vx:-Math.cos(a)*d/t,vy:-Math.sin(a)*d/t,life:t,max:t,col:Math.random()<.5?'#9effa8':'#fff1b0',s:rnd(2,3.5),g:0,add:1})}}}
+    parts.push({x:cx+Math.cos(a)*d,y:cy+Math.sin(a)*d,vx:-Math.cos(a)*d/t,vy:-Math.sin(a)*d/t,life:t,max:t,col:Math.random()<.5?'#9effa8':'#fff1b0',s:rnd(2,3.5),g:0,add:1})}}
+{const f0=updateBoss;updateBoss=function(dt){f0.apply(this,arguments);jefeRecupera(boss,dt)}}
 {const f0=hud;hud=function(){f0.apply(this,arguments);const b=boss;if(!b||!b.alive||!(b._rec>0))return;
   const w=460,x=(VW-w)/2,y=VH-34,k=b._rec,pu=.5+.5*Math.sin(time*8);
   ctx.save();ctx.globalCompositeOperation='lighter';ctx.globalAlpha=k*(.35+.35*pu);ctx.fillStyle='#8dffa0';
   ctx.beginPath();ctx.roundRect(x,y,w*b.hp/b.max,8,4);ctx.fill();
   ctx.globalAlpha=k*.8;ctx.strokeStyle='#b8ffc0';ctx.lineWidth=1.5;ctx.beginPath();ctx.roundRect(x-6,y-5,w+12,18,9);ctx.stroke();
   ctx.globalCompositeOperation='source-over';ctx.globalAlpha=k;ctx.font='bold 13px "Alegreya Sans",sans-serif';ctx.textAlign='left';ctx.fillStyle='#b8ffc0';ctx.shadowColor='#000';ctx.shadowBlur=6;
-  ctx.fillText('✚ se recupera',x+w+14,y+8);ctx.restore()}}
+  ctx.fillText('✚ se recupera ('+(b._curas||1)+'/'+JEFE_CURAS+')',x+w+14,y+8);ctx.restore()}}
 /* ---------- volver a un guardián sin pararlo todo ----------
    La primera vez, el guardián se presenta y el juego espera a que lo leas. Al volver (después de apagarte, por
    ejemplo) ya no se detiene nada: su frase sale abajo y se va sola, y el combate empieza tras un respiro corto. */
@@ -10030,9 +10045,9 @@ function mzJefeEmpieza(k,r,area){const J=MZJ['mz_'+k];if(!J)return;
   say(area?`${J.nombre} (jefe de área)`:J.nombre,J.frase||'',2.6)}
 setTimeout(()=>{
   {const f0=updateBoss;updateBoss=function(dt){const b=boss,J=b&&MZJ[b.kind];if(!J)return f0.apply(this,arguments);
-    b.fl-=dt;b.t-=dt;b._calma=0;
+    b.fl-=dt;b.t-=dt;
     if(!b.alive){if(J.muere)try{J.muere(b,dt)}catch(e){}if(b.t<=0)finishBoss(b);return}
-    if(b.gracia>0)return;J.ia(b,dt,b.A)}}
+    if(b.gracia>0){b._calma=0;return}J.ia(b,dt,b.A);jefeRecupera(b,dt)}}
   {const f0=drawBoss;drawBoss=function(){const b=boss,J=b&&MZJ[b.kind];if(!J)return f0.apply(this,arguments);J.dibujar(b,b.A)}}
   {const f0=finishBoss;finishBoss=function(b){const J=MZJ[b.kind];if(!J)return f0.apply(this,arguments);
     if(J.limpiar)try{J.limpiar(b)}catch(e){}boss=null;proj=[];
@@ -19516,6 +19531,525 @@ function c13Decorado(){
     ctx.fillStyle='#2a2422';ctx.fillRect(X-2,Y-110,4,110);ctx.fillStyle='#1a1614';ctx.fillRect(X-8,Y-120,16,16);ctx.fillStyle='rgba(255,80,40,.25)';ctx.beginPath();ctx.arc(X,Y-112,4,0,TAU);ctx.fill()}
   ctx.restore()}
 {const f0=drawEnemies;drawEnemies=function(){try{c13Decorado()}catch(e){}return f0.apply(this,arguments)}}
+/* ---------- Capítulo XIV: La Calamita ----------
+   La Vía Negra no acababa en los hornos. Antes, al final de la vía, el Consejo descargaba las llamas embreadas en un
+   muelle y las pasaba, de una en una, por delante de la Calamita: una veta de piedra imán tan grande como una montaña.
+   Dentro de cada pabilo hay un alma de plomo, un hilo de metal que lo tiene derecho; sin ella la mecha se dobla y ya no
+   hay llama que vuelva a prender. La Calamita se las arrancaba. El Desalmador, desde su grúa, las iba despegando de la
+   piedra y las mandaba más abajo, a los hornos. Las paredes siguen llenas de almas que nadie recogió.
+   Región nueva debajo de todo (la principal pasa de H 716 a 796; las mazmorras siguen a H): al vencer al Guardagujas
+   cede una losa en el suelo de La Bajada de la Placa y un pozo (x 231–233) baja a El Muelle. Al este, La Casilla de
+   Herrumbre. Al oeste, La Galería de las Almas (un foso que se cruza de imán en imán), El Pozo de las Calamitas (arriba,
+   El Nicho del Alma; abajo, el paso a La Chimenea Imantada) y Las Cribas (otro foso, más ancho). Al este de Las Cribas,
+   La Antesala baja a El Banco de Desalmar, donde espera el Desalmador. Atajo: al vencerlo se abren la puerta este del
+   banco y la trampilla de la Casilla, unidas por un pozo.
+   Mecánica propia: los polos. Hay piedras imán rojas y azules. Al golpear una, la aguja coge su polo (rojo o azul) y la
+   piedra te despide con fuerza. Las piedras del polo contrario te atraen y te sujetan (de ellas te sueltas saltando);
+   las del mismo polo te apartan. Con eso se cruzan fosos colgando de piedra en piedra, se cambia de polo a media
+   cadena y se sube por una chimenea en zigzag. Al pisar suelo un momento, la aguja pierde el polo.
+   Criaturas nuevas: las virutas, nubes de limaduras rojas o azules pegadas a la roca. Si llevas el polo contrario se
+   te tiran encima; si llevas el mismo, huyen. Un golpe las deshace. */
+const C14={x0:2,x1:298,y0:716,y1:792};
+function c14Mancha(cx,cy,rx,ry,s,ymin){
+  for(let y=Math.floor(cy-ry-2);y<=cy+ry+2;y++)for(let x=Math.floor(cx-rx-2);x<=cx+rx+2;x++){
+    if(x<C14.x0+1||x>C14.x1-1||y<(ymin||C14.y0+1)||y>C14.y1-1)continue;
+    const dx=(x-cx)/rx,dy=(y-cy)/ry,d=dx*dx+dy*dy,n=hr(x*4.31+y*6.07+s)*.3+.2*Math.sin(x*.61+s)*Math.cos(y*.47+s*.5);
+    if(d<.78+n)set(x,y,0)}}
+
+/* --- las piedras imán --- */
+const MG=[];
+const MG_R=7.5*T,MG_COL={1:'#e8483a','-1':'#3c7ce8'},MG_CLARO={1:'#ffb0a0','-1':'#a8c8ff'};
+// una piedra: casillas x, y, w, h; pol 1 = roja, -1 = azul
+function mgPiedra(x,y,w,h,pol,o){const S=Object.assign({x,y,w,h,pol,rx:x*T,ry:y*T,rw:w*T,rh:h*T,t:0,bloq:0,chat:[]},o||{});S.cx=S.rx+S.rw/2;S.cy=S.ry+S.rh/2;MG.push(S);return S}
+const mgJug=()=>typeof jugadores==='function'?jugadores().filter(l=>l&&!l.down):[p];
+const mgSpd=()=>{try{return D().spd||1}catch(e){return 1}};
+// distancia de un punto a la caja de la piedra
+function mgDist(S,x,y){const dx=Math.max(S.rx-x,0,x-(S.rx+S.rw)),dy=Math.max(S.ry-y,0,y-(S.ry+S.rh));return Math.hypot(dx,dy)}
+// ¿hay roca entre la llama y la piedra? (las casillas de la propia piedra no cuentan)
+function mgVe(S,x,y){const dx=S.cx-x,dy=S.cy-y,n=Math.ceil(Math.hypot(dx,dy)/14);
+  for(let i=1;i<n;i++){const px=x+dx*i/n,py=y+dy*i/n;if(px>=S.rx-2&&px<=S.rx+S.rw+2&&py>=S.ry-2&&py<=S.ry+S.rh+2)return true;
+    if(solid(get(Math.floor(px/T),Math.floor(py/T))))return false}return true}
+function mgSoltar(l,S,ign){l._peg=null;if(S&&ign)(l._mgIgn||(l._mgIgn=new Map())).set(S,time+ign)}
+// la aguja coge el polo de la piedra y la piedra la despide
+function mgCargar(l,S,fuerza){const cx=l.x+l.w/2,cy=l.y+l.h/2;l._pol=S.pol;l._polT=0;l._polEdad=0;S.t=.45;
+  if(l._peg)mgSoltar(l,l._peg,.25);
+  let dx=cx-S.cx,dy=cy-S.cy;const d=Math.hypot(dx,dy)||1;dx/=d;dy/=d;
+  // si estás casi encima o debajo, el empujón sale sobre todo de lado (hacia donde miras al revés)
+  const v=(fuerza||760);if(dy>.6){l._mgVx=(l.face||1)*v*.8;l.vy=-60}else{l._mgVx=dx*v;l.vy=Math.min(dy*v*.8-420,-340)}l.onG=false;
+  l._mgLz=.3;snd('hit');sfx(S.pol>0?520:390,.22,'triangle',.05,S.pol>0?780:260);burst(S.cx,S.cy,MG_COL[S.pol],10,220);
+  if(l===p&&!dest.f.c14_polo){dest.f.c14_polo=1;say('Los polos','Tu aguja ha cogido el polo de la piedra, y la piedra te despide. Las del color contrario te atraen y te sujetan; las del mismo, te apartan.',4)}}
+// la piedra a la que está pegada una llama, y dónde
+function mgPegar(l,S){const cx=l.x+l.w/2,cy=l.y+l.h/2;
+  const izq=S.rx-(l.x+l.w),der=l.x-(S.rx+S.rw),arr=S.ry-(l.y+l.h),aba=l.y-(S.ry+S.rh);
+  // el lado más cercano
+  // un lado pegado a la roca no sujeta: sólo los que dan al aire
+  const roca=(x0,y0,w,h)=>{for(let y=y0;y<y0+h;y++)for(let x=x0;x<x0+w;x++)if(!solid(get(x,y)))return false;return true};
+  const ok={izq:!roca(S.x-1,S.y,1,S.h),der:!roca(S.x+S.w,S.y,1,S.h),arr:!roca(S.x,S.y-1,S.w,1),aba:!roca(S.x,S.y+S.h,S.w,1)};
+  // las de pared sujetan sólo por la cara que da al hueco
+  if(ok.izq!==ok.der&&S.col==null&&S.cadena==null){ok.arr=ok.aba=false}
+  if(S.col!=null||S.cadena!=null){ok.arr=false}
+  const m=Math.max(ok.izq?izq:-1e9,ok.der?der:-1e9,ok.arr?arr:-1e9,ok.aba?aba:-1e9);let lado;
+  // las que cuelgan del techo (de una columna o de una cadena) sólo sujetan por debajo
+  if((ok.aba&&m===aba)||S.col!=null||S.cadena!=null){l.y=S.ry+S.rh;lado='abajo'}else if(ok.arr&&m===arr){l.y=S.ry-l.h;lado='arriba'}else if(ok.izq&&m===izq){l.x=S.rx-l.w;lado='izq'}else{l.x=S.rx+S.rw;lado='der'}
+  if(lado==='abajo'||lado==='arriba')l.x=Math.max(S.rx-l.w*.5,Math.min(S.rx+S.rw-l.w*.5,cx-l.w/2));
+  else l.y=Math.max(S.ry-l.h*.5,Math.min(S.ry+S.rh-l.h*.5,cy-l.h/2));
+  l._peg=S;l._mgVy=null;l._pegLado=lado;l._pegX=l.x-S.rx;l._pegY=l.y-S.ry;l._pegT=0;l.vy=0;l._mgVx=0;l.vx=0;
+  snd('door');sfx(180,.12,'square',.04,120);burst(l.x+l.w/2,l.y+l.h/2,MG_COL[S.pol],6,120);
+  if(l===p&&!dest.f.c14_pega){dest.f.c14_pega=1;say('Te sujeta','Una piedra del polo contrario te tiene sujeta: salta para soltarte',3)}}
+function mgSalta(l){return l===p?!!(hit.j):!!(l._mgJ||l._vnJ)}
+function mgTick(dt){const J=mgJug();
+  for(const S of MG){S.t=Math.max(0,S.t-dt)}
+  for(const l of J){
+    if(l._mgVx==null)l._mgVx=0;
+    if(l._mgPX!=null&&Math.hypot(l.x-l._mgPX,l.y-l._mgPY)>4*T){l._mgVx=0;l._peg=null;l._pol=0}
+    l._mgPX=l.x;l._mgPY=l.y;
+    // golpes de aguja: cargan de polo y despiden (y deshacen la chatarra pegada)
+    if(l.atk>0){const o=p;p=l;let hb=null;try{hb=atkBox()}catch(e){}finally{p=o}
+      if(hb)for(const S of MG){if(S.off||S.movil||l.hitSet&&l.hitSet.has(S))continue;if(Math.abs(S.cx-hb.x)>400||Math.abs(S.cy-hb.y)>400)continue;
+        if(!ov(hb,{x:S.rx-4,y:S.ry-4,w:S.rw+8,h:S.rh+8}))continue;l.hitSet&&l.hitSet.add(S);
+        if(S.chat&&S.chat.length){S.chat.pop();S.bloq=S.chat.length;snd('hit');burst(S.cx,S.cy,'#8a8a90',8,180);continue}
+        mgCargar(l,S)}}
+    // pegada a una piedra
+    if(l._peg){const S=l._peg;l._pegT+=dt;
+      if(S.off||!l._pol||l._pol===S.pol||S.bloq){const d=l._pol===S.pol;mgSoltar(l,S,.35);if(d){l._mgVx=(l.x+l.w/2<S.cx?-1:1)*420;l.vy=-200}continue}
+      l.x=S.rx+l._pegX;l.y=S.ry+l._pegY;l.vy=0;l.vx=0;l._mgVx=0;l.onG=false;l.coyote=0;
+      const suelta=mgSalta(l)||(l!==p&&l._pegT>1.4)||(l===p&&down.d&&hit.d);
+      if(suelta){const L=l._pegLado,dir=down.r&&l===p?1:down.l&&l===p?-1:(l.face||1);mgSoltar(l,S,.7);l._mgLibre=.14;
+        if(L==='izq'||L==='der'){const s=L==='izq'?-1:1;l._mgVx=s*430;l.vy=-560;l.face=s}
+        else if(L==='abajo'){l._mgVx=dir*460;l.vy=40;l.y+=2}
+        else{l.vy=-620;l._mgVx=dir*200}
+        sfx(300,.08,'triangle',.03,420)}
+      l._mgPX=l.x;l._mgPY=l.y;continue}
+    // la aguja pierde el polo si pisas suelo un momento
+    l._polEdad=(l._polEdad==null?9:l._polEdad)+dt;
+    if(l._pol){if(l.onG){l._polT=(l._polT||0)+dt;if(l._polT>.9){l._pol=0;l._polT=0;sfx(260,.1,'sine',.02,200)}}else l._polT=0}
+    // la fuerza de las piedras (y del disco del Desalmador, si lo hay)
+    let ax=0,ay=0,peg=null,atr=0;const cx=l.x+l.w/2,cy=l.y+l.h/2;l._mgVe=null;
+    l._mgLibre=Math.max(0,(l._mgLibre||0)-dt);
+    if(l._pol&&l._mgLibre<=0){let best=null;
+      for(const S of MG){if(S.off||S.bloq)continue;const d=mgDist(S,cx,cy),R=MG_R*(S.fuerza||1);if(d>R)continue;
+        const ign=l._mgIgn&&l._mgIgn.get(S);if(ign&&ign>time)continue;if(!mgVe(S,cx,cy))continue;
+        // de las contrarias manda la más cercana; las que quedan por debajo cuentan algo menos (se sube mejor que se baja)
+        if(S.pol!==l._pol){const e=d/R*(S.ry>cy+T*.5?1.35:1);if(!best||e<best.e)best={S,d,R,e}}
+        else{let ux=S.cx-cx,uy=S.cy-cy;const n=Math.hypot(ux,uy)||1;const k=1-d/R,a=3400*k*k*(S.fuerza||1);ax-=ux/n*a;ay-=uy/n*a}}
+      // sólo tira la piedra contraria más cercana, hacia su cara más próxima
+      if(best){const S=best.S,d=best.d,k=1-d/best.R;let qx=Math.max(S.rx,Math.min(S.rx+S.rw,cx)),qy=Math.max(S.ry,Math.min(S.ry+S.rh,cy));
+        if(S._pared==null){const r=(x)=>{for(let y=S.y;y<S.y+S.h;y++)if(!solid(get(x,y)))return false;return true};const a=r(S.x-1),b=r(S.x+S.w);S._pared=(a!==b&&S.col==null&&S.cadena==null)?(a?1:-1):0}
+        if(S._pared){qx=S._pared>0?S.rx+S.rw+l.w/2:S.rx-l.w/2;qy=S.cy}
+        else if(S.col!=null||S.cadena!=null){qx=Math.max(S.rx+l.w/2,Math.min(S.rx+S.rw-l.w/2,cx));qy=S.ry+S.rh+l.h/2;if(cy<S.ry+S.rh){qx=cx<S.cx?S.rx-l.w:S.rx+S.rw+l.w}}
+        let ux=qx-cx,uy=qy-cy;const n=Math.hypot(ux,uy)||1;ux/=n;uy/=n;const a=(2600*k+900)*(S.fuerza||1);ax+=ux*a;ay+=uy*a;atr=uy<-.5?2:1;l._mgVe=best;
+        // tocándola (la caja de la llama a menos de 8 px), se pega
+        const gx=Math.max(S.rx-(l.x+l.w),0,l.x-(S.rx+S.rw)),gy=Math.max(S.ry-(l.y+l.h),0,l.y-(S.ry+S.rh));if(Math.max(gx,gy)<8&&!((S.col!=null||S.cadena!=null)&&l.y+l.h*.5<S.ry+S.rh))peg=S}}
+    l._mgLz=Math.max(0,(l._mgLz||0)-dt);
+    if(peg&&!(l.inv>0&&l.kb>0)){mgPegar(l,peg);continue}
+    // una piedra que te atrae te sostiene: mientras tira, el movimiento lo lleva ella (también hacia arriba)
+    // una contraria por encima te levanta del suelo
+    if(atr===2&&l.onG&&l._mgLz<=0&&((l._polEdad==null?9:l._polEdad)<.6||(l===p&&down.u))){l.onG=false;l._mgVy=-260;l.y-=2}
+    if(atr&&!l.onG){if(l._mgVy==null)l._mgVy=Math.max(-420,Math.min(220,l.vy));l._mgVx+=ax*dt;l._mgVy+=ay*dt;
+      // sin dar vueltas alrededor: lo que no va hacia la piedra se frena enseguida
+      {const an=Math.hypot(ax,ay)||1,rx=ax/an,ry=ay/an,vr=l._mgVx*rx+l._mgVy*ry,tx=l._mgVx-vr*rx,ty=l._mgVy-vr*ry,kt=Math.pow(.04,dt),kr=Math.pow(.6,dt);
+        l._mgVx=vr*kr*rx+tx*kt;l._mgVy=vr*kr*ry+ty*kt}
+      l._mgVx=Math.max(-880,Math.min(880,l._mgVx));l._mgVy=Math.max(-820,Math.min(900,l._mgVy));
+      if(l.dash<=0){const vx=l.vx,x0=l.x,y0=l.y;l.vx=l._mgVx;l.vy=l._mgVy;moveEnt(l,dt,l.drop>0);
+        if(Math.abs(l.x-x0)<Math.abs(l._mgVx*dt)*.5)l._mgVx=0;if(Math.abs(l.y-y0)<Math.abs(l._mgVy*dt)*.5)l._mgVy=0;l.vx=vx}
+      l.vy=0;if(l.onG){l.vy=0;l._mgVy=null}
+      continue}
+    if(l._mgVy!=null){if(!l.onG)l.vy=l._mgVy;l._mgVy=null}
+    if(ax||ay){l._mgVx+=ax*dt;l.vy+=ay*dt;l.vy=Math.max(-820,Math.min(1000,l.vy))}
+    l._mgVx=Math.max(-880,Math.min(880,l._mgVx));
+    if(!ax&&!ay)l._mgVx*=Math.pow(l.onG?.004:.35,dt);
+    if(Math.abs(l._mgVx)<6)l._mgVx=0;
+    if(l._mgVx&&l.dash<=0){const vx=l.vx,vy=l.vy,g=l.onG,x0=l.x;l.vx=l._mgVx;l.vy=0;moveEnt(l,dt,l.drop>0);
+      if(Math.abs(l.x-x0)<Math.abs(l._mgVx*dt)*.5)l._mgVx=0;l.vx=vx;l.vy=vy;l.onG=g}}
+  // olvidar las piedras ignoradas
+  for(const l of J)if(l._mgIgn)for(const[S,t]of l._mgIgn)if(t<time)l._mgIgn.delete(S)}
+{const f0=step;step=function(dt){f0.apply(this,arguments);try{if(state==='play'&&MG.length)mgTick(dt)}catch(e){console.error(e)}}}
+{const f0=respawn;respawn=function(){for(const l of mgJug())if(l){l._peg=null;l._pol=0;l._mgVx=0}return f0.apply(this,arguments)}}
+
+/* --- las virutas: limaduras rojas o azules pegadas a la roca --- */
+const VR=[];
+function vrNueva(x,y,pol){VR.push({hx:x*T+T/2,hy:y*T+T/2,x:x*T+T/2,y:y*T+T/2,vx:0,vy:0,pol,st:'quieta',t:0,mu:0,cd:0,ph:Math.random()*TAU})}
+function vrTick(dt){const J=mgJug();
+  for(const v of VR){v.ph+=dt*3;
+    if(v.st==='muerta'){v.mu-=dt;if(v.mu<=0&&!J.some(l=>Math.hypot(l.x-v.hx,l.y-v.hy)<5*T)){v.st='quieta';v.x=v.hx;v.y=v.hy;v.vx=v.vy=0}continue}
+    v.cd=Math.max(0,v.cd-dt);
+    // la llama cargada más cercana que la ve
+    let obj=null,dm=6.5*T;for(const l of J){if(!l._pol)continue;const d=Math.hypot(l.x+l.w/2-v.x,l.y+l.h/2-v.y);if(d<dm){dm=d;obj=l}}
+    let tx=v.hx,ty=v.hy,vmax=90;
+    if(obj){const lx=obj.x+obj.w/2,ly=obj.y+obj.h/2;
+      if(obj._pol!==v.pol&&v.cd<=0){tx=lx;ty=ly;vmax=310*mgSpd();v.st='vuela'}
+      else{const d=Math.hypot(v.x-lx,v.y-ly)||1;tx=v.x+(v.x-lx)/d*90;ty=v.y+(v.y-ly)/d*90;vmax=200;v.st='huye'}}
+    else v.st=Math.hypot(v.x-v.hx,v.y-v.hy)<6?'quieta':'vuelve';
+    const dx=tx-v.x,dy=ty-v.y,d=Math.hypot(dx,dy)||1;
+    v.vx+=(dx/d*vmax-v.vx)*Math.min(1,dt*3.2);v.vy+=(dy/d*vmax-v.vy)*Math.min(1,dt*3.2);
+    const nx=v.x+v.vx*dt,ny=v.y+v.vy*dt;
+    if(!solid(get(Math.floor(nx/T),Math.floor(v.y/T))))v.x=nx;else v.vx*=-.4;
+    if(!solid(get(Math.floor(v.x/T),Math.floor(ny/T))))v.y=ny;else v.vy*=-.4;
+    // tocar a una llama del polo contrario
+    if(v.st==='vuela')for(const l of J){if(l.inv>0||!ov(l,{x:v.x-9,y:v.y-9,w:18,h:18}))continue;golpeJ=l;if(hurt(v.x)!==false){v.cd=1.2;v.vx*=-1.5;v.vy=-160}break}
+    // un golpe de aguja la deshace
+    for(const l of J){if(!(l.atk>0))continue;const o=p;p=l;let hb=null;try{hb=atkBox()}catch(e){}finally{p=o}
+      if(hb&&ov(hb,{x:v.x-12,y:v.y-12,w:24,h:24})){v.st='muerta';v.mu=18;burst(v.x,v.y,MG_COL[v.pol],12,200);burst(v.x,v.y,'#8a8a92',8,160);snd('hit');
+        if(typeof ganarBrillo==='function')try{ganarBrillo(2)}catch(e){}break}}}}
+{const f0=step;step=function(dt){f0.apply(this,arguments);try{if(state==='play'&&VR.length)vrTick(dt)}catch(e){console.error(e)}}}
+
+/* --- las almas: tres que Herrumbre quiere recoger --- */
+const C14_ALMAS=[{k:1,x:64,y:733.2},{k:2,x:17,y:733.2},{k:3,x:152.6,y:764.4}];
+const c14Almas=()=>C14_ALMAS.filter(a=>dest.f['c14_a'+a.k]).length;
+function c14AlmasTick(){for(const a of C14_ALMAS){if(dest.f['c14_a'+a.k])continue;const X=a.x*T,Y=a.y*T;
+    for(const l of mgJug()){if(!ov(l,{x:X-14,y:Y-16,w:28,h:30}))continue;dest.f['c14_a'+a.k]=1;snd('chime');burst(X,Y,'#c8c8d0',14,180);
+      const n=c14Almas();flotar(X,Y-20,'Un alma de plomo ('+n+'/3)','#d8d8e0',15);
+      if(n===1)say('Un alma de plomo','Un hilo de plomo, doblado, todavía tibio. Herrumbre las guarda en su casilla.',3.4);
+      if(n>=3)say('Las tres almas','Ya las tienes. Herrumbre espera en su casilla, al este del Muelle.',3.6);saveGame();break}}}
+{const f0=step;step=function(dt){f0.apply(this,arguments);try{if(state==='play')c14AlmasTick()}catch(e){}}}
+
+/* --- dibujo: piedras, virutas, almas y el polo de cada llama --- */
+const mgVis=(x,y,w,h)=>x+w>cam.x-60&&x<cam.x+VW+60&&y+h>cam.y-60&&y<cam.y+VH+60;
+function mgDibPiedra(S){if(S.oculta||!mgVis(S.rx,S.ry,S.rw,S.rh))return;const X=S.rx,Y=S.ry,w=S.rw,h=S.rh,c=MG_COL[S.pol],k=S.t/.45;
+  ctx.save();
+  // la cadena de la que cuelga
+  if(S.cadena!=null){ctx.strokeStyle='#4a4650';ctx.lineWidth=3;for(let y=S.cadena*T;y<Y;y+=11){ctx.beginPath();ctx.ellipse(X+w/2,y+5,2.5,5,0,0,TAU);ctx.stroke()}}
+  // el bloque de piedra imán: negro azulado con vetas
+  ctx.fillStyle='#1a1c22';ctx.fillRect(X,Y,w,h);ctx.fillStyle='#2a2e38';ctx.fillRect(X+3,Y+3,w-6,h-6);
+  ctx.strokeStyle='#0c0d10';ctx.lineWidth=2;ctx.strokeRect(X+1,Y+1,w-2,h-2);
+  ctx.strokeStyle='rgba(150,160,180,.25)';ctx.lineWidth=1;for(let i=0;i<3;i++){ctx.beginPath();ctx.moveTo(X+4,Y+h*(.25+i*.25));ctx.quadraticCurveTo(X+w/2,Y+h*(.15+i*.3),X+w-4,Y+h*(.3+i*.22));ctx.stroke()}
+  // la cara del polo: un óvalo de color que late
+  const lat=.55+.25*Math.sin(time*3+S.cx*.01)+k*.6;
+  ctx.globalCompositeOperation='lighter';ctx.fillStyle=c;ctx.globalAlpha=Math.min(1,.35*lat);ctx.beginPath();ctx.ellipse(X+w/2,Y+h/2,w*.62,h*.62,0,0,TAU);ctx.fill();
+  ctx.globalAlpha=Math.min(1,.8*lat);ctx.beginPath();ctx.ellipse(X+w/2,Y+h/2,w*.26,h*.26,0,0,TAU);ctx.fill();ctx.globalCompositeOperation='source-over';ctx.globalAlpha=1;
+  ctx.fillStyle=MG_CLARO[S.pol];ctx.font='bold 13px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(S.pol>0?'+':'−',X+w/2,Y+h/2+1);
+  // líneas de campo que salen de la piedra
+  ctx.strokeStyle=c;ctx.globalAlpha=.22;ctx.lineWidth=1.2;for(let i=0;i<4;i++){const a=i*TAU/4+time*.4*(S.pol>0?1:-1),r=w*.7+6*Math.sin(time*2+i);
+    ctx.beginPath();ctx.arc(X+w/2,Y+h/2,r,a,a+.9);ctx.stroke()}ctx.globalAlpha=1;
+  // la chatarra pegada la tapa
+  if(S.chat&&S.chat.length)for(const q of S.chat){ctx.save();ctx.translate(X+w/2+q.ox,Y+h/2+q.oy);ctx.rotate(q.a);ctx.fillStyle='#55555c';ctx.fillRect(-10,-5,20,10);ctx.fillStyle='#7a7a82';ctx.fillRect(-8,-4,9,3);ctx.restore()}
+  ctx.restore()}
+function mgDibujar(){
+  for(const S of MG)mgDibPiedra(S);
+  // virutas
+  for(const v of VR){if(v.st==='muerta'||!mgVis(v.x-20,v.y-20,40,40))continue;ctx.save();ctx.translate(v.x,v.y);
+    const r=v.st==='vuela'?11:8;ctx.strokeStyle=MG_COL[v.pol];ctx.lineWidth=1.5;
+    for(let i=0;i<14;i++){const a=i*TAU/14+v.ph*(v.st==='vuela'?2:.4),rr=r*(.6+.4*Math.sin(i*2.3+v.ph*2));ctx.globalAlpha=.85;
+      ctx.beginPath();ctx.moveTo(Math.cos(a)*rr*.3,Math.sin(a)*rr*.3);ctx.lineTo(Math.cos(a)*rr,Math.sin(a)*rr);ctx.stroke()}
+    ctx.fillStyle='#6a6a72';ctx.globalAlpha=1;ctx.beginPath();ctx.arc(0,0,3.5,0,TAU);ctx.fill();
+    if(v.st==='vuela'){ctx.fillStyle='#fff';ctx.fillRect(-3,-2,2,2);ctx.fillRect(2,-2,2,2)}ctx.restore()}
+  // almas que quedan por recoger
+  for(const a of C14_ALMAS){if(dest.f['c14_a'+a.k])continue;const X=a.x*T,Y=a.y*T+Math.sin(time*2+a.k)*2;if(!mgVis(X-20,Y-30,40,50))continue;
+    ctx.save();ctx.translate(X,Y);ctx.globalCompositeOperation='lighter';ctx.fillStyle='rgba(200,210,230,.18)';ctx.beginPath();ctx.arc(0,0,16+2*Math.sin(time*3),0,TAU);ctx.fill();ctx.globalCompositeOperation='source-over';
+    ctx.strokeStyle='#9a9aa4';ctx.lineWidth=3;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(-2,10);ctx.quadraticCurveTo(-6,-2,2,-12);ctx.stroke();
+    ctx.strokeStyle='#d8d8e4';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(-1,8);ctx.quadraticCurveTo(-4,-2,2,-10);ctx.stroke();ctx.restore()}
+  // el polo de cada llama: un anillo del color, y una línea hacia la piedra que la atrae
+  for(const l of mgJug()){if(!l._pol)continue;const c=MG_COL[l._pol],x=l.x+l.w/2,y=l.y+l.h/2;ctx.save();
+    ctx.strokeStyle=c;ctx.globalAlpha=.75;ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(x,y+4,l.w*.8,l.h*.62,0,0,TAU);ctx.stroke();
+    ctx.globalAlpha=.9;ctx.fillStyle=c;ctx.beginPath();ctx.arc(x,l.y-10,4,0,TAU);ctx.fill();
+    if(l._mgVe&&!l._peg){const S=l._mgVe.S;ctx.setLineDash([4,6]);ctx.lineDashOffset=-time*40;ctx.globalAlpha=.4;ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(S.cx,S.cy);ctx.stroke();ctx.setLineDash([])}
+    ctx.restore()}}
+{const f0=drawEnemies;drawEnemies=function(){try{if(MG.length)mgDibujar()}catch(e){}return f0.apply(this,arguments)}}
+
+/* --- las piedras del capítulo --- */
+// La Galería de las Almas: un bolardo azul en la orilla este y dos piedras rojas colgadas del techo del foso
+mgPiedra(161,730,2,2,-1);mgPiedra(151,725,2,2,1,{col:721});mgPiedra(143,725,2,2,1,{col:721});
+// El Pozo de las Calamitas: el bolardo de la orilla y la cadena del techo hasta El Nicho del Alma (dos rojas, dos azules)
+mgPiedra(114,730,2,2,-1);mgPiedra(101,725,2,2,1,{col:721});mgPiedra(93,725,2,2,1,{col:721});mgPiedra(85,725,2,2,-1,{col:721});mgPiedra(78,725,2,2,-1,{col:721});mgPiedra(71,725,2,2,-1,{col:721});
+// La Chimenea Imantada: piedras a un lado y al otro, cada vez más arriba
+mgPiedra(30,763,2,2,1);mgPiedra(22,758,2,2,-1);mgPiedra(30,753,2,2,1);mgPiedra(22,748,2,2,-1);mgPiedra(30,743,2,2,1);mgPiedra(22,738,2,2,-1);mgPiedra(30,733,2,2,1);
+// arriba del todo, una azul que cuelga del techo, junto a la repisa
+mgPiedra(22,729,2,2,-1,{col:728});
+// Las Cribas: el bolardo de la orilla oeste y la cadena del techo (tres rojas y tres azules), con una azul más baja donde está el alma
+mgPiedra(122,763,2,2,-1);
+mgPiedra(131,757,2,2,1,{col:750});mgPiedra(139,757,2,2,1,{col:750});mgPiedra(147,757,2,2,1,{col:750});mgPiedra(156,757,2,2,-1,{col:750});mgPiedra(164,757,2,2,-1,{col:750});mgPiedra(172,757,2,2,-1,{col:750});
+// la piedra baja, roja, que cuelga de una cadena: ahí está el alma
+mgPiedra(152,762,2,2,1,{cadena:750});
+// virutas
+for(const[x,y,q]of[[156,737,1],[141,739,-1],[110,744,-1],[73,750,1],[27,748,1],[128,756,-1],[168,758,1],[150,770,-1],[208,770,1]])vrNueva(x,y,q);
+
+const C14_MIS=capitulo({
+  id:'c14',nivel:3.5,H0:796,
+  tallar(){
+    // el pozo de la losa: de La Bajada de la Placa hasta El Muelle
+    rect(231,712,3,10,0);plat(231,715,3);plat(231,718,3);
+    // El Muelle: aquí acababa la vía
+    rect(196,722,66,10,0);c14Mancha(229,723,30,1.3,1,722);
+    // La Casilla de Herrumbre
+    rect(262,725,33,7,0);c14Mancha(278,726,13,1,2,725);
+    // La Galería de las Almas, con su foso
+    rect(112,721,84,11,0);c14Mancha(154,722,38,1.3,3,721);
+    rect(140,732,18,13,0);rect(140,744,18,1,2);
+    // El Pozo de las Calamitas y El Nicho del Alma
+    rect(70,721,42,44,0);c14Mancha(90,742,18,20,4,721);rect(60,726,10,8,0);
+    // el paso de abajo y La Chimenea Imantada, con su repisa
+    rect(30,757,40,6,0);rect(22,728,10,37,0);rect(14,728,8,6,0);
+    // Las Cribas, con su foso ancho y la columna de roca de la que cuelga la piedra baja
+    rect(112,750,84,15,0);c14Mancha(154,751,38,1.3,5,750);
+    rect(128,765,48,12,0);rect(128,776,48,1,2);
+    // La Antesala, que baja al Banco de Desalmar
+    rect(196,758,40,30,0);c14Mancha(214,772,16,12,6,758);
+    // El Banco de Desalmar
+    rect(236,772,31,16,0);
+    // el pozo del atajo: de la puerta este del Banco a la trampilla de la Casilla (cerrado hasta vencer al Desalmador)
+    rect(268,733,3,55,0);rect(267,784,1,4,0);
+    // las piedras imán son roca
+    for(const S of MG)if(!S.movil){rect(S.x,S.y,S.w,S.h,1);if(S.col!=null)rect(S.x,S.col,S.w,S.y-S.col,1)}
+    for(const[x,y,w]of[
+      // El Pozo de las Calamitas: la bajada en zigzag
+      [104,734,7],[74,741,7],[104,748,7],[76,755,7],
+      // La Antesala
+      [200,768,6],[214,774,6],[226,780,6],
+      // el pozo del atajo
+      [268,734,3],...Array.from({length:17},(_,i)=>[268,737+i*3,3])])plat(x,y,w)},
+  zonas:[['El Pozo de la Losa',231,712,3,10,'muelle'],['El Muelle',196,721,66,11,'muelle'],['La Casilla de Herrumbre',262,724,33,8,'casilla'],
+    ['La Galería de las Almas',112,720,84,25,'galeria'],['El Pozo de las Calamitas',70,720,42,45,'pozo'],['El Nicho del Alma',60,725,10,9,'galeria'],
+    ['La Chimenea Imantada',14,727,18,38,'chimenea'],['El Paso Bajo',32,756,38,7,'pozo'],['Las Cribas',112,749,84,28,'cribas'],
+    ['La Antesala',196,757,40,31,'antesala'],['El Banco de Desalmar',236,771,31,17,'banco'],['El Pozo del Atajo',268,733,3,55,'casilla']],
+  temas:{
+    muelle:{pal:{skyT:'#1c1a1c',skyB:'#050405',far:'#262428',mid:'#18161a',near:'#0e0c10',fog:'#9c94a0',ray:'#e8e0ec',dark:'#020202',moss:'#7c7480',rim:'#36323a',acc:'#c8b8a0'},
+      musica:{root:38,sc:'aeo',bpm:60,ch:[[0,2,4],[5,7,9],[3,5,7],[4,6,8]],mel:'pluck',den:.07,bass:'drone',pad:.16,choir:.12},base:'raiz',fam:'piedra'},
+    casilla:{pal:{skyT:'#24180e',skyB:'#080503',far:'#30201a',mid:'#22160e',near:'#150d08',fog:'#c89870',ray:'#ffe0c0',dark:'#040201',moss:'#a07858',rim:'#523826',acc:'#ffb060'},
+      musica:{root:43,sc:'dor',bpm:54,ch:[[0,2,4],[3,5,7],[4,6,8],[0,2,4]],mel:'flute',den:.05,bass:'drone',pad:.22,choir:.18},base:'cera',fam:'piedra'},
+    galeria:{pal:{skyT:'#16181e',skyB:'#040506',far:'#20242c',mid:'#151820',near:'#0c0e14',fog:'#8a94a8',ray:'#dce4f4',dark:'#010203',moss:'#6a7488',rim:'#2c3240',acc:'#b8c4dc'},
+      musica:{root:36,sc:'phr',bpm:64,ch:[[0,2,4],[1,3,5],[5,7,9],[0,2,4]],mel:'bell',den:.08,bass:'pulse',pad:.14,choir:.16},base:'raiz',fam:'piedra'},
+    pozo:{pal:{skyT:'#181620',skyB:'#040306',far:'#22202c',mid:'#16141e',near:'#0d0c12',fog:'#9088a8',ray:'#e4dcf4',dark:'#020103',moss:'#726a8a',rim:'#302c40',acc:'#c0b0e0'},base:'raiz',fam:'piedra'},
+    chimenea:{pal:{skyT:'#1e1418',skyB:'#060304',far:'#2a1c22',mid:'#1c1216',near:'#110b0e',fog:'#a88898',ray:'#f4dce8',dark:'#030102',moss:'#886a7a',rim:'#3e2a34',acc:'#e0a0c0'},
+      musica:{root:41,sc:'lyd',bpm:76,ch:[[0,2,4],[1,3,5],[4,6,8],[0,2,4]],mel:'bell',den:.1,bass:'pulse',pad:.1,choir:.1},base:'raiz',fam:'piedra'},
+    cribas:{pal:{skyT:'#1a1a1a',skyB:'#050505',far:'#242424',mid:'#181818',near:'#0e0e0e',fog:'#a0a0a0',ray:'#ececec',dark:'#020202',moss:'#7c7c7c',rim:'#363636',acc:'#d0c8b8'},
+      musica:{root:38,sc:'aeo',bpm:70,ch:[[0,2,4],[3,5,7],[5,7,9],[4,6,8]],mel:'box',den:.09,bass:'pulse',pad:.12,choir:.1},base:'raiz',fam:'piedra'},
+    antesala:{pal:{skyT:'#20160e',skyB:'#060403',far:'#2a1e14',mid:'#1e140c',near:'#120c07',fog:'#b08a64',ray:'#f4dcc0',dark:'#030201',moss:'#8a6a4a',rim:'#46301e',acc:'#f0a860'},base:'raiz',fam:'piedra'},
+    banco:{pal:{skyT:'#1c1620',skyB:'#060408',far:'#28202c',mid:'#1a1420',near:'#100c14',fog:'#a890b8',ray:'#f0e0ff',dark:'#030204',moss:'#86709a',rim:'#3c3048',acc:'#e070a0'},
+      musica:{root:39,sc:'phr',bpm:100,ch:[[0,2,4],[1,3,5],[0,2,4],[6,8,10]],mel:'saw',den:.13,bass:'pulse',pad:.08,choir:.14},base:'cera',fam:'piedra'}},
+  lant:[[224,731],[96,764],[186,764],[212,787]],
+  tabs:[[129,731,'Tres ganchos de hierro con una etiqueta cada uno: «Centella», «Sarmiento», «Pira». No cuelga nada de ellos. Debajo, rayado: «Bajaron enteros. Con alma y todo».'],
+    [62,733,'Una tablilla clavada en el nicho: «La Calamita no se cansa. Nosotros sí».'],
+    [184,764,'Un letrero torcido: «Cribas. Lo que pesa, abajo. Lo que no, a los hornos».']],
+  carteles:[['← La Galería de las Almas · → La Casilla',214,731.4],['→ El Banco de Desalmar',200,787.4]],
+  // ninguna criatura junto a un farol, a Herrumbre, donde se cae, donde se aterriza tras un foso o al salir de un atajo
+  enem:[
+    ['j',205,731],
+    ['c',124,731],['f',170,725],
+    ['f',90,738],['f',84,751],
+    ['j',52,762],
+    ['f',143,757],['f',166,757],
+    ['c',190,764],
+    ['j',204,787],['f',222,770]],
+  puertas:[{r:[231,711,3,1],abierta:()=>!!beaten.guardagujas,col:'#3a3230',dib:'losa',
+      aviso:['La Calamita','En la Bajada de la Placa, una losa del suelo vibra como si algo tirase de ella desde abajo. Se ha abierto.']},
+    {r:[267,784,1,4],abierta:()=>!!beaten.desalmador,col:'#3a3240',dib:'compuerta'},
+    {r:[268,732,3,1],abierta:()=>!!beaten.desalmador,col:'#3a2e26',dib:'losa',
+      aviso:['El atajo','La trampilla de la Casilla se abre: un pozo baja al Banco de Desalmar.']}],
+  vecino:{id:'herrumbre',name:'Herrumbre, el que no se tiene en pie',tx:286,ty:731,voz:{g:'m',e:'mayor'},
+    spec:{e:'cera',cera:'#7a7066',ropa:'#3a2a22',ropa2:'#1e1610',acc:'baston',extra:'delantal',ojo:'#ffc080',esc:.9},
+    bark:['(Se apoya en la pared. La mecha le cuelga doblada, como un junco roto.)','No me mires la mecha. Ya sé cómo está.','Cuidado con las piedras rojas y las azules: no te sueltan.'],
+    lineas(){
+      if(hecha('c14_almas'))return{devolver:['Me puse una. Mira: derecho. Hacía años que no veía el techo sin levantar la cabeza.','Las otras dos las guardo. Para quien baje torcido.'],
+        balasto:['Las subí al montacargas, para Balasto. Dice que las apunta en un parte: «Suben».','Es la primera vez que algo sube por esa vía.'],
+        ganchos:['Las colgué de los ganchos vacíos de la galería. No son suyas, ya lo sé.','Pero un gancho vacío con nombre pesa más que uno lleno.'],
+        aguja:['Las fundiste en tu aguja. Ahora pesa distinto, ¿verdad?','Tres almas que no eran de nadie, y ahora son de algo que pincha.']}[misSt('c14_almas').v]||['…'];
+      if(beaten.desalmador&&c14Almas()>=3)return['La grúa ya no se mueve. Y tú traes tres almas.','Siéntate. Te cuento para qué las querían.'];
+      if(dest.f.he_hablo)return['Tres almas se le cayeron a la grúa y no las bajó a nadie: una en el nicho de arriba del Pozo, otra en lo alto de la Chimenea y otra en la piedra baja de las Cribas.',
+        'Golpea una piedra y tu aguja cogerá su color. Las del color contrario te atraen y te sujetan; las del mismo, te apartan. Para soltarte, salta.',
+        'Si una piedra del mismo color que tú se te pone delante, cambia de color: golpea la piedra de la que cuelgas. Te despedirá, y la otra te cogerá.',
+        'Golpeada desde abajo, una piedra te despide hacia donde miras.',
+        'Pisa el suelo un momento y tu aguja se olvida del color.',
+        'El Desalmador está abajo, en su banco. Su disco cambia de color. Si llevas el contrario, te lleva a él: pégale entonces, antes de que cierre la mordaza.'];
+      dest.f.he_hablo=1;
+      return['(Un cirio viejo, apoyado en la pared. La mecha le cuelga doblada hasta el pecho.)','No me ayudes a levantarme: no puedo. Me falta el alma. Me la quitó la Calamita, como a todas.',
+        'Yo trabajaba aquí. Descargaba las llamas embreadas del muelle y se las pasaba al Desalmador. Él las acercaba a la piedra, y la piedra les sacaba el alma de plomo.',
+        'Un día me acerqué demasiado.','Tres almas se le cayeron a la grúa y nadie las recogió. Tráemelas. No sé todavía para qué. Pero tráemelas.']}},
+  mision:MB('c14_almas','herrumbre',{t:'Las almas que se cayeron',cond:()=>!!dest.f.he_hablo,
+    res:'Herrumbre pasaba las llamas embreadas al Desalmador, que les arrancaba el alma de plomo con la Calamita. Tres almas se le cayeron a la grúa.',
+    of:['Una en el nicho de arriba del Pozo de las Calamitas, otra en lo alto de la Chimenea y otra en la piedra baja de las Cribas.','Golpea las piedras imán: su color decide si te atraen o te apartan.'],
+    pasos:[{txt:'Recoge las tres almas de plomo',ok:()=>c14Almas()>=3},
+      {txt:'Vence al Desalmador, en el Banco de Desalmar',ok:()=>!!beaten.desalmador},
+      {txt:'Vuelve con Herrumbre, a su casilla',ok:()=>zone==='La Casilla de Herrumbre'}],
+    cie:['Tres. Pesan poco, ¿verdad? Todo lo que tiene en pie a una llama pesa poco.','¿Qué hacemos con ellas?'],
+    q:'Herrumbre tiene las tres almas de plomo. ¿Qué le dices?',
+    fin:[['Ponte una: que vuelvas a tenerte en pie','devolver',{cera:2},220,1],
+      ['Súbelas a Balasto, por el montacargas','balasto',{faro:1,ceniza:1},220],
+      ['Cuélgalas de los ganchos vacíos de la galería','ganchos',{ceniza:2},220],
+      ['Fúndelas en mi aguja','aguja',{faro:2},220,1]]}),
+  etapa:{n:'Capítulo XIV',t:'La Calamita',ep:'«Sin alma, ninguna mecha se tiene en pie.»',au:'Herrumbre',
+    r:'Al final de la Vía Negra el Consejo descargaba las llamas embreadas y las pasaba por delante de la Calamita, una veta de piedra imán que les arrancaba el alma de plomo del pabilo. Sin alma, ninguna mecha se tiene en pie, y ninguna llama vuelve a prender.'},
+  abierto:()=>!!beaten.guardagujas,
+  hecho:()=>!!beaten.desalmador,
+  antes:()=>!beaten.nevisca,
+  objetivo(){
+    if(!dest.f.cap_c14)return['En La Bajada de la Placa, una losa del suelo vibra como si algo tirase de ella',232,710];
+    if(!dest.f.he_hablo)return['Al este del Muelle alguien respira apoyado en la pared',286,731];
+    if(!dest.f.c14_g1)return['Cruza el foso de la Galería de las Almas: golpea el bolardo azul y cuélgate de las piedras rojas',139,731];
+    return['Baja por el Pozo de las Calamitas y cruza Las Cribas hasta El Banco de Desalmar',230,787]},
+  entra:1
+});
+ECHO.desalmador=[226,787];
+NPC_BARK.herrumbre=NPC_BARK.herrumbre||[];
+// pasar el foso de la Galería cuenta para la guía
+{const f0=step;step=function(dt){f0.apply(this,arguments);try{if(!dest.f.c14_g1&&p.onG&&p.x/T<139.5&&p.x/T>112&&p.y/T>725&&p.y/T<732)dest.f.c14_g1=1}catch(e){}}}
+
+/* ---------- el Desalmador: jefe mediano del capítulo XIV ----------
+   Un cirio sin cera, todo pabilo retorcido, con un guante de cuero, en la cabina de una grúa que corre por un raíl del
+   techo. De la grúa cuelga, de una cadena, un disco de hierro negro: un imán que cambia de polo. Con él les despegaba el
+   alma a las llamas. Sólo se le hace daño golpeando el disco, y al disco sólo se llega con la aguja del polo contrario.
+   Mecánicas propias (ningún otro jefe las usa):
+   · el disco: si tu aguja lleva el polo contrario, el disco te atrae y te sujeta; si lleva el mismo, te aparta.
+     Pegada a él se le puede pegar… hasta que cierra la mordaza (se ve abrirse antes).
+   · el cambio: el disco parpadea y cambia de polo. Quien sigue pegada se lleva un calambre y sale despedida.
+   · la chatarra: la tolva de la grúa suelta trozos de hierro que caen y luego vuelan hacia la piedra imán más cercana
+     (una línea de puntos marca el camino); si hay alguien pegado al disco, uno vuela al disco. Pegados a una piedra
+     la tapan: deja de atraer y de dar color hasta que se limpia a golpes.
+   · el barrido: la grúa corre de punta a punta con el disco a ras de suelo. Se salta, o se espera colgada de una de
+     las piedras de la pared (con el color contrario al suyo).
+   · segunda mitad, el suelo imantado: las planchas del suelo cogen un polo. Sin color, se te pega la aguja al contrario
+     y vas despacio y sin saltar; con el mismo color, flotas y no puedes posarte.
+   Animaciones propias: la grúa que corre por el raíl con chispas, la cadena que sube y baja, el disco que parpadea y
+   cambia de color, las mandíbulas de la mordaza, la tolva que se abre y el cirio que maneja las palancas. */
+const DSX0=236*T,DSX1=267*T,DSFL=788*T,DSTE=772*T,DS_ALTO=DSFL-268,DS_BAJO=DSFL-40;
+mgPiedra(236,777,2,2,1);mgPiedra(265,777,2,2,-1);mgPiedra(242,786,2,2,-1);mgPiedra(259,786,2,2,1);
+const DS_PIE=MG.slice(-4);
+const DS_DISCO=mgPiedra(0,0,2,2,1,{movil:1,off:1,fuerza:1.25,oculta:1});
+const dsJug=()=>mgJug();
+function dsDanar(b,l,sx,ult){if(!l||l.inv>0)return false;golpeJ=l;b.ult=ult;return hurt(sx)}
+const dsDf=()=>Math.max(0,Math.min(2,typeof diff==='number'?diff:1));
+function dsDisco(b){const S=DS_DISCO;S.rw=72;S.rh=52;S.rx=b.dx-36;S.ry=b.dy-26;S.cx=b.dx;S.cy=b.dy;S.pol=b.pol;
+  S.off=!(b.alive&&!b.dormido&&b.st!=='entra'&&b.st!=='barrido'&&b.st!=='barrido_av');S.fuerza=b.st==='barrido'?1.6:1.25;b.x=S.rx;b.y=S.ry;b.w=S.rw;b.h=S.rh}
+function dsSuelta(b){for(const l of dsJug())if(l._peg===DS_DISCO){mgSoltar(l,DS_DISCO,1.1);l._mgVx=(l.x+l.w/2<b.dx?-1:1)*480;l.vy=-120}}
+capJefe('desalmador',{
+  nombre:'el Desalmador',voz:{g:'m',e:'mayor'},
+  arena:{gx:235,gy:772,gh:16,x0:236,x1:267,y0:772,y1:788,name:'El Desalmador, el que despegaba las almas'},
+  intro:['(Del techo cuelga una grúa, y de la grúa, un disco de hierro negro. En la cabina, un cirio sin cera, todo pabilo retorcido, mueve unas palancas con un guante de cuero.)',
+    'Otra que baja con el alma puesta. Pásame la mecha. No duele: sólo se lleva el plomo.','Sin alma no hay mecha que se tenga en pie. Y sin mecha, no hay llama que vuelva.','La tuya pesa. Ven.'],
+  corto:['(El disco zumba y se pone rojo. Luego azul.)','Ven. Que pesas.'],
+  crear(A){const b={dx:251.5*T,dy:DS_ALTO,tx:251.5*T,pol:1,max:32,face:-1,st:'ronda',k:2.2,chat:[],mord:0,bocaT:0,cambio:0,chisp:0,
+      suelo:0,sueloPol:0,sueloT:0,ult:'',ultSt:'',muerto:0,cad:0,ventanas:1,vel:0};dsDisco(b);return b},
+  ia(b,dt){const f2=b.hp<=b.max/2,J=dsJug(),sp=mgSpd(),dif=dsDf();b.ventanas=1;
+    if(!b.guia){b.guia=1;if(typeof gtip==='function'&&typeof guideOn==='function'&&guideOn())gtip('boss_desalmador','Golpea una piedra del color contrario al del disco: tu aguja cogerá ese color y el disco te atraerá. Pégale entonces, antes de que cierre la mordaza.')}
+    if(f2&&!b.f2){b.f2=1;say('El Desalmador','¡Al suelo! Que se os pegue el plomo.',2.4);shake=Math.max(shake,8);snd('toll',34)}
+    // la mordaza: quien se queda pegada al disco demasiado rato
+    const pegadas=J.filter(l=>l._peg===DS_DISCO);
+    if(pegadas.length&&!b.mord){const t=Math.max(...pegadas.map(l=>l._pegT||0));if(t>[1.3,1,.8][dif]){b.mord=.5/sp;sfx(200,.4,'sawtooth',.04,420)}}
+    if(b.mord){b.mord-=dt;b.bocaT=Math.min(1,b.bocaT+dt*3);
+      if(b.mord<=0){b.mord=0;b.bocaT=0;snd('boom');shake=Math.max(shake,6);burst(b.dx,b.dy,'#c0c0c8',12,240);
+        for(const l of J)if(l._peg===DS_DISCO){mgSoltar(l,DS_DISCO,1.3);l._pol=0;l._mgVx=(l.x+l.w/2<b.dx?-1:1)*380;l.vy=260;dsDanar(b,l,b.dx,'mordaza')}}}
+    else b.bocaT=Math.max(0,b.bocaT-dt*2);
+    // la grúa: el disco sigue al carro con algo de retraso
+    const alto=b.st==='barrido'?DS_BAJO:DS_ALTO;b.dy+=(alto-b.dy)*Math.min(1,dt*(b.st==='barrido'?5:2.2));
+    b.dx+=(b.tx-b.dx)*Math.min(1,dt*4);b.tx=Math.max(DSX0+70,Math.min(DSX1-70,b.tx));
+    // el suelo imantado (segunda mitad)
+    if(b.suelo>0){b.suelo-=dt;const q=b.sueloPol;
+      for(const l of J){const cerca=l.y+l.h>=DSFL-12&&!l._peg;if(!cerca){l._dsLX=null;continue}
+        if(!l._pol){l._pol=-q;l._polT=-9}
+        if(l._pol===-q){if(l._dsLX!=null)l.x=l._dsLX+(l.x-l._dsLX)*.4;if(l.vy<-120)l.vy=-120;l._polT=-9}
+        else{l.vy=Math.min(l.vy,-70);l.onG=false}
+        l._dsLX=l.x}
+      if(b.suelo<=0){for(const l of J){l._dsLX=null;if(l._polT<0)l._polT=0}}}
+    // la chatarra
+    for(const c of b.chat){c.t+=dt;
+      if(c.st==='cae'){c.vy+=900*dt;c.x+=c.vx*dt;c.y+=c.vy*dt;if(c.t>.42/sp||c.y>DSFL-40){c.st='vuela';sfx(240,.15,'square',.03,600)}}
+      else{const S=c.S,dx=S.cx-c.x,dy=S.cy-c.y,d=Math.hypot(dx,dy)||1;c.v=Math.min(620,c.v+1300*dt);c.x+=dx/d*c.v*dt;c.y+=dy/d*c.v*dt;c.a+=dt*9;
+        if(d<24){c.fin=1;if(S!==DS_DISCO&&S.chat.length<2){S.chat.push({ox:rnd(-12,12),oy:rnd(-10,10),a:rnd(0,3)});S.bloq=S.chat.length}snd('hit');burst(S.cx,S.cy,'#9a9aa2',8,160)}}
+      if(c.st==='vuela'||c.vy>100)for(const l of J)if(!c.pego&&ov(l,{x:c.x-11,y:c.y-8,w:22,h:16})){c.pego=1;if(dsDanar(b,l,c.x,'chatarra')){l.kbv=Math.sign(c.x<l.x?1:-1)*300}}}
+    b.chat=b.chat.filter(c=>!c.fin);
+    // el carro va a ponerse encima de la llama más cercana
+    let cerca=null,dc=1e9;for(const l of J){const d=Math.abs(l.x+l.w/2-b.tx);if(d<dc){dc=d;cerca=l}}
+    b.cad+=dt;b.chisp=Math.max(0,b.chisp-dt);b.cambio=Math.max(0,b.cambio-dt);
+    if(b.st==='ronda'){b.k-=dt;if(cerca){const ob=cerca.x+cerca.w/2;b.tx+=Math.sign(ob-b.tx)*Math.min(Math.abs(ob-b.tx),(f2?120:85)*sp*dt)}
+      if(b.k<=0&&!b.mord)dsElegir(b,f2)}
+    else if(b.st==='cambio_av'){b.k-=dt;b.cambio=1;if(b.k<=0){for(const l of J)if(l._peg===DS_DISCO)dsDanar(b,l,b.dx,'cambio');b.pol=-b.pol;b.st='ronda';b.k=(f2?2:2.6)/sp;snd('chime');sfx(b.pol>0?600:360,.3,'triangle',.05,b.pol>0?900:240);burst(b.dx,b.dy,MG_COL[b.pol],16,260);dsSuelta(b)}}
+    else if(b.st==='chatarra_av'){b.k-=dt;b.tolva=Math.min(1,(b.tolva||0)+dt*3);if(Math.random()<.4)parts.push({x:b.tx+rnd(-14,14),y:DSTE+38,vx:rnd(-30,30),vy:rnd(20,60),life:.4,max:.4,col:'#7a7a80',s:2,g:300,add:0});
+      if(b.k<=0){const n=[2,3,4][dif]+(f2?1:0);const libres=DS_PIE.filter(S=>S.chat.length<2);
+        for(let i=0;i<n;i++){const x=b.tx+rnd(-40,40),y=DSTE+44;const lista=(libres.length?libres:DS_PIE).slice().sort((a,q)=>Math.hypot(a.cx-x,a.cy-DSFL)-Math.hypot(q.cx-x,q.cy-DSFL));
+          // si hay alguien pegado al disco, un trozo va al disco (que también es imán)
+          const S=(i===0&&J.some(l=>l._peg===DS_DISCO))?DS_DISCO:lista[i%Math.min(2,lista.length)];b.chat.push({x,y,vx:rnd(-90,90),vy:-rnd(40,120),t:0,st:'cae',S,v:120,a:0})}
+        snd('boom');b.st='ronda';b.k=(f2?1.9:2.5)/sp;b.tolva=0}}
+    else if(b.st==='barrido_av'){if(!b.sacudido){b.sacudido=1;dsSuelta(b)}b.k-=dt;b.chisp=.3;const ext=b.lado<0?DSX0+70:DSX1-70;b.tx+=(ext-b.tx)*Math.min(1,dt*4);
+      if(Math.random()<.6)parts.push({x:b.tx+rnd(-30,30),y:DSTE+6,vx:rnd(-120,120),vy:rnd(40,160),life:.35,max:.35,col:'#ffd070',s:2,g:600,add:1});
+      if(b.k<=0){b.st='barrido';b.bk=0;b.bd=(f2?1.25:1.6)/sp;b.bx0=b.tx;b.bx1=b.lado<0?DSX1-70:DSX0+70;sfx(120,1,'sawtooth',.04,200)}}
+    else if(b.st==='barrido'){b.bk+=dt;const k=Math.min(1,b.bk/b.bd);b.tx=b.bx0+(b.bx1-b.bx0)*(k*k*(3-2*k));b.chisp=.3;
+      if(Math.random()<.8)parts.push({x:b.tx+rnd(-20,20),y:DSTE+6,vx:-Math.sign(b.bx1-b.bx0)*rnd(80,260),vy:rnd(40,200),life:.3,max:.3,col:'#ffe090',s:2,g:600,add:1});
+      // el disco pasa a ras de suelo: hay que saltarlo o colgarse de una piedra de la pared
+      if(b.dy>DS_BAJO-40)for(const l of J){if(l._peg===DS_DISCO)continue;if(ov(l,{x:b.dx-34,y:b.dy-24,w:68,h:48})&&dsDanar(b,l,b.dx,'barrido')){l.kbv=Math.sign(b.bx1-b.bx0)*420;l.vy=-260}}
+      if(k>=1){b.st='ronda';b.sacudido=0;b.k=(f2?2:2.6)/sp}}
+    else if(b.st==='suelo_av'){b.k-=dt;b.sueloT=Math.min(1,b.sueloT+dt*1.4);
+      if(b.k<=0){b.suelo=[3,3.5,4][dif];b.st='ronda';b.k=(f2?1.6:2)/sp;snd('toll',40);shake=Math.max(shake,5)}}
+    if(b.suelo<=0)b.sueloT=Math.max(0,b.sueloT-dt*2);
+    dsDisco(b)},
+  muere(b,dt){b.muerto+=dt;b.chat=[];b.suelo=0;dsSuelta(b);b.dy=Math.min(DSFL-30,b.dy+dt*(80+b.muerto*400));dsDisco(b);DS_DISCO.off=1},
+  limpiar(b){b.chat=[];b.suelo=0;b.mord=0;dsSuelta(b);DS_DISCO.off=1;for(const S of DS_PIE){S.chat=[];S.bloq=0}
+    for(const l of dsJug()){l._dsLX=null;if(l._polT<0)l._polT=0}},
+  fin(b){this.limpiar(b);if(typeof ambarSoltar==='function')ambarSoltar(251*T,785*T,50);
+    startTalk('El Desalmador',['(El disco se apaga y cae al suelo con un golpe sordo. De él se sueltan almas de plomo, docenas, que ruedan tintineando.)',
+      '… Las de arriba me pedían almas, y yo les daba almas. Nunca pregunté para qué las querían.','Las bajaba más abajo, a los hornos. Dicen que allí el plomo se funde mejor.',
+      '… A las tres de los ganchos no las desalmé yo. Esas no pasaron por mi grúa.'],
+      ()=>{flash=.5;say('Capítulo XIV','La grúa se ha parado. En la Casilla de Herrumbre se abre la trampilla del pozo. Herrumbre querrá saberlo',5);saveGame()})},
+  dibujar(b){dsDibujar(b)},
+  encima(b){}
+});
+function dsElegir(b,f2){
+  const op=f2?[['cambio',.27],['chatarra',.27],['barrido',.2],['suelo',.26]]:[['cambio',.36],['chatarra',.38],['barrido',.26]];
+  const ok=op.filter(([k])=>k!==b.ultSt);let tot=0;for(const[,w]of ok)tot+=w;
+  let r=Math.random()*tot,el=ok[0][0];for(const[k,w]of ok){if(r<w){el=k;break}r-=w}
+  b.ultSt=el;const sp=mgSpd();
+  if(el==='cambio'){b.st='cambio_av';b.k=(f2?.75:.95)/sp}
+  else if(el==='chatarra'){b.st='chatarra_av';b.k=(f2?.6:.75)/sp}
+  else if(el==='barrido'){b.st='barrido_av';b.k=(f2?.75:.95)/sp;b.lado=b.tx<(DSX0+DSX1)/2?-1:1}
+  else if(el==='suelo'){b.st='suelo_av';b.k=1/sp;b.sueloPol=Math.random()<.5?1:-1}}
+{const f0=clampCam;clampCam=function(){f0.apply(this,arguments);if(boss&&boss.alive&&boss.kind==='desalmador')cam.y=Math.min(H*T-VH,DSFL-500)}}
+// el disco cuenta como piedra imán sólo mientras se pelea
+{const f0=step;step=function(dt){f0.apply(this,arguments);try{if(!(boss&&boss.kind==='desalmador'&&boss.alive)){DS_DISCO.off=1}}catch(e){}}}
+function dsDibujar(b){const dor=b.dormido;
+  ctx.save();
+  // el raíl del techo
+  ctx.fillStyle='#2a2630';ctx.fillRect(DSX0,DSTE+2,DSX1-DSX0,8);ctx.fillStyle='#4a4450';for(let x=DSX0;x<DSX1;x+=40)ctx.fillRect(x,DSTE,6,14);
+  // el suelo imantado
+  if(b.sueloT>0){ctx.globalCompositeOperation='lighter';ctx.fillStyle=MG_COL[b.sueloPol];ctx.globalAlpha=.25*b.sueloT+(b.suelo>0?.12*Math.sin(time*12):0);
+    ctx.fillRect(DSX0,DSFL-6,DSX1-DSX0,6);for(let x=DSX0+16;x<DSX1;x+=48){ctx.fillRect(x,DSFL-14-6*Math.sin(time*6+x),3,14)}ctx.globalCompositeOperation='source-over';ctx.globalAlpha=1}
+  // el carro de la grúa, con la cabina y el cirio
+  const tx=b.tx,cy=DSTE+12;ctx.fillStyle='#34303a';ctx.fillRect(tx-40,cy,80,26);ctx.fillStyle='#1c1a20';ctx.fillRect(tx-36,cy+4,72,18);
+  ctx.fillStyle='#55505c';for(const o of[-28,28]){ctx.beginPath();ctx.arc(tx+o,cy,7,0,TAU);ctx.fill()}
+  if(b.chisp>0){ctx.globalCompositeOperation='lighter';ctx.fillStyle='rgba(255,220,120,.8)';for(const o of[-28,28])ctx.fillRect(tx+o-3,cy-3,6,6);ctx.globalCompositeOperation='source-over'}
+  // la tolva
+  const tv=b.tolva||0;ctx.fillStyle='#45404c';ctx.beginPath();ctx.moveTo(tx+18,cy+26);ctx.lineTo(tx+38,cy+26);ctx.lineTo(tx+32+tv*6,cy+44);ctx.lineTo(tx+24-tv*6,cy+44);ctx.closePath();ctx.fill();
+  // el cirio: todo pabilo retorcido, con un guante en la palanca
+  ctx.save();ctx.translate(tx-14,cy+4);ctx.strokeStyle='#2a2420';ctx.lineWidth=5;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(0,0);
+  for(let i=1;i<=6;i++)ctx.lineTo(Math.sin(i*1.3+b.cad*2)*4,-i*6);ctx.stroke();ctx.strokeStyle='#6a5a48';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(0,0);for(let i=1;i<=6;i++)ctx.lineTo(Math.sin(i*1.3+b.cad*2)*4,-i*6);ctx.stroke();
+  ctx.fillStyle='#ffb050';ctx.globalAlpha=.8+.2*Math.sin(time*9);ctx.beginPath();ctx.ellipse(Math.sin(7.8+b.cad*2)*4,-40,3,6,0,0,TAU);ctx.fill();ctx.globalAlpha=1;
+  ctx.fillStyle='#5a3a24';ctx.fillRect(6,-14+Math.sin(b.cad*3)*3,10,7);ctx.strokeStyle='#3a3238';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(14,-10);ctx.lineTo(22,-2+Math.sin(b.cad*3)*4);ctx.stroke();ctx.restore();
+  // la cadena y el disco
+  const dx=b.dx,dy=b.dy;ctx.strokeStyle='#5a5660';ctx.lineWidth=3;for(let y=cy+26;y<dy-26;y+=10){ctx.beginPath();ctx.ellipse(dx+(tx-dx)*(1-(y-cy)/(dy-cy)),y+4,2.5,5,0,0,TAU);ctx.stroke()}
+  const col=MG_COL[b.pol]||'#888',parp=b.cambio>0&&Math.sin(time*30)>0;
+  ctx.fillStyle='#16141a';ctx.beginPath();ctx.ellipse(dx,dy,40,28,0,0,TAU);ctx.fill();ctx.fillStyle='#2c2a32';ctx.beginPath();ctx.ellipse(dx,dy-2,34,22,0,0,TAU);ctx.fill();
+  if(!dor){ctx.globalCompositeOperation='lighter';ctx.fillStyle=parp?MG_COL[-b.pol]:col;ctx.globalAlpha=.55+.25*Math.sin(time*5);ctx.beginPath();ctx.ellipse(dx,dy,24,14,0,0,TAU);ctx.fill();
+    ctx.globalAlpha=.25;ctx.beginPath();ctx.ellipse(dx,dy,60+8*Math.sin(time*4),40,0,0,TAU);ctx.fill();ctx.globalCompositeOperation='source-over';ctx.globalAlpha=1;
+    ctx.fillStyle='#fff';ctx.font='bold 15px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText((parp?-b.pol:b.pol)>0?'+':'−',dx,dy+1)}
+  // las almas pegadas al disco, colgando por el borde
+  ctx.strokeStyle='#8a8a94';ctx.lineWidth=2;for(let i=0;i<9;i++){const a=Math.PI*.15+i*Math.PI*.7/8,x=dx+Math.cos(a)*38,y=dy+Math.sin(a)*26;ctx.beginPath();ctx.moveTo(x,y);ctx.quadraticCurveTo(x+3,y+8,x-1,y+14+Math.sin(time*2+i)*2);ctx.stroke()}
+  // la mordaza: dos mandíbulas que se abren por los lados antes de cerrarse
+  const m=b.bocaT||0;if(m>0){ctx.fillStyle='#3e3a44';for(const s of[-1,1]){ctx.save();ctx.translate(dx+s*40,dy);ctx.rotate(s*(-.9+m*.9));ctx.beginPath();ctx.moveTo(0,-6);ctx.lineTo(s*34,-18);ctx.lineTo(s*30,0);ctx.lineTo(0,6);ctx.closePath();ctx.fill();
+      ctx.fillStyle='#c8c8d0';for(let k=8;k<30;k+=7){ctx.beginPath();ctx.moveTo(s*k,-6);ctx.lineTo(s*(k+3),2);ctx.lineTo(s*(k+6),-6);ctx.fill()}ctx.fillStyle='#3e3a44';ctx.restore()}}
+  // la chatarra y su camino
+  for(const c of b.chat){if(c.st==='cae'){ctx.setLineDash([3,6]);ctx.strokeStyle='rgba(200,200,210,.45)';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(c.x,c.y);ctx.lineTo(c.S.cx,c.S.cy);ctx.stroke();ctx.setLineDash([])}
+    ctx.save();ctx.translate(c.x,c.y);ctx.rotate(c.a);ctx.fillStyle='#5a5a62';ctx.fillRect(-11,-6,22,12);ctx.fillStyle='#8a8a94';ctx.fillRect(-9,-5,10,3);ctx.strokeStyle='#2a2a30';ctx.lineWidth=1;ctx.strokeRect(-11,-6,22,12);ctx.restore()}
+  ctx.restore()}
+// vencido: la grúa quieta y el disco en el suelo
+function dsQuieta(){if(!beaten.desalmador)return;const X=251.5*T;if(!mgVis(DSX0,DSTE,DSX1-DSX0,DSFL-DSTE))return;ctx.save();
+  ctx.fillStyle='#2a2630';ctx.fillRect(DSX0,DSTE+2,DSX1-DSX0,8);ctx.fillStyle='#34303a';ctx.fillRect(X-40,DSTE+12,80,26);
+  ctx.fillStyle='#16141a';ctx.beginPath();ctx.ellipse(X+60,DSFL-12,40,12,0,0,TAU);ctx.fill();ctx.restore()}
+{const f0=drawEnemies;drawEnemies=function(){const r=f0.apply(this,arguments);try{if(!(boss&&boss.kind==='desalmador'))dsQuieta()}catch(e){}return r}}
+/* el decorado de la región: almas pegadas a las paredes, el final de la vía y la Calamita que zumba */
+function c14Decorado(){if(!mgVis(C14.x0*T,C14.y0*T,(C14.x1-C14.x0)*T,(C14.y1-C14.y0)*T))return;ctx.save();
+  // el final de la vía, en El Muelle: raíles, un tope y dos vagonetas volcadas
+  if(mgVis(196*T,722*T,66*T,10*T)){ctx.strokeStyle='#1a1410';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(234*T,732*T-5);ctx.lineTo(258*T,732*T-5);ctx.stroke();
+    ctx.strokeStyle='#8a7a6a';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(234*T,732*T-7);ctx.lineTo(258*T,732*T-7);ctx.stroke();
+    ctx.fillStyle='#4a3a2a';ctx.fillRect(257*T,732*T-30,14,26);ctx.fillStyle='#c84030';ctx.fillRect(257*T,732*T-30,14,5);
+    for(const[x,a]of[[244,.4],[250,-.2]]){ctx.save();ctx.translate(x*T,732*T-14);ctx.rotate(a);ctx.fillStyle='#2a2826';ctx.fillRect(-36,-18,72,26);ctx.strokeStyle='#4a4440';ctx.strokeRect(-36,-18,72,26);ctx.restore()}}
+  // almas de plomo pegadas a las paredes de la galería y del pozo, a cientos
+  for(let i=0;i<70;i++){const x=(112+hr(i*7.1)*84)*T,y=(721+hr(i*3.3)*10)*T;if(!mgVis(x,y,10,20))continue;ctx.strokeStyle='rgba(150,150,160,.45)';ctx.lineWidth=1.5;
+    ctx.beginPath();ctx.moveTo(x,y);ctx.quadraticCurveTo(x+3,y+5,x-1+hr(i)*3,y+10+hr(i*2)*6);ctx.stroke()}
+  for(let i=0;i<50;i++){const x=(70+hr(i*5.7)*42)*T,y=(721+hr(i*9.1)*43)*T;if(!mgVis(x,y,10,20))continue;ctx.strokeStyle='rgba(150,150,160,.35)';ctx.lineWidth=1.5;
+    ctx.beginPath();ctx.moveTo(x,y);ctx.quadraticCurveTo(x-3,y+5,x+1,y+12);ctx.stroke()}
+  // los tres ganchos vacíos con su nombre
+  if(mgVis(124*T,722*T,10*T,6*T)){ctx.font='9px serif';ctx.textAlign='center';for(const[i,n]of[[0,'Centella'],[1,'Sarmiento'],[2,'Pira']]){const x=(126+i*2.4)*T,y=724*T;
+      ctx.strokeStyle='#6a6a72';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x,y-14);ctx.lineTo(x,y);ctx.arc(x+4,y,4,Math.PI,0,true);ctx.stroke();
+      ctx.fillStyle='#d8c8a0';ctx.fillRect(x-14,y+8,28,10);ctx.fillStyle='#3a2a1a';ctx.fillText(n,x,y+16)}}
+  ctx.restore()}
+{const f0=drawEnemies;drawEnemies=function(){try{c14Decorado()}catch(e){}return f0.apply(this,arguments)}}
 /* ---------- Historia de Pavesa · Capítulo I: Las Ruinas del Faro ----------
    Pavesa despierta dentro de la linterna caída del Faro Mayor, la de la facción que mandaba. Alguien le dijo su nombre
    muy bajito al encenderla y se fue. En la Estafeta del Faro, Hollín, el mensajero, ordena cartas que nadie va a leer:

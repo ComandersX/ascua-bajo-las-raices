@@ -3978,7 +3978,15 @@ function avisoIconoEn(m,yT,ySub){
        debajo de su garita lo tira a la vía, donde cae rodando hacia el centro y se le puede pegar. El farol, rojo (todas
        las vagonetas se paran en seco) o verde (todas corren hacia ti); el silbato, un chorro de vapor a la altura de las
        garitas que abajo no llega; la barra barre su garita si subes. En la segunda mitad, el convoy (tres enganchadas)
-       y el cable: cruza colgado a la otra garita soltando carbonilla encendida donde estás (la sombra avisa). */
+       y el cable: cruza colgado a la otra garita soltando carbonilla encendida donde estás (la sombra avisa).
+     · el Desalmador (cap. XIV, principal): un cirio sin cera en la cabina de una grúa que corre por un raíl del techo; de
+       la grúa cuelga un disco de hierro imantado que cambia de color. Sólo se le pega al disco, cogido de las piedras imán
+       de la sala con la aguja del color contrario. La mordaza, el cambio de color, la chatarra que tapa las piedras, el
+       barrido a ras de suelo y, en la segunda mitad, el suelo imantado.
+     · la Vaciadora (cap. XV, principal): una vela gruesa de cera roja en un púlpito de tablones sobre la boca de un horno;
+       nunca baja. Sólo se le pega en el púlpito, y al púlpito se sube por el plomo que ella misma vacía y que al enfriarse
+       es escalón: el chorro del canalón donde estás, la lingotera (llena un molde bajo tus pies), el soplo de la puerta
+       del horno si llevas un rato en el púlpito y, en la segunda mitad, la refundición del plomo de tu mitad de la sala. */
 const CAPS=[];
 const capEn=(C,z)=>C.zonas.some(q=>q[0]===z);
 const capZona=id=>{const C=CAPS.find(c=>c.id===id);return!!(C&&capEn(C,zone))};
@@ -9223,6 +9231,58 @@ F3C.desalmador={
     ctx.rotate(a);ctx.strokeStyle='#8a8692';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(24,-16);for(let i=0;i<=6;i++)ctx.lineTo(28+(i%2?5:-1),-16+i*5.3);ctx.stroke();ctx.restore();
     // y la misma grieta en la buena, del lado de la gemela
     ctx.save();ctx.translate(mx,my);ctx.rotate(a+Math.PI);ctx.strokeStyle='#8a8692';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(32,-20);for(let i=0;i<=6;i++)ctx.lineTo(36+(i%2?-5:1),-20+i*6.6);ctx.stroke();ctx.restore()}};
+
+/* ---- La Vaciadora: la composición y la prensa ----
+   En la tercera fase la Vaciadora compone: vacía tipos de imprenta de plomo, letras de tres casillas de alto
+   (U, L, J y ⊥, del revés como todo tipo), bajo quien no está en el púlpito. Después de dos letras baja la prensa:
+   una platina de hierro cae sobre media sala (la de quien no está arriba), hasta la altura de la letra más alta.
+   Quien se queda encima de las letras recibe el golpe; entre las letras o dentro del hueco de la U se está a salvo,
+   porque las letras sostienen la platina. Al prensar, el plomo líquido de esa mitad se enfría de golpe: la prensa
+   convierte lo que quemaba en escalones. El púlpito queda fuera de la prensa. */
+F3_DICE.vaciadora=['«Te voy a componer. Letra a letra. Y luego, a la prensa.»','Vacía letras de plomo y luego baja la prensa, que se para en la letra más alta: quédate por debajo, entre las letras o dentro de la U'];
+const VC_TIPOS=[['#.#','#.#','###'],['#..','#..','###'],['..#','..#','###'],['.#.','.#.','###']];
+// la mitad de la sala que cubre la platina (sin el púlpito)
+const vcMitad=s=>s<0?{x0:VCX0,x1:VCPX0-T}:{x0:VCPX1+T,x1:VCX1};
+// la fila de arriba del plomo de la Vaciadora en esa mitad (o null)
+function vcCima(s){const M=vcMitad(s);let y=null;for(const c of[...PB_SOL.values(),...PB_LIQ.values()])if(c.jefe&&c.x*T>=M.x0&&(c.x+1)*T<=M.x1&&(y==null||c.y<y))y=c.y;return y}
+F3C.vaciadora={
+  entra(b){b.vqT=f3M([2.6,2.2,1.8]);b.vqSt=null;b.vqN=0;b.vqL=null;b.vqP=null;shake=Math.max(shake,8);snd('toll',30)},
+  paso(b,dt){if(b.muerto)return;const sp=c15Spd(),J=f3Ll(),abajo=J.filter(l=>!vcArriba(l));
+    if(b.vqSt==null){b.vqT-=dt;if(b.vqT>0||b.st!=='ronda'||b.refuT>0)return;
+      if(b.vqN>=2){const bl=abajo[0]||p,s=bl.x+bl.w/2<228*T?-1:1,cy=vcCima(s),suelo=c15y(47);
+        const top=Math.min(cy==null?suelo-2:cy,suelo-2);b.vqP={s,y0:c15y(30)*T,y:c15y(30)*T,stop:top*T,k:0};b.vqSt='prensa_av';b.vqK=f3M([1.5,1.3,1.1])/sp;sfx(90,1.2,'sawtooth',.05,50);return}
+      if(!abajo.length){b.vqT=.5;return}
+      const bl=abajo[Math.floor(Math.random()*abajo.length)];let x0=Math.floor((bl.x+bl.w/2)/T)-1;
+      x0=Math.max(211,Math.min(242,x0));if(x0+2>=222&&x0<=233)x0=x0+1<228?221-2:234;
+      let yb=c15y(47);for(let x=x0;x<x0+3;x++){const y=vcSuelo(x);if(y!=null)yb=Math.min(yb,y)}if(yb<c15y(42))yb=c15y(42);
+      b.vqL={x0,yb,pat:VC_TIPOS[Math.floor(Math.random()*VC_TIPOS.length)]};b.vqSt='letra_av';b.vqK=f3M([1.1,.95,.8])/sp;return}
+    b.vqK-=dt;
+    if(b.vqSt==='letra_av'&&b.vqK<=0){const L=b.vqL;let hit=false;
+      for(let r=2;r>=0;r--)for(let c=0;c<3;c++)if(L.pat[r][c]==='#'){const x=L.x0+c,y=L.yb-2+r;vcEcha(x,y,{spr:0,frio:f3M([1.4,1.7,2])});
+        for(const l of J)if(!hit&&ov(l,{x:x*T,y:y*T,w:T,h:T})){hit=true;c15Danar(l,x*T+T/2,'tipo')}}
+      snd('boom');shake=Math.max(shake,4);burst((L.x0+1.5)*T,(L.yb+1)*T,'#ff9a40',14,200);b.vqL=null;b.vqN++;b.vqSt=null;b.vqT=f3M([4.2,3.6,3])/sp}
+    else if(b.vqSt==='prensa_av'){const P=b.vqP;{const cy=vcCima(P.s),top=Math.min(cy==null?c15y(47)-2:cy,c15y(47)-2)*T;P.stop=Math.max(P.y,top)}P.y=P.y0+(P.stop-P.y0)*Math.min(1,Math.pow(1-Math.max(0,b.vqK)/(f3M([1.5,1.3,1.1])/sp),3));
+      if(b.vqK<=0){P.y=P.stop;b.vqSt='prensa';b.vqK=.5;snd('boom');shake=Math.max(shake,11);const M=vcMitad(P.s);
+        for(const l of J)if(l.x+l.w>M.x0&&l.x<M.x1&&l.y<P.stop-2&&l.y+l.h>P.y0){if(c15Danar(l,(M.x0+M.x1)/2,'prensa')){l.vx=-P.s*360;l.vy=-200}}
+        for(const[n,c]of[...PB_LIQ.entries()])if(c.jefe&&c.x*T>=M.x0&&(c.x+1)*T<=M.x1){pbEndurece(n,c.x,c.y,{jefe:1});burst(c.x*T+T/2,c.y*T+4,'#dfe8f0',4,120,-60)}
+        burst((M.x0+M.x1)/2,P.stop,'#c8c0b8',22,320)}}
+    else if(b.vqSt==='prensa'&&b.vqK<=0){b.vqSt='sube';b.vqK=.9}
+    else if(b.vqSt==='sube'){const P=b.vqP;P.y=P.stop+(P.y0-P.stop)*(1-Math.max(0,b.vqK)/.9);if(b.vqK<=0){b.vqP=null;b.vqSt=null;b.vqN=0;b.vqT=f3M([3.4,3,2.6])/sp}}},
+  limpiar(b){b.vqSt=null;b.vqL=null;b.vqP=null;b.vqN=0},
+  dibujar(b){
+    // el molde de la letra, a brasa
+    if(b.vqL){const L=b.vqL,a=.5+.5*Math.sin(time*18);ctx.save();ctx.strokeStyle=`rgba(255,${130+80*a|0},50,.9)`;ctx.lineWidth=2;ctx.setLineDash([6,4]);
+      for(let r=0;r<3;r++)for(let c=0;c<3;c++)if(L.pat[r][c]==='#'){const x=(L.x0+c)*T,y=(L.yb-2+r)*T;ctx.strokeRect(x+2,y+2,T-4,T-4);ctx.fillStyle=`rgba(255,120,40,${.1+.1*a})`;ctx.fillRect(x,y,T,T)}
+      ctx.setLineDash([]);ctx.restore()}
+    // la prensa: dos husillos y la platina
+    if(b.vqP){const P=b.vqP,M=vcMitad(P.s),w=M.x1-M.x0,top=c15y(30)*T-T;ctx.save();
+      if(b.vqSt==='prensa_av'){ctx.fillStyle=`rgba(255,200,120,${.12+.1*Math.sin(time*14)})`;ctx.fillRect(M.x0,P.stop-6,w,6)}
+      ctx.strokeStyle='#4a4040';ctx.lineWidth=9;for(const f of[.18,.82]){const x=M.x0+w*f;ctx.beginPath();ctx.moveTo(x,top);ctx.lineTo(x,P.y-16);ctx.stroke();
+        ctx.strokeStyle='#6a5e58';ctx.lineWidth=2;for(let y=top+((P.y*.5)%10);y<P.y-16;y+=10){ctx.beginPath();ctx.moveTo(x-5,y);ctx.lineTo(x+5,y+4);ctx.stroke()}ctx.strokeStyle='#4a4040';ctx.lineWidth=9}
+      ctx.fillStyle='#2a2626';ctx.fillRect(M.x0,P.y-18,w,18);ctx.fillStyle='#4e4644';ctx.fillRect(M.x0,P.y-18,w,4);
+      ctx.fillStyle='#1a1616';for(let x=M.x0+10;x<M.x1-6;x+=26)ctx.fillRect(x,P.y-12,4,4);
+      if(b.vqSt==='prensa'){ctx.globalCompositeOperation='lighter';ctx.fillStyle='rgba(255,180,90,.35)';ctx.fillRect(M.x0,P.y-2,w,4);ctx.globalCompositeOperation='source-over'}
+      ctx.restore()}}};
 /* ---------- cada guardián con su método y sus ataques propios: ninguno comparte tipo de ataque ----------
    Principal: Campanero (anillos, onda de suelo, badajo) · Madre Cirio (cera que se encharca, goteo del techo)
    Lúmina (orbes) · Raíz Sedienta (raíces, semillas, barrido, madriguera) · Nevisca (abanico de hielo, ventisca,

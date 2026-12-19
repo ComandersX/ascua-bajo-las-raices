@@ -15,6 +15,36 @@ Las versiones para descargar están en [Releases](https://github.com/ComandersX/
 
 Cambios que ya se pueden probar en la web y que entrarán en la próxima versión para Windows y móvil.
 
+**Añadido (la historia crece por capítulos)**
+- **Capítulo XV: La Fundición.** Al vencer al Desalmador se hunde una losa del suelo del Banco de Desalmar, y de abajo sube un aire caliente que huele a metal. Las almas de plomo que arrancaba la Calamita bajaban a la Fundición. Allí las fundían y las vaciaban en letras, y con esas letras el Consejo componía las Listas de las apagadas. El plomo que tenía en pie a una llama acababa diciendo su nombre en la lista de las que ya no ardían.
+  - **El mapa crece hacia abajo** (de 796 a 936 filas). Las filas 796 a 871 quedan para el capítulo IV de Pavesa y Tea. Las mazmorras, que van debajo de todo, bajan con él.
+  - **Algo nuevo: el plomo fundido.** Por la Fundición cuelgan cazos y corren carros coladores llenos de plomo. Se vuelcan con un golpe desde abajo (de lado sólo suenan: «Desde abajo»). El plomo cae, corre hacia el hueco más cercano y llena zanjas y fosos.
+    - Mientras brilla, quema. Al ponerse gris se queda duro y se puede pisar.
+    - Sobre la escoria hace de suelo. Sobre el agua se templa de golpe y forma una corteza que se hunde a los pocos segundos.
+    - Los cazos se vuelven a llenar solos. Los carros vuelven vacíos y se rellenan. Al descansar en un farol, el plomo se funde y todo vuelve a empezar.
+    - El plomo nunca cuenta como sitio seguro: si caes, vuelves a tierra firme, no a una corteza que ya se ha hundido.
+  - **Camino principal:**
+    - El Pozo del Banco y La Piquera.
+    - La Colada: un pasillo bajo con una zanja de escoria. Se vuelca el cazo y se espera a que el plomo se enfríe.
+    - El Escorial: una explanada de escoria que se cruza detrás de un carro colador, pisando el plomo que va dejando.
+    - La Torre de Perdigones: se baja de repisa en repisa mientras del techo llueven gotas de plomo, a su ritmo.
+    - El Temple: una pila de agua. Hay que seguir de cerca al carro, porque la corteza se hunde detrás.
+    - La Antesala del Horno y La Boca del Horno.
+  - **Ramales:** La Caja de Tipos, al este de La Piquera, donde vive Minio. El nicho del tipo, en la Torre.
+  - **Atajo:** al vencer a la Vaciadora se abren la compuerta del este de su sala y una trampilla en La Piquera. Entre las dos sube El Pozo del Atajo, con repisas.
+  - **Minio, la cajista:** con las letras que vaciaba la Vaciadora componía las Listas de las apagadas, sin saber nunca de quién era el plomo.
+    - Su encargo, «Los tipos que se cayeron», pide tres tipos de plomo que se le cayeron de la caja: una A en la Torre de Perdigones, una R sobre el agua del Temple y una D encima de la escoria del Escorial.
+    - Tiene cuatro finales: componer vuestros dos nombres en una línea, componer «Aquí ardieron» para las Listas, fundirlos con la caja entera o guardarlos sin componer.
+  - **Jefa nueva, la Vaciadora:** una vela gruesa de cera roja, con mandil de cuero y la mecha recogida en un moño. Está en un púlpito de tablones sobre la boca de un horno y nunca baja. Sólo se le hace daño en el púlpito. Al púlpito se sube por el plomo que ella misma vacía: cuando se enfría, es escalón. El púlpito se cruza de un salto desde abajo.
+    - **El canalón:** lo gira hacia ti (una marca en el suelo avisa) y vacía un chorro de plomo donde estabas. El plomo se amontona: mientras brilla quema, y frío es una escalera.
+    - **La lingotera:** dibuja con brasa un molde bajo tus pies y lo llena de golpe. Si te pilla dentro, quema. Frío, es un escalón de dos casillas.
+    - **La puerta del horno:** si llevas un rato en el púlpito, la puerta de detrás se pone al rojo y suelta un golpe de calor que te echa abajo. Da tiempo a unos cuantos golpes antes.
+    - En la segunda mitad, **la refundición:** aviva el horno, y el plomo de la mitad de la sala donde estás se pone al rojo, se funde y se escurre por la rejilla. Hay que bajarse antes y subir por el otro lado.
+    - **Tercera fase, la composición y la prensa:** vacía tipos de imprenta de plomo, letras de tres casillas de alto (U, L, J y ⊥), bajo quien está abajo; el molde se dibuja a brasa antes. Tras dos letras baja la prensa, una platina de hierro sobre la mitad de la sala donde estás (el púlpito queda fuera). La platina se para en la letra más alta: quien esté encima recibe el golpe, y entre las letras o dentro de la U no te toca. Al prensar, el plomo líquido de esa mitad se endurece de golpe.
+    - Como todos los jefes, si pasas un rato sin atacarle se cura, como mucho dos veces. Ningún otro jefe usa estos ataques.
+    - Probado con teclas: el jugador automático gana en Brasa tranquila en menos de un minuto, cayendo una vez; en Llama firme, en dos o tres minutos, cayendo cinco a ocho veces; en Rescoldo final tarda unos cuatro minutos y muere muchas veces.
+  - Tres faroles (en La Piquera, al pie de la Torre y en la Antesala), tablillas y criaturas en su sitio. Ninguna criatura espera sobre el agua del Temple ni a la salida de un cruce. Los de los capítulos anteriores no se mueven.
+
 ## 1.19.0 · Catorce capítulos — 19-12-2026
 
 > Si tienes la 1.18, el botón Actualizar descarga el instalador completo, porque las voces nuevas sólo viajan en él.

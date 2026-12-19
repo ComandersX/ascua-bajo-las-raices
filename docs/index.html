@@ -145,7 +145,7 @@ footer{color:#5d6a7c;font-size:14px;margin-top:18px}
 <script>
 {
 const cv=document.getElementById('c'),ctx=cv.getContext('2d',{alpha:false});
-const VW=960,VH=540,T=32,W=300,H=838,OCU_H0=185,MAZ_Y0=796;
+const VW=960,VH=540,T=32,W=300,H=978,OCU_H0=185,MAZ_Y0=936;
 const MOVIL=matchMedia('(pointer:coarse)').matches;
 if(MOVIL)document.body.classList.add('movil');
 let RS=1,hiRes=true;try{if(localStorage.getItem('ascua-nitidez')==='0')hiRes=false}catch(e){}
@@ -4051,7 +4051,15 @@ function avisoIconoEn(m,yT,ySub){
        debajo de su garita lo tira a la vía, donde cae rodando hacia el centro y se le puede pegar. El farol, rojo (todas
        las vagonetas se paran en seco) o verde (todas corren hacia ti); el silbato, un chorro de vapor a la altura de las
        garitas que abajo no llega; la barra barre su garita si subes. En la segunda mitad, el convoy (tres enganchadas)
-       y el cable: cruza colgado a la otra garita soltando carbonilla encendida donde estás (la sombra avisa). */
+       y el cable: cruza colgado a la otra garita soltando carbonilla encendida donde estás (la sombra avisa).
+     · el Desalmador (cap. XIV, principal): un cirio sin cera en la cabina de una grúa que corre por un raíl del techo; de
+       la grúa cuelga un disco de hierro imantado que cambia de color. Sólo se le pega al disco, cogido de las piedras imán
+       de la sala con la aguja del color contrario. La mordaza, el cambio de color, la chatarra que tapa las piedras, el
+       barrido a ras de suelo y, en la segunda mitad, el suelo imantado.
+     · la Vaciadora (cap. XV, principal): una vela gruesa de cera roja en un púlpito de tablones sobre la boca de un horno;
+       nunca baja. Sólo se le pega en el púlpito, y al púlpito se sube por el plomo que ella misma vacía y que al enfriarse
+       es escalón: el chorro del canalón donde estás, la lingotera (llena un molde bajo tus pies), el soplo de la puerta
+       del horno si llevas un rato en el púlpito y, en la segunda mitad, la refundición del plomo de tu mitad de la sala. */
 const CAPS=[];
 const capEn=(C,z)=>C.zonas.some(q=>q[0]===z);
 const capZona=id=>{const C=CAPS.find(c=>c.id===id);return!!(C&&capEn(C,zone))};
@@ -9296,6 +9304,58 @@ F3C.desalmador={
     ctx.rotate(a);ctx.strokeStyle='#8a8692';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(24,-16);for(let i=0;i<=6;i++)ctx.lineTo(28+(i%2?5:-1),-16+i*5.3);ctx.stroke();ctx.restore();
     // y la misma grieta en la buena, del lado de la gemela
     ctx.save();ctx.translate(mx,my);ctx.rotate(a+Math.PI);ctx.strokeStyle='#8a8692';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(32,-20);for(let i=0;i<=6;i++)ctx.lineTo(36+(i%2?-5:1),-20+i*6.6);ctx.stroke();ctx.restore()}};
+
+/* ---- La Vaciadora: la composición y la prensa ----
+   En la tercera fase la Vaciadora compone: vacía tipos de imprenta de plomo, letras de tres casillas de alto
+   (U, L, J y ⊥, del revés como todo tipo), bajo quien no está en el púlpito. Después de dos letras baja la prensa:
+   una platina de hierro cae sobre media sala (la de quien no está arriba), hasta la altura de la letra más alta.
+   Quien se queda encima de las letras recibe el golpe; entre las letras o dentro del hueco de la U se está a salvo,
+   porque las letras sostienen la platina. Al prensar, el plomo líquido de esa mitad se enfría de golpe: la prensa
+   convierte lo que quemaba en escalones. El púlpito queda fuera de la prensa. */
+F3_DICE.vaciadora=['«Te voy a componer. Letra a letra. Y luego, a la prensa.»','Vacía letras de plomo y luego baja la prensa, que se para en la letra más alta: quédate por debajo, entre las letras o dentro de la U'];
+const VC_TIPOS=[['#.#','#.#','###'],['#..','#..','###'],['..#','..#','###'],['.#.','.#.','###']];
+// la mitad de la sala que cubre la platina (sin el púlpito)
+const vcMitad=s=>s<0?{x0:VCX0,x1:VCPX0-T}:{x0:VCPX1+T,x1:VCX1};
+// la fila de arriba del plomo de la Vaciadora en esa mitad (o null)
+function vcCima(s){const M=vcMitad(s);let y=null;for(const c of[...PB_SOL.values(),...PB_LIQ.values()])if(c.jefe&&c.x*T>=M.x0&&(c.x+1)*T<=M.x1&&(y==null||c.y<y))y=c.y;return y}
+F3C.vaciadora={
+  entra(b){b.vqT=f3M([2.6,2.2,1.8]);b.vqSt=null;b.vqN=0;b.vqL=null;b.vqP=null;shake=Math.max(shake,8);snd('toll',30)},
+  paso(b,dt){if(b.muerto)return;const sp=c15Spd(),J=f3Ll(),abajo=J.filter(l=>!vcArriba(l));
+    if(b.vqSt==null){b.vqT-=dt;if(b.vqT>0||b.st!=='ronda'||b.refuT>0)return;
+      if(b.vqN>=2){const bl=abajo[0]||p,s=bl.x+bl.w/2<228*T?-1:1,cy=vcCima(s),suelo=c15y(47);
+        const top=Math.min(cy==null?suelo-2:cy,suelo-2);b.vqP={s,y0:c15y(30)*T,y:c15y(30)*T,stop:top*T,k:0};b.vqSt='prensa_av';b.vqK=f3M([1.5,1.3,1.1])/sp;sfx(90,1.2,'sawtooth',.05,50);return}
+      if(!abajo.length){b.vqT=.5;return}
+      const bl=abajo[Math.floor(Math.random()*abajo.length)];let x0=Math.floor((bl.x+bl.w/2)/T)-1;
+      x0=Math.max(211,Math.min(242,x0));if(x0+2>=222&&x0<=233)x0=x0+1<228?221-2:234;
+      let yb=c15y(47);for(let x=x0;x<x0+3;x++){const y=vcSuelo(x);if(y!=null)yb=Math.min(yb,y)}if(yb<c15y(42))yb=c15y(42);
+      b.vqL={x0,yb,pat:VC_TIPOS[Math.floor(Math.random()*VC_TIPOS.length)]};b.vqSt='letra_av';b.vqK=f3M([1.1,.95,.8])/sp;return}
+    b.vqK-=dt;
+    if(b.vqSt==='letra_av'&&b.vqK<=0){const L=b.vqL;let hit=false;
+      for(let r=2;r>=0;r--)for(let c=0;c<3;c++)if(L.pat[r][c]==='#'){const x=L.x0+c,y=L.yb-2+r;vcEcha(x,y,{spr:0,frio:f3M([1.4,1.7,2])});
+        for(const l of J)if(!hit&&ov(l,{x:x*T,y:y*T,w:T,h:T})){hit=true;c15Danar(l,x*T+T/2,'tipo')}}
+      snd('boom');shake=Math.max(shake,4);burst((L.x0+1.5)*T,(L.yb+1)*T,'#ff9a40',14,200);b.vqL=null;b.vqN++;b.vqSt=null;b.vqT=f3M([4.2,3.6,3])/sp}
+    else if(b.vqSt==='prensa_av'){const P=b.vqP;{const cy=vcCima(P.s),top=Math.min(cy==null?c15y(47)-2:cy,c15y(47)-2)*T;P.stop=Math.max(P.y,top)}P.y=P.y0+(P.stop-P.y0)*Math.min(1,Math.pow(1-Math.max(0,b.vqK)/(f3M([1.5,1.3,1.1])/sp),3));
+      if(b.vqK<=0){P.y=P.stop;b.vqSt='prensa';b.vqK=.5;snd('boom');shake=Math.max(shake,11);const M=vcMitad(P.s);
+        for(const l of J)if(l.x+l.w>M.x0&&l.x<M.x1&&l.y<P.stop-2&&l.y+l.h>P.y0){if(c15Danar(l,(M.x0+M.x1)/2,'prensa')){l.vx=-P.s*360;l.vy=-200}}
+        for(const[n,c]of[...PB_LIQ.entries()])if(c.jefe&&c.x*T>=M.x0&&(c.x+1)*T<=M.x1){pbEndurece(n,c.x,c.y,{jefe:1});burst(c.x*T+T/2,c.y*T+4,'#dfe8f0',4,120,-60)}
+        burst((M.x0+M.x1)/2,P.stop,'#c8c0b8',22,320)}}
+    else if(b.vqSt==='prensa'&&b.vqK<=0){b.vqSt='sube';b.vqK=.9}
+    else if(b.vqSt==='sube'){const P=b.vqP;P.y=P.stop+(P.y0-P.stop)*(1-Math.max(0,b.vqK)/.9);if(b.vqK<=0){b.vqP=null;b.vqSt=null;b.vqN=0;b.vqT=f3M([3.4,3,2.6])/sp}}},
+  limpiar(b){b.vqSt=null;b.vqL=null;b.vqP=null;b.vqN=0},
+  dibujar(b){
+    // el molde de la letra, a brasa
+    if(b.vqL){const L=b.vqL,a=.5+.5*Math.sin(time*18);ctx.save();ctx.strokeStyle=`rgba(255,${130+80*a|0},50,.9)`;ctx.lineWidth=2;ctx.setLineDash([6,4]);
+      for(let r=0;r<3;r++)for(let c=0;c<3;c++)if(L.pat[r][c]==='#'){const x=(L.x0+c)*T,y=(L.yb-2+r)*T;ctx.strokeRect(x+2,y+2,T-4,T-4);ctx.fillStyle=`rgba(255,120,40,${.1+.1*a})`;ctx.fillRect(x,y,T,T)}
+      ctx.setLineDash([]);ctx.restore()}
+    // la prensa: dos husillos y la platina
+    if(b.vqP){const P=b.vqP,M=vcMitad(P.s),w=M.x1-M.x0,top=c15y(30)*T-T;ctx.save();
+      if(b.vqSt==='prensa_av'){ctx.fillStyle=`rgba(255,200,120,${.12+.1*Math.sin(time*14)})`;ctx.fillRect(M.x0,P.stop-6,w,6)}
+      ctx.strokeStyle='#4a4040';ctx.lineWidth=9;for(const f of[.18,.82]){const x=M.x0+w*f;ctx.beginPath();ctx.moveTo(x,top);ctx.lineTo(x,P.y-16);ctx.stroke();
+        ctx.strokeStyle='#6a5e58';ctx.lineWidth=2;for(let y=top+((P.y*.5)%10);y<P.y-16;y+=10){ctx.beginPath();ctx.moveTo(x-5,y);ctx.lineTo(x+5,y+4);ctx.stroke()}ctx.strokeStyle='#4a4040';ctx.lineWidth=9}
+      ctx.fillStyle='#2a2626';ctx.fillRect(M.x0,P.y-18,w,18);ctx.fillStyle='#4e4644';ctx.fillRect(M.x0,P.y-18,w,4);
+      ctx.fillStyle='#1a1616';for(let x=M.x0+10;x<M.x1-6;x+=26)ctx.fillRect(x,P.y-12,4,4);
+      if(b.vqSt==='prensa'){ctx.globalCompositeOperation='lighter';ctx.fillStyle='rgba(255,180,90,.35)';ctx.fillRect(M.x0,P.y-2,w,4);ctx.globalCompositeOperation='source-over'}
+      ctx.restore()}}};
 /* ---------- cada guardián con su método y sus ataques propios: ninguno comparte tipo de ataque ----------
    Principal: Campanero (anillos, onda de suelo, badajo) · Madre Cirio (cera que se encharca, goteo del techo)
    Lúmina (orbes) · Raíz Sedienta (raíces, semillas, barrido, madriguera) · Nevisca (abanico de hielo, ventisca,
@@ -20966,6 +21026,460 @@ function c14Decorado(){if(!mgVis(C14.x0*T,C14.y0*T,(C14.x1-C14.x0)*T,(C14.y1-C14
       ctx.fillStyle='#d8c8a0';ctx.fillRect(x-14,y+8,28,10);ctx.fillStyle='#3a2a1a';ctx.fillText(n,x,y+16)}}
   ctx.restore()}
 {const f0=drawEnemies;drawEnemies=function(){try{c14Decorado()}catch(e){}return f0.apply(this,arguments)}}
+/* ---------- Capítulo XV: La Fundición ----------
+   Las almas de plomo que el Desalmador despegaba no se perdían: bajaban a la Fundición. Allí las fundían y las
+   vaciaban en tipos de imprenta, letra a letra, y con esas letras el Consejo componía las Listas: las de las apagadas,
+   las que el Copista copiaba en el Archivo de Sebo. El plomo que tenía en pie a una llama acababa diciendo su nombre
+   en la lista de las que ya no ardían. Vaciaba la Vaciadora, en lo alto de su horno. Componía Minio, la cajista.
+   Región nueva debajo de todo: al vencer al Desalmador se hunde una losa del suelo del Banco de Desalmar y un pozo
+   (x 249–251) baja a La Piquera. Al este, La Caja de Tipos, donde vive Minio. Al oeste, La Colada (una zanja de escoria
+   bajo un techo bajo), El Escorial (un campo de escoria de punta a punta), La Torre de Perdigones (la bajada) y, abajo,
+   El Temple (una pila de agua). Al este del Temple, La Antesala del Horno baja a La Boca del Horno, donde espera la
+   Vaciadora. Atajo: al vencerla se abre la compuerta del este de su sala, que da a un pozo con repisas que sube a La Piquera.
+   Mecánica propia: el plomo fundido. Los cazos se vuelcan golpeándolos desde abajo, y los carros coladores (cazos
+   colgados de un raíl) echan a andar y van vertiendo mientras corren. El plomo cae, corre por el suelo, llena huecos y
+   quema mientras está líquido; al enfriarse (unos segundos) se queda duro, y es suelo. Con él se tapa la escoria, que
+   quema, y se cruza el agua del Temple: el plomo que cae al agua se enfría de golpe, pero pesa, y se hunde a los pocos
+   segundos. Lo que vacías se funde otra vez cuando descansas en un farol, y los cazos se vuelven a llenar solos.
+   Los perdigones: en la Torre, el plomo cae a gotas desde la criba del techo, a compás. */
+const C15Y=880;                       // primera fila de la región (debajo de los capítulos IV de Pavesa y Tea)
+const c15y=r=>C15Y+r;
+const C15={x0:96,x1:298,y0:C15Y,y1:C15Y+52};
+const c15Vis=(x,y,w,h)=>x+w>cam.x-60&&x<cam.x+VW+60&&y+h>cam.y-60&&y<cam.y+VH+60;
+const c15Jug=()=>typeof jugadores==='function'?jugadores().filter(l=>l&&!l.down):[p];
+const c15Df=()=>Math.max(0,Math.min(2,typeof diff==='number'?diff:1));
+const c15Spd=()=>{try{return D().spd||1}catch(e){return 1}};
+function c15Danar(l,sx,ult){if(!l||l.inv>0)return false;golpeJ=l;if(boss&&boss.kind==='vaciadora')boss.ult=ult||'';return hurt(sx)}
+
+/* --- el plomo: casillas líquidas que corren y se enfrían, y casillas duras --- */
+const PB_LIQ=new Map(),PB_SOL=new Map(),PB_ORIG=new Map(),PB_ESC=new Set(),PB_AGUA=new Set();
+const pbN=(x,y)=>y*W+x;
+function pbCelda(x,y,v){if(get(x,y)===v)return;set(x,y,v);markDirty(x,y);if(typeof mapDirty!=='undefined')mapDirty=true}
+// ¿puede entrar plomo en esta casilla? (aire, escoria o agua, sin plomo ya)
+function pbLibre(x,y){if(x<C15.x0||x>C15.x1||y<C15.y0||y>C15.y1)return false;const n=pbN(x,y);if(PB_LIQ.has(n)||PB_SOL.has(n))return false;
+  const v=get(x,y);return v===0||((v===2)&&(PB_ESC.has(n)||PB_AGUA.has(n)))}
+function pbOrig(n){if(!PB_ORIG.has(n))PB_ORIG.set(n,map[n])}
+// o: {spr: cuánto puede correr de lado, frio: segundos hasta endurecer, jefe: lo vació la Vaciadora}
+function pbEcha(x,y,o){const n=pbN(x,y);if(!pbLibre(x,y))return false;pbOrig(n);
+  if(PB_AGUA.has(n)){pbEndurece(n,x,y,{temple:1,jefe:o&&o.jefe});burstVapor(x,y);return true}
+  if(get(x,y)===2)pbCelda(x,y,0);
+  PB_LIQ.set(n,{x,y,t:0,spr:o&&o.spr!=null?o.spr:6,frio:o&&o.frio||2.2,jefe:o&&o.jefe,dren:o&&o.dren,quieto:0});return true}
+function pbEndurece(n,x,y,o){PB_LIQ.delete(n);PB_SOL.set(n,{x,y,t:0,temple:o&&o.temple,hunde:o&&o.temple?[3.4,2.8,2.3][c15Df()]:0,jefe:o&&o.jefe});pbCelda(x,y,1)}
+function burstVapor(x,y){burst(x*T+T/2,y*T+4,'#dfe8f0',8,140,-60);if(Math.random()<.5)sfx(900,.18,'sawtooth',.02,300)}
+// quita una casilla de plomo y deja lo que había debajo (escoria, agua o aire)
+function pbQuita(n){const c=PB_LIQ.get(n)||PB_SOL.get(n);PB_LIQ.delete(n);PB_SOL.delete(n);if(!c)return;
+  const v=PB_ORIG.has(n)?PB_ORIG.get(n):0;pbCelda(c.x,c.y,v)}
+// todo el plomo vaciado vuelve a fundirse (al descansar, al caer, al empezar o acabar un combate)
+function pbFunde(soloJefe){for(const n of[...PB_LIQ.keys(),...PB_SOL.keys()]){const c=PB_LIQ.get(n)||PB_SOL.get(n);if(soloJefe&&!c.jefe)continue;pbQuita(n)}
+  if(!soloJefe)for(const K of PB_CAZOS){K.u=K.cap;K.vierte=0;if(K.carro){K.px=K.x0;K.st='quieto'}}}
+let pbAcc=0;
+function pbTick(dt){
+  pbAcc+=dt;if(pbAcc<.045)return;const h=pbAcc;pbAcc=0;
+  // de abajo arriba: cada casilla líquida baja si puede, si no corre de lado, y si se queda quieta se enfría
+  const L=[...PB_LIQ.values()].sort((a,b)=>b.y-a.y);
+  for(const c of L){if(!PB_LIQ.has(pbN(c.x,c.y)))continue;
+    let mv=false;
+    if(pbLibre(c.x,c.y+1)){pbMueve(c,c.x,c.y+1);mv=true}
+    else if(c.spr>0){const ds=Math.random()<.5?[-1,1]:[1,-1];
+      // corre hacia el hueco más cercano por donde pueda caer; si no hay ninguno, se aplana un poco
+      let d0=0,best=99;for(const d of ds)for(let i=1;i<=Math.min(24,c.spr);i++){if(!pbLibre(c.x+d*i,c.y))break;if(pbLibre(c.x+d*i,c.y+1)){if(i<best){best=i;d0=d}break}}
+      // sobre suelo duro se extiende; encima de otro plomo líquido sólo busca huecos (así no trepa a los bordes)
+      if(!d0&&c.quieto<.3&&!PB_LIQ.has(pbN(c.x,c.y+1)))for(const d of ds)if(pbLibre(c.x+d,c.y)){d0=d;break}
+      if(d0){c.spr--;pbMueve(c,c.x+d0,c.y);mv=true}}
+    if(mv){c.quieto=0;continue}
+    c.quieto+=h;c.t+=h;
+    if(c.dren&&c.quieto>.35){pbQuita(pbN(c.x,c.y));burst(c.x*T+T/2,c.y*T+T,'#ff9a40',5,120);continue}
+    if(c.t>=c.frio)pbEndurece(pbN(c.x,c.y),c.x,c.y,{jefe:c.jefe})}
+  // el plomo del agua se hunde; el recién endurecido se va enfriando (sólo de color)
+  for(const[n,c]of PB_SOL){c.t+=h;if(c.hunde&&c.t>=c.hunde){pbQuita(n);burst(c.x*T+T/2,c.y*T+4,'#a8b8c8',8,120);sfx(160,.2,'sine',.04,90)}}}
+function pbMueve(c,x,y){const n0=pbN(c.x,c.y),n=pbN(x,y);PB_LIQ.delete(n0);
+  if(PB_AGUA.has(n)){pbOrig(n);pbEndurece(n,x,y,{temple:1,jefe:c.jefe});burstVapor(x,y);return}
+  pbOrig(n);if(get(x,y)===2)pbCelda(x,y,0);c.x=x;c.y=y;PB_LIQ.set(n,c)}
+// el plomo no es suelo seguro: se hunde, se funde o se quita al descansar; volver a él al caer sería volver al agua
+{const f0=safeGround;safeGround=function(){const r=f0.apply(this,arguments);if(!r||!PB_SOL.size)return r;const ty=Math.floor((p.y+p.h+1)/T);
+  for(const x of[Math.floor((p.x-T)/T),Math.floor(p.x/T),Math.floor((p.x+p.w)/T),Math.floor((p.x+p.w+T)/T)])if(PB_SOL.has(pbN(x,ty)))return false;return r}}
+// lo líquido quema
+function pbQuema(){for(const l of c15Jug()){if(l.inv>0)continue;const x0=Math.floor((l.x+3)/T),x1=Math.floor((l.x+l.w-3)/T),y0=Math.floor((l.y+4)/T),y1=Math.floor((l.y+l.h-1)/T);
+  for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){const c=PB_LIQ.get(pbN(x,y));if(!c)continue;
+    if(c15Danar(l,x*T+T/2,'plomo')){l.vy=-520;if(l===p&&p.hp>0&&p.safe&&!(boss&&boss.alive)){p.x=p.safe.x;p.y=p.safe.y;p.vx=p.vy=0;p.kb=0;fade=.8}}return}}}
+
+/* --- los cazos y los carros coladores --- */
+const PB_CAZOS=[];
+// cazo fijo: x,y = casilla del pico (por donde cae el chorro); lado: hacia dónde queda el cuerpo; cap: casillas de plomo
+function pbCazo(x,y,lado,cap,o){const K=Object.assign({x,y,lado,cap,u:cap,vierte:0,acc:0,incl:0,rell:0,frio:2.2,spr:8},o||{});K.px=x;PB_CAZOS.push(K);return K}
+// carro colador: corre por un raíl (fila ry) de x0 a x1 vertiendo una casilla por columna
+function pbCarro(x0,x1,ry,cap,o){const K=Object.assign({carro:1,x0,x1,y:ry,cap,u:cap,px:x0,st:'quieto',vel:3.2,ultX:null,frio:1.1,spr:0,incl:0,rell:0,vierte:0},o||{});PB_CAZOS.push(K);return K}
+// la caja (en píxeles) por donde se golpea un cazo
+function pbCaja(K){if(K.carro)return{x:K.px*T-40,y:K.y*T+8,w:80,h:80};const cx=(K.x+K.lado*1.5+.5)*T;return{x:cx-34,y:K.y*T-46,w:68,h:46}}
+// la casilla donde cae el chorro bajo la columna x, desde la fila y
+function pbCae(x,y){let yy=y;if(!pbLibre(x,yy))return null;while(yy<C15.y1&&pbLibre(x,yy+1)&&!PB_AGUA.has(pbN(x,yy)))yy++;return yy}
+function pbTickCazos(dt){const sp=c15Spd();
+  for(const K of PB_CAZOS){K.incl+=((K.vierte>0||K.st==='corre'?1:0)-K.incl)*Math.min(1,dt*8);
+    // golpes de aguja desde abajo
+    for(const l of c15Jug()){if(!(l.atk>0))continue;const o=p;p=l;let hb=null;try{hb=atkBox()}catch(e){}finally{p=o}
+      if(!hb||!ov(hb,pbCaja(K))||l.hitSet&&l.hitSet.has(K))continue;l.hitSet&&l.hitSet.add(K);
+      const abajo=l.adir==='u'||(l.y>pbCaja(K).y+pbCaja(K).h-4);
+      if(!abajo){snd('hit');flotar(l.x+l.w/2,l.y-14,'Desde abajo','#ffc080',12);continue}
+      if(K.u<=0||K.vierte>0||K.st!=='quieto'&&K.carro){snd('hit');flotar(l.x+l.w/2,l.y-14,K.u<=0?'Vacío: se está llenando':'Ya vierte','#ffc080',12);continue}
+      snd('hit');sfx(220,.35,'sawtooth',.04,120);burst(pbCaja(K).x+pbCaja(K).w/2,pbCaja(K).y+20,'#ffb050',12,200);
+      if(K.carro){K.st='corre';K.ultX=null}else{K.vierte=K.u;K.acc=0}
+      if(l===p&&!dest.f.c15_cazo){dest.f.c15_cazo=1;say('El plomo','El cazo se vuelca. El plomo quema mientras está líquido: espera a que se enfríe y se ponga gris, y será suelo.',4.2)}}
+    if(K.carro){
+      if(K.st==='corre'){const d=Math.sign(K.x1-K.x0);K.px+=d*K.vel*sp*dt;const cx=Math.floor(K.px);
+        if(cx!==K.ultX&&K.u>0){K.ultX=cx;const yy=pbCae(cx,K.y+2);if(yy!=null&&pbEcha(cx,yy,{spr:K.spr,frio:K.frio}))K.u--}
+        if((K.px-K.x1)*d>=0){K.px=K.x1;K.st='fin';K.rell=1.4}}
+      else if(K.st==='fin'){K.rell-=dt;if(K.rell<=0)K.st='vuelve'}
+      else if(K.st==='vuelve'){const d=Math.sign(K.x0-K.x1);K.px+=d*6*dt;if((K.px-K.x0)*d>=0){K.px=K.x0;K.st='quieto';K.u=K.cap}}}
+    else{
+      if(K.vierte>0){K.acc+=dt;while(K.acc>.11&&K.vierte>0){K.acc-=.11;const yy=pbCae(K.x,K.y+1);
+          // si el plomo se amontona bajo el pico, espera; si sigue tapado un rato, deja de verter
+          if(yy==null||!pbEcha(K.x,yy,{spr:K.spr,frio:K.frio})){K.tapa=(K.tapa||0)+.11;if(K.tapa>1.2)K.vierte=0;break}K.tapa=0;K.vierte--;K.u--}
+        if(K.vierte<=0){K.vierte=0;K.rell=6}}
+      else if(K.u<K.cap){K.rell-=dt;if(K.rell<=0){K.u=K.cap;sfx(330,.2,'triangle',.03,440)}}}}}
+// el chorro también quema
+function pbChorros(){for(const K of PB_CAZOS){const vx=K.carro?(K.st==='corre'&&K.u>0?Math.floor(K.px):null):(K.vierte>0?K.x:null);if(vx==null)continue;
+  const y0=(K.carro?K.y+2:K.y+1)*T,yy=pbCae(vx,K.carro?K.y+2:K.y+1),y1=(yy==null?K.y+2:yy)*T;
+  for(const l of c15Jug())if(ov(l,{x:vx*T+10,y:y0,w:12,h:y1-y0}))c15Danar(l,vx*T+T/2,'chorro')}}
+
+/* --- los perdigones de la Torre: gotas de plomo que caen a compás desde la criba --- */
+const PB_GOTAS=[],PB_CRIBA=[[109,0],[112,.55],[115,1.1],[110,1.65],[114,2.2]];
+function pbGotasTick(dt){const per=[2.9,2.6,2.3][c15Df()];
+  for(const g of PB_CRIBA){g.t=(g.t==null?g[1]:g.t)+dt;if(g.t>=per){g.t-=per;PB_GOTAS.push({x:g[0]*T+T/2,y:c15y(10)*T+4,vy:60,av:0})}
+    g.av=g.t>per-.6}
+  for(const d of PB_GOTAS){d.vy=Math.min(760,d.vy+1300*dt);d.y+=d.vy*dt;const tx=Math.floor(d.x/T),ty=Math.floor(d.y/T);
+    if(solid(get(tx,ty))||ty>c15y(45)){d.fin=1;burst(d.x,d.y-4,'#ff9a40',6,140,-40);continue}
+    for(const l of c15Jug())if(ov(l,{x:d.x-5,y:d.y-8,w:10,h:12})){d.fin=1;c15Danar(l,d.x,'perdigon');break}}
+  for(let i=PB_GOTAS.length-1;i>=0;i--)if(PB_GOTAS[i].fin)PB_GOTAS.splice(i,1)}
+
+/* --- los tipos sueltos (para Minio) --- */
+const C15_TIPOS=[{k:1,x:100.5,y:c15y(26)-.8,l:'A'},{k:2,x:158.5,y:c15y(46)-.8,l:'R'},{k:3,x:150.5,y:c15y(10)-1.6,l:'D'}];
+const c15Tipos=()=>C15_TIPOS.filter(a=>dest.f['c15_t'+a.k]).length;
+function c15TiposTick(){for(const a of C15_TIPOS){if(dest.f['c15_t'+a.k])continue;const X=a.x*T,Y=a.y*T;
+  for(const l of c15Jug()){if(!ov(l,{x:X-14,y:Y-16,w:28,h:30}))continue;dest.f['c15_t'+a.k]=1;snd('chime');burst(X,Y,'#c8ccd8',14,180);
+    const n=c15Tipos();flotar(X,Y-20,'Un tipo de plomo ('+n+'/3)','#d8dce8',15);
+    if(n===1)say('Un tipo de plomo','Una letra de plomo, del revés, como en un espejo. Minio las echa de menos en su caja.',3.4);
+    else if(n===3)say('Los tres tipos','Una A, una R, una D. Minio sabrá qué se compone con ellas.',3.4);break}}}
+
+/* --- el dibujo del plomo, la escoria, el agua, los cazos, las gotas y los tipos --- */
+function pbDibujar(){if(!c15Vis(C15.x0*T,C15.y0*T,(C15.x1-C15.x0)*T,(C15.y1-C15.y0)*T))return;ctx.save();
+  const vx0=Math.floor((cam.x-40)/T),vx1=Math.ceil((cam.x+VW+40)/T),vy0=Math.floor((cam.y-40)/T),vy1=Math.ceil((cam.y+VH+40)/T);
+  // la escoria: brasa negra con grietas que respiran
+  for(const n of PB_ESC){const x=n%W,y=(n/W)|0;if(x<vx0||x>vx1||y<vy0||y>vy1||get(x,y)!==2)continue;const X=x*T,Y=y*T;
+    ctx.fillStyle='#140806';ctx.fillRect(X,Y,T,T);const g=.5+.5*Math.sin(time*2.2+x*1.7);
+    ctx.fillStyle='#2e1a12';for(let k=0;k<4;k++){const a=hr(x*1.3+k*2.1)*T;ctx.beginPath();ctx.arc(X+a,Y+6,4+hr(x+k)*4,Math.PI,0);ctx.fill()}
+    ctx.globalCompositeOperation='lighter';ctx.fillStyle=`rgba(255,${80+70*g|0},20,${.6+.3*g})`;
+    for(let k=0;k<4;k++){const a=hr(x*3.1+k)*T;ctx.fillRect(X+a,Y+6+hr(x+k*7)*20,3+hr(k+x)*8,2)}
+    ctx.fillStyle=`rgba(255,90,20,${.18+.12*g})`;ctx.fillRect(X,Y-10,T,12);ctx.globalCompositeOperation='source-over'
+    if(Math.random()<.01)parts.push({x:X+Math.random()*T,y:Y+6,vx:rnd(-10,10),vy:-rnd(30,70),life:.8,max:.8,col:'#ff8030',s:2,g:-20,add:1})}
+  // el agua del temple
+  for(const n of PB_AGUA){const x=n%W,y=(n/W)|0;if(x<vx0||x>vx1||y<vy0||y>vy1||get(x,y)!==2)continue;const X=x*T,Y=y*T,top=!PB_AGUA.has(n-W);
+    ctx.fillStyle=top?'#3a6a88':'#24485e';ctx.fillRect(X,Y+(top?6:0),T,T-(top?6:0));
+    if(top){ctx.fillStyle='rgba(200,235,250,.35)';ctx.fillRect(X,Y+6,T,3);ctx.strokeStyle='rgba(210,240,255,.7)';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(X,Y+6+Math.sin(time*3+x)*1.5);ctx.lineTo(X+T,Y+6+Math.sin(time*3+x+1)*1.5);ctx.stroke();
+      if(Math.random()<.006)parts.push({x:X+Math.random()*T,y:Y+4,vx:0,vy:-rnd(20,40),life:1.2,max:1.2,col:'#dfeaf2',s:3,g:-10})}}
+  // el plomo duro: gris azulado, todavía rojo un rato si está recién hecho
+  for(const c of PB_SOL.values()){if(c.x<vx0||c.x>vx1||c.y<vy0||c.y>vy1)continue;const X=c.x*T,Y=c.y*T,k=Math.max(0,1-c.t/2.2);
+    ctx.fillStyle='#5a6270';ctx.fillRect(X,Y,T,T);ctx.fillStyle='#7c8696';ctx.fillRect(X+2,Y+2,T-4,5);ctx.fillStyle='#454c58';ctx.fillRect(X,Y+T-4,T,4);
+    if(k>0){ctx.fillStyle=`rgba(255,110,40,${.55*k})`;ctx.fillRect(X,Y,T,T)}
+    if(c.hunde){const q=c.t/c.hunde;ctx.fillStyle=`rgba(30,50,70,${.5*q})`;ctx.fillRect(X,Y,T,T);if(q>.7){ctx.strokeStyle='#a8c0d0';ctx.beginPath();ctx.moveTo(X+4,Y+3);ctx.lineTo(X+T-6,Y+T-5);ctx.stroke()}}}
+  // el plomo líquido: naranja vivo que se mueve
+  ctx.globalCompositeOperation='lighter';
+  for(const c of PB_LIQ.values()){if(c.x<vx0||c.x>vx1||c.y<vy0||c.y>vy1)continue;const X=c.x*T,Y=c.y*T,top=!PB_LIQ.has(pbN(c.x,c.y-1)),k=Math.min(1,c.t/c.frio);
+    ctx.fillStyle=`rgb(${255},${150-70*k|0},${40-20*k|0})`;ctx.globalAlpha=.85;ctx.beginPath();
+    if(top){ctx.moveTo(X,Y+T);for(let i=0;i<=4;i++)ctx.lineTo(X+i*T/4,Y+6+Math.sin(time*7+c.x+i)*3);ctx.lineTo(X+T,Y+T);ctx.closePath();ctx.fill()}else ctx.fillRect(X,Y,T,T);
+    ctx.globalAlpha=.25;ctx.fillRect(X-4,Y-4,T+8,T+8)}
+  // los chorros
+  for(const K of PB_CAZOS){const vx=K.carro?(K.st==='corre'&&K.u>0?Math.floor(K.px):null):(K.vierte>0?K.x:null);if(vx==null)continue;
+    const y0=(K.carro?K.y+2:K.y+1)*T,yy=pbCae(vx,K.carro?K.y+2:K.y+1),y1=(yy==null?K.y+2:yy)*T+T*.5;
+    ctx.globalAlpha=.9;ctx.fillStyle='#ffb040';ctx.fillRect(vx*T+T/2-4+Math.sin(time*30)*1.5,y0,8,y1-y0);ctx.globalAlpha=.3;ctx.fillRect(vx*T+T/2-10,y0,20,y1-y0)}
+  // las gotas de la criba
+  for(const d of PB_GOTAS){ctx.globalAlpha=.95;ctx.fillStyle='#ffb050';ctx.beginPath();ctx.ellipse(d.x,d.y,4,7,0,0,TAU);ctx.fill();ctx.globalAlpha=.3;ctx.beginPath();ctx.arc(d.x,d.y,10,0,TAU);ctx.fill()}
+  ctx.globalCompositeOperation='source-over';ctx.globalAlpha=1;
+  // la criba de la Torre: agujeros que se ponen rojos antes de soltar gota
+  if(c15Vis(106*T,c15y(9)*T,14*T,2*T)){ctx.fillStyle='#2a2420';ctx.fillRect(106*T,c15y(10)*T-6,14*T,8);
+    for(const g of PB_CRIBA){ctx.fillStyle=g.av?'#ff7a30':'#100c0a';ctx.beginPath();ctx.arc(g[0]*T+T/2,c15y(10)*T-2,4,0,TAU);ctx.fill()}}
+  // los cazos
+  for(const K of PB_CAZOS)pbDibCazo(K);
+  // los tipos sueltos
+  for(const a of C15_TIPOS){if(dest.f['c15_t'+a.k])continue;const X=a.x*T,Y=a.y*T+Math.sin(time*2+a.k)*2;if(!c15Vis(X-20,Y-30,40,50))continue;
+    ctx.save();ctx.translate(X,Y);ctx.globalCompositeOperation='lighter';ctx.fillStyle='rgba(200,210,235,.18)';ctx.beginPath();ctx.arc(0,0,16+2*Math.sin(time*3),0,TAU);ctx.fill();ctx.globalCompositeOperation='source-over';
+    ctx.fillStyle='#6a7280';ctx.fillRect(-7,-10,14,20);ctx.fillStyle='#9aa2b0';ctx.fillRect(-7,-10,14,4);
+    ctx.save();ctx.scale(-1,1);ctx.fillStyle='#e8ecf4';ctx.font='bold 11px serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(a.l,0,2);ctx.restore();ctx.restore()}
+  ctx.restore()}
+function pbDibCazo(K){
+  if(K.carro){const X=K.px*T,Y=K.y*T;
+    if(c15Vis(Math.min(K.x0,K.x1)*T-40,Y-10,Math.abs(K.x1-K.x0)*T+80,20)){ctx.fillStyle='#2e2824';ctx.fillRect(Math.min(K.x0,K.x1)*T,Y+2,Math.abs(K.x1-K.x0)*T,6);
+      ctx.fillStyle='#4a4038';for(let x=Math.min(K.x0,K.x1)*T;x<Math.max(K.x0,K.x1)*T;x+=64)ctx.fillRect(x,Y-6,6,14)}
+    if(!c15Vis(X-50,Y-10,100,90))return;
+    ctx.fillStyle='#55504a';for(const o of[-18,18]){ctx.beginPath();ctx.arc(X+o,Y+5,6,0,TAU);ctx.fill()}
+    ctx.strokeStyle='#3a3430';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(X-16,Y+8);ctx.lineTo(X-22,Y+32);ctx.moveTo(X+16,Y+8);ctx.lineTo(X+22,Y+32);ctx.stroke();
+    ctx.fillStyle='#2c2622';ctx.beginPath();ctx.moveTo(X-32,Y+30);ctx.lineTo(X+32,Y+30);ctx.lineTo(X+22,Y+86);ctx.lineTo(X-22,Y+86);ctx.closePath();ctx.fill();
+    ctx.fillStyle='#4a423a';ctx.fillRect(X-32,Y+30,64,6);
+    const q=K.u/K.cap;if(q>0){ctx.globalCompositeOperation='lighter';ctx.fillStyle=`rgba(255,140,40,${.5+.3*Math.sin(time*5)})`;ctx.fillRect(X-28,Y+32,56,4);ctx.globalCompositeOperation='source-over'}
+    ctx.fillStyle='#8a7a6a';ctx.font='9px sans-serif';ctx.textAlign='center';ctx.fillText(K.st==='quieto'?(q>0?'▲':'…'):'',X,Y+100);return}
+  const B=pbCaja(K),cx=B.x+B.w/2,cy=B.y+B.h/2;if(!c15Vis(B.x-40,B.y-60,B.w+80,B.h+80))return;
+  ctx.save();ctx.strokeStyle='#4a4440';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(cx,B.y-60);ctx.lineTo(cx,B.y+4);ctx.stroke();
+  ctx.translate(cx,cy);ctx.rotate(-K.lado*K.incl*.7);
+  ctx.fillStyle='#2c2622';ctx.beginPath();ctx.moveTo(-32,-20);ctx.lineTo(32,-20);ctx.lineTo(24,22);ctx.lineTo(-24,22);ctx.closePath();ctx.fill();
+  ctx.fillStyle='#4a423a';ctx.fillRect(-34,-22,68,6);ctx.beginPath();ctx.moveTo(-K.lado*34,-22);ctx.lineTo(-K.lado*46,-28);ctx.lineTo(-K.lado*44,-18);ctx.closePath();ctx.fill();
+  const q=K.u/K.cap;if(q>0){ctx.globalCompositeOperation='lighter';ctx.fillStyle=`rgba(255,140,40,${.45+.3*Math.sin(time*5)})`;ctx.fillRect(-28,-18,56,5);ctx.globalCompositeOperation='source-over'}
+  ctx.restore();if(K.u<K.cap&&K.vierte<=0){ctx.fillStyle='#ffb050';ctx.globalAlpha=.5+.4*Math.sin(time*6);ctx.fillRect(cx-2,B.y-60,4,30);ctx.globalAlpha=1}}
+{const f0=drawEnemies;drawEnemies=function(){try{pbDibujar()}catch(e){}return f0.apply(this,arguments)}}
+{const f0=step;step=function(dt){f0.apply(this,arguments);try{if(state==='play'&&!paused&&!(typeof talk!=='undefined'&&talk)&&capZona('c15')){pbTick(dt);pbTickCazos(dt);pbChorros();pbQuema();pbGotasTick(dt);c15TiposTick()}
+  else if(state==='play'&&(PB_LIQ.size||PB_SOL.size))pbTick(dt)}catch(e){}}}
+// al descansar en un farol o al caer, el plomo vaciado se vuelve a fundir y los cazos se llenan
+{const f0=rest;rest=function(){const r=f0.apply(this,arguments);try{pbFunde()}catch(e){}return r}}
+{const f0=respawn;respawn=function(){const r=f0.apply(this,arguments);try{pbFunde()}catch(e){}return r}}
+
+/* --- los cazos de la región --- */
+// La Colada: un cazo sobre el extremo este de la zanja de escoria
+const C15_K1=pbCazo(209,c15y(8),1,18,{spr:30});
+// El Escorial: el carro corre de este a oeste
+const C15_K2=pbCarro(181.5,120.5,c15y(5),62,{vel:3.2,frio:1.1});
+// El Temple: el carro corre de oeste a este sobre la pila; lo que cae al agua se hunde al rato
+const C15_K3=pbCarro(132.5,185.5,c15y(40),54,{vel:4.6,frio:1});
+
+const C15_MIS=capitulo({
+  id:'c15',nivel:3.6,H0:c15y(56),
+  tallar(){
+    // el pozo del Banco: del suelo del Banco de Desalmar a La Piquera
+    rect(249,789,3,c15y(1)-789,0);for(let y=794;y<c15y(0)-1;y+=6)plat(249,y,3);
+    // La Piquera y La Caja de Tipos
+    rect(226,c15y(1),44,9,0);rect(270,c15y(3),26,7,0);
+    // La Colada: un pasillo bajo con una zanja de escoria; arriba, el hueco del cazo
+    rect(186,c15y(7),40,3,0);rect(207,c15y(4),7,3,0);rect(192,c15y(10),18,1,2);
+    // El Escorial
+    rect(112,c15y(5),74,5,0);rect(120,c15y(10),62,1,2);
+    // La Torre de Perdigones, con el nicho del tipo
+    rect(106,c15y(10),14,35,0);rect(98,c15y(23),8,3,0);
+    // El Temple: la pila de agua entre dos repisas
+    rect(106,c15y(40),102,5,0);rect(132,c15y(45),54,1,0);rect(132,c15y(46),54,2,2);
+    // La Antesala del Horno y La Boca del Horno
+    rect(196,c15y(40),14,5,0);rect(210,c15y(30),36,18,0);rect(224,c15y(39),8,1,3);
+    // el pozo del atajo: de la boca del horno, por la compuerta del este, a La Piquera (cerrado hasta vencer a la Vaciadora)
+    rect(247,c15y(44),15,4,0);rect(262,c15y(11),3,c15y(48)-c15y(11),0);
+    for(const[x,y,w]of[
+      // la Torre: repisas a un lado y a otro
+      [116,c15y(15),4],[108,c15y(20),4],[106,c15y(26),5],[115,c15y(31),4],[107,c15y(36),4],
+      // el pozo del atajo
+      ...Array.from({length:11},(_,i)=>[262,c15y(14)+i*3,3])])plat(x,y,w);
+    // la escoria y el agua: casillas de pinchos que se dibujan a su manera y que el plomo puede tapar
+    PB_ESC.clear();PB_AGUA.clear();
+    for(let x=192;x<210;x++)PB_ESC.add(pbN(x,c15y(10)));
+    for(let x=120;x<182;x++)PB_ESC.add(pbN(x,c15y(10)));
+    for(let y=c15y(46);y<c15y(48);y++)for(let x=132;x<186;x++)PB_AGUA.add(pbN(x,y))},
+  zonas:[['El Pozo del Banco',249,789,3,c15y(1)-789,'piquera'],['La Piquera',226,c15y(0),44,11,'piquera'],['La Caja de Tipos',270,c15y(2),26,9,'caja'],
+    ['La Colada',186,c15y(3),40,8,'colada'],['El Escorial',112,c15y(4),74,7,'escorial'],['La Torre de Perdigones',96,c15y(11),24,29,'torre'],
+    ['El Temple',106,c15y(39),90,9,'temple'],['La Antesala del Horno',196,c15y(39),14,9,'antesala'],['La Boca del Horno',210,c15y(29),36,20,'horno'],
+    ['El Pozo del Atajo',247,c15y(11),18,37,'piquera']],
+  temas:{
+    piquera:{pal:{skyT:'#24160e',skyB:'#080402',far:'#34201a',mid:'#24150e',near:'#160c07',fog:'#d09060',ray:'#ffe0b8',dark:'#040201',moss:'#a07050',rim:'#5a3a24',acc:'#ffa050'},
+      musica:{root:40,sc:'dor',bpm:66,ch:[[0,2,4],[3,5,7],[5,7,9],[4,6,8]],mel:'bell',den:.07,bass:'drone',pad:.18,choir:.12},base:'cera',fam:'piedra'},
+    caja:{pal:{skyT:'#1e1a16',skyB:'#060504',far:'#2c2620',mid:'#1e1914',near:'#12100c',fog:'#b8a888',ray:'#f4ecd8',dark:'#030302',moss:'#8a7c62',rim:'#463c2c',acc:'#e8d0a0'},
+      musica:{root:45,sc:'ion',bpm:58,ch:[[0,2,4],[4,6,8],[5,7,9],[3,5,7]],mel:'pluck',den:.05,bass:'drone',pad:.22,choir:.14},base:'cera',fam:'piedra'},
+    colada:{pal:{skyT:'#2a140a',skyB:'#0a0402',far:'#3a1c10',mid:'#28120a',near:'#180a05',fog:'#e08850',ray:'#ffd0a0',dark:'#050201',moss:'#b06a40',rim:'#6a3418',acc:'#ff8a30'},base:'cera',fam:'piedra'},
+    escorial:{pal:{skyT:'#200e0a',skyB:'#080302',far:'#301610',mid:'#200e0a',near:'#140806',fog:'#c86a48',ray:'#ffc0a0',dark:'#040101',moss:'#9a5038',rim:'#5a2a1a',acc:'#ff6a30'},
+      musica:{root:38,sc:'phr',bpm:84,ch:[[0,2,4],[1,3,5],[0,2,4],[5,7,9]],mel:'saw',den:.1,bass:'pulse',pad:.1,choir:.08},base:'cera',fam:'piedra'},
+    torre:{pal:{skyT:'#1c1612',skyB:'#060403',far:'#2a2018',mid:'#1c1510',near:'#110c08',fog:'#a8907a',ray:'#ece0d0',dark:'#030201',moss:'#806a54',rim:'#40322a',acc:'#ffb060'},
+      musica:{root:43,sc:'aeo',bpm:96,ch:[[0,2,4],[5,7,9],[3,5,7],[4,6,8]],mel:'box',den:.11,bass:'pulse',pad:.1,choir:.1},base:'raiz',fam:'piedra'},
+    temple:{pal:{skyT:'#121a20',skyB:'#030506',far:'#1a262e',mid:'#111a20',near:'#0a1014',fog:'#7a98a8',ray:'#d8ecf4',dark:'#010203',moss:'#5a7888',rim:'#263440',acc:'#a8d0e8'},
+      musica:{root:36,sc:'dor',bpm:72,ch:[[0,2,4],[3,5,7],[4,6,8],[0,2,4]],mel:'flute',den:.08,bass:'drone',pad:.16,choir:.14},base:'raiz',fam:'piedra'},
+    antesala:{pal:{skyT:'#24120a',skyB:'#080302',far:'#341a10',mid:'#24110a',near:'#160a06',fog:'#d07848',ray:'#ffd0b0',dark:'#040101',moss:'#a05a38',rim:'#5a2c18',acc:'#ff7a38'},base:'cera',fam:'piedra'},
+    horno:{pal:{skyT:'#2c1008',skyB:'#0c0302',far:'#401808',mid:'#2c1006',near:'#1a0804',fog:'#f08040',ray:'#ffd8a8',dark:'#060101',moss:'#c0602c',rim:'#702e10',acc:'#ffa040'},
+      musica:{root:39,sc:'phr',bpm:104,ch:[[0,2,4],[1,3,5],[6,8,10],[0,2,4]],mel:'saw',den:.14,bass:'pulse',pad:.08,choir:.16},base:'cera',fam:'piedra'}},
+  lant:[[234,c15y(9)],[110,c15y(44)],[200,c15y(44)]],
+  tabs:[[280,c15y(9),'Una caja de tipos con cientos de cajetines. Tres están vacíos del todo, con una etiqueta cada uno: «C», «S», «P». Alguien sacó todas sus letras.'],
+    [228,c15y(9),'Un aviso en la pared: «Lo que se vacía, se enfría. Lo que se enfría, aguanta. No pises lo que brilla».'],
+    [122,c15y(44),'Grabado en el borde de la pila: «El plomo que cae al agua se pone duro de golpe. Y se hunde. Corre detrás del carro».']],
+  carteles:[['← La Colada · → La Caja de Tipos',230,c15y(9.4)],['→ La Boca del Horno',204,c15y(44.4)]],
+  // ninguna criatura junto a un farol, a Minio, donde se cae, donde se aterriza o al salir de un atajo
+  enem:[['j',222,c15y(9)],['f',200,c15y(8)],['f',150,c15y(7)],['c',117,c15y(30)],['f',127,c15y(42)]],
+  puertas:[{r:[249,788,3,1],abierta:()=>!!beaten.desalmador,col:'#3a3240',dib:'losa',
+      aviso:['La Fundición','En el Banco de Desalmar se hunde una losa del suelo. De abajo sube un aire caliente que huele a metal.']},
+    {r:[262,c15y(10),3,1],abierta:()=>!!beaten.vaciadora,col:'#3a2a20',dib:'losa'},
+    {r:[246,c15y(44),1,4],abierta:()=>!!beaten.vaciadora,col:'#4a3020',dib:'compuerta',
+      aviso:['El atajo','En La Boca del Horno se abre la compuerta del este: un pozo sube a La Piquera.']}],
+  vecino:{id:'minio',name:'Minio, la cajista',tx:288,ty:c15y(9),voz:{g:'f',e:'mayor'},
+    spec:{e:'cera',cera:'#c85a3a',ropa:'#3a2c24',ropa2:'#20160e',acc:'libro',extra:'gafas',ojo:'#ffe0a0',esc:.95},
+    bark:['(Saca letras de un cajetín sin mirar, una detrás de otra.)','Del revés se leen mejor. Te acostumbras.','No toques los cazos desde arriba: se vuelcan desde abajo.'],
+    lineas(){
+      if(hecha('c15_tipos'))return{nombres:['Están compuestos: «Minio» y el tuyo, juntos, en una línea.','Es la primera línea de esta caja que no habla de una apagada.'],
+        linea:['«Aquí ardieron.» Dos palabras. Las he puesto al principio de todas las Listas que quedaban.','Ahora cada lista empieza diciendo que ardieron, antes de decir que se apagaron.'],
+        fundir:['Las he fundido. Y detrás de ellas, la caja entera.','Ya no se puede componer ninguna lista más. Me he quedado sin oficio. Qué bien se respira.'],
+        guardar:['Las guardo sin componer, en el bolsillo del delantal.','Una letra suelta no dice nada. Por eso me gustan.']}[misSt('c15_tipos').v]||['…'];
+      if(beaten.vaciadora&&c15Tipos()>=3)return['El horno se ha apagado. Y tú traes tres letras.','Ven. Te enseño qué se puede componer con ellas.'];
+      if(dest.f.mi_hablo)return['Tres tipos se me cayeron de la caja cuando la Vaciadora la sacudió: una A en la Torre de Perdigones, una R en el Temple y una D en el Escorial.',
+        'Los cazos se vuelcan golpeándolos desde abajo. El plomo quema mientras brilla: espera a que se ponga gris.',
+        'Los carros coladores echan a andar al golpearlos y van vertiendo por donde pasan. Camina detrás, no delante.',
+        'En el Temple, el plomo que cae al agua se pone duro de golpe, pero pesa: se hunde enseguida. Corre detrás del carro.',
+        'La Vaciadora está abajo, en la boca del horno, en lo alto. No baja nunca. Pero vacía donde estás, y lo que vacía se queda.'];
+      dest.f.mi_hablo=1;
+      return['(Una vela de cera roja, con unas gafas de alambre en la punta de la mecha. Te mira por encima de ellas.)','¿Bajas con el alma puesta? Qué raro. Por aquí bajaban sin ella.',
+        'Yo componía. Las almas de plomo bajaban del Desalmador, la Vaciadora las fundía y las vaciaba en letras, y yo, con las letras, componía las Listas.',
+        'Las Listas de las apagadas. Cada nombre, con el plomo de alguna. Nunca supe de quién.',
+        'Se me cayeron tres tipos de la caja. Tráemelos. Quiero componer una última línea, y que no sea un nombre de una lista.']}},
+  mision:MB('c15_tipos','minio',{t:'Los tipos que se cayeron',cond:()=>!!dest.f.mi_hablo,
+    res:'Minio componía las Listas de las apagadas con letras fundidas del plomo de las almas. Se le cayeron tres tipos de la caja.',
+    of:['Una A en la Torre de Perdigones, una R en el Temple y una D en el Escorial.','Vuelca los cazos desde abajo y espera a que el plomo se ponga gris.'],
+    pasos:[{txt:'Recoge los tres tipos de plomo',ok:()=>c15Tipos()>=3},
+      {txt:'Vence a la Vaciadora, en La Boca del Horno',ok:()=>!!beaten.vaciadora},
+      {txt:'Vuelve con Minio, a La Caja de Tipos',ok:()=>zone==='La Caja de Tipos'}],
+    cie:['A, R, D. Con estas tres no se compone ningún nombre de las Listas. Me lo temía. Y me alegro.','¿Qué componemos?'],
+    q:'Minio tiene los tres tipos. ¿Qué le dices?',
+    fin:[['Componed vuestro nombre y el mío','nombres',{cera:2},240,1],
+      ['Una línea para las Listas: «Aquí ardieron»','linea',{faro:1,ceniza:1},240],
+      ['Fúndelos, y la caja entera con ellos','fundir',{ceniza:2},240,1],
+      ['Guárdalos sin componer','guardar',{faro:2},240]]}),
+  etapa:{n:'Capítulo XV',t:'La Fundición',ep:'«Lo que te tenía en pie acabó diciendo tu nombre.»',au:'Minio',
+    r:'Las almas de plomo bajaban a la Fundición. La Vaciadora las fundía y las vaciaba en letras, y con esas letras el Consejo componía las Listas de las apagadas. El plomo que tenía en pie a una llama acababa diciendo su nombre en la lista de las que ya no ardían.'},
+  abierto:()=>!!beaten.desalmador,
+  hecho:()=>!!beaten.vaciadora,
+  antes:()=>!beaten.nevisca,
+  objetivo(){
+    if(!dest.f.cap_c15)return['En el Banco de Desalmar se ha hundido una losa del suelo',250,787];
+    if(!dest.f.mi_hablo)return['Al este de La Piquera alguien saca letras de una caja',288,c15y(9)];
+    if(!dest.f.c15_colada)return['Cruza la escoria de La Colada: vuelca el cazo desde abajo y espera a que el plomo se enfríe',196,c15y(9)];
+    if(!beaten.vaciadora&&(dest.f.c15_t2||['La Antesala del Horno','La Boca del Horno'].includes(zone)))return['Al este del Temple, en La Boca del Horno, la Vaciadora vacía el plomo',224,c15y(47)];
+    return['Cruza El Escorial y baja por la Torre de Perdigones hasta El Temple',150,c15y(44)]},
+  entra:1
+});
+ECHO.vaciadora=[202,c15y(44)];
+NPC_BARK.minio=NPC_BARK.minio||[];
+// cruzar la escoria de La Colada cuenta para la guía
+{const f0=step;step=function(dt){f0.apply(this,arguments);try{if(!dest.f.c15_colada&&p.onG&&p.x/T<191.5&&p.x/T>186&&Math.abs(p.y/T-c15y(9))<1.5)dest.f.c15_colada=1}catch(e){}}}
+
+/* ---------- la Vaciadora: jefa mediana del capítulo XV ----------
+   Una vela gruesa de cera roja, con un mandil de cuero y la mecha recogida en un moño, en un púlpito de piedra en lo
+   alto de la boca del horno. No baja nunca. Del púlpito sale un canalón largo que ella gira a mano.
+   Sólo se le hace daño en el púlpito, y al púlpito sólo se llega subiendo por el plomo que ella misma vacía.
+   Mecánicas propias (ningún otro jefe las usa):
+   · el canalón: lo gira hacia ti (una marca en el suelo) y vacía un chorro de plomo donde estabas. El plomo se amontona
+     poco a poco (es espeso), quema mientras brilla y, al enfriarse, es un escalón.
+   · la lingotera: dibuja en el suelo, bajo tus pies, el contorno de un molde y lo llena de golpe: un lingote de dos
+     casillas de alto. Si te pilla dentro, quema; enfriado, es un escalón más alto.
+   · la puerta del horno: si alguien sube al púlpito o se le acerca, la puerta de detrás se pone al rojo y se abre: un
+     golpe de calor que empuja fuera del púlpito.
+   · segunda mitad, la refundición: aviva el horno y el plomo de la mitad de la sala donde estás se pone al rojo y se
+     vuelve a fundir: corre al suelo y se escurre por la rejilla. Hay que bajarse de él antes y subir por el otro lado.
+   · el púlpito es de tablones: se sube por debajo, de un salto, desde un lingote.
+   Animaciones propias: el canalón que gira sobre su eje, el chorro que corre por él, el molde que se dibuja con brasa,
+   la puerta del horno que se abre con su resplandor y la vela que maneja la manivela del canalón. */
+const VCX0=210*T,VCX1=246*T,VCFL=c15y(48)*T,VCPX0=224*T,VCPX1=232*T,VCPY=c15y(39)*T;
+const vcDf=()=>c15Df();
+// una llama está en el púlpito (o pegada a él)
+const vcArriba=l=>l.x+l.w>VCPX0-6&&l.x<VCPX1+6&&l.y+l.h<=VCPY+6;
+// la casilla de suelo bajo una x (la primera libre por encima de algo duro, desde el púlpito hacia abajo)
+function vcSuelo(x){let y=c15y(40);while(y<c15y(47)&&pbLibre(x,y+1))y++;return pbLibre(x,y)?y:null}
+function vcEcha(x,y,o){return pbEcha(x,y,Object.assign({jefe:1,frio:[1.2,1.5,1.8][vcDf()]},o))}
+// el plomo de la Vaciadora no pasa de un tope: lo más viejo se escurre
+function vcTope(){const L=[...PB_SOL.entries()].filter(([,c])=>c.jefe);const max=[30,26,22][vcDf()];
+  if(L.length>max){L.sort((a,b)=>b[1].t-a[1].t);for(const[n]of L.slice(0,L.length-max))pbQuita(n)}}
+capJefe('vaciadora',{
+  nombre:'la Vaciadora',voz:{g:'f',e:'mayor'},
+  arena:{gx:209,gy:c15y(40),gh:5,x0:210,x1:245,y0:c15y(30),y1:c15y(48),name:'La Vaciadora, la que fundía las almas'},
+  intro:['(En lo alto, sobre un púlpito de piedra, una vela gruesa de cera roja gira la manivela de un canalón. Detrás de ella, la boca del horno respira.)',
+    'Otra con el alma puesta. Bájamela tú misma, que la grúa se ha parado.','No te va a doler. El plomo no siente. Sólo cambia de forma.','Sube, si puedes. Te hago yo los escalones.'],
+  corto:['(El canalón gira y chirría. El horno respira.)','Sube, si puedes.'],
+  crear(A){const b={x:228*T-22,y:VCPY-64,w:44,h:64,max:34,face:-1,st:'ronda',k:2.2,ang:0,angT:0,mx:228*T,ult:'',ultSt:'',ventanas:1,
+      puerta:0,molde:null,refu:0,refuT:0,muerto:0,man:0};return b},
+  ia(b,dt){const f2=b.hp<=b.max/2,J=c15Jug(),sp=c15Spd(),dif=vcDf();b.ventanas=1;
+    if(!b.guia){b.guia=1;if(typeof gtip==='function'&&typeof guideOn==='function'&&guideOn())gtip('boss_vaciadora','La Vaciadora vacía plomo donde estás. Apártate mientras brilla y súbete encima cuando se ponga gris: así llegarás a su púlpito.')}
+    if(f2&&!b.f2){b.f2=1;say('La Vaciadora','¡Más fuego! Que se funda todo otra vez.',2.4);shake=Math.max(shake,8);snd('toll',34)}
+    // camina por el púlpito, lejos de quien sube
+    const arriba=J.filter(vcArriba),obj=arriba.length?(arriba[0].x+arriba[0].w/2<228*T?VCPX1-26:VCPX0+26):228*T+Math.sin(time*.7)*60;
+    b.mx+=Math.max(-90*dt,Math.min(90*dt,obj-b.mx));b.x=b.mx-22;b.y=VCPY-64;
+    const blanco=J.length?J.reduce((a,l)=>Math.abs(l.x-b.mx)>Math.abs(a.x-b.mx)?a:l,J[0]):p;b.face=blanco.x+blanco.w/2<b.mx?-1:1;b.man+=dt*(b.st==='chorro'?6:1);
+    // el canalón apunta
+    b.ang+=(b.angT-b.ang)*Math.min(1,dt*4);
+    vcTope();
+    // quien está arriba tiene un rato para pegarle antes de que abra el horno
+    if(arriba.length)b.arr=(b.arr||0)+dt;else b.arr=Math.max(0,(b.arr||0)-dt*.5);
+    if(b.st==='ronda'){b.k-=dt;b.angT=Math.max(-1,Math.min(1,(blanco.x+blanco.w/2-b.mx)/(16*T)));
+      if(arriba.length&&b.puerta<=0&&b.arr>[2.4,2,1.6][dif]/sp){b.arr=0;b.st='puerta_av';b.k=[.9,.75,.6][dif]/sp;sfx(140,.8,'sawtooth',.05,60)}
+      else if(b.k<=0)vcElegir(b,f2,blanco)}
+    else if(b.st==='chorro_av'){b.k-=dt;b.angT=Math.max(-1,Math.min(1,(b.tx+T/2-b.mx)/(16*T)));if(b.k<=0){b.st='chorro';b.k=[.9,1.05,1.2][dif];b.acc=0}}
+    else if(b.st==='chorro'){b.k-=dt;b.acc+=dt;const tc=Math.floor(b.tx/T);
+      while(b.acc>.16){b.acc-=.16;const y=vcSuelo(tc);if(y!=null)vcEcha(tc,y,{spr:1})}
+      const y=vcSuelo(tc);for(const l of J)if(ov(l,{x:tc*T+6,y:VCPY,w:T-12,h:(y==null?c15y(47):y)*T-VCPY}))c15Danar(l,tc*T+T/2,'chorro');
+      if(b.k<=0){b.st='ronda';b.k=(f2?1.5:2)/sp}}
+    else if(b.st==='lingote_av'){b.k-=dt;if(b.k<=0){const M=b.molde;let dent=false;
+        for(let y=M.y;y<M.y+M.h;y++)for(let x=M.x;x<M.x+M.w;x++){if(vcEcha(x,y,{spr:0,frio:[1,1.25,1.5][dif]}))dent=true}
+        for(const l of J)if(ov(l,{x:M.x*T,y:M.y*T,w:M.w*T,h:M.h*T}))c15Danar(l,(M.x+M.w/2)*T,'lingotera');
+        if(dent){snd('boom');shake=Math.max(shake,5);burst((M.x+M.w/2)*T,(M.y+M.h)*T,'#ff9a40',16,220)}
+        b.molde=null;b.st='ronda';b.k=(f2?1.4:1.9)/sp}}
+    else if(b.st==='puerta_av'){b.k-=dt;b.puertaT=Math.min(1,(b.puertaT||0)+dt*2);
+      if(b.k<=0){b.puerta=[2.4,2,1.6][dif];snd('boom');shake=Math.max(shake,7);
+        for(const l of J){const cx=l.x+l.w/2;if(Math.abs(cx-228*T)<7*T&&l.y+l.h<VCPY+5*T){const s=cx<228*T?-1:1;
+          if(c15Danar(l,228*T,'puerta')){if(l===p){p.kbv=s*640;p.kb=.3}}else{l.vx=s*520}l.vy=-260}}
+        b.st='ronda';b.k=(f2?1.3:1.8)/sp}}
+    else if(b.st==='refu_av'){b.k-=dt;b.refuT=Math.min(1,b.refuT+dt*1.2);
+      if(b.k<=0){for(const[n,c]of[...PB_SOL.entries()])if(c.jefe&&(c.x<228)===(b.refuL<0)){PB_SOL.delete(n);pbCelda(c.x,c.y,PB_ORIG.has(n)?PB_ORIG.get(n):0);PB_LIQ.set(n,{x:c.x,y:c.y,t:0,spr:3,frio:99,jefe:1,dren:1,quieto:0})}
+        snd('boom');shake=Math.max(shake,6);b.refuT=0;b.st='ronda';b.k=1.6/sp}}
+    if(b.puerta>0){b.puerta-=dt;if(b.puerta<=0)b.puertaT=0}
+    // el plomo que se escurre por la rejilla del suelo
+    for(const[n,c]of[...PB_LIQ.entries()])if(c.jefe&&c.y>=c15y(47)&&c.dren)c.quieto=Math.max(c.quieto,.3)},
+  muere(b,dt){b.muerto+=dt;b.st='muere';b.angT=0;b.molde=null;b.y=VCPY-64+Math.min(20,b.muerto*30)},
+  limpiar(b){b.molde=null;b.puerta=0;pbFunde(true)},
+  fin(b){this.limpiar(b);if(typeof ambarSoltar==='function')ambarSoltar(228*T,VCPY-20,50);
+    startTalk('La Vaciadora',['(La vela se sienta en el borde del púlpito. El canalón se queda quieto, goteando.)',
+      '… Yo no las nombraba. Sólo las fundía. Las letras las ponía otra.','Y las Listas las leían arriba. Nunca supe quién las pedía. Llegaban por el tubo, con sello de lacre de tres colores.',
+      'El horno lo encendieron ellos. Yo sólo lo mantenía.'],
+      ()=>{flash=.5;say('Capítulo XV','El horno se apaga y se abre la compuerta del este: el pozo sube a La Piquera. Minio querrá saberlo',5);saveGame()})},
+  dibujar(b){vcDibujar(b)},
+  encima(b){}
+});
+function vcElegir(b,f2,blanco){
+  const nPb=[...PB_SOL.values()].filter(c=>c.jefe).length;
+  const op=[['chorro',.45],['lingote',.4]];if(f2){op.push(['lingote',.05]);if(nPb>=6)op.push(['refu',.28])}
+  const ok=op.filter(([k])=>k!==b.ultSt||k==='chorro');let tot=0;for(const[,w]of ok)tot+=w;
+  let r=Math.random()*tot,el=ok[0][0];for(const[k,w]of ok){if(r<w){el=k;break}r-=w}
+  b.ultSt=el;const sp=c15Spd(),dif=vcDf();
+  const bx=Math.max(211,Math.min(244,Math.floor((blanco.x+blanco.w/2)/T)));
+  if(el==='chorro'){const cb=bx>=223&&bx<=232?(bx<228?222:233):bx;b.st='chorro_av';b.tx=cb*T;b.k=[.9,.75,.6][dif]/sp}
+  else if(el==='lingote'){const w=f2?4:3,x0=Math.max(211,Math.min(245-w,bx-(w>>1)));let yb=c15y(47);
+    for(let x=x0;x<x0+w;x++){const y=vcSuelo(x);if(y!=null)yb=Math.min(yb,y)}
+    if(yb<c15y(41))yb=c15y(41);b.molde={x:x0,y:yb-1,w,h:2};b.st='lingote_av';b.k=[1.1,.95,.8][dif]/sp}
+  else if(el==='refu'){b.refuL=(blanco.x+blanco.w/2)<228*T?-1:1;b.st='refu_av';b.k=[1.6,1.4,1.2][dif]/sp;sfx(120,1.2,'sawtooth',.05,60)}}
+{const f0=clampCam;clampCam=function(){f0.apply(this,arguments);if(boss&&boss.alive&&boss.kind==='vaciadora')cam.y=Math.min(H*T-VH,VCFL-VH+40)}}
+function vcDibujar(b){ctx.save();
+  // la boca del horno, detrás del púlpito
+  const hx=228*T,hy=VCPY-120,pu=b.puertaT||0,ab=b.puerta>0?1:pu*.3;
+  ctx.fillStyle='#2a140c';ctx.beginPath();ctx.ellipse(hx,hy+40,110,90,0,Math.PI,0);ctx.fill();
+  ctx.globalCompositeOperation='lighter';ctx.fillStyle=`rgba(255,${120+80*ab|0},40,${.25+.45*pu+.2*Math.sin(time*3)})`;ctx.beginPath();ctx.ellipse(hx,hy+40,70*(.4+ab*.6),60*(.4+ab*.6),0,Math.PI,0);ctx.fill();
+  if(b.refuT>0){ctx.fillStyle=`rgba(255,80,20,${.3*b.refuT})`;const m=228*T;ctx.fillRect(b.refuL<0?VCX0:m,c15y(30)*T,b.refuL<0?m-VCX0:VCX1-m,VCFL-c15y(30)*T)}
+  ctx.globalCompositeOperation='source-over';
+  ctx.fillStyle='#3a2418';ctx.fillRect(hx-74,hy+30,148,10);ctx.fillStyle='#4a3020';for(const s of[-1,1])ctx.fillRect(hx+s*74-(s>0?12:0),hy-20,12,60);
+  // la rejilla del suelo
+  ctx.fillStyle='#1a120c';ctx.fillRect(VCX0,VCFL-4,VCX1-VCX0,4);ctx.fillStyle='#3a2a20';for(let x=VCX0;x<VCX1;x+=12)ctx.fillRect(x,VCFL-4,3,4);
+  // el molde de la lingotera, dibujado con brasa
+  if(b.molde){const M=b.molde,a=.5+.5*Math.sin(time*16);ctx.strokeStyle=`rgba(255,${130+80*a|0},50,.9)`;ctx.lineWidth=3;ctx.setLineDash([8,5]);ctx.strokeRect(M.x*T+2,M.y*T+2,M.w*T-4,M.h*T-4);ctx.setLineDash([]);
+    ctx.fillStyle=`rgba(255,120,40,${.12+.1*a})`;ctx.fillRect(M.x*T,M.y*T,M.w*T,M.h*T)}
+  // la marca del chorro en el suelo
+  if(b.st==='chorro_av'){const x=b.tx+T/2,y=(vcSuelo(Math.floor(b.tx/T))||c15y(47))*T+T;ctx.strokeStyle='rgba(255,170,60,.8)';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(x,y-2,18,5,0,0,TAU);ctx.stroke()}
+  // el canalón: gira sobre su eje, en el borde del púlpito
+  const ex=b.mx,ey=VCPY-30,L=16*T,a=b.ang,fx=ex+a*L,fy=VCPY-6;
+  ctx.strokeStyle='#3a3230';ctx.lineWidth=12;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(ex,ey);ctx.lineTo(fx,fy);ctx.stroke();
+  ctx.strokeStyle='#5a4c44';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(ex,ey-4);ctx.lineTo(fx,fy-4);ctx.stroke();
+  if(b.st==='chorro'){ctx.globalCompositeOperation='lighter';ctx.strokeStyle='#ffb040';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(ex,ey-3);ctx.lineTo(fx,fy-3);ctx.stroke();
+    const tx=b.tx+T/2,y=(vcSuelo(Math.floor(b.tx/T))||c15y(47))*T+T*.5;ctx.fillStyle='#ffb040';ctx.globalAlpha=.9;ctx.fillRect(tx-4+Math.sin(time*30)*1.5,fy,8,y-fy);ctx.globalAlpha=.3;ctx.fillRect(tx-10,fy,20,y-fy);
+    ctx.globalCompositeOperation='source-over';ctx.globalAlpha=1}
+  // la Vaciadora: vela gruesa roja con mandil y moño, girando la manivela
+  ctx.save();ctx.translate(b.mx,VCPY);if(b.muerto)ctx.rotate(Math.min(.5,b.muerto*.4));
+  ctx.fillStyle='#b8442a';ctx.beginPath();ctx.moveTo(-20,0);ctx.lineTo(-18,-54);ctx.quadraticCurveTo(0,-62,18,-54);ctx.lineTo(20,0);ctx.closePath();ctx.fill();
+  ctx.fillStyle='#d8603e';ctx.fillRect(-14,-52,8,46);
+  ctx.fillStyle='#4a3020';ctx.beginPath();ctx.moveTo(-16,-30);ctx.lineTo(16,-30);ctx.lineTo(18,0);ctx.lineTo(-18,0);ctx.closePath();ctx.fill();
+  ctx.strokeStyle='#2a1a10';ctx.lineWidth=3;ctx.beginPath();ctx.arc(0,-64,6,0,TAU);ctx.stroke();
+  ctx.fillStyle='#ffc060';ctx.globalAlpha=.8+.2*Math.sin(time*8);ctx.beginPath();ctx.ellipse(0,-74,4,8,0,0,TAU);ctx.fill();ctx.globalAlpha=1;
+  ctx.fillStyle='#1a0a06';ctx.fillRect(-8*b.face-2,-44,4,4);ctx.fillRect(-2*b.face+2,-44,4,4);
+  const mz=Math.sin(b.man*4)*8;ctx.strokeStyle='#3a2a20';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(14*b.face,-26);ctx.lineTo(26*b.face,-30+mz);ctx.stroke();
+  ctx.fillStyle='#6a5a50';ctx.beginPath();ctx.arc(26*b.face,-30+mz,4,0,TAU);ctx.fill();ctx.restore();
+  ctx.restore()}
+// vencida: el canalón quieto y el horno apagado
+function vcQuieta(){if(!beaten.vaciadora)return;const hx=228*T;if(!c15Vis(VCX0,c15y(30)*T,VCX1-VCX0,VCFL-c15y(30)*T))return;ctx.save();
+  ctx.fillStyle='#1e120c';ctx.beginPath();ctx.ellipse(hx,VCPY-80,110,90,0,Math.PI,0);ctx.fill();
+  ctx.strokeStyle='#3a3230';ctx.lineWidth=12;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(hx,VCPY-30);ctx.lineTo(hx+8*T,VCPY-2);ctx.stroke();ctx.restore()}
+{const f0=drawEnemies;drawEnemies=function(){const r=f0.apply(this,arguments);try{if(!(boss&&boss.kind==='vaciadora'))vcQuieta()}catch(e){}return r}}
+// el plomo de la Vaciadora se funde al empezar y al acabar (también si caes)
+{const f0=startBoss;startBoss=function(k){if(k==='vaciadora')try{pbFunde(true)}catch(e){}return f0.apply(this,arguments)}}
 /* ---------- Historia de Pavesa · Capítulo I: Las Ruinas del Faro ----------
    Pavesa despierta dentro de la linterna caída del Faro Mayor, la de la facción que mandaba. Alguien le dijo su nombre
    muy bajito al encenderla y se fue. En la Estafeta del Faro, Hollín, el mensajero, ordena cartas que nadie va a leer:

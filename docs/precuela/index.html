@@ -5981,18 +5981,35 @@ try{for(let i=0;i<ELG_N;i++){const k=slotKey(i),raw=localStorage.getItem(k);if(!
 // «hay partida» es de la llama elegida
 anySave=function(){return elgPartidas(chId).length>0};
 hasSave=anySave();
-let eleccion={sel:elgIdx(chId),desde:null};
+// la historia: en la misma pantalla se elige también la parte (la víspera, bajo las raíces o la marcha de las brasas);
+// al cambiar de parte se lleva la llama elegida y allí entra directa a su menú
+// (trilogia.js va después: se mira al usarlo, no al cargar)
+const elgTri=()=>{try{return hayTrilogia()}catch(e){return false}};
+const elgAqui=()=>{try{return Math.max(0,TRILOGIA.findIndex(t=>t[0]===PARTE_ACTUAL))}catch(e){return 0}};
+const ELG_HIST=['La víspera','Bajo las raíces','La marcha de las brasas'];
+let eleccion={sel:elgIdx(chId),desde:null,parte:null};
+let elgVengo=null;try{elgVengo=sessionStorage.getItem('ascua-pj-ir');sessionStorage.removeItem('ascua-pj-ir')}catch(e){}
+if(elgVengo&&CHARS.some(c=>c.id===elgVengo))eleccion.sel=elgIdx(elgVengo);else elgVengo=null;
 function elgElegir(id){
   if(id!==chId){if(typeof pjCambiar==='function')pjCambiar(id);else chId=id;try{saveWard()}catch(e){}}
   try{localStorage.setItem('ascua-pj',id)}catch(e){}
   const r=elgReciente(id);slot=r>=0?r:Math.max(elgBase(id),elgLibre(id));
   hasSave=anySave();menuSel=0;eleccion=null;snd('rest')}
-function eleccionPaso(){const e=eleccion,n=CHARS.length;
-  if(hit.l||hit.u){e.sel=(e.sel+n-1)%n;snd('blip',600)}
-  if(hit.r||hit.d){e.sel=(e.sel+1)%n;snd('blip',600)}
+function elgJugar(){const e=eleccion,id=CHARS[e.sel].id;
+  if(elgTri()&&e.parte!==elgAqui()){try{localStorage.setItem('ascua-pj',id);sessionStorage.setItem('ascua-pj-ir',id)}catch(e){}
+    e.yendo=true;irAParte(TRILOGIA[e.parte][0]);return}
+  elgElegir(id)}
+function eleccionPaso(){const e=eleccion,n=CHARS.length;if(e.yendo)return;if(e.parte==null)e.parte=elgAqui();
+  // la llama vino elegida desde otra parte: directa a su menú
+  if(elgVengo){const id=elgVengo;elgVengo=null;elgElegir(id);return}
+  const tri=elgTri();
+  if(hit.l||(!tri&&hit.u)){e.sel=(e.sel+n-1)%n;snd('blip',600)}
+  if(hit.r||(!tri&&hit.d)){e.sel=(e.sel+1)%n;snd('blip',600)}
+  if(tri&&hit.u){e.parte=(e.parte+2)%3;snd('blip',440)}
+  if(tri&&hit.d){e.parte=(e.parte+1)%3;snd('blip',440)}
   if(hit.o){openOpts('title');return}
   if(hit.p&&e.desde){eleccion=null;snd('page');return}
-  if(hit.e||hit.j||hit.a)elgElegir(CHARS[e.sel].id)}
+  if(hit.e||hit.j||hit.a)elgJugar()}
 // el menú: «Cambiar de llama» justo después de lo de jugar
 {const f0=titleItems;titleItems=function(){const it=f0.apply(this,arguments),i=it.indexOf(hasSave?'Partidas':'Comenzar');it.splice(i+1,0,'Cambiar de llama');return it}}
 const elgMenuLibre=()=>state==='title'&&!optOpen&&!slotUI&&!wardOpen&&!(typeof logrosOpen!=='undefined'&&logrosOpen)&&!(typeof triOpen!=='undefined'&&triOpen)&&!(typeof codigoAbierto==='function'&&codigoAbierto())&&!(typeof nvVisible==='function'&&nvVisible())&&!(typeof red!=='undefined'&&red&&red.rol!=='anfitrion');
@@ -6035,7 +6052,9 @@ updateSetup=function(){const s=setup;if(s.step!==0){s.step=0;return}
 function drawEleccion(){const e=eleccion;
   const g=ctx.createRadialGradient(VW/2,VH/2,60,VW/2,VH/2,VW*.7);g.addColorStop(0,'rgba(5,7,11,.97)');g.addColorStop(1,'rgba(2,3,6,.99)');ctx.fillStyle=g;ctx.fillRect(0,0,VW,VH);
   centerText('¿Con qué llama juegas?',66,40,'#f6e8d2',null,'rgba(255,150,60,.6)');ornament(88,170);
-  CHARS.forEach((c,i)=>{const cx=VW/2+(i-1)*290,on=i===e.sel,x=cx-125,y=112,w=250,h=330;panel(x,y,w,h,on);
+  const tri=elgTri(),Y0=tri?132:112;
+  if(tri)elgDibHist(e);
+  CHARS.forEach((c,i)=>{const cx=VW/2+(i-1)*290,on=i===e.sel,x=cx-125,y=Y0,w=250,h=330;panel(x,y,w,h,on);
     const lk=typeof pjLook==='function'?pjLook(c.id):outfit();
     if(on){ctx.globalCompositeOperation='lighter';glow(cx,y+130,120,llamaCols(lk.llama)[3],.2);ctx.globalCompositeOperation='source-over'}
     ctx.fillStyle='rgba(0,0,0,.5)';ctx.beginPath();ctx.ellipse(cx,y+182,42,6,0,0,TAU);ctx.fill();
@@ -6047,8 +6066,18 @@ function drawEleccion(){const e=eleccion;
     const L=elgPartidas(c.id),r=elgReciente(c.id),d=r>=0?readSave(r):null;
     ctx.textAlign='center';ctx.font='italic 14px "Alegreya Sans",sans-serif';ctx.fillStyle=L.length?'rgba(224,168,104,.9)':'rgba(205,214,226,.5)';
     ctx.fillText(L.length?`${L.length} ${L.length===1?'partida':'partidas'}  ·  ${fmtT(d&&d.playT)}`:'Sin partidas todavía',cx,y+316)});
-  const D=wrapText(CHARS[e.sel].d,720).slice(0,2);D.forEach((l,k)=>centerText(l,474+k*21,16,'#cdd6e2','"Alegreya Sans",sans-serif'));
-  centerText(`← → elegir   ·   Enter o Z jugar con ella${e.desde?'   ·   Esc volver':''}   ·   ${kn('o')} opciones`,VH-12,14,'rgba(205,214,226,.55)','"Alegreya Sans",sans-serif')}
+  const D=wrapText(CHARS[e.sel].d,720).slice(0,2);D.forEach((l,k)=>centerText(l,(tri?484:474)+k*21,16,'#cdd6e2','"Alegreya Sans",sans-serif'));
+  centerText(e.yendo?`Cambiando a ${ELG_HIST[e.parte].toLowerCase()}…`:`← → llama${tri?'   ·   ↑ ↓ historia':''}   ·   Enter o Z jugar con ella${e.desde?'   ·   Esc volver':''}   ·   ${kn('o')} opciones`,VH-12,14,'rgba(205,214,226,.55)','"Alegreya Sans",sans-serif')}
+// las tres historias, en pestañas bajo el título: la elegida, encendida; donde estás, con un punto
+function elgHistCajas(){const r=[];ctx.font='17px "IM Fell English SC",serif';const ws=ELG_HIST.map(t=>ctx.measureText(t).width+44),sep=14,tot=ws.reduce((a,b)=>a+b,0)+sep*2;
+  let x=VW/2-tot/2;ws.forEach((w,i)=>{r.push({x,y:97,w,h:26});x+=w+sep});return r}
+function elgDibHist(e){const C=elgHistCajas(),aqui=elgAqui();if(e.parte==null)e.parte=aqui;ctx.save();
+  C.forEach((b,i)=>{const on=i===e.parte;ctx.fillStyle=on?'rgba(255,160,70,.16)':'rgba(255,255,255,.03)';ctx.strokeStyle=on?'rgba(255,190,110,.75)':'rgba(205,214,226,.18)';ctx.lineWidth=1;
+    ctx.beginPath();ctx.roundRect(b.x,b.y,b.w,b.h,13);ctx.fill();ctx.stroke();
+    ctx.textAlign='center';ctx.font='17px "IM Fell English SC",serif';ctx.fillStyle=on?'#ffd59a':'rgba(220,210,190,.6)';ctx.fillText(ELG_HIST[i],b.x+b.w/2,b.y+18);
+    if(i===aqui){ctx.fillStyle=on?'#ffb060':'rgba(255,176,96,.55)';ctx.beginPath();ctx.arc(b.x+12,b.y+13,3,0,TAU);ctx.fill()}
+    if(on)flame(ctx,b.x+b.w-12,b.y+17,.28,1)});
+  ctx.restore()}
 {const f0=overlays;overlays=function(){const r=f0.apply(this,arguments);if(eleccion&&state==='title'&&!optOpen&&!slotUI)try{drawEleccion()}catch(e){}return r}}
 // en el título, la llama elegida, arriba a la izquierda
 {const f0=overlays;overlays=function(){const r=f0.apply(this,arguments);
@@ -6060,7 +6089,9 @@ function drawEleccion(){const e=eleccion;
 // con el ratón y el dedo, como el resto de menús
 if(typeof rtModo==='function'){const m0=rtModo;rtModo=function(){const m=m0.apply(this,arguments);return m==='titulo'&&eleccion?'eleccion':m}}
 if(typeof rtOpciones==='function'){const o0=rtOpciones;rtOpciones=function(m){if(m!=='eleccion')return o0.apply(this,arguments);
-  return CHARS.map((c,i)=>rtCuadro(VW/2+(i-1)*290-125,112,250,330,()=>!!eleccion&&eleccion.sel===i,()=>{if(eleccion&&eleccion.sel!==i){eleccion.sel=i;snd('blip',600)}},()=>pulsar('e')))}}
+  const tri=elgTri(),L=CHARS.map((c,i)=>rtCuadro(VW/2+(i-1)*290-125,tri?132:112,250,330,()=>!!eleccion&&eleccion.sel===i,()=>{if(eleccion&&eleccion.sel!==i){eleccion.sel=i;snd('blip',600)}},()=>pulsar('e')));
+  if(tri)elgHistCajas().forEach((b,i)=>L.push(rtCuadro(b.x,b.y,b.w,b.h,()=>!!eleccion&&eleccion.parte===i,null,()=>{if(eleccion&&eleccion.parte!==i){eleccion.parte=i;snd('blip',440)}})));
+  return L}}
 /* ---------- cámara al recibir daño, animación de los guardianes y voces ---------- */
 let camFx={kx:0,ky:0,vx:0,vy:0,z:1,zv:0},fxCv=null,vozT={jefe:0,golpe:0,ataque:0},jefeFx={kind:null,ent:0,rug:0,vivo:true,fl:0};
 
@@ -14248,13 +14279,16 @@ function vidaApagada(i,x,y){
    las otras dos en precuela/ y secuela/. Cada parte guarda sus partidas y sus logros por separado. */
 const TRILOGIA=[['precuela','Ascua: la víspera','La precuela'],['principal','Ascua bajo las raíces','La historia principal'],['secuela','Ascua II: la marcha de las brasas','La secuela']];
 const PARTE_ACTUAL=/\/precuela\//.test(location.pathname)?'precuela':/\/secuela\//.test(location.pathname)?'secuela':'principal';
-const hayTrilogia=()=>CAP||/Electron/.test(navigator.userAgent)||/(^|\.)github\.io$/.test(location.hostname);
+// en la app móvil la página se sirve desde https://localhost (Android) o capacitor://localhost (iPhone): aunque no se
+// detecte Capacitor, las tres partes están ahí
+const hayTrilogia=()=>CAP||/Electron/.test(navigator.userAgent)||/(^|\.)github\.io$/.test(location.hostname)||
+  location.protocol==='capacitor:'||(location.protocol==='https:'&&location.hostname==='localhost')||!!window.ASCUA_TRILOGIA;
 let triOpen=null;
 function abrirTrilogia(){triOpen={sel:Math.max(0,TRILOGIA.findIndex(t=>t[0]===PARTE_ACTUAL))};snd('page')}
 function irAParte(id){
   if(id===PARTE_ACTUAL){triOpen=null;return}
   const base=PARTE_ACTUAL==='principal'?'':'../';
-  triOpen.yendo=true;snd('rest');try{sessionStorage.setItem('ascua-sin-portada','1')}catch(e){}setTimeout(()=>{location.href=base+(id==='principal'?'index.html':id+'/index.html')},350);
+  if(!triOpen)triOpen={sel:Math.max(0,TRILOGIA.findIndex(t=>t[0]===id))};triOpen.yendo=true;snd('rest');try{sessionStorage.setItem('ascua-sin-portada','1')}catch(e){}setTimeout(()=>{location.href=base+(id==='principal'?'index.html':id+'/index.html')},350);
 }
 function updateTri(){
   if(triOpen.yendo)return;

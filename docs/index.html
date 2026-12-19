@@ -16126,6 +16126,41 @@ function sdMeta(b,c,i){const F=b.forma,sx=b.x+b.w/2,sy=b.y+b.h/2;
     const tr=F.temb?Math.sin(time*70+i)*2:0;return[F.x+u[0]*a+v[0]*q+tr,F.y+u[1]*a+v[1]*q]}
   const an=i*2.4+b.ojo*1.1*(i%2?1:-1),r=34+(i%5)*12;return[sx+Math.cos(an)*r,sy+Math.sin(an)*r*.6]}
 const sdCertBox=c=>({x:c.x-15,y:c.y-11,w:30,h:22});
+/* ---- tercera fase (comun/jefes_tercera_cap.js): los renglones ----
+   Con menos de un tercio de vida, la carta de Pavesa se abre en lo alto y sus renglones bajan por la sala, uno cada
+   vez, de pared a pared: frases enteras de tinta que queman. Solo se pasa quedándose bajo los espacios entre palabras.
+   Cada renglón se escribe primero arriba (se ve dónde quedan los espacios) y luego baja. */
+const SD_RENG=['Para Pavesa, cuando despierte','Te dije tu nombre muy bajito','para que nadie más lo oyera','Tu madre enciende faroles','y tu padre funde la cera','Te esperamos en el muelle'];
+if(typeof F3C!=='undefined'){
+  F3_DICE.sindestino=['«¡No la leas! ¡Es mía! ¡Que se lea sola!»','Los renglones de la carta bajan quemando: ponte bajo un espacio entre palabras'];
+  F3C.sindestino={
+    entra(b){b.reng=null;b.rengCd=1.2;b.rengN=0},
+    paso(b,dt){const fl=sdSuelo(),X0=sdX0()+T,X1=sdX1()-T;
+      if(!b.reng){b.rengCd-=dt;
+        if(b.rengCd<=0&&b.st!=='aturdido'){
+          // dos espacios separados, cada uno del ancho que pide el modo
+          const w=f3M([3.1,2.7,2.3])*T,hs=[];for(let k=0;k<40&&hs.length<2;k++){const c=rnd(X0+w/2+T*.5,X1-w/2-T*.5);if(hs.every(h=>Math.abs(h-c)>w+5*T))hs.push(c)}
+          hs.sort((a,b)=>a-b);b.reng={t:0,st:'escribe',y:fl-f3M([9,8.5,8])*T,huecos:hs.map(c=>[c-w/2,c+w/2]),txt:SD_RENG[b.rengN++%SD_RENG.length],v:f3M([150,175,205])};
+          sfx(1200,.08,'triangle',.02,900)}}
+      else{const R=b.reng;R.t+=dt;
+        if(R.st==='escribe'){if(R.t>f3M([1.1,.95,.8])){R.st='baja';R.t=0;sfx(260,.3,'sawtooth',.03,120)}}
+        else{R.y+=R.v*dt;
+          const enHueco=x=>R.huecos.some(([a,c])=>x>a+3&&x<c-3);
+          for(const l of f3Ll()){const cx=l.x+l.w/2;if(l.y<R.y+14&&l.y+l.h>R.y-4&&!(enHueco(l.x+2)&&enHueco(l.x+l.w-2)))f3Dano(b,l,cx,'renglón')}
+          if(R.y>fl+6){b.reng=null;b.rengCd=f3M([2.6,2.1,1.6])}}}},
+    limpiar(b){b.reng=null},
+    dibujar(b){const R=b.reng;if(!R)return;const X0=sdX0()+T,X1=sdX1()-T,cut=[[X0,X1]];
+      // los tramos de tinta: el renglón menos sus espacios
+      let tr=[[X0,X1]];for(const[a,c]of R.huecos){const n=[];for(const[u,v]of tr){if(c<=u||a>=v){n.push([u,v]);continue}if(a>u)n.push([u,a]);if(c<v)n.push([c,v])}tr=n}
+      const al=R.st==='escribe'?Math.min(1,R.t/.5):1;ctx.globalAlpha=al;
+      ctx.font='italic 600 22px "Alegreya",serif';ctx.textBaseline='middle';
+      for(const[u,v]of tr){ctx.fillStyle='rgba(20,12,8,.55)';ctx.fillRect(u,R.y-12,v-u,24);
+        ctx.save();ctx.beginPath();ctx.rect(u,R.y-14,v-u,28);ctx.clip();ctx.fillStyle=R.st==='baja'?'#ffcf8a':'#f2dcae';
+        const txt=(R.txt+' · ').repeat(6);ctx.fillText(txt,u+4-((u*.37)%120),R.y+1);ctx.restore()}
+      // los espacios, marcados arriba mientras se escribe
+      if(R.st==='escribe')for(const[a,c]of R.huecos){ctx.strokeStyle=`rgba(255,240,200,${.5+.4*Math.sin(time*12)})`;ctx.lineWidth=2;ctx.setLineDash([6,5]);
+        ctx.beginPath();ctx.moveTo(a,R.y+16);ctx.lineTo(a,sdSuelo());ctx.moveTo(c,R.y+16);ctx.lineTo(c,sdSuelo());ctx.stroke();ctx.setLineDash([])}
+      ctx.globalAlpha=1}}}
 capJefe('sindestino',{
   nombre:'el Sin Destino',voz:{g:'c',e:'mayor'},
   arena:{gx:134,gy:Y(30),gh:6,x0:135,x1:163,y0:Y(20),y1:Y(38),name:'El Sin Destino, el correo que nadie recogió'},
@@ -16416,6 +16451,36 @@ function glElige(b){let best=-1,bv=0,bd=-1;const Lv=llamasVivas(),hay=b.mac.filt
 function glSitio(b,i){const m=b.mac[i],x=b.x+b.w/2>m.x?m.x+16:m.x-16-b.w;return Math.max(glX0()+4,Math.min(glX1()-b.w-4,x))}
 function glEncoge(b,k){b.st='encoge';b.k=k||.9;b.golpes=0;sfx(240,.3,'sine',.04,90)}
 function glBaba(b){const cx=b.x+b.w/2,R=b.rastro,u=R[R.length-1];if(!u||Math.abs(u.x-cx)>=12){R.push({x:cx,t:9});if(R.length>160)R.shift()}}
+/* ---- tercera fase (comun/jefes_tercera_cap.js): la rueda ----
+   Con menos de un tercio de vida, la Glotona se mete en la concha, la hace girar y sale rodando de pared a pared. Cada
+   pasada se salta por encima; en cada choque va más deprisa. Al último choque se queda mareada con la boca fuera, hacia
+   la llama más cercana: ahí se le pega. */
+if(typeof F3C!=='undefined'){
+  F3_DICE.glotona=['«Mmm… me meto en casa. Y la casa rueda.»','Rueda de pared a pared: salta por encima. Al último choque se queda mareada con la boca fuera'];
+  const glRuedaC=b=>({x:b.x+b.w/2,y:glSuelo()-34});
+  F3C.glotona={
+    entra(b){b.rd=null;b.rdCd=1.6},
+    antes(b,dt){if(b.rd){b.st='encoge';b.k=9}},
+    paso(b,dt){const fl=glSuelo();
+      if(!b.rd){if(b.st==='repta'||b.st==='espera'){b.rdCd-=dt;
+          if(b.rdCd<=0){const izq=b.x+b.w/2<(glX0()+glX1())/2;b.rd={st:'gira',t:0,n:f3M([2,3,3]),v:f3M([300,360,420]),dir:izq?1:-1,ang:0};b.st='encoge';b.k=9;sfx(200,.8,'sawtooth',.03,700)}}
+        return}
+      const R=b.rd;R.t+=dt;
+      if(R.st==='gira'){R.ang+=dt*(4+R.t*26)*R.dir;if(R.t>.85){R.st='rueda';R.t=0;snd('dash')}}
+      else{b.x+=R.dir*R.v*dt;R.ang+=R.dir*R.v*dt/34;
+        if(Math.random()<.6)parts.push({x:b.x+b.w/2-R.dir*30,y:fl-4,vx:-R.dir*rnd(40,120),vy:rnd(-90,-20),life:.5,max:.5,col:'#a89a70',s:rnd(3,5),g:300,add:0});
+        const C=glRuedaC(b);for(const l of f3Ll())if(Math.hypot(l.x+l.w/2-C.x,l.y+l.h/2-C.y)<44)f3Dano(b,l,C.x,'rueda');
+        if(b.x<=glX0()+4||b.x+b.w>=glX1()-4){b.x=Math.max(glX0()+4,Math.min(glX1()-b.w-4,b.x));R.n--;shake=Math.max(shake,10);snd('break');
+          burst(R.dir>0?glX1():glX0(),fl-40,'#c8b890',18,220);
+          if(R.n<=0){const q=f3Cerca(b.x+b.w/2,fl);b.face=q&&q.x+q.w/2<b.x+b.w/2?-1:1;b.rd=null;b.rdCd=f3M([6.5,5.5,4.5]);
+            b.obj=-1;b.st='pegada';b.k=f3M([2.8,2.3,1.9]);flotar(b.x+b.w/2,fl-90,'¡Mareada!','#ffe0a0',16)}
+          else{R.dir*=-1;R.v*=1.12}}}},
+    limpiar(b){b.rd=null},
+    dibujar(b){const R=b.rd;if(!R)return;const C=glRuedaC(b);ctx.save();ctx.translate(C.x,C.y);ctx.rotate(R.ang);
+      ctx.strokeStyle='rgba(90,60,30,.85)';ctx.lineWidth=4;ctx.beginPath();for(let i=0;i<=40;i++){const a=i*.42,r=4+i*.75;ctx.lineTo(Math.cos(a)*r,Math.sin(a)*r)}ctx.stroke();
+      ctx.strokeStyle='rgba(255,235,190,.35)';ctx.lineWidth=2;ctx.beginPath();ctx.arc(0,0,34,0,TAU);ctx.stroke();ctx.restore();
+      if(R.st==='gira'){ctx.strokeStyle=`rgba(255,220,150,${.4+.4*Math.sin(time*20)})`;ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(C.x,C.y+30);ctx.lineTo(C.x+R.dir*90,C.y+30);ctx.stroke();
+        ctx.beginPath();ctx.moveTo(C.x+R.dir*90,C.y+30);ctx.lineTo(C.x+R.dir*78,C.y+22);ctx.moveTo(C.x+R.dir*90,C.y+30);ctx.lineTo(C.x+R.dir*78,C.y+38);ctx.stroke()}}}}
 capJefe('glotona',{
   nombre:'la Glotona',voz:{g:'f',e:'mayor'},
   arena:{gx:266,gy:TEr(30),gh:6,x0:267,x1:296,y0:TEr(20),y1:TEr(38),name:'La Glotona, la que se comió el vivero'},
@@ -16891,6 +16956,43 @@ function dpCaja(b){const th=b.rot+b.ang/2,L=DP_LH+10;return[b.px+Math.sin(th)*L,
 function dpPonerCaja(b){b.x=b.px-18;b.y=b.py-18;b.w=36;b.h=36}
 // de pie: el gozne a la altura que dan las hojas apoyadas en el suelo
 const dpDePie=b=>{b.rot=0;b.py=dpSuelo()-Math.cos(b.ang/2)*DP_LH};
+/* ---- tercera fase (comun/jefes_tercera_cap.js): el recorte ----
+   Con menos de un tercio de vida, mientras anda, la Cortamechas raya un tramo del suelo y lo corta. El trozo cae y deja
+   debajo cera hirviendo, que quema a quien la pisa; a los pocos segundos vuelve a crecer de cera. Siempre queda suelo
+   firme: nunca corta más de la mitad de la sala a la vez. */
+if(typeof F3C!=='undefined'){
+  F3_DICE.despabiladera=['«Si no te enderezas, te recorto el sitio.»','Las tijeras cortan el suelo por la raya: lo cortado cae y deja cera hirviendo. Sal de lo marcado'];
+  F3C.despabiladera={
+    entra(b){b.cortes=[];b.corteCd=1.2},
+    paso(b,dt){const fl=dpSuelo(),L=f3Ll();b.corteCd-=dt;
+      const vivos=b.cortes.filter(c=>c.st!=='crece');const ancho=vivos.reduce((n,c)=>n+c.x1-c.x0,0);
+      if(b.corteCd<=0&&b.st==='anda'&&vivos.length<2){
+        const w=f3M([6,7,8]),q=f3Cerca(b.px,fl)||p,qx=Math.floor((q.x+q.w/2)/T);
+        let x0=Math.max(DPA.x0,Math.min(DPA.x1-w,qx-Math.floor(w/2)+Math.round(rnd(-2,2))));
+        // que no se monte sobre otro corte y que quede al menos la mitad de la sala en pie
+        if(ancho+w<=(DPA.x1-DPA.x0)/2&&!b.cortes.some(c=>x0<c.x1+1&&x0+w>c.x0-1)){
+          b.cortes.push({x0,x1:x0+w,st:'raya',t:0});b.corteCd=f3M([3.4,2.8,2.2]);sfx(1500,.08,'square',.025,900)}
+        else b.corteCd=.4}
+      for(const c of b.cortes){c.t+=dt;
+        if(c.st==='raya'&&c.t>f3M([1.15,1,.85])){c.st='cae';c.t=0;shake=Math.max(shake,6);snd('break');sfx(900,.1,'square',.04,300);
+          for(let x=c.x0;x<c.x1;x++)for(let i=0;i<3;i++)parts.push({x:(x+Math.random())*T,y:fl+rnd(0,8),vx:rnd(-30,30),vy:rnd(40,160),life:.9,max:.9,col:'#6a5236',s:rnd(4,8),g:600,add:0})}
+        else if(c.st==='cae'){
+          for(const l of L){const cx=(l.x+l.w/2)/T;if(cx>c.x0+.1&&cx<c.x1-.1&&l.y+l.h>=fl-3&&l.onG)f3Dano(b,l,l.x+l.w/2,'recorte')}
+          if(c.t>f3M([3,3.4,3.8])){c.st='crece';c.t=0}}
+        else if(c.st==='crece'&&c.t>.8)c.fin=1}
+      b.cortes=b.cortes.filter(c=>!c.fin)},
+    limpiar(b){b.cortes=[]},
+    dibujar(b){const fl=dpSuelo();
+      for(const c of b.cortes||[]){const X0=c.x0*T,X1=c.x1*T;
+        if(c.st==='raya'){const k=Math.min(1,c.t/.9);ctx.strokeStyle=`rgba(255,${140-80*k|0},60,${.55+.4*Math.sin(time*18)})`;ctx.lineWidth=3;ctx.setLineDash([10,6]);
+          ctx.beginPath();ctx.moveTo(X0,fl-1);ctx.lineTo(X1,fl-1);ctx.moveTo(X0,fl-1);ctx.lineTo(X0,fl+T);ctx.moveTo(X1,fl-1);ctx.lineTo(X1,fl+T);ctx.stroke();ctx.setLineDash([]);
+          // las dos hojas abiertas sobre la raya, cerrándose
+          const mx=(X0+X1)/2,a=(1-k)*.5+.06;ctx.strokeStyle='#d8d0c0';ctx.lineWidth=4;
+          for(const s of[-1,1]){ctx.beginPath();ctx.moveTo(mx,fl-26);ctx.lineTo(mx+s*Math.sin(a)*60,fl-26+Math.cos(a)*22);ctx.stroke()}}
+        else{const h=c.st==='crece'?(1-c.t/.8):1;
+          const g=ctx.createLinearGradient(0,fl-4,0,fl+T);g.addColorStop(0,'#ffb040');g.addColorStop(1,'#7a2a08');ctx.fillStyle=g;ctx.fillRect(X0,fl-2,X1-X0,T*h);
+          for(let x=X0+8;x<X1;x+=22){const y=fl+4+Math.sin(time*4+x)*3;ctx.fillStyle='rgba(255,230,160,.7)';ctx.beginPath();ctx.arc(x,y,3+Math.sin(time*6+x)*1.5,0,TAU);ctx.fill()}
+          if(c.st==='crece'){ctx.fillStyle='#e8dcc0';ctx.fillRect(X0,fl-2+T*h,X1-X0,T*(1-h))}}}}}}
 capJefe('despabiladera',{
   nombre:'la Cortamechas',voz:{g:'f',e:'mayor'},
   arena:{gx:36,gy:403,gh:6,x0:37,x1:83,y0:392,y1:410,name:'La Cortamechas, las tijeras del Consejo'},
@@ -16993,6 +17095,8 @@ function dpCono(x,y){ctx.save();ctx.fillStyle='#5a5460';ctx.beginPath();ctx.move
 {const f0=drawRemains;drawRemains=function(){const r=f0.apply(this,arguments);try{if(beaten.despabiladera&&dest.f.pv2_tijeras){const x=dest.f.pv2_tijeras*T,fl=dpSuelo();
   ctx.save();for(const s of[-1,1]){ctx.translate(0,0);ctx.fillStyle='#6a6a72';ctx.beginPath();ctx.moveTo(x+s*20,fl-4);ctx.lineTo(x+s*170,fl-2);ctx.lineTo(x+s*20,fl-12);ctx.closePath();ctx.fill();
     ctx.strokeStyle='#8a6a38';ctx.lineWidth=5;ctx.beginPath();ctx.ellipse(x-s*30,fl-10,18,8,0,0,TAU);ctx.stroke()}ctx.restore()}}catch(e){}return r}}
+// en la sala, el suelo (y lo que la Cortamechas raya en él) queda por encima de la barra del jefe
+{const f0=clampCam;clampCam=function(){f0.apply(this,arguments);if(boss&&boss.alive&&boss.kind==='despabiladera')cam.y=Math.min(H*T-VH,DPA.suelo*T-445)}}
 /* ---------- Historia de Tea · Capítulo II: Las Raíces Madre ----------
    Por la Reja de los Dos Fuegos (El Rellano de las Tres) se baja a la Galería de las Raíces, por debajo del Semillero,
    que Tea recorre con Pavesa (la lleva la IA) hasta el Pozo de la Raíz, donde Pavesa se despide. El pozo se sube y se
@@ -17189,6 +17293,9 @@ ECHO.rizoma=[187,485];
 const rzYemaY=()=>(RZA.techo+5.05)*T;
 const rzPlantaEn=i=>rzPlantas.find(s=>s.que==='arena'&&s.x===RZ_ANC[i]);
 const rzMuros=()=>typeof hzMuros==='undefined'?[]:hzMuros.filter(w=>w.r&&!(w.t>=w.dur)&&!w.fin);
+if(typeof F3C!=='undefined'){
+  F3_DICE.rizoma=['«Mmmh. Si no subes tú… bajo yo.»','Se arrastra con la yema arriba: salta para pegarle. Cuando la raíz se tensa, apártate de su camino'];
+  F3C.rizoma={entra(b){b.desc={st:'suelta',t:0,dp:0,cuerda:b.ax,k:0};b.lat=null;b.bul=[];b.estr=null;b.brotes=[];b.st='desc';b.abre=0}}}
 capJefe('rizoma',{
   nombre:'el Rizoma',voz:{g:'m',e:'mayor'},
   arena:{gx:164,gy:479,gh:7,x0:164,x1:210,y0:470,y1:486,name:'El Rizoma, el que se tragó el registro'},
@@ -17201,10 +17308,11 @@ capJefe('rizoma',{
   ia(b,dt){
     const sp=D().spd||1,ds=dt*sp,F2=b.f2,fl=RZA.suelo*T;b.ventanas=1;
     // la calma para curarse (comun/jefes_recuperan.js) sólo corre con la yema a tiro: mientras viaja no se le puede pegar
-    if(b.st!=='ancla')b._calma=Math.max(0,(b._calma||0)-dt);
+    if(b.desc?(b.desc.st==='suelta'||b.desc.st==='tiron'):b.st!=='ancla')b._calma=Math.max(0,(b._calma||0)-dt);
     b.k-=ds;b.latCd-=ds;b.bulCd-=ds;b.estCd-=ds;b.sway+=dt;
     if(b.hp<=b.max/2&&!b.f2){b.f2=1;say('El Rizoma','Mmmh. Lo que trepa por mí… se seca.',2.5);shake=Math.max(shake,8)}
     if(b.hpAnt!=null&&b.hp<b.hpAnt)b.golpes++;b.hpAnt=b.hp;
+    if(b.desc){rzDesc(b,dt,ds);rzCaja(b);return}
     // el latigazo: grieta que avisa y luego la raíz que barre el suelo
     if(b.lat){const L=b.lat;L.t+=dt;
       if(L.st==='grieta'&&L.t>.85){L.st='barre';L.t=0;snd('break');shake=Math.max(shake,5)}
@@ -17251,7 +17359,43 @@ capJefe('rizoma',{
         say('Tea · Capítulo II','El registro de la Raíz. Turba querrá tocarlo',5);saveGame()})},
   dibujar(b){rzJefeDibujar(b)}
 });
-function rzCaja(b){const y=rzYemaY();b.x=b.ax-20;b.y=y-20;b.w=40;b.h=40}
+/* ---- tercera fase (comun/jefes_tercera_cap.js): se descuelga ----
+   Con menos de un tercio de vida, el Rizoma suelta el techo y cae. Se arrastra por el suelo hacia la llama, con la yema
+   arriba (se alcanza saltando). La raíz madre sigue enganchada a un ancla del techo: se tensa (avisa y marca en el suelo
+   el camino) y de un tirón lo devuelve bajo el ancla, aplastado, llevándose a quien esté en medio. Luego se engancha a
+   otra ancla y vuelta a empezar. Nada de latigazos, bulbillos ni estrangular en esta fase: es otra pelea. */
+const rzDescYema=b=>{const D=b.desc,fl=RZA.suelo*T,top=RZA.techo*T,cy=(top+78)*(1-D.dp)+(fl-46)*D.dp;return D.dp>.5?cy-74:rzYemaY()*(1-D.dp)+(cy+40)*D.dp};
+function rzDesc(b,dt,ds){const D=b.desc,fl=RZA.suelo*T;D.t+=dt;const L=llamasVivas(),X0=(RZA.x0+2)*T,X1=(RZA.x1-1)*T;
+  const cuerpo=a=>({x:b.ax-56,y:fl-(a||92),w:112,h:a||92});
+  if(D.st==='suelta'){D.dp=Math.min(1,D.t*D.t*1.6);b.abre=0;
+    if(D.dp>=1){D.st='arrastra';D.t=0;D.k=f3M([2.8,2.4,2]);shake=Math.max(shake,14);snd('boom');
+      for(let i=0;i<24;i++)parts.push({x:b.ax+rnd(-60,60),y:fl-4,vx:rnd(-160,160),vy:rnd(-220,-60),life:.8,max:.8,col:'#7a5a34',s:rnd(3,6),g:500,add:0})}}
+  else if(D.st==='arrastra'){D.k-=ds;b.abre=Math.min(1,b.abre+dt*3);const q=masCerca(b.ax,fl);
+    if(q){const d=q.x+q.w/2-b.ax;if(Math.abs(d)>30){b.ax+=Math.sign(d)*Math.min(Math.abs(d),f3M([60,75,92])*ds);b.ax=Math.max(X0,Math.min(X1,b.ax))}}
+    // al arrastrarse aparta a quien tiene pegado (sin quemar)
+    for(const l of L)if(l.kb<=0&&l.onG&&ov(cuerpo(60),{x:l.x,y:l.y,w:l.w,h:l.h})){l.kb=.2;l.kbv=(l.x+l.w/2<b.ax?-1:1)*320;l.vy=Math.min(l.vy,-200);l.onG=false}
+    if(D.k<=0){D.st='tensa';D.t=0;D.ini=b.ax;sfx(140,.8,'sawtooth',.04,320)}}
+  else if(D.st==='tensa'){b.abre=Math.max(0,b.abre-dt*2.5);if(D.t>f3M([.9,.8,.7])){D.st='tiron';D.t=0;snd('dash');shake=Math.max(shake,8)}}
+  else if(D.st==='tiron'){const d=D.cuerda-b.ax,v=f3M([520,600,680])*ds;b.ax+=Math.sign(d)*Math.min(Math.abs(d),v);
+    for(const l of L)if(ov(cuerpo(62),{x:l.x,y:l.y,w:l.w,h:l.h}))f3Dano(b,l,b.ax,'tirón');
+    if(Math.abs(D.cuerda-b.ax)<2){D.st='suelo';D.t=0;shake=Math.max(shake,10);snd('break')}}
+  else if(D.st==='suelo'){b.abre=Math.min(1,b.abre+dt*3);
+    if(D.t>f3M([1.1,.9,.75])){
+      // la raíz se engancha a otra ancla, la más lejana de la llama más cercana
+      const q=masCerca(b.ax,fl),qx=q?(q.x+q.w/2)/T:b.ax/T;const o=RZ_ANC.map(x=>x*T+T/2).filter(x=>Math.abs(x-b.ax)>2*T).sort((u,w)=>Math.abs(w/T-qx)-Math.abs(u/T-qx));
+      D.cuerda=o[0]||D.cuerda;D.st='arrastra';D.t=0;D.k=f3M([2.8,2.4,2]);sfx(500,.2,'triangle',.03,260);
+      for(let i=0;i<10;i++)parts.push({x:D.cuerda+rnd(-10,10),y:RZA.techo*T+8,vx:rnd(-40,40),vy:rnd(20,90),life:.7,max:.7,col:'#6a4a2c',s:3,g:200,add:0})}}
+  b.hidden=!(D.st==='arrastra'||D.st==='suelo')||b.abre<.6}
+function rzDescDib(b,cx,cy){const D=b.desc,top=RZA.techo*T,fl=RZA.suelo*T,tensa=D.st==='tensa'||D.st==='tiron';
+  // la raíz madre: del ancla del techo al cuerpo; floja, cuelga; tensa, recta y brillando
+  ctx.strokeStyle=tensa?`rgba(200,240,120,${.7+.3*Math.sin(time*30)})`:'#4a3420';ctx.lineWidth=tensa?7:9;ctx.beginPath();ctx.moveTo(D.cuerda,top+6);
+  if(tensa)ctx.lineTo(cx,cy-30);else ctx.quadraticCurveTo((D.cuerda+cx)/2,Math.min(fl-20,Math.max(top,cy)+60),cx,cy-30);ctx.stroke();
+  // el camino del tirón, marcado en el suelo
+  if(D.st==='tensa'){ctx.fillStyle=`rgba(200,240,120,${.3+.16*Math.sin(time*24)})`;const a=Math.min(cx,D.cuerda)-56,w=Math.abs(cx-D.cuerda)+112;ctx.fillRect(a,fl-64,w,64)}
+  // las patas de raíz con que se arrastra
+  if(D.dp>.9&&D.st!=='tiron'){ctx.strokeStyle='#5a3e22';ctx.lineWidth=5;for(let i=0;i<6;i++){const s=i<3?-1:1,k=i%3,ph=time*6+i;
+    ctx.beginPath();ctx.moveTo(cx+s*(20+k*12),cy+20);ctx.quadraticCurveTo(cx+s*(50+k*14),cy+10+Math.sin(ph)*8,cx+s*(46+k*16),fl-2);ctx.stroke()}}}
+function rzCaja(b){const y=b.desc?rzDescYema(b):rzYemaY();b.x=b.ax-20;b.y=y-20;b.w=40;b.h=40}
 function rzElige(b){const L=[0,1,2].filter(i=>i!==b.anc);const q=masCerca(b.ax,RZA.suelo*T),qx=(q.x+q.w/2)/T;
   // casi siempre va a la que queda más lejos de la llama; a veces, a la más cercana
   L.sort((i,j)=>Math.abs(RZ_ANC[j]-qx)-Math.abs(RZ_ANC[i]-qx));return Math.random()<.7?L[0]:L[1]}
@@ -17278,15 +17422,17 @@ function rzJefeDibujar(b){const fl=RZA.suelo*T,top=RZA.techo*T;ctx.save();
     for(const o of[-6,6]){ctx.beginPath();ctx.moveTo(X+o,Y0);for(let y=Y0;y<Y1;y+=10)ctx.lineTo(X+o+Math.sin(y*.3+o)*7,y);ctx.stroke()}}
   // el cuerpo: cuelga de la raíz, se balancea un poco; nudoso, con ojos de patata
   const vivo=!b.muerto,cae=b.muerto?Math.min(1,b.muerto*1.5):0,cx=b.ax+Math.sin(b.sway*1.4)*(b.st==='viaja'?8:3)+(b.st==='sacude'?Math.sin(time*60)*6:0);
-  const cy=top+78+cae*((RZA.suelo-RZA.techo)*T-128),yy=rzYemaY()+cae*((RZA.suelo-RZA.techo)*T-180);
-  if(!b.muerto){ctx.strokeStyle='#4a3420';ctx.lineWidth=9;ctx.beginPath();ctx.moveTo(b.ax,top+6);ctx.quadraticCurveTo(cx+10,top+30,cx,cy-40);ctx.stroke()}
-  ctx.fillStyle='#6a4a2a';ctx.beginPath();ctx.ellipse(cx,cy,58,46,Math.sin(b.sway)*.05,0,TAU);ctx.fill();
+  const D=b.desc,dp=D?D.dp:0,aplast=D&&D.st==='tiron'?.7:1;
+  const cy=D?(top+78)*(1-dp)+(fl-46*aplast)*dp:top+78+cae*((RZA.suelo-RZA.techo)*T-128),yy=D?rzDescYema(b):rzYemaY()+cae*((RZA.suelo-RZA.techo)*T-180);
+  if(D)rzDescDib(b,cx,cy);
+  else if(!b.muerto){ctx.strokeStyle='#4a3420';ctx.lineWidth=9;ctx.beginPath();ctx.moveTo(b.ax,top+6);ctx.quadraticCurveTo(cx+10,top+30,cx,cy-40);ctx.stroke()}
+  ctx.fillStyle='#6a4a2a';ctx.beginPath();ctx.ellipse(cx,cy,58,46*aplast,Math.sin(b.sway)*.05,0,TAU);ctx.fill();
   ctx.fillStyle='#7e5a34';for(const[ox,oy,r]of[[-30,-14,16],[24,-20,14],[34,12,12],[-18,20,13],[4,-30,10]]){ctx.beginPath();ctx.arc(cx+ox,cy+oy,r,0,TAU);ctx.fill()}
   ctx.fillStyle='#3a2818';for(const[ox,oy]of[[-36,4],[14,-6],[40,-6],[-8,26],[22,24]]){ctx.beginPath();ctx.arc(cx+ox,cy+oy,3,0,TAU);ctx.fill()}
   // raíces colgando
-  ctx.strokeStyle='#5a3e22';ctx.lineWidth=3;for(let i=0;i<7;i++){const x=cx-48+i*16;ctx.beginPath();ctx.moveTo(x,cy+30);ctx.quadraticCurveTo(x+Math.sin(time*1.5+i)*10,cy+60,x+Math.sin(time+i)*6,cy+70+(i%3)*14);ctx.stroke()}
+  if(!D||dp<.5){ctx.strokeStyle='#5a3e22';ctx.lineWidth=3;}for(let i=0;i<(!D||dp<.5?7:0);i++){const x=cx-48+i*16;ctx.beginPath();ctx.moveTo(x,cy+30);ctx.quadraticCurveTo(x+Math.sin(time*1.5+i)*10,cy+60,x+Math.sin(time+i)*6,cy+70+(i%3)*14);ctx.stroke()}
   // el tallito que sujeta la yema
-  ctx.strokeStyle='#5a4a28';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(cx,cy+40);ctx.lineTo(cx,yy-12);ctx.stroke();
+  ctx.strokeStyle='#5a4a28';ctx.lineWidth=5;ctx.beginPath();if(D&&dp>.5){ctx.moveTo(cx,cy-36*aplast);ctx.lineTo(cx,yy+12)}else{ctx.moveTo(cx,cy+40);ctx.lineTo(cx,yy-12)}ctx.stroke();
   // la yema: cerrada, escamosa; abierta, verde y brillante (lo único que se puede golpear)
   const ab=b.abre||0;ctx.fillStyle=ab>.6?'#b8e070':'#7a6a40';ctx.beginPath();ctx.ellipse(cx,yy,12+ab*8,16+ab*6,0,0,TAU);ctx.fill();
   ctx.strokeStyle='#3a3018';ctx.lineWidth=2;for(let i=0;i<3;i++){ctx.beginPath();ctx.ellipse(cx,yy-4+i*6,10+ab*6-i*2,5,0,Math.PI,TAU);ctx.stroke()}

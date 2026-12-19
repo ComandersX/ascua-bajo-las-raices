@@ -262,6 +262,11 @@ Cambios que ya se pueden probar en la web y que entrarán en la próxima versió
     - Mientras viaja no se puede curar: solo se recupera si lo dejas tranquilo con la yema a tiro.
   - Al vencerlo, Tea gana el rebrote (el doble salto). Turba lee el registro, y la historia de Tea queda completa por ahora.
 - Moco y Turba dicen la misma frase: a la madre de Pavesa y a los padres de Tea se los llevaron «por el pozo de las vetas, al carbón». Es la Hullera, el capítulo XI de Ascua.
+- **Tercera fase de los cuatro jefes de Pavesa y Tea.** Como los demás jefes de capítulo, con menos de un tercio de vida cambian la pelea con algo que solo hacen ellos:
+  - **El Sin Destino: los renglones.** La carta de Pavesa se abre y sus renglones bajan por la sala de pared a pared: frases enteras de tinta que queman. Cada renglón se escribe primero arriba, con sus espacios marcados, y solo se pasa quedándose bajo un espacio entre palabras.
+  - **La Glotona: la rueda.** Se mete en la concha y rueda de pared a pared, cada vez más deprisa. Hay que saltarla en cada pasada, y al último choque se queda mareada con la boca fuera: ahí se le pega.
+  - **La Cortamechas: el recorte.** Raya un tramo del suelo y lo corta. El trozo cae y deja cera hirviendo, que a los pocos segundos vuelve a crecer. Nunca corta más de media sala a la vez.
+  - **El Rizoma: se descuelga.** Suelta el techo y se arrastra por el suelo hacia ti, con la yema arriba, a tiro de salto. La raíz madre sigue enganchada a un ancla del techo: cuando se tensa, marca en el suelo el camino, y de un tirón lo arrastra hasta debajo del ancla, llevándose a quien esté en medio.
 
 **Cambiado (más difícil, sin repetir)**
 - **Caer cuesta: tu cera se enfría.** Al caer, el brillo y la energía de la definitiva que llevabas se cuajan dentro de ti como **cera fría**. Vuelves al farol sin poder usarlos, y el fuego de tus propios golpes los vuelve a fundir: cada golpe que das devuelve un poco, sin tener que volver a ningún sitio. Llevas goterones grises encima mientras te quede cera fría, y el marcador dice cuánta. Al volver a caer, la costra se agrieta y se desprende una parte: nada en Brasa tranquila, una cuarta parte en Llama firme y la mitad en Rescoldo final. Se guarda con la partida. (En compañía, de momento, caer sigue sin costar nada.)

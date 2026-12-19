@@ -315,6 +315,21 @@ Cambios que ya se pueden probar en la web y que entrarán en la próxima versió
   - **La Grisú** te pega su grisú: si te alcanza, se te queda encima y va a estallar. Llévaselo y golpéala para que le estalle a ella antes que a ti.
   - **El Calafate** te hace un casco a tu medida: pone la quilla bajo tus pies y va alzando las cuadernas y las tablas. Si no sales a tiempo, te encierra y te embrea dentro hasta que lo rompas a golpes (desde fuera también se puede ayudar).
   - Como con los guardianes, el modo cambia cuánto aprieta cada uno.
+- **Los guardianes de la víspera y de la marcha también tienen tercera fase**, cada uno la suya y ninguna como las de la historia principal. Con menos de un tercio de vida:
+  - **Escoria** hace la ronda: se queda quieta mirando. Si te ve delante, grita «¡Alto!», te deja clavada un momento y te tira la lanza. Después se queda sin ella y tiene que ir a desclavarla de la pared, y mientras tanto no ataca. Si no ve a nadie, porque te has puesto a su espalda o por encima, se despista y te deja pegarle.
+  - **La Raíz Joven** ya no se esconde: sale justo por el hoyo que tienes más cerca, y el hoyo retumba antes. Si lo golpeas a tiempo, la arrancas de la tierra y se queda tumbada; si no, sube con púas.
+  - **El Cárabo de Escarcha** apaga la luna: a oscuras solo se le ven los ojos. Cuando ulula, los cierra y cae en picado. Sus plumas y espirales sí se ven.
+  - **La Ventisca** llena la sala de tormenta y solo deja en calma el ojo, que se va moviendo. Fuera del ojo te hielas, y si te hielas del todo te hace daño: hay que ir con él.
+  - **Yesca** echa carreras: cae un testigo y empieza la cuenta. Si llegas tú antes, tropieza y te deja pegarle; si llega ella, te manda sus cometas y la próxima vez corre más.
+  - **Carámbano** deja clavadas las astillas en la pared, y ahora pinchan. Luego bate las alas y te sopla hacia ellas: hay que andar en contra o saltar.
+  - **La Savia Quieta** crece: la savia sube y sube, y dentro el salto pesa. Si te cubre, te ahogas. Cada golpe que le das la hace bajar, y las repisas de arriba quedan secas.
+  - **Pábilo**, el que no baja, hace bajar el cielo: el techo baja a trozos. Así le alcanzas, pero te queda menos sitio. Cuando toca fondo, lo rompe y vuelve a subir.
+  - El modo cambia cuánto aprieta cada uno.
+- **Escoria por fin usa la lanza.** Antes la llevaba de adorno y solo tiraba escoria. Ahora, en todo el combate:
+  - **Estocada:** se echa atrás con la punta brillando y se lanza a fondo. En la segunda mitad tira dos seguidas.
+  - **Barrido:** se agacha y barre a ras de suelo por detrás y por delante. Hay que saltar.
+  - **Pértiga:** si estás lejos, corre hacia ti, clava la lanza, salta por encima y cae a tu espalda con una estocada. Si estás contra la pared, no salta: te tira la estocada.
+  - En el trompo gira con la lanza extendida, y la punta también hace daño.
 - **Los tres modos suben.** Brasa tranquila deja de ser un paseo: las criaturas aguantan un golpe más, los guardianes tienen su vida y su velocidad normales, estás menos rato intocable tras un golpe y curarse cuesta algo más. Llama firme y Rescoldo final dan más vida a los guardianes y encarecen curarse.
 
 **Añadido (el crisol: materiales y mejoras, sólo en la historia principal)**
@@ -344,6 +359,17 @@ Cambios que ya se pueden probar en la web y que entrarán en la próxima versió
   - Brasa tranquila pide la mitad. Rescoldo final pide uno más y el frío muerde más deprisa.
   - En compañía, cada llama tiene su propio calor.
 - Las partidas de antes reciben materiales por cada guardián que ya vencieron, para poder fundir enseguida lo que piden los capítulos a los que ya llegaron.
+
+**Añadido (revanchas con rango, en las tres partes)**
+- **Revanchas con rango: bronce, plata y oro.** Al pedirle la revancha a un eco eliges el rango. Bronce es ganarle sin más. Plata, ganarle con una condición, y oro, con dos:
+  - **Como mucho dos golpes:** al tercero que te den, se acaba.
+  - **Contrarreloj:** el tiempo sale de la vida del eco y se para en la pausa.
+  - **Sin habilidades:** ni la habilidad ni la definitiva.
+  - **Sin curarte:** el brillo no cura.
+  - **Eco furioso:** todo lo suyo va un cuarto más deprisa.
+  - **A media llama:** empiezas con la mitad de tu vida.
+  - Las condiciones se sortean y cambian después de cada intento, así que ninguna revancha se repite igual. Si rompes una, la revancha se pierde ahí mismo, sin morir: el eco se vuelve a dormir y la sala se abre.
+  - Cada medalla nueva da ámbar (20, 45 y 90), y repetirla da algo menos. Las medallas ganadas se ven sobre el eco, se guardan con la partida y tienen tres logros nuevos.
 
 **Añadido (las Ceras Perdidas y el inventario, en las tres partes)**
 - **Las Ceras Perdidas, mazmorras que se rehacen cada vez.** La nación de las velas hacía sus figuras a la cera perdida, y quedaron huecos que aún arden: grietas de cera junto a algunos faroles (cinco en la historia principal, dos en la víspera y dos en la secuela). Se entra con ↑. Cada intento es distinto: de 6 a 9 salas hechas de piezas (pozos con goteras, prensas, fosos, hornos, puentes…). Cada sala se sella al entrar y se abre al vaciarla. A mitad hay un jefe de área, y al final un minijefe con el cofre del molde. Mientras estás dentro no se guarda la partida. Si caes, vuelves a tu farol y el intento cuenta igual.

@@ -45,6 +45,36 @@ Cambios que ya se pueden probar en la web y que entrarán en la próxima versió
     - Probado con teclas: el jugador automático gana en Brasa tranquila en menos de un minuto, cayendo una vez; en Llama firme, en dos o tres minutos, cayendo cinco a ocho veces; en Rescoldo final tarda unos cuatro minutos y muere muchas veces.
   - Tres faroles (en La Piquera, al pie de la Torre y en la Antesala), tablillas y criaturas en su sitio. Ninguna criatura espera sobre el agua del Temple ni a la salida de un cruce. Los de los capítulos anteriores no se mueven.
 
+**Añadido (capítulos IV de Pavesa y Tea)**
+- **Pavesa, capítulo IV: Los Globos de Sebo.** Al terminar el capítulo III, en el Polvorín de la Yesquera queda colgado un globo de papel. Pavesa baja en su barquilla al secadero donde se hacían los globos de aviso del Faro. Por aquí bajó Centella, en un globo violeta.
+  - **Los globos:** un golpe a la seda calienta el globo y sube mientras está caliente. Al enfriarse baja despacio. Te subes a la barquilla y viajas con él. Así se trepa el Pozo de los Globos y se cruzan los Tendales, de globo en globo, sobre el sebo hirviendo.
+  - **Polillas apagadoras:** salen de sus nidos, van al globo caliente más cercano y se posan en su panza. Cuantas más lleva, antes se enfría. Un golpe espanta a una. Tocarlas no hace daño.
+  - **Calada, la que remienda papel:** vive en el Taller de Calada y te da una misión, «Papel de seda»: recoger tres pliegos en los Tendales, llevarlos a la Estafeta del Faro y volver con ella.
+  - **El Abanicador, jefe de Pavesa:** un abanico de varillas de hueso en la Cúpula. No sopla: abanica el calor.
+    - Marca franjas de la sala y las barre. Lo que haya dentro recibe daño y los globos se enfrían.
+    - Deja caer varillas sueltas donde se marca en el suelo.
+    - Enfría a la vez todos los globos de la cúpula.
+    - Sólo se le puede pegar con el abanico abierto, en el clavillo. El clavillo queda alto: hay que llegar en globo.
+    - En la segunda mitad barre dos franjas a la vez y suelta polillas.
+    - **Tercera fase, las pajaritas:** rompe los globos y dobla su papel en pajaritas. Cada pajarita apunta con una línea y se lanza en picado. Un golpe la deja en una hoja de papel que baja planeando y en la que te puedes subir. De hoja en hoja se llega al clavillo, y un golpe allí quema todas las hojas y lo mueve de sitio.
+- **Tea, capítulo IV: El Injertal.** Al terminar el capítulo III, en el Ojo de la Ciénaga un esqueje viejo hunde su raíz en la turba. Tea baja con él al vivero donde injertaba Sarmiento, su padre.
+  - **Los injertos:** en las esquejeras se coge una púa (de muelle o de zarcillo). Con ↑ junto a un tocón se injerta, y sale una planta con lo de las dos:
+    - hoja + muelle: hoja de rebote, que te lanza muy alto si caes encima;
+    - hoja + zarcillo: hoja puente, que crece de lado sobre un foso;
+    - tallo + zarcillo: escalera de varas, para trepar;
+    - tallo + muelle: tallo resorte, que sube y baja contigo encima.
+  - Un injerto nuevo en el mismo tocón quita el anterior. Cada sala pide el suyo: el foso del Vivero, el muro de espinas de los Bancales (no tiene pared a la que agarrarse) y el foso grande. Un nicho alto de los Bancales sólo se alcanza rebotando.
+  - **Pulgones en fila:** van en fila a por el injerto más cercano y se lo comen. Sólo el primero de la fila se deja golpear: los demás se esconden en la concha.
+  - **Esqueje, la injertadora:** aprendió con Sarmiento y vive en el Banco. Te da una misión, «Ramas sin pie»: recoger tres esquejes sueltos en los Bancales y subirlos al Herbario Hundido.
+  - **El Patrón, jefe de Tea:** un tronco gris del que salen seis ramas, cada una de una planta. Pelea como ningún otro guardián:
+    - La rama de látigo barre su altura hasta la pared. La de espino apunta, fija la puntería (la línea se pone roja) y dispara tres espinas. La de fruto engorda un fruto que cae y deja un charco de savia. La de hoja no ataca: tapa ese lado del tronco.
+    - Cada rama amenaza sólo su lado del tronco.
+    - A golpes se corta una rama, y su cicatriz queda al aire un momento: es lo único donde le duele, y se cierra al tercer golpe. Si una rama de hoja sigue viva en ese lado, la cicatriz queda tapada.
+    - La rama cortada vuelve a brotar al rato, pero de otra planta.
+    - Las ramas altas sólo se alcanzan con un injerto. En la sala hay dos tocones y dos esquejeras; el puente sale en alto, hacia el tronco.
+    - En la segunda mitad ataca más deprisa y salen pulgones de su raíz.
+    - **Tercera fase, el esqueje:** suelta un esqueje que echa raíz lejos de ti y crece. Mientras crece da latigazos en corro, avisando con un anillo. Tres golpes lo cortan, y como comparte savia con el Patrón, le duele a él. Si madura, a todas las ramas cortadas les vuelve a brotar.
+
 ## 1.19.0 · Catorce capítulos — 19-12-2026
 
 > Si tienes la 1.18, el botón Actualizar descarga el instalador completo, porque las voces nuevas sólo viajan en él.

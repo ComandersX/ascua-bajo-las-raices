@@ -23363,6 +23363,362 @@ function yqDibujar(b){const fl=yqSuelo(),cx=b.x+b.w/2;ctx.save();
   ctx.restore()}
 // en el Polvorín, la cámara baja un poco para que se vea el suelo con sus mechas
 {const f0=clampCam;clampCam=function(){f0.apply(this,arguments);if(boss&&boss.alive&&boss.kind==='yesquera')cam.y=Math.min(H*T-VH,YQA.suelo*T-430)}}
+/* ---------- Historia de Pavesa · Capítulo IV: Los Globos de Sebo ----------
+   Desde el Polvorín, la Vía sigue hacia abajo por una cuerda de globo; Pavesa baja al Secadero: donde el Faro hacía
+   sus globos de aviso. Papel de seda, un cabo de sebo encendido debajo, y arriba: subían por los pozos y llevaban la
+   luz a los barrios de abajo, adonde no llegaban las mechas.
+   La mecánica propia: los globos. Suben mientras están calientes y bajan al enfriarse. Subida en su barquilla, un golpe
+   hacia arriba a la seda (o cualquier golpe que la alcance) los reaviva en el aire. Las polillas apagadoras se posan
+   en la seda y los enfrían deprisa: hay que espantarlas a golpes.
+   En el Taller vive Calada, que remienda papel; conoció a Centella. Al fondo, bajo los Tendales, la Cúpula y el
+   Abanicador: el abanico grande con el que se enfriaban los globos que se calentaban de más.
+   Región: x 2–147, filas 796–871 (la franja de debajo del capítulo XIV; H pasa a 872). */
+const PV4R={x0:2,x1:147,y0:796,y1:871};
+const pv4Es=()=>hiloCh==='pavesa';
+const pv4Llamas=()=>typeof jugadores==='function'?jugadores().filter(q=>q&&!q.down):[p];
+const pv4Aqui=q=>q&&q.y/T>794&&q.y/T<873&&q.x/T<149;
+function pv4Mancha(cx,cy,rx,ry,s,ymin,ymax,xmin,xmax){
+  for(let y=Math.floor(cy-ry-2);y<=cy+ry+2;y++)for(let x=Math.floor(cx-rx-2);x<=cx+rx+2;x++){
+    if(x<(xmin||PV4R.x0)||x>(xmax||PV4R.x1)||y<(ymin||PV4R.y0+1)||y>(ymax||PV4R.y1))continue;
+    const dx=(x-cx)/rx,dy=(y-cy)/ry,d=dx*dx+dy*dy,n=hr(x*5.13+y*2.71+s)*.3+.16*Math.sin(x*.53+s)*Math.cos(y*.49+s*.6);
+    if(d<.78+n)set(x,y,0)}}
+const pv4Suelo=(x0,x1,y,v)=>{for(let x=x0;x<=x1;x++)set(x,y,v==null?1:v)};
+OBJ_MIS.papel=['Pliego de papel de seda','#f0e0c0'];
+
+/* ---------- los globos ----------
+   Cada globo: una seda grande y redonda, un cabo de sebo encendido debajo y una barquilla de mimbre colgada de cuatro
+   cuerdas. Se sube a la barquilla. El calor (0–1) se gasta con el tiempo (más deprisa con polillas encima o con el
+   aire frío del Abanicador); caliente sube, tibio se queda, frío baja hasta su sitio. */
+const PV4_G=[
+  // el Pozo de los Globos
+  {x:31.5,r:865,top:812},{x:39.5,r:865,top:812},{x:46.5,r:865,top:812},
+  // los Tendales
+  {x:87.5,r:829,top:803},{x:96.5,r:829,top:803},{x:113.5,r:829,top:803},{x:122.5,r:829,top:803},{x:131.5,r:829,top:803},
+  // la Cúpula (los usa la pelea)
+  {x:78.5,r:865,top:856,cu:1},{x:92.5,r:865,top:856,cu:1},{x:107.5,r:865,top:856,cu:1},{x:121.5,r:865,top:856,cu:1}
+].map((g,i)=>Object.assign(g,{i,y:g.r*T,h:0,vy:0,pol:0,frio:0,roto:0}));
+const pv4BW=84; // ancho de la barquilla
+const pv4Seda=g=>({x:g.x*T-36,y:g.y-112,w:72,h:84});
+const pv4Barq=g=>({x:g.x*T-pv4BW/2,y:g.y,w:pv4BW,h:14});
+function pv4Calienta(g,q){if(g.roto)return;const era=g.h;g.h=1;g.frio=0;sfx(era<.3?520:760,.12,'triangle',.04,era<.3?900:1100);
+  burst(g.x*T,g.y-30,'#ffb860',10,120,-60);if(!dest.f.pv4_g1&&q===p){dest.f.pv4_g1=1;say('Un globo de sebo','Caliente sube y frío baja. Un golpe a la seda lo reaviva, también desde la barquilla (↑ y golpe)',5.5)}}
+function pv4Globos(dt){
+  const L=pv4Llamas();
+  for(const g of PV4_G){
+    if(g.cu&&!(boss&&boss.alive&&boss.kind==='abanicador')){g.h=0;g.pol=0}
+    const gasto=f3M([10,8.5,7.2])*(g.cu?.8:1);
+    g.h=Math.max(0,g.h-dt/gasto*(1+1.3*g.pol+(g.frio>0?1.5:0)));g.frio=Math.max(0,g.frio-dt);
+    // golpes a la seda: cada golpe de cada llama cuenta una vez
+    for(const q of L)if(q.atk>.04&&!q.hitSet.has(g)){let k=false;const o=p;p=q;try{k=ov(atkBox(),pv4Seda(g))}catch(e){}finally{p=o}if(k){q.hitSet.add(g);pv4Calienta(g,q)}}
+    const v=g.roto?60:g.h>.3?-140*(g.h-.3)/.7:16+50*(.3-g.h)/.3;
+    g.vy+=(v-g.vy)*Math.min(1,dt*3);const y0=g.y;g.y=Math.max(g.top*T,Math.min(g.r*T,g.y+g.vy*dt));
+    g.dy=g.y-y0}
+  for(const q of L)pv4Montar(q)}
+// subida en la barquilla: va con el globo; se baja saltando o saliéndose por un lado
+function pv4Montar(l){const fy=l.y+l.h,cx=l.x+l.w/2;
+  if(l._g){const g=l._g;const salta=l===p?(hit.j||down.j):(l.vy<-200);
+    if((salta&&l.vy<-60)||l.down){l._g=null;l._gPb=fy;return}
+    if(cx<g.x*T-pv4BW/2-6||cx>g.x*T+pv4BW/2+6){l._g=null;l._gPb=fy;return}
+    const ny=g.y-l.h;if(typeof libreEn==='function'&&!libreEn(l.x,ny,l.w,l.h)){l._g=null;return}
+    l.y=ny;l.vy=0;l.onG=true;l._gPb=l.y+l.h;return}
+  if(l.vy<0||l.drop>0){l._gPb=fy;return}
+  for(const g of PV4_G){if(cx<g.x*T-pv4BW/2-2||cx>g.x*T+pv4BW/2+2)continue;const pb=l._gPb==null?fy:l._gPb;
+    // los pies cruzan el canto de la barquilla en este paso (aunque el paso sea largo)
+    if(fy>=g.y-3&&fy<=g.y+64&&pb<=g.y+8+Math.max(0,-g.dy)){l._g=g;l.y=g.y-l.h;l.vy=0;l.onG=true;break}}
+  l._gPb=l.y+l.h}
+
+/* ---------- las polillas apagadoras ----------
+   Grises, peludas, con dos manchas de ceniza en las alas. Van a la luz: vuelan hacia el globo caliente más cercano y
+   se posan en la seda; cada una posada lo enfría mucho más deprisa. Un golpe las espanta para siempre. Sin globo
+   caliente cerca, revolotean alrededor de la llama (no hacen daño: lo que hacen es dejarte caer). */
+let pv4Pol=[];
+const PV4_NIDOS=[[29,840],[48,826],[84,812],[110,806],[136,812]];
+function pv4Polillas(dt){
+  const L=pv4Llamas();const max=f3M([3,4,5]);
+  for(const n of PV4_NIDOS){n.cd=(n.cd||0)-dt;const cerca=L.some(q=>Math.hypot((q.x+q.w/2)/T-n[0],(q.y+q.h/2)/T-n[1])<18);
+    if(cerca&&n.cd<=0&&pv4Pol.filter(m=>!m.muerta).length<max){n.cd=rnd(4.5,7);pv4Pol.push({x:(n[0]+.5)*T,y:(n[1]+.5)*T,vx:0,vy:0,st:'vuela',g:null,t:0,muerta:0,ph:Math.random()*6,ox:rnd(-30,30)})}}
+  for(const m of pv4Pol){if(m.muerta){m.muerta+=dt;m.vy+=300*dt;m.y+=m.vy*dt;continue}m.t+=dt;m.ph+=dt*14;
+    // un golpe la espanta
+    for(const q of L)if(q.atk>.04&&!q.hitSet.has(m)){let k=false;const o=p;p=q;try{k=ov(atkBox(),{x:m.x-12,y:m.y-10,w:24,h:20})}catch(e){}finally{p=o}
+      if(k){q.hitSet.add(m);m.muerta=.01;m.vy=-120;if(m.g){m.g.pol=Math.max(0,m.g.pol-1);m.g=null}burst(m.x,m.y,'#a8a090',10,120,-40);snd('kill');
+        if(!dest.f.pv4_pol){dest.f.pv4_pol=1;say('Polilla apagadora','Se posan en los globos y los enfrían. Espántalas a golpes',4)}break}}
+    if(m.muerta)continue;
+    if(m.st==='posada'){const g=m.g;if(!g||g.h<.08){if(g)g.pol=Math.max(0,g.pol-1);m.g=null;m.st='vuela';continue}
+      // se posan en la panza de la seda, a tiro de un golpe hacia arriba desde la barquilla
+      const S=pv4Seda(g);m.x=S.x+S.w/2+m.ox;m.y=S.y+S.h-18-Math.abs(m.ox)*.3;continue}
+    // busca el globo caliente más cercano
+    let G=null,d=16*T;for(const g of PV4_G){if(g.h<.25||g.roto)continue;const S=pv4Seda(g),k=Math.hypot(S.x+S.w/2-m.x,S.y-m.y);if(k<d){d=k;G=g}}
+    let tx,ty;if(G){const S=pv4Seda(G);tx=S.x+S.w/2+m.ox;ty=S.y+S.h-18;
+      if(Math.hypot(tx-m.x,ty-m.y)<14){m.st='posada';m.g=G;G.pol++;sfx(180,.1,'sine',.03,140);continue}}
+    else{const q=L.sort((a,b)=>Math.hypot(a.x-m.x,a.y-m.y)-Math.hypot(b.x-m.x,b.y-m.y))[0];tx=q?q.x+q.w/2+Math.cos(m.t*1.7)*60:m.x;ty=q?q.y-30+Math.sin(m.t*2.3)*30:m.y}
+    const a=Math.atan2(ty-m.y,tx-m.x),v=f3M([95,110,125]);m.vx+=(Math.cos(a)*v-m.vx)*dt*2.5;m.vy+=(Math.sin(a)*v-m.vy)*dt*2.5+Math.sin(m.ph)*6;
+    m.x+=m.vx*dt;m.y+=m.vy*dt}
+  pv4Pol=pv4Pol.filter(m=>!(m.muerta>1.2));
+  for(const g of PV4_G)g.pol=pv4Pol.filter(m=>!m.muerta&&m.st==='posada'&&m.g===g).length}
+
+function pv4Paso(dt){pv4Globos(dt);pv4Polillas(dt);
+  // fuera de la Cúpula, una polilla posada en un globo de la pelea se va
+  if(!(boss&&boss.alive&&boss.kind==='abanicador'))for(const m of pv4Pol)if(m.g&&m.g.cu){m.g=null;m.st='vuela'}}
+{const f0=step;step=function(dt){const r=f0.apply(this,arguments);try{if(state==='play'&&!paused&&pv4Aqui(p))pv4Paso(dt)}catch(e){console.error(e)}return r}}
+function pv4Limpiar(){for(const g of PV4_G){g.y=g.r*T;g.h=0;g.vy=0;g.pol=0;g.frio=0;g.roto=0}pv4Pol=[];try{for(const q of pv4Llamas())q._g=null}catch(e){}}
+{const f0=buildMap;buildMap=function(){pv4Limpiar();return f0.apply(this,arguments)}}
+
+function pv4DibGlobo(g){const X=g.x*T,Y=g.y,S=pv4Seda(g),h=g.h,cx=S.x+S.w/2,cy=S.y+S.h/2;
+  // cuerdas
+  ctx.strokeStyle='#8a7050';ctx.lineWidth=1.5;for(const o of[-38,-14,14,38]){ctx.beginPath();ctx.moveTo(X+o,Y+2);ctx.lineTo(cx+o*.55,S.y+S.h-6);ctx.stroke()}
+  // la seda: papel claro, con costuras; brilla por dentro según el calor
+  const fr=g.frio>0;ctx.fillStyle=g.roto?'#6a6050':fr?'#c8d8e0':'#e8d8b8';ctx.beginPath();ctx.moveTo(cx-20,S.y+S.h);ctx.bezierCurveTo(cx-44,S.y+S.h*.6,cx-42,S.y,cx,S.y);ctx.bezierCurveTo(cx+42,S.y,cx+44,S.y+S.h*.6,cx+20,S.y+S.h);ctx.closePath();ctx.fill();
+  if(h>.02){ctx.globalCompositeOperation='lighter';glow(cx,cy+10,60,'#ffa040',.18+.4*h);ctx.globalCompositeOperation='source-over'}
+  ctx.strokeStyle='rgba(120,90,60,.45)';ctx.lineWidth=1;for(const o of[-22,0,22]){ctx.beginPath();ctx.moveTo(cx+o*.5,S.y+3);ctx.quadraticCurveTo(cx+o*1.4,cy,cx+o*.7,S.y+S.h-2);ctx.stroke()}
+  ctx.fillStyle='#5a4028';ctx.fillRect(cx-20,S.y+S.h-4,40,5);
+  // el cabo de sebo, debajo de la boca
+  ctx.fillStyle='#d8c8a0';ctx.fillRect(cx-4,S.y+S.h,8,9);if(h>.05&&!g.roto){ctx.globalCompositeOperation='lighter';flame(ctx,cx,S.y+S.h+1,.35+.45*h,time*14+g.i);ctx.globalCompositeOperation='source-over'}
+  // la barquilla de mimbre
+  ctx.fillStyle='#7a5a30';ctx.fillRect(X-pv4BW/2,Y,pv4BW,12);ctx.fillStyle='#a07a40';for(let i=0;i<8;i++)ctx.fillRect(X-pv4BW/2+3+i*10.5,Y+2,6,3);
+  // termómetro de calor: tres puntitos en el canto de la barquilla
+  for(let i=0;i<3;i++){ctx.fillStyle=h>(i+.5)/3.2?'#ffb040':'rgba(60,50,40,.8)';ctx.fillRect(X-9+i*7,Y+6,4,4)}}
+function pv4Dibujar(){const vis=(x,y)=>x>cam.x-140&&x<cam.x+VW+140&&y>cam.y-200&&y<cam.y+VH+200;ctx.save();
+  // el sebo derretido del fondo de los Tendales: amarillento, con nata
+  for(let x=81;x<=140;x++){const X=x*T,Y=830*T;if(!vis(X,Y)||get(x,830)!==2)continue;const w=Math.sin(time*1.4+x*.6)*1.5;
+    ctx.fillStyle='#8a7038';ctx.fillRect(X,Y-8+w,T,T+8-w);ctx.fillStyle='rgba(255,230,150,.5)';ctx.fillRect(X,Y-8+w,T,2);
+    if(hr(x*2.7)>.7){ctx.globalCompositeOperation='lighter';glow(X+16,Y-4,18,'#ffb040',.15);ctx.globalCompositeOperation='source-over'}}
+  for(const g of PV4_G){if(!vis(g.x*T,g.y))continue;pv4DibGlobo(g)}
+  for(const m of pv4Pol){if(!vis(m.x,m.y))continue;ctx.globalAlpha=m.muerta?Math.max(0,1-m.muerta):1;const a=Math.sin(m.ph)*.6;
+    ctx.fillStyle='#8a8478';for(const s of[-1,1]){ctx.save();ctx.translate(m.x,m.y);ctx.scale(s,1);ctx.rotate(a*(m.st==='posada'?.3:1));ctx.beginPath();ctx.ellipse(8,-2,10,6,-.4,0,TAU);ctx.fill();ctx.fillStyle='#4a463e';ctx.beginPath();ctx.arc(9,-3,2.5,0,TAU);ctx.fill();ctx.fillStyle='#8a8478';ctx.restore()}
+    ctx.fillStyle='#5a564c';ctx.beginPath();ctx.ellipse(m.x,m.y,4,7,0,0,TAU);ctx.fill();ctx.globalAlpha=1}
+  ctx.restore()}
+{const f0=drawEnemies;drawEnemies=function(){try{if(cam.y/T>780&&cam.x/T<160)pv4Dibujar()}catch(e){}return f0.apply(this,arguments)}}
+
+/* ---------- el capítulo ---------- */
+capitulo({
+  id:'pv4',nivel:2.5,H0:872,
+  tallar(){
+    // El Fondo del Secadero: donde baja la cuerda; tierra apisonada y mechas muertas
+    rect(4,856,22,10,0);pv4Mancha(14,858,10,3,1,852,865,3,25);
+    // El Pozo de los Globos: alto y estrecho, con repisas a los lados para descansar
+    rect(26,858,1,8,0);rect(27,808,24,58,0);pv4Mancha(38,812,11,4,2,804,820,27,50);
+    plat(27,846,3);plat(48,832,3);plat(27,822,2);
+    // El Taller de Calada: papeles colgados a secar
+    rect(51,806,30,10,0);pv4Mancha(66,806,13,3,3,802,814,51,80);pv4Suelo(51,84,816);
+    // Los Tendales: una nave ancha con el fondo de sebo derretido; los globos la cruzan; repisas altas
+    rect(81,800,60,30,0);pv4Mancha(110,800,28,4,4,797,812,81,140);for(let x=81;x<=140;x++){set(x,830,2);set(x,831,1)}
+    for(let y=816;y<=830;y++)for(let x=81;x<=84;x++)set(x,y,1);
+    for(let y=812;y<=830;y++)for(let x=104;x<=108;x++)set(x,y,1);
+    for(let y=808;y<=830;y++)for(let x=136;x<=140;x++)set(x,y,1);
+    plat(91,806,3);plat(118,805,3);plat(126,817,3);
+    // la Bajada del Alero: pozo hasta la Cúpula
+    rect(141,806,5,54,0);for(let y=811;y<=855;y+=4)plat(y%8===3?141:143,y,3);
+    // La Cúpula del Abanicador
+    rect(131,860,15,6,0);rect(70,848,61,18,0);pv4Mancha(100,849,29,3,5,846,856,70,130)},
+  zonas:[['El Fondo del Secadero',3,855,24,12,'pv4fondo'],['El Pozo de los Globos',26,804,25,63,'pv4pozo'],['El Taller de Calada',51,802,30,15,'pv4taller'],
+    ['Los Tendales',81,796,60,36,'pv4tend'],['La Bajada del Alero',141,802,6,44,'pv4pozo'],['La Cúpula del Abanicador',69,846,78,21,'pv4cupula']],
+  temas:{
+    pv4fondo:{pal:{skyT:'#2a2418',skyB:'#0a0806',far:'#282218',mid:'#1c1810',near:'#120f0a',fog:'#e0c898',ray:'#fff0d0',dark:'#050403',moss:'#c8a870',rim:'#56462c',acc:'#ffb860'},base:'archivo',fam:'cera'},
+    pv4pozo:{pal:{skyT:'#30261a',skyB:'#0b0806',far:'#2c2318',mid:'#1f1810',near:'#140f0a',fog:'#f0d0a0',ray:'#fff4d8',dark:'#060403',moss:'#d8b078',rim:'#5e4a2e',acc:'#ffc070'},
+      musica:{root:52,sc:'lyd',bpm:62,ch:[[0,2,4],[1,3,5],[4,6,8],[0,2,4]],mel:'bell',den:.15,bass:'drone',pad:.08,echo:1},base:'pozo',fam:'cera'},
+    pv4taller:{pal:{skyT:'#342a1e',skyB:'#0c0907',far:'#30271c',mid:'#221b12',near:'#16110b',fog:'#f4dcb0',ray:'#fff6e0',dark:'#070504',moss:'#e0c090',rim:'#644e32',acc:'#ffd090'},
+      musica:{root:57,sc:'ion',bpm:70,ch:[[0,2,4],[3,5,7],[4,6,8],[0,2,4]],mel:'pluck',den:.13,bass:'drone',pad:.06},base:'archivo',fam:'cera'},
+    pv4tend:{pal:{skyT:'#2e2418',skyB:'#0a0705',far:'#2a2116',mid:'#1d160e',near:'#130e09',fog:'#f0c890',ray:'#fff0d0',dark:'#050302',moss:'#d8a868',rim:'#5a4428',acc:'#ffb050'},base:'bronce',fam:'cera'},
+    pv4cupula:{pal:{skyT:'#262a30',skyB:'#08090b',far:'#22262c',mid:'#171a1f',near:'#0e1014',fog:'#c8d8e8',ray:'#eef6ff',dark:'#040506',moss:'#a0b0c0',rim:'#46505a',acc:'#c8e0ff'},base:'bronce',fam:'cera'}},
+  lant:[[12,865],[60,815],[106,811],[137,865]],
+  tabs:[[19,865,'Un cabo de cuerda de globo, chamuscado en la punta. Alguien hizo un nudo en él cada tantos palmos: «uno por barrio».'],
+    [74,815,'Un globo a medio coser, colgado de una pinza. En la seda, a lápiz: «Para la Hondura. Que llegue antes que la noche».'],
+    [107,811,'Una percha de colgar globos. En el gancho, un trozo de seda con una mancha de cera de color: violeta, como la de Pavesa.'],
+    [139,807,'Un aviso clavado: «Abanicador. No abanicar globos con gente dentro». Debajo, con otra letra: «Ya no hay gente».']],
+  carteles:[['↑ El Taller',27,864],['→ Los Tendales',80,815],['↓ La Cúpula',141,807]],
+  enem:[['c',18,865],['f',38,836],['f',44,820],['j',56,815],['f',100,812],['f',125,810],['c',138,807],['f',143,830],['c',136,865]],
+  vecino:{id:'calada',name:'Calada, la que remienda papel',tx:66,ty:815,voz:{g:'f',e:'mayor'},
+    spec:{e:'cera',cera:'#e8d8b8',ropa:'#5a4a6a',ropa2:'#2e2638',acc:'libro',ojo:'#c8a060',esc:.86},
+    bark:['(Pasa un pincel de cola por el borde de un papel, muy despacio, sin mirar.)','La seda no se rompe: se cansa. Hay que dejarla descansar.','Una aguja, un hilo, un poco de paciencia. Y ya vuela.'],
+    lineas(){
+      if(dest.f.pv4_fin)return['El Abanicador ya no enfría a nadie. Los globos suben solos otra vez, aunque no haya a quién llevar la luz.',
+        'Tu madre se fue en uno, ¿sabes? No hacia arriba: hacia abajo. Le quitó la mitad del sebo para que bajara.',
+        'Más abajo están las imprentas de avisos. Si alguien sabe adónde fue, lo habrán impreso. Lo imprimían todo.'];
+      if(beaten.abanicador){dest.f.pv4_fin=1;return['¿Lo has plegado? ¿Al Abanicador? (Deja la aguja. Por primera vez te mira de frente.)',
+        'Lo pusieron aquí para que ningún globo bajara sin permiso. Un globo que baja lleva luz a donde el Consejo no quiere luz.',
+        'Centella bajó en uno. Lo cosió conmigo, aquí, en esta mesa. Le puso papel violeta, para que se viera desde lejos.',
+        'Me dijo: «Si viene una chispa pequeña que no se calla, dale papel». (Se ríe.) Eres tú. No te has callado ni un momento.',
+        'Toma. Papel violeta. Para cuando tengas que bajar adonde no llega nadie.']}
+      if(dest.f.pv4_cal)return['Para subir, caliéntalos: un golpe a la seda. Desde la barquilla, hacia arriba. Calientes suben; fríos bajan.',
+        'Las polillas no te muerden. Se comen el calor. Espántalas antes de que te dejen en el sebo.',
+        'El Abanicador está en la Cúpula, al fondo de los Tendales. Enfría por franjas. Mira dónde se pone pálido el aire.'];
+      dest.f.pv4_cal=1;return['Cuidado con la cola, que está fresca. ¿Una chispa? Una chispa en el Secadero. Qué tiempos.',
+        'Soy Calada. Remiendo papel. Antes cosíamos globos para llevar la luz a los barrios de abajo. Ahora los coso por coser.',
+        '¿Violeta? Tienes la cera violeta. (Se le cae el pincel.) No. Luego. Aquí todo lo oye el Abanicador.',
+        'Está en la Cúpula, bajo los Tendales. Si lo pliegas, te cuento lo de ese violeta. Palabra de costurera.']}},
+  mision:MB('pv4_papel','calada',{t:'Papel de seda',cond:()=>pv4Es()&&!!dest.f.pv4_cal,
+    res:'Calada guarda papel de seda para la Estafeta del Faro: Hollín no tiene en qué escribir sus cartas.',
+    of:['Allá arriba, en la Estafeta, Hollín escribe cartas en papel de envolver. Le tiembla la mano y lo rompe.','Se me volaron tres pliegos de seda a los Tendales y se quedaron en las perchas altas. Tráelos y súbeselos. A él le gustará.'],
+    pasos:[{buscar:'Los Tendales',n:3,o:'papel',txt:'Recoge pliegos de seda en las perchas de los Tendales'},
+      {llevar:'La Estafeta del Faro',o:'papel',txt:'Sube el papel de seda a Hollín, en la Estafeta del Faro'},
+      {txt:'Vuelve con Calada, en el Taller',ok:()=>zone==='El Taller de Calada'}],
+    cie:['¿Le gustó? ¿Escribió algo?','(Sonríe con media boca.) Seguro que ya ha empezado tres cartas y no ha terminado ninguna.','Bueno. Algo para ti. Elige.'],
+    q:'Calada te ofrece algo por el papel. ¿Qué eliges?',
+    fin:[['Una aguja de coser seda','aguja',{chispa:2},80],
+      ['Un cabo de sebo que no se apaga con el viento','sebo',{luz:2},80],
+      ['Nada: que haga otro globo','nada',{chispa:1,luz:1},80]]}),
+  etapa:{n:'Pavesa · Capítulo IV',t:'Los Globos de Sebo',ep:'«La seda no se rompe: se cansa.»',au:'Calada, la que remienda papel',
+    r:'Donde no llegaban las mechas, el Faro mandaba globos: seda, un cabo de sebo y una barquilla. El Consejo no los prohibió. Puso un abanico enorme en la Cúpula para enfriar a los que bajaban sin permiso, y los globos dejaron de bajar.'},
+  abierto:()=>pv4Es()&&!!dest.f.pv3_fin,
+  hecho:()=>!!dest.f.pv4_fin,
+  objetivo:()=>pv4Objetivo(),
+  entra:1});
+function pv4Objetivo(){
+  if(!dest.f.pv3_fin)return null;
+  if(!dest.f.pv4_baja)return['En el Polvorín cuelga una cuerda de globo hacia abajo: baja por ella',66,626];
+  if(!dest.f.pv4_cal)return['Sube el Pozo de los Globos hasta el Taller de Calada',66,815];
+  if(!beaten.abanicador)return['Cruza los Tendales y baja a la Cúpula',100,865];
+  if(!dest.f.pv4_fin)return['Vuelve con Calada, en el Taller',66,815];
+  return null}
+{const H=HILOS.pavesa;if(H){const o0=H.objetivo;H.id='pavesa4';H.etapas=[...(H.etapas||[]),'cap_pv4'];H.vecinos=[...(H.vecinos||[]),'calada'];
+  H.hecho=()=>!!dest.f.pv4_fin;H.objetivo=function(){const r=o0?o0.apply(this,arguments):null;return r||pv4Objetivo()}}}
+// la cuerda de globo: cuelga de una anilla del techo y se pierde por un agujero del suelo
+BAJ_DIB.globo=function(X,Y){ctx.save();ctx.strokeStyle='#b89868';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(X,Y-6*T);for(let y=Y-6*T;y<Y+6;y+=12)ctx.lineTo(X+Math.sin(y*.05+time)*3,y);ctx.stroke();
+  ctx.fillStyle='#0a0706';ctx.beginPath();ctx.ellipse(X,Y+2,20,6,0,0,TAU);ctx.fill();ctx.strokeStyle='#e8d8b8';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(X,Y+2,20,6,0,0,TAU);ctx.stroke();
+  ctx.fillStyle='#e8d8b8';ctx.beginPath();ctx.ellipse(X,Y-6*T-16,16,20,0,0,TAU);ctx.fill();ctx.globalCompositeOperation='lighter';glow(X,Y-6*T-10,30,'#ffb060',.2+.08*Math.sin(time*3));ctx.restore()};
+bajada({id:'pv4',x:66,fila:626,a:[9,866],abierta:()=>pv4Es()&&!!dest.f.pv3_fin,texto:'bajar por la cuerda del globo',dib:BAJ_DIB.globo,son:'dash',
+  llegar(){dest.f.pv4_baja=1},aviso:['Los Globos de Sebo','Por aquí bajaban los globos de aviso']});
+bajada({id:'pv4s',x:5,fila:866,a:[66,626],abierta:()=>pv4Es()&&!!dest.f.pv4_baja,texto:'subir por la cuerda',dib:BAJ_DIB.globo});
+
+/* ---------- el Abanicador: jefe mediano del capítulo IV de Pavesa ----------
+   Un abanico de papel encerado del tamaño de una puerta, colgado de un carril en el techo de la Cúpula; las varillas
+   son de hueso y el clavillo (el remache del que salen) es un ojo de latón. Plegado no se le puede hacer nada: sólo
+   cuando se abre y baja después de abanicar, y su clavillo queda alto, a tiro de salto desde un globo. Mecánicas
+   propias (ningún otro jefe las usa):
+   · el abanicazo: el aire de una franja de la sala se pone pálido y rayado (el aviso) y luego un golpe de aire frío la
+     barre: a quien esté dentro le hace daño y lo aparta, y los globos que pille se quedan fríos y empiezan a bajar;
+   · las varillas: suelta varillas de hueso que caen del techo donde se marcan en el suelo;
+   · el aire quieto: se abanica despacio y toda la sala se enfría: los globos se gastan el doble un rato;
+   · en la segunda mitad barre dos franjas a la vez y suelta polillas de entre sus pliegues. */
+const ABA={x0:70,x1:130,suelo:866,techo:848,cl:852,clAbierto:853.6};
+let abaHojas=[];
+if(typeof F3C!=='undefined'){
+  F3_DICE.abanicador=['«¿Globos? Se acabaron los globos. Papel, eso sí me sobra.»','Golpea sus pajaritas antes de que piquen: se despliegan en hojas que bajan flotando. Súbete a ellas para llegar al clavillo'];
+  F3C.abanicador={entra(b){b.paja={cd:1.4,list:[]};b.st='rasga';b.k=1.2;b.franjas=[];for(const g of PV4_G)if(g.cu){g.h=0;g.roto=1;g.pol=0}
+      pv4Pol=pv4Pol.filter(m=>!(m.g&&m.g.cu));shake=Math.max(shake,12);snd('boom')}}}
+capJefe('abanicador',{
+  nombre:'el Abanicador',voz:{g:'m',e:'mayor'},
+  arena:{gx:131,gy:860,gh:6,x0:70,x1:130,y0:848,y1:866,name:'El Abanicador, el que enfriaba los globos'},
+  intro:['(Del techo de la Cúpula cuelga algo plegado, largo como una puerta. Se abre un poco, despacio: varillas de hueso, papel encerado, y en el centro un ojo de latón.)',
+    'Fffff… Una llama suelta. Sin globo. Sin permiso.','Yo enfrío lo que sube de más y lo que baja sin que se lo digan. Llevo así… fffff… desde que hay Consejo.',
+    'Súbete a un globo, chispa. Verás qué fresquito se está arriba.'],
+  corto:['(El abanico se abre de golpe y vuelve a plegarse: un chasquido de papel.)','Fffff. Otra vez sin permiso.'],
+  crear(A){const b={x:100*T,y:0,w:70,h:46,max:30,face:-1,st:'flota',k:2,f2:0,ab:0,cl:ABA.cl,franjas:[],varillas:[],quieto:0,muerto:0,hidden:true,tx:100*T,pliegue:0};abaCaja(b);
+    if(!(typeof jefeSeco!=='undefined'&&jefeSeco))for(const g of PV4_G)if(g.cu){g.y=g.r*T;g.h=.55;g.roto=0}return b},
+  ia(b,dt){
+    const sp=D().spd||1,ds=dt*sp,F2=b.f2;b.ventanas=1;b.k-=ds;
+    if(b.hp<=b.max/2&&!b.f2){b.f2=1;say('El Abanicador','Fffff… Ahora a dos manos.',2.5);shake=Math.max(shake,8)}
+    abaFranjas(b,dt);abaVarillas(b,dt);if(b.quieto>0){b.quieto-=dt;for(const g of PV4_G)if(g.cu)g.frio=Math.max(g.frio,.2)}
+    if(b.paja){abaPajaritas(b,dt);abaCaja(b);return}
+    // va por el carril hacia encima de la llama, despacio
+    const q=masCerca(b.x,ABA.suelo*T);if(b.st==='flota'||b.st==='prepara')b.tx=Math.max((ABA.x0+6)*T,Math.min((ABA.x1-6)*T,q.x+q.w/2))-35;
+    b.x+=Math.sign(b.tx-b.x)*Math.min(Math.abs(b.tx-b.x),f3M([60,72,84])*ds*(b.st==='abierto'?.25:1));
+    switch(b.st){
+      case'flota':b.ab=Math.max(0,b.ab-dt*2);b.cl+=(ABA.cl-b.cl)*Math.min(1,dt*3);
+        if(b.k<=0){const r=Math.random();
+          if(r<.62||b.ultA!=='franja'&&r<.8){b.st='prepara';b.k=f3M([1.15,1,.9]);b.ultA='franja';abaPreparaFranjas(b)}
+          else if(r<.85){b.st='varillas';b.k=.7;b.ultA='varillas';abaSueltaVarillas(b)}
+          else{b.st='aire';b.k=1.6;b.ultA='aire'}}break;
+      case'prepara':b.ab=Math.min(1,b.ab+dt*1.2);if(b.k<=0){abaBarre(b);b.st='abierto';b.k=f3M([3,2.6,2.25]);snd('dash')}break;
+      // abierto y bajado: el clavillo queda a tiro desde un globo alto
+      case'abierto':b.ab=1;b.cl+=(ABA.clAbierto-b.cl)*Math.min(1,dt*4);if(b.k<=0){b.st='flota';b.k=f3M([2.2,1.9,1.6])*(F2?.85:1)}break;
+      case'varillas':if(b.k<=0){b.st='flota';b.k=f3M([1.6,1.4,1.2])}break;
+      case'aire':b.ab=.5+.5*Math.sin(time*3);if(b.k<=0){b.quieto=f3M([4,4.5,5]);b.st='flota';b.k=f3M([1.4,1.2,1]);say('El Abanicador','Fffff… Qué fresquito.',1.4);for(const g of PV4_G)if(g.cu)g.frio=b.quieto}break}
+    b.hidden=b.st!=='abierto';abaCaja(b)},
+  muere(b,dt){b.muerto+=dt;b.hidden=true;b.franjas=[];b.varillas=[];if(b.paja)b.paja.list=[];abaHojas=[]},
+  fin(b){for(const g of PV4_G)if(g.cu){g.roto=0;g.h=0}abaHojas=[];startTalk('El Abanicador',['(El abanico se pliega del todo y se queda colgando, quieto. Del ojo de latón cae un poco de polvo.)',
+      'Fffff… Tanto enfriar. Y a mí nadie me abanicó nunca.','Una bajó sin permiso, ¿sabes? En un globo violeta, con medio cabo de sebo. La abaniqué con todas mis fuerzas.',
+      'No subió. Bajó más deprisa. Era lo que quería.'],()=>{flash=.4;saveGame();say('La Cúpula se queda quieta','Vuelve con Calada, en el Taller',5)})},
+  limpiar(b){b.franjas=[];b.varillas=[];abaHojas=[];for(const g of PV4_G)if(g.cu){g.roto=0;g.h=0;g.y=g.r*T}},
+  dibujar(b){abaDibujar(b)}});
+// la caja de golpe: el clavillo (el ojo de latón)
+function abaCaja(b){b.w=70;b.h=46;b.x=Math.max(ABA.x0*T,b.x);b.y=b.cl*T-b.h/2;b.x=b.x}
+const abaCX=b=>b.x+b.w/2;
+// el abanicazo: una franja (dos en la segunda mitad) a la altura de las llamas
+function abaPreparaFranjas(b){const L=llamasVivas();const q=L[Math.floor(Math.random()*L.length)]||p;const h=3;
+  // centrada en la llama: en el suelo, medio por debajo de él (un salto basta para salir de ella)
+  const c=Math.max(ABA.techo+2,(q.y+q.h/2)/T);b.franjas=[{y0:c-h/2,y1:c+h/2,t:0,av:b.k,dir:Math.random()<.5?-1:1}];
+  if(b.f2){let c2=c>858?c-6:c+5;c2=Math.max(ABA.techo+2,Math.min(ABA.suelo+.5,c2));b.franjas.push({y0:c2-h/2,y1:c2+h/2,t:0,av:b.k,dir:-b.franjas[0].dir})}}
+function abaBarre(b){shake=Math.max(shake,9);
+  for(const F of b.franjas){F.barre=.35;
+    for(const l of llamasVivas()){const cy=(l.y+l.h/2)/T;if(cy>=F.y0&&cy<=F.y1){f3Dano(b,l,l.x+l.w/2-F.dir*40,'abanicazo');l.vx=F.dir*380}}
+    for(const g of PV4_G){if(!g.cu)continue;const gy=(g.y-50)/T;if(gy>=F.y0-1.5&&gy<=F.y1+1.5){g.h=Math.min(g.h,.12);burst(g.x*T,g.y-60,'#c8e0ff',10,140,-20)}}}
+  if(b.f2)for(let i=0;i<2;i++)pv4Pol.push({x:abaCX(b)+rnd(-60,60),y:b.cl*T-40,vx:rnd(-80,80),vy:rnd(-40,40),st:'vuela',g:null,t:0,ox:rnd(-20,20),muerta:0,ph:Math.random()*6})}
+function abaFranjas(b,dt){for(const F of b.franjas){F.t+=dt;if(F.barre!=null){F.barre-=dt;if(F.barre<=0)F.fin=1}}b.franjas=b.franjas.filter(F=>!F.fin)}
+// las varillas: caen del techo donde se marcan
+function abaSueltaVarillas(b){const n=f3M([3,4,5])+(b.f2?1:0),L=llamasVivas();
+  for(let i=0;i<n;i++){const q=L[i%L.length]||p;const x=i===0?q.x+q.w/2:rnd((ABA.x0+1)*T,(ABA.x1)*T);b.varillas.push({x,y:(ABA.techo+.5)*T,vy:0,t:-i*.18,av:f3M([.95,.85,.75])})}
+  snd('hit',true)}
+function abaVarillas(b,dt){for(const v of b.varillas){v.t+=dt;if(v.t<v.av)continue;v.vy+=1500*dt;v.y+=v.vy*dt;
+    for(const l of llamasVivas())if(Math.abs(l.x+l.w/2-v.x)<l.w/2+4&&v.y>l.y&&v.y-50<l.y+l.h){f3Dano(b,l,v.x,'varilla');v.fin=1}
+    // contra un globo, lo rompe un momento (se le escapa el calor)
+    for(const g of PV4_G){if(!g.cu)continue;const S=pv4Seda(g);if(v.x>S.x&&v.x<S.x+S.w&&v.y>S.y&&v.y<S.y+S.h){g.h=Math.min(g.h,.2);v.fin=1;burst(v.x,v.y,'#e8d8b8',8,100,-20)}}
+    if(v.y>=ABA.suelo*T-2){v.fin=1;burst(v.x,ABA.suelo*T-2,'#d8d0c0',8,140,-60);sfx(300,.06,'square',.03,200)}}
+  b.varillas=b.varillas.filter(v=>!v.fin)}
+/* la tercera fase: las pajaritas. Rasga su propio papel (los globos de la Cúpula se quedan sin seda y bajan) y lo
+   pliega en pajaritas que vuelan hacia la llama, se paran a apuntar (una raya marca por dónde van a picar) y pican
+   en línea recta. Una pajarita golpeada se despliega en una hoja de papel que baja flotando despacio y aguanta a una
+   llama encima: subiendo de hoja en hoja se llega al clavillo, que ahora se queda alto. Cada golpe al clavillo
+   quema todas las hojas. */
+function abaPajaritas(b,dt){const P=b.paja;b.ab=Math.min(1,b.ab+dt);b.cl+=(852-b.cl)*Math.min(1,dt*2);
+  const q=masCerca(abaCX(b),ABA.suelo*T);b.x+=Math.sign(q.x+q.w/2-abaCX(b))*Math.min(Math.abs(q.x+q.w/2-abaCX(b)),f3M([30,38,46])*dt);b.x=Math.max((ABA.x0+4)*T,Math.min((ABA.x1-6)*T,b.x));
+  b.hidden=true;b.st='alto';
+  P.cd-=dt;if(P.cd<=0&&P.list.length<f3M([4,5,6])){P.cd=f3M([2.4,2.1,1.8]);for(let i=0;i<(b.f2?2:1)+(diff>=1?1:0)&&i<2;i++)
+    P.list.push({x:abaCX(b)+(i?50:-50),y:b.cl*T,vx:0,vy:0,st:'vuela',t:0,q:llamasVivas()[i%llamasVivas().length]||p});snd('dash')}
+  for(const k of P.list){k.t+=dt;
+    if(k.st==='vuela'){const L=k.q,tx=L.x+L.w/2+(k.x<L.x?-150:150),ty=L.y-90;k.x+=(tx-k.x)*Math.min(1,dt*1.6);k.y+=(ty-k.y)*Math.min(1,dt*1.6);
+      if(k.t>1.3){k.st='apunta';k.t=0;k.ax=L.x+L.w/2;k.ay=L.y+L.h/2}}
+    else if(k.st==='apunta'){if(k.t>f3M([.8,.7,.6])){k.st='pica';const a=Math.atan2(k.ay-k.y,k.ax-k.x);k.vx=Math.cos(a)*f3M([380,430,480]);k.vy=Math.sin(a)*f3M([380,430,480]);sfx(900,.08,'triangle',.03,400)}}
+    else if(k.st==='pica'){k.x+=k.vx*dt;k.y+=k.vy*dt;
+      for(const l of llamasVivas())if(ov(l,{x:k.x-12,y:k.y-8,w:24,h:16})){f3Dano(b,l,k.x,'pajarita');k.fin=1}
+      if(solid(get(Math.floor(k.x/T),Math.floor(k.y/T)))||k.y>ABA.suelo*T){k.fin=1;burst(k.x,k.y,'#e8e0d0',8,100,-30)}}
+    // un golpe la despliega en hoja
+    for(const l of llamasVivas())if(l.atk>.04&&!l.hitSet.has(k)&&!k.fin){let h=false;const o=p;p=l;try{h=ov(atkBox(),{x:k.x-16,y:k.y-12,w:32,h:24})}catch(e){}finally{p=o}
+      if(h){l.hitSet.add(k);k.fin=1;abaHojas.push({x:k.x,y:Math.min(k.y,(ABA.suelo-2)*T),t:0,vida:f3M([7,6,5])});snd('heal');burst(k.x,k.y,'#fff0d0',12,120,-40)}}}
+  P.list=P.list.filter(k=>!k.fin);
+  // las hojas bajan despacio y aguantan a una llama encima
+  for(const h of abaHojas){h.t+=dt;h.y=Math.min((ABA.suelo-1)*T,h.y+f3M([26,32,38])*dt);if(h.t>h.vida)h.fin=1}
+  abaHojas=abaHojas.filter(h=>!h.fin);
+  for(const l of llamasVivas())abaMontar(l);
+  // el clavillo, alto: cada golpe le quita mucho y quema las hojas
+  for(const l of llamasVivas())if(f3Atk(l,{x:b.x,y:b.y,w:b.w,h:b.h})&&!l.hitSet.has(b.paja)){l.hitSet.add(b.paja);f3Quita(b,2.5);shake=Math.max(shake,8);
+    for(const h of abaHojas)burst(h.x,h.y,'#ffb050',10,140,-60);abaHojas=[];for(const k of P.list)k.fin=1;say('El Abanicador','¡Fffff! ¡Mi papel!',1.2);b.x+=(b.x<100*T?1:-1)*8*T}}
+function abaMontar(l){const fy=l.y+l.h,cx=l.x+l.w/2;
+  if(l._hoja){const h=l._hoja;if(h.fin||!abaHojas.includes(h)||(l===p&&(hit.j||down.j)&&l.vy<-60)||Math.abs(cx-h.x)>44){l._hoja=null;return}l.y=h.y-l.h;l.vy=0;l.onG=true;return}
+  const pb=l._hPb==null?fy:l._hPb;l._hPb=fy;if(l.vy<0)return;
+  for(const h of abaHojas){if(Math.abs(cx-h.x)>40)continue;if(fy>=h.y-3&&fy<=h.y+64&&pb<=h.y+10){l._hoja=h;l.y=h.y-l.h;l.vy=0;l.onG=true;l._hPb=l.y+l.h;break}}}
+function abaDibujar(b){const fl=ABA.suelo*T,cx=abaCX(b),cy=b.cl*T;ctx.save();
+  // el carril del techo
+  ctx.strokeStyle='#5a6470';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(ABA.x0*T,(ABA.techo+.3)*T);ctx.lineTo((ABA.x1+1)*T,(ABA.techo+.3)*T);ctx.stroke();
+  ctx.strokeStyle='#8a96a4';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(cx,(ABA.techo+.3)*T);ctx.lineTo(cx,cy-60*(.4+.6*b.ab));ctx.stroke();
+  // las franjas: aire pálido con rayas que corren; al barrer, un golpe blanco
+  for(const F of b.franjas||[]){const y0=F.y0*T,y1=F.y1*T,k=Math.min(1,F.t/Math.max(.1,F.av));
+    if(F.barre!=null){ctx.fillStyle=`rgba(220,236,255,${.5*F.barre/.35})`;ctx.fillRect(ABA.x0*T,y0,(ABA.x1-ABA.x0+1)*T,y1-y0)}
+    else{ctx.fillStyle=`rgba(180,210,240,${.08+.16*k})`;ctx.fillRect(ABA.x0*T,y0,(ABA.x1-ABA.x0+1)*T,y1-y0);ctx.strokeStyle=`rgba(200,225,255,${.25+.35*k})`;ctx.lineWidth=1.5;
+      for(let i=0;i<9;i++){const yy=y0+(y1-y0)*(i+.5)/9,off=((time*220*F.dir+i*90)%(VW+200)+VW+200)%(VW+200);ctx.beginPath();ctx.moveTo(cam.x+off-100,yy);ctx.lineTo(cam.x+off-40,yy);ctx.stroke()}
+      ctx.fillStyle=`rgba(220,236,255,${.4+.4*Math.sin(time*14)})`;ctx.font='bold 18px sans-serif';ctx.textAlign='center';ctx.fillText(F.dir>0?'→':'←',cam.x+VW/2,(y0+y1)/2+6)}}
+  // las varillas: la marca en el suelo y el hueso que cae
+  for(const v of b.varillas||[]){const k=Math.min(1,Math.max(0,v.t)/v.av);if(v.t>=0){ctx.fillStyle=`rgba(230,220,200,${.2+.5*k})`;ctx.fillRect(v.x-10*k-2,fl-3,20*k+4,3)}
+    if(v.t>=v.av){ctx.fillStyle='#e0d6c0';ctx.fillRect(v.x-3,v.y-54,6,54);ctx.fillStyle='#b0a690';ctx.fillRect(v.x-3,v.y-6,6,6)}}
+  // las hojas desplegadas y las pajaritas
+  for(const h of abaHojas){const av=h.vida-h.t<1.5&&Math.sin(time*16)>0;ctx.fillStyle=av?'#c8b8a0':'#f0e6d0';ctx.beginPath();ctx.moveTo(h.x-38,h.y);ctx.lineTo(h.x+38,h.y+2);ctx.lineTo(h.x+34,h.y+8);ctx.lineTo(h.x-36,h.y+7);ctx.closePath();ctx.fill();
+    ctx.strokeStyle='rgba(120,100,80,.4)';ctx.beginPath();ctx.moveTo(h.x-10,h.y+1);ctx.lineTo(h.x-6,h.y+7);ctx.moveTo(h.x+14,h.y+1);ctx.lineTo(h.x+10,h.y+7);ctx.stroke()}
+  for(const k of(b.paja&&b.paja.list)||[]){if(k.st==='apunta'){ctx.strokeStyle=`rgba(255,240,210,${.3+.3*Math.sin(time*20)})`;ctx.setLineDash([8,8]);ctx.lineWidth=2;const a=Math.atan2(k.ay-k.y,k.ax-k.x);
+      ctx.beginPath();ctx.moveTo(k.x,k.y);ctx.lineTo(k.x+Math.cos(a)*900,k.y+Math.sin(a)*900);ctx.stroke();ctx.setLineDash([])}
+    const a=k.st==='pica'?Math.atan2(k.vy,k.vx):Math.sin(time*6+k.x)*.3;ctx.save();ctx.translate(k.x,k.y);ctx.rotate(a);ctx.fillStyle='#f0e6d0';ctx.beginPath();ctx.moveTo(16,0);ctx.lineTo(-12,-10+Math.sin(time*20)*4);ctx.lineTo(-6,0);ctx.lineTo(-12,10-Math.sin(time*20)*4);ctx.closePath();ctx.fill();
+    ctx.strokeStyle='#a89878';ctx.lineWidth=1;ctx.stroke();ctx.restore()}
+  // el abanico: plegado es un palo; abierto, medio círculo de papel sobre el clavillo
+  const cae=b.muerto?Math.min(1,b.muerto):0,ab=b.paja?1:b.ab,R=4*T,abre=.15+ab*Math.PI*.42;ctx.translate(cx,cy);ctx.rotate(cae*.8);
+  const nV=11;ctx.fillStyle=b.paja?'rgba(200,190,170,.35)':'#e4d8bc';ctx.beginPath();ctx.moveTo(0,0);for(let i=0;i<=nV;i++){const a=-Math.PI/2-abre+i/nV*abre*2;const r=R*(i%2?.97:1);ctx.lineTo(Math.cos(a)*r,Math.sin(a)*r)}ctx.closePath();ctx.fill();
+  if(!b.paja){ctx.fillStyle='rgba(120,140,170,.25)';for(let i=0;i<nV;i+=2){const a0=-Math.PI/2-abre+i/nV*abre*2,a1=a0+abre*2/nV;ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(Math.cos(a0)*R,Math.sin(a0)*R);ctx.lineTo(Math.cos(a1)*R,Math.sin(a1)*R);ctx.closePath();ctx.fill()}}
+  ctx.strokeStyle='#d8ccb0';ctx.lineWidth=3;for(let i=0;i<=nV;i++){const a=-Math.PI/2-abre+i/nV*abre*2;ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(Math.cos(a)*R*.98,Math.sin(a)*R*.98);ctx.stroke()}
+  // el clavillo: un ojo de latón que mira a la llama; brilla cuando se le puede pegar
+  ctx.fillStyle='#b8943c';ctx.beginPath();ctx.arc(0,0,16,0,TAU);ctx.fill();ctx.fillStyle='#f0e8d8';ctx.beginPath();ctx.ellipse(0,0,10,b.hidden?2:7,0,0,TAU);ctx.fill();
+  if(!b.hidden){const q=masCerca(cx,cy),a=Math.atan2(q.y-cy,q.x-cx);ctx.fillStyle='#2a3a4a';ctx.beginPath();ctx.arc(Math.cos(a)*4,Math.sin(a)*3,3.5,0,TAU);ctx.fill();
+    ctx.globalCompositeOperation='lighter';glow(0,0,36,'#c8e0ff',.25+.15*Math.sin(time*8));ctx.globalCompositeOperation='source-over'}
+  ctx.restore()}
+// en la Cúpula, la cámara se queda con el suelo abajo, para que se vea el abanico y los globos
+{const f0=clampCam;clampCam=function(){f0.apply(this,arguments);if(boss&&boss.alive&&boss.kind==='abanicador')cam.y=Math.min(H*T-VH,(ABA.suelo+2.2)*T-VH)}}
 /* ---------- Historia de Tea · Capítulo III: La Turbera ----------
    Desde la Casa de Turba, una raíz vieja se hunde en la tierra; Tea baja agarrada a ella hasta la Turbera: los cortes de
    donde la Raíz sacaba la turba que secaba y mandaba a los hornos de la Ceniza. Por aquí pasaban los carros de turba
@@ -23735,6 +24091,397 @@ function ciDibujar(b){const fl=CIA.fila*T;
   ctx.restore()}
 // en el Ojo, la cámara baja para que se vea el suelo entero
 {const f0=clampCam;clampCam=function(){f0.apply(this,arguments);if(boss&&boss.alive&&boss.kind==='cienaga')cam.y=Math.min(H*T-VH,CIA.fila*T-370)}}
+/* ---------- Historia de Tea · Capítulo IV: El Injertal ----------
+   Desde el Ojo de la Ciénaga, un esqueje viejo hunde su raíz en la turba; Tea baja con él al Injertal: el vivero donde
+   Sarmiento injertaba. Juntaba dos plantas y salía una tercera, con lo de las dos. El Consejo quería plantas iguales,
+   todas de la misma rama, y Sarmiento hacía plantas que no se parecían a ninguna.
+   La mecánica propia: los injertos. Hay patrones (tocones donde injertar: de hoja o de tallo) y esquejeras (matas de
+   donde se arranca una púa: de muelle o de zarcillo). Con una púa en la mano, ↑ junto a un patrón la injerta, y sale
+   una planta que tiene lo de las dos:
+     hoja + muelle    → hoja de rebote (te lanza alto)
+     hoja + zarcillo  → hoja puente (crece de lado sobre un foso)
+     tallo + zarcillo → escalera de varas (crece hacia arriba)
+     tallo + muelle   → tallo resorte (sube y baja contigo encima)
+   Un injerto nuevo en el mismo patrón quita el anterior. Los pulgones en fila van a por los injertos y se los comen:
+   sólo el primero de la fila se deja golpear (los demás se esconden bajo su concha).
+   En el Banco vive Esqueje, la injertadora, que aprendió con Sarmiento. Al fondo, el Patrón: un tronco de mil injertos.
+   Región: x 152–244, filas 796–871 (la franja de debajo del capítulo XIV; x 246–255 es roca para el pozo de Ascua). */
+const TR4={x0:152,x1:244,y0:796,y1:871};
+const te4Es=()=>hiloCh==='tea';
+const te4Llamas=()=>typeof jugadores==='function'?jugadores().filter(q=>q&&!q.down):[p];
+const te4Aqui=q=>q&&q.y/T>794&&q.y/T<873&&q.x/T>148&&q.x/T<246;
+const te4Pie=q=>Math.round((q.y+q.h)/T);
+function te4Mancha(cx,cy,rx,ry,s,ymin,ymax,xmin,xmax){
+  for(let y=Math.floor(cy-ry-2);y<=cy+ry+2;y++)for(let x=Math.floor(cx-rx-2);x<=cx+rx+2;x++){
+    if(x<(xmin||TR4.x0)||x>(xmax||TR4.x1)||y<(ymin||TR4.y0+1)||y>(ymax||TR4.y1))continue;
+    const dx=(x-cx)/rx,dy=(y-cy)/ry,d=dx*dx+dy*dy,n=hr(x*4.37+y*6.11+s)*.3+.17*Math.sin(x*.59+s)*Math.cos(y*.41+s*.8);
+    if(d<.78+n)set(x,y,0)}}
+OBJ_MIS.esqueje=['Esqueje sin patrón','#9ac060'];
+
+/* ---------- patrones, esquejeras e injertos ---------- */
+// patrón: x (casilla), f (fila del suelo donde está el tocón), tipo, dir (hacia dónde crece el puente), largo
+const TE4_PAT=[
+  {x:187,f:806,tipo:'hoja',dir:1,largo:14},          // el Vivero: el foso
+  {x:212,f:839,tipo:'tallo',largo:10,ax:-3},         // los Bancales: el muro (sus varas llegan hasta la boca del túnel)
+  {x:184,f:839,tipo:'hoja',dir:-1,largo:17},         // los Bancales: el foso grande
+  {x:188,f:870,tipo:'hoja',dir:1,largo:5,pf:866,cu:1},      // el Tronco (la pelea): el puente sale en alto, hacia el tronco
+  {x:206,f:870,tipo:'hoja',dir:-1,largo:5,pf:866,cu:1}
+].map((P,i)=>Object.assign(P,{i,hib:null,celdas:[],y:0,ry:0,st:0,t:0,come:0}));
+const TE4_ESQ=[{x:175,f:806,pua:'muelle'},{x:180,f:806,pua:'zarcillo'},
+  {x:218,f:839,pua:'zarcillo'},{x:228,f:839,pua:'muelle'},{x:201,f:839,pua:'muelle'},{x:196,f:839,pua:'zarcillo'},
+  {x:168,f:870,pua:'muelle',cu:1},{x:226,f:870,pua:'zarcillo',cu:1}].map(E=>Object.assign(E,{t:0}));
+const TE4_NOM={hoja_muelle:'Hoja de rebote',hoja_zarcillo:'Hoja puente',tallo_zarcillo:'Escalera de varas',tallo_muelle:'Tallo resorte'};
+const TE4_AYUDA={hoja_muelle:'Cae encima y te lanza muy alto',hoja_zarcillo:'Crece de lado, por encima del foso',tallo_zarcillo:'Varas una encima de otra, para trepar',tallo_muelle:'Súbete: sube y baja contigo encima'};
+function te4Quitar(P){for(const[x,y]of P.celdas)capCelda(x,y,0);P.celdas=[];P.hib=null;P.come=0}
+function te4Injertar(P,pua,q){te4Quitar(P);const k=P.tipo+'_'+pua;P.hib=k;P.t=0;
+  if(k==='hoja_zarcillo'){const y=P.pf||P.f;for(let i=1;i<=P.largo;i++){const x=P.x+P.dir*i;if(get(x,y)!==0)continue;P.celdas.push([x,y]);capCelda(x,y,3)}}
+  else if(k==='tallo_zarcillo'){for(let y=P.f-2;y>=P.f-P.largo;y-=2)for(let x=P.x+(P.ax||-1);x<=P.x+1;x++){if(get(x,y)!==0)continue;P.celdas.push([x,y]);capCelda(x,y,3)}}
+  else if(k==='tallo_muelle'){P.y=P.f*T;P.st=0;P.t=1}
+  snd('heal');burst((P.x+.5)*T,P.f*T-10,'#a8e070',24,200,-100);
+  const tk='te4_h_'+k;if(!dest.f[tk]&&q===p){dest.f[tk]=1;say(TE4_NOM[k],TE4_AYUDA[k],4.5)}}
+function te4PatronDe(q){const cx=(q.x+q.w/2)/T,pie=te4Pie(q);return TE4_PAT.find(P=>Math.abs(cx-(P.x+.5))<1.6&&Math.abs(pie-P.f)<=1&&(!P.cu||(boss&&boss.alive&&boss.kind==='patron')))}
+{const f0=interact;interact=function(){try{if(state==='play'&&!talk&&hit.u&&p._pua){const P=te4PatronDe(p);
+      if(P){delete hit.u;const pua=p._pua;p._pua=null;te4Injertar(P,pua,p);return}}}catch(e){}
+  return f0.apply(this,arguments)}}
+// las esquejeras: tocar una da su púa (la que llevaras se cambia por ésta)
+function te4Esquejeras(dt){for(const E of TE4_ESQ){E.t=Math.max(0,E.t-dt);if(E.t>0)continue;
+  for(const q of te4Llamas()){if(q._pua===E.pua)continue;if(Math.abs((q.x+q.w/2)/T-(E.x+.5))<.9&&Math.abs(te4Pie(q)-E.f)<=1){q._pua=E.pua;E.t=1.2;sfx(E.pua==='muelle'?700:950,.1,'triangle',.03,1200);
+      if(!dest.f.te4_pua&&q===p){dest.f.te4_pua=1;say('Una púa de '+E.pua,'Junto a un patrón (un tocón), ↑ la injerta. Hoja o tallo, muelle o zarcillo: cada mezcla da otra planta',6)}break}}}}
+// la hoja de rebote y el tallo resorte
+const te4Pad=P=>({x:(P.x-1)*T,y:P.f*T-10,w:3*T,h:12});
+function te4Plantas(dt){
+  for(const P of TE4_PAT){if(!P.hib)continue;P.t+=dt;
+    if(P.hib==='tallo_muelle'){// sube despacio hasta arriba, espera, baja, espera
+      const lo=P.f*T,hi=(P.f-P.largo)*T,v=f3M([62,70,78]);P.ry=P.y;
+      if(P.st===0){P.t>1&&(P.y=Math.max(hi,P.y-v*dt));if(P.y<=hi){P.st=1;P.t=0}}
+      else if(P.st===1){if(P.t>1.3){P.st=2;P.t=0}}
+      else if(P.st===2){P.y=Math.min(lo,P.y+v*dt);if(P.y>=lo){P.st=3;P.t=0}}
+      else if(P.st===3){if(P.t>1){P.st=0;P.t=0}}
+      P.dy=P.y-P.ry}}
+  for(const l of te4Llamas()){const fy=l.y+l.h,cx=l.x+l.w/2,pb=l._t4Pb==null?fy:l._t4Pb;
+    // el rebote: al caer encima de la hoja
+    // (venía de más arriba: aunque en este mismo paso haya tocado ya el suelo de debajo)
+    if(l.vy>=0&&!l._t4R)for(const P of TE4_PAT){if(P.hib!=='hoja_muelle')continue;const R=te4Pad(P);
+      if(cx>R.x-4&&cx<R.x+R.w+4&&fy>=R.y&&fy<=R.y+40&&pb<R.y-2){l.vy=-JV*1.62;l.y=R.y-l.h-1;l.onG=false;l._t4R=null;if(l===p){p.air=has.double?1:0;p.canDash=true}
+        l._t4Imp=.9;burst(cx,R.y,'#c8f080',12,160,-80);sfx(380,.15,'triangle',.05,900);P.t=0;break}}
+    // el impulso de la hoja no se corta al soltar el salto (el juego pesa el triple si no se mantiene)
+    if(l._t4Imp>0){l._t4Imp-=dt;if(l===p&&l.vy<0&&!down.j)l.vy-=G*1.6*dt;if(l.vy>=0)l._t4Imp=0}
+    // el resorte: subida en su copa, va con él
+    if(l._t4R){const P=l._t4R;const salta=l===p?(hit.j||down.j):(l.vy<-200);
+      if(P.hib!=='tallo_muelle'||(salta&&l.vy<-60)||l.down||Math.abs(cx-(P.x+.5)*T)>1.6*T){l._t4R=null}
+      else{l.y=P.y-l.h;l.vy=0;l.onG=true}}
+    else if(l.vy>=0)for(const P of TE4_PAT){if(P.hib!=='tallo_muelle')continue;
+      if(Math.abs(cx-(P.x+.5)*T)<1.5*T&&fy>=P.y-3&&fy<=P.y+64&&pb<=P.y+8+Math.max(0,-(P.dy||0))){l._t4R=P;l.y=P.y-l.h;l.vy=0;l.onG=true;break}}
+    l._t4Pb=l.y+l.h}}
+
+/* ---------- los pulgones en fila ----------
+   Verdes, gordos, en fila de cuatro o cinco: cada uno sigue al de delante. Salen de su hormiguero y van al injerto más
+   cercano de su suelo; si lo alcanzan, se lo comen (al rato se seca y el patrón se queda pelado). Sólo el primero de
+   la fila se deja golpear: los demás se esconden en la concha. Sin injerto que comer, pasean. */
+const TE4_NIDO=[{x:192,f:839,a:185,b:204},{x:232,f:839,a:209,b:236},{x:200,f:870,a:168,b:228,cu:1}];
+let te4Fil=[];
+function te4Pulgones(dt){const L=te4Llamas();
+  for(const N of TE4_NIDO){if(N.cu&&!(boss&&boss.alive&&boss.kind==='patron'&&boss.f2))continue;N.cd=(N.cd||0)-dt;
+    const cerca=L.some(q=>Math.abs((q.x+q.w/2)/T-N.x)<26&&Math.abs(te4Pie(q)-N.f)<14);
+    if(cerca&&N.cd<=0&&!te4Fil.some(F=>F.N===N)){N.cd=N.cu?f3M([14,12,10]):f3M([9,8,7]);const n=f3M([4,4,5]);
+      te4Fil.push({N,x:(N.x+.5)*T,dir:Math.random()<.5?-1:1,seg:Array.from({length:n},(_,i)=>({x:(N.x+.5)*T,muerto:0})),st:'anda',P:null,t:0,golpe:0})}}
+  for(const F of te4Fil){const N=F.N,y=N.f*T;F.t+=dt;F.golpe=Math.max(0,F.golpe-dt);
+    const vivos=F.seg.filter(s=>!s.muerto);if(!vivos.length){F.fin=1;continue}
+    // va hacia el injerto más cercano de su suelo (dentro de su tramo)
+    let P=null,d=1e9;for(const Q of TE4_PAT){if(!Q.hib||Q.f!==N.f||Q.x<N.a-1||Q.x>N.b+1)continue;const k=Math.abs((Q.x+.5)*T-vivos[0].x);if(k<d){d=k;P=Q}}
+    const cab=vivos[0];
+    if(P&&d<.6*T){F.st='come';P.come+=dt;if(P.come>f3M([6,5,4.2])){te4Quitar(P);burst((P.x+.5)*T,y-10,'#7a9a40',20,160,-60);snd('kill');F.st='anda'}}
+    else{F.st='anda';if(P)F.dir=Math.sign((P.x+.5)*T-cab.x)||F.dir;
+      cab.x+=F.dir*f3M([34,40,46])*dt;if(cab.x<(N.a+.5)*T||cab.x>(N.b+.5)*T){cab.x=Math.max((N.a+.5)*T,Math.min((N.b+.5)*T,cab.x));F.dir=-F.dir}}
+    // cada uno va detrás del de delante
+    for(let i=1;i<vivos.length;i++){const a=vivos[i-1],s=vivos[i],obj=a.x-F.dir*16;s.x+=(obj-s.x)*Math.min(1,dt*6)}
+    // golpes: el primero muere; los demás, clinc
+    for(const q of L)if(q.atk>.04){for(const s of vivos){if(q.hitSet.has(s))continue;let k=false;const o=p;p=q;try{k=ov(atkBox(),{x:s.x-10,y:y-16,w:20,h:16})}catch(e){}finally{p=o}
+        if(!k)continue;q.hitSet.add(s);
+        if(s===cab){s.muerto=.01;burst(s.x,y-8,'#9ac050',12,140,-60);snd('kill');if(F.st==='come'&&P)P.come=Math.max(0,P.come-1.5);
+          if(!dest.f.te4_pul&&q===p){dest.f.te4_pul=1;say('Pulgones en fila','Se comen los injertos. Sólo el primero de la fila se deja golpear',4.5)}}
+        else{F.golpe=.25;sfx(1500,.05,'square',.02,1800);burst(s.x,y-10,'#d8e8a0',4,80,-30)}break}}}
+  te4Fil=te4Fil.filter(F=>!F.fin)}
+function te4Paso(dt){te4Esquejeras(dt);te4Plantas(dt);te4Pulgones(dt);
+  // fuera de la pelea, los patrones del Tronco se quedan pelados
+  if(!(boss&&boss.alive&&boss.kind==='patron'))for(const P of TE4_PAT)if(P.cu&&P.hib)te4Quitar(P)}
+{const f0=step;step=function(dt){const r=f0.apply(this,arguments);try{if(state==='play'&&!paused&&te4Aqui(p))te4Paso(dt)}catch(e){console.error(e)}return r}}
+function te4Limpiar(){for(const P of TE4_PAT){P.hib=null;P.celdas=[];P.come=0}te4Fil=[];try{for(const q of te4Llamas()){q._pua=null;q._t4R=null}}catch(e){}}
+{const f0=buildMap;buildMap=function(){te4Limpiar();return f0.apply(this,arguments)}}
+function te4Dibujar(){const vis=(x,y)=>x>cam.x-160&&x<cam.x+VW+160&&y>cam.y-360&&y<cam.y+VH+160;ctx.save();
+  // las esquejeras: muelle (cañas amarillas en espiral) y zarcillo (mata verde de rizos)
+  for(const E of TE4_ESQ){const X=(E.x+.5)*T,Y=E.f*T;if(!vis(X,Y))continue;const al=E.t>0?.4:1;ctx.globalAlpha=al;
+    if(E.pua==='muelle'){ctx.strokeStyle='#d8c050';ctx.lineWidth=3;for(const o of[-8,0,8]){ctx.beginPath();for(let k=0;k<=20;k++){const y=Y-k*2.2,x=X+o+Math.sin(k*.9+time*2)*4;k?ctx.lineTo(x,y):ctx.moveTo(x,y)}ctx.stroke()}}
+    else{ctx.strokeStyle='#6ab040';ctx.lineWidth=2.5;for(const o of[-10,0,10]){ctx.beginPath();ctx.moveTo(X+o,Y);ctx.quadraticCurveTo(X+o+10,Y-20,X+o,Y-30);ctx.stroke();ctx.beginPath();ctx.arc(X+o+3,Y-32,5,0,4.5);ctx.stroke()}}
+    ctx.globalAlpha=1}
+  // los patrones (tocones) y sus injertos
+  for(const P of TE4_PAT){const X=(P.x+.5)*T,Y=P.f*T;if(!vis(X,Y))continue;if(P.cu&&!(boss&&boss.alive&&boss.kind==='patron'&&!boss.dormido))continue;
+    ctx.fillStyle='#4a3820';ctx.fillRect(X-12,Y-16,24,16);ctx.fillStyle='#6a5030';ctx.fillRect(X-12,Y-16,24,4);ctx.strokeStyle='#8a6a3a';ctx.beginPath();ctx.arc(X,Y-14,6,0,TAU);ctx.stroke();
+    // la marca del tipo: una hoja o un tallo tallados
+    ctx.fillStyle='#a8c878';if(P.tipo==='hoja'){ctx.beginPath();ctx.ellipse(X,Y-8,6,3,.4,0,TAU);ctx.fill()}else ctx.fillRect(X-1.5,Y-13,3,10);
+    const k=P.hib,sec=P.come>0?Math.min(1,P.come/f3M([6,5,4.2])):0,verde=`rgb(${110+100*sec},${180-40*sec},${70})`;
+    if(k==='hoja_zarcillo'){ctx.fillStyle=verde;for(const[x,y]of P.celdas){ctx.beginPath();ctx.ellipse(x*T+T/2,y*T+4,T*.62,7,Math.sin(x)*.2,0,TAU);ctx.fill()}
+      ctx.strokeStyle='#4a8030';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(X,Y-10);for(const[x,y]of P.celdas)ctx.lineTo(x*T+T/2,y*T+6+Math.sin(x*1.7+time)*2);ctx.stroke()}
+    else if(k==='tallo_zarcillo'){ctx.strokeStyle='#5a8a30';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(X,Y-10);ctx.lineTo(X+Math.sin(time)*2,(P.f-P.largo)*T);ctx.stroke();
+      const a=P.ax||-1;ctx.fillStyle=verde;for(const[x,y]of P.celdas)if(x===P.x){ctx.fillRect((x+a)*T+2,y*T,(2-a)*T-4,6);ctx.beginPath();ctx.ellipse((x+a)*T+4,y*T+3,6,4,0,0,TAU);ctx.ellipse((x+2)*T-4,y*T+3,6,4,0,0,TAU);ctx.fill()}}
+    else if(k==='hoja_muelle'){const R=te4Pad(P),bo=Math.max(0,.3-P.t)*30;ctx.strokeStyle='#d8c050';ctx.lineWidth=3;ctx.beginPath();for(let i=0;i<=8;i++){const y=Y-12+bo-i*(-1)*0;ctx.lineTo(X+(i%2?8:-8),Y-2-i*1.2-bo*.2)}ctx.stroke();
+      ctx.fillStyle=verde;ctx.beginPath();ctx.ellipse(X,R.y+4-bo,R.w/2,9,0,0,TAU);ctx.fill();ctx.strokeStyle='#e8f0a0';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(X-R.w/2+6,R.y+4-bo);ctx.lineTo(X+R.w/2-6,R.y+4-bo);ctx.stroke()}
+    else if(k==='tallo_muelle'){ctx.strokeStyle='#d8c050';ctx.lineWidth=3;ctx.beginPath();const h=Y-10-P.y;for(let i=0;i<=16;i++)ctx.lineTo(X+(i%2?7:-7),Y-10-h*i/16);ctx.stroke();
+      ctx.fillStyle=verde;ctx.beginPath();ctx.ellipse(X,P.y+4,1.5*T,8,0,0,TAU);ctx.fill();ctx.fillStyle='#e8d070';ctx.fillRect(X-3,P.y-2,6,4)}
+    if(sec>0&&Math.sin(time*14)>0){ctx.fillStyle='rgba(200,160,80,.5)';ctx.font='bold 14px sans-serif';ctx.textAlign='center';ctx.fillText('✶',X,Y-40)}}
+  // los pulgones
+  for(const F of te4Fil){const y=F.N.f*T;const vivos=F.seg.filter(s=>!s.muerto);
+    vivos.forEach((s,i)=>{if(!vis(s.x,y))return;const cab=i===0,bo=Math.sin(time*10+i)*1.5;ctx.fillStyle=cab?'#8ad050':'#5a9a38';ctx.beginPath();ctx.ellipse(s.x,y-8+bo,cab?10:9,cab?8:7,0,0,TAU);ctx.fill();
+      if(!cab){ctx.fillStyle=F.golpe>0?'#f0f8d0':'#3a6a28';ctx.beginPath();ctx.ellipse(s.x,y-11+bo,8,4,0,Math.PI,TAU);ctx.fill()}
+      else{ctx.fillStyle='#1a2a10';ctx.beginPath();ctx.arc(s.x+F.dir*6,y-10+bo,2,0,TAU);ctx.fill();ctx.strokeStyle='#5a8a30';ctx.beginPath();ctx.moveTo(s.x+F.dir*6,y-14);ctx.lineTo(s.x+F.dir*12,y-20+bo);ctx.stroke()}})}
+  // la púa que lleva cada llama, y el aviso de injertar
+  for(const q of te4Llamas()){if(!q._pua)continue;const x=q.x+q.w/2,y=q.y-14+Math.sin(time*4)*2;ctx.strokeStyle=q._pua==='muelle'?'#d8c050':'#6ab040';ctx.lineWidth=2.5;ctx.beginPath();
+    if(q._pua==='muelle'){for(let k=0;k<=8;k++)ctx.lineTo(x+(k%2?4:-4),y+6-k*1.6)}else{ctx.moveTo(x,y+6);ctx.quadraticCurveTo(x+6,y,x,y-6);ctx.arc(x+2,y-8,3,0,4.5)}ctx.stroke()}
+  if(p._pua&&state==='play'){const P=te4PatronDe(p);if(P)prompts.push([(P.x+.5)*T,P.f*T-2.2*T,'↑  injertar: '+TE4_NOM[P.tipo+'_'+p._pua].toLowerCase()])}
+  ctx.restore()}
+{const f0=drawEnemies;drawEnemies=function(){try{if(cam.y/T>780&&cam.x/T>130)te4Dibujar()}catch(e){}return f0.apply(this,arguments)}}
+
+/* ---------- el capítulo ---------- */
+capitulo({
+  id:'te4',nivel:2.6,H0:872,
+  tallar(){
+    // La Linde del Injertal: donde llega el esqueje viejo
+    rect(153,797,17,9,0);te4Mancha(161,798,8,2,1,796,805,152,169);
+    // El Vivero Alto: tocones en fila y un foso de espinas
+    rect(170,797,53,9,0);te4Mancha(196,797,24,2,2,796,805,170,222);
+    rect(189,806,13,16,0);for(let x=189;x<=201;x++){set(x,822,2);set(x,823,1)}
+    // El Pozo de los Esquejes, hasta los Bancales
+    rect(214,806,9,20,0);for(let y=810;y<=822;y+=4)plat(y%8===2?214:219,y,4);
+    // Los Bancales Torcidos: un muro alto, un foso grande y el hormiguero
+    rect(152,826,71,13,0);te4Mancha(188,827,30,3,3,824,836,152,222);
+    // el muro: de suelo a techo, con un túnel arriba (filas 827–829). Por la derecha, donde se llega, tiene espinas:
+    // no hay pared a la que agarrarse, hace falta un injerto que suba. Por la izquierda es liso: a la vuelta se trepa.
+    for(let y=820;y<=838;y++)for(let x=205;x<=208;x++)set(x,y,y>=827&&y<=829?0:(x===208&&y>=831?2:1));
+    rect(166,839,17,5,0);for(let x=166;x<=182;x++){set(x,844,2);set(x,845,1)}
+    // un nicho alto sobre el patrón del foso: sólo se llega rebotando
+    rect(181,821,7,7,0);plat(181,828,7)
+    // El Banco de Esqueje
+    rect(223,826,22,13,0);te4Mancha(234,827,9,2,4,824,836,223,244);
+    // la bajada al Tronco
+    rect(153,839,5,25,0);for(let y=843;y<=861;y+=4)plat(153,y,5);
+    // El Tronco del Patrón
+    rect(153,864,13,6,0);rect(166,856,63,14,0);te4Mancha(197,856,29,3,5,852,862,166,228)},
+  zonas:[['La Linde del Injertal',152,796,18,11,'te4linde'],['El Vivero Alto',170,796,44,28,'te4vivero'],['El Pozo de los Esquejes',214,796,9,30,'te4pozo'],
+    ['Los Bancales Torcidos',152,824,71,22,'te4banc'],['El Banco de Esqueje',223,824,22,17,'te4banco'],['El Tronco del Patrón',152,846,78,25,'te4tronco']],
+  temas:{
+    te4linde:{pal:{skyT:'#1e2a1c',skyB:'#070a06',far:'#1c2719',mid:'#131b10',near:'#0c110a',fog:'#b8d8a0',ray:'#ecffe0',dark:'#030402',moss:'#98c070',rim:'#3e5232',acc:'#b0e080'},base:'archivo',fam:'nido'},
+    te4vivero:{pal:{skyT:'#223024',skyB:'#080b07',far:'#1f2c1f',mid:'#151f14',near:'#0d140c',fog:'#c8e8b0',ray:'#f0ffe8',dark:'#040503',moss:'#a8d080',rim:'#465c38',acc:'#c0f090'},
+      musica:{root:48,sc:'mix',bpm:64,ch:[[0,2,4],[6,8,10],[3,5,7],[0,2,4]],mel:'pluck',den:.15,bass:'drone',pad:.07,echo:1},base:'pozo',fam:'nido'},
+    te4pozo:{pal:{skyT:'#1c2618',skyB:'#060805',far:'#1a2316',mid:'#12190f',near:'#0b1009',fog:'#b0d090',ray:'#e8ffd8',dark:'#030402',moss:'#90b868',rim:'#3c4e2e',acc:'#a8e070'},base:'pozo',fam:'nido'},
+    te4banc:{pal:{skyT:'#26301e',skyB:'#090b06',far:'#232c1c',mid:'#181f13',near:'#10150c',fog:'#d0e0a8',ray:'#f6ffe0',dark:'#040503',moss:'#b0c880',rim:'#4a5838',acc:'#d0e890'},
+      musica:{root:53,sc:'dor',bpm:72,ch:[[0,2,4],[3,5,7],[5,7,9],[4,6,8]],mel:'box',den:.13,bass:'drone',pad:.06},base:'archivo',fam:'nido'},
+    te4banco:{pal:{skyT:'#2c2a1c',skyB:'#0a0906',far:'#292619',mid:'#1c1a11',near:'#13110b',fog:'#e0d8a8',ray:'#fffbe0',dark:'#050403',moss:'#c8c080',rim:'#585236',acc:'#e8e090'},base:'archivo',fam:'nido'},
+    te4tronco:{pal:{skyT:'#1a2016',skyB:'#060705',far:'#181d14',mid:'#10140d',near:'#0a0d08',fog:'#a8c088',ray:'#e0f8c8',dark:'#020302',moss:'#88a860',rim:'#38462a',acc:'#b8e070'},base:'bronce',fam:'nido'}},
+  lant:[[156,805],[210,805],[240,838],[160,869]],
+  tabs:[[165,805,'Una etiqueta de vivero clavada en el suelo, con la letra de Sarmiento: «Lo que no se parece a nada, que crezca igual».'],
+    [206,805,'Un tocón con cuarenta muescas de cuchillo de injertar. Al lado, con tiza: «Ninguna igual. Ni una».'],
+    [184,827,'Una nota de Sarmiento, clavada en el techo del nicho: «Las ramas altas no se alcanzan creciendo derecho. Se alcanzan rebotando.»'],
+    [196,828,'Una lista del Consejo, mojada: «Plantas autorizadas: una». Alguien ha tachado el «una» y ha escrito «todas».'],
+    [243,838,'Un delantal de injertador colgado de un clavo, con los bolsillos llenos de rafia. En uno, una semilla negra, quemada.']],
+  carteles:[['→ El Vivero',169,804],['↓ Los Bancales',213,804],['← El Tronco',209,828]],
+  enem:[['c',164,805],['f',198,801],['j',210,805],['f',218,816],['c',226,838],['f',176,832],['j',160,838],['c',212,838],['f',155,852],['c',162,869]],
+  vecino:{id:'esqueje',name:'Esqueje, la injertadora',tx:236,ty:838,voz:{g:'f',e:'joven'},
+    spec:{e:'cera',cera:'#d8e0a8',ropa:'#3a5a30',ropa2:'#1e2e18',acc:'mochila',ojo:'#a0c060',esc:.84},
+    bark:['(Ata un injerto con rafia, tres vueltas, y le da un golpecito para que se entere.)','Dos plantas que no se conocen. Y de repente, una tercera. ¿No es lo mejor del mundo?','No te muevas. Tienes un brote en el hombro… ah, no, es tu pelo.'],
+    lineas(){
+      if(dest.f.te4_fin)return['El Patrón ya no copia a nadie. Ahora los injertos salen como quieren, y salen torcidos. Me encanta.',
+        'Sarmiento me enseñó a injertar con los ojos cerrados. «Las manos saben qué casa con qué», decía.',
+        'Más abajo hay un secadero de ceniza. Si Pira dejó algo, estará allí. Ella siempre dejaba algo quemado para que se supiera que había pasado.'];
+      if(beaten.patron){dest.f.te4_fin=1;return['¿Lo has podado? ¿Al Patrón? (Se le cae la rafia. La recoge. Se le vuelve a caer.)',
+        'Era el tronco del Consejo. Todas las plantas tenían que salir de él, iguales, para que crecieran donde ellos decían.',
+        'Sarmiento injertaba cosas que no salían de ningún sitio. Por eso se lo llevaron. Dijeron que plantaba desorden.',
+        'Me dio esto antes de irse. (Te da una púa seca, atada con rafia.) «Para quien venga terca», dijo. No sé por qué pensó en ti.',
+        'Bueno, sí lo sé. Estás aquí.']}
+      if(dest.f.te4_esq)return['Una púa en la mano, ↑ junto a un tocón. Hoja o tallo, muelle o zarcillo. Prueba: no se rompe nada.',
+        'Los pulgones van en fila. Pégale al primero; a los de atrás no les hace nada, se esconden.',
+        'El Patrón está al fondo, bajando por la izquierda. Cada rama que le cortas le sale distinta. No te fíes de lo que acabas de aprender.'];
+      dest.f.te4_esq=1;return['¡Eh, eh! ¡No pises el patrón! …Ah. Eres una llama. Una llama con raíces. Eso no lo había injertado nunca nadie.',
+        'Soy Esqueje. Injerto. Bueno: injertaba con alguien que sabía. Ahora injerto sola y me salen cosas rarísimas.',
+        '¿Hueles a ceniza? (Se acerca mucho.) Y a raíz de sarmiento. No. No me lo digas aquí. El Patrón tiene oídos en cada rama.',
+        'Está al fondo, en el Tronco. Pódalo y te cuento todo lo que sé de él. De tu padre, digo.']}},
+  mision:MB('te4_ramas','esqueje',{t:'Ramas sin pie',cond:()=>te4Es()&&!!dest.f.te4_esq,
+    res:'Esqueje guarda esquejes sin patrón para el Herbario Hundido: allí, arriba, todavía hay tierra buena.',
+    of:['Hay esquejes sueltos por los Bancales, sin patrón donde agarrarse. Se secan.','Recoge tres y súbelos al Herbario Hundido. Allí arriba la tierra aún es buena: que crezcan solos, sin nadie que les diga cómo.'],
+    pasos:[{buscar:'Los Bancales Torcidos',n:3,o:'esqueje',txt:'Recoge esquejes sueltos en los Bancales Torcidos'},
+      {llevar:'El Herbario Hundido',o:'esqueje',txt:'Sube los esquejes al Herbario Hundido'},
+      {txt:'Vuelve con Esqueje, en el Banco',ok:()=>zone==='El Banco de Esqueje'}],
+    cie:['¿Los plantaste? ¿Sin patrón, sin nada?','(Se ríe con toda la cara.) Van a salir torcidísimos. Perfecto.','Toma. Algo de lo mío, para ti.'],
+    q:'Esqueje te ofrece algo por los esquejes. ¿Qué eliges?',
+    fin:[['Un cuchillo de injertar, pequeño y afilado','cuchillo',{raiz:2},80],
+      ['Un ovillo de rafia que no se acaba','rafia',{ceniza:2},80],
+      ['Nada: que injerte algo nuevo','nada',{raiz:1,ceniza:1},80]]}),
+  etapa:{n:'Tea · Capítulo IV',t:'El Injertal',ep:'«Lo que no se parece a nada, que crezca igual.»',au:'Sarmiento, en una etiqueta',
+    r:'El Consejo quería un solo tronco y que todo saliera de él, igual. Sarmiento juntaba plantas que no se conocían y salía otra, nueva. El Consejo plantó el Patrón en su vivero para que copiara a todas, y se llevó a Sarmiento por plantar desorden.'},
+  abierto:()=>te4Es()&&!!dest.f.te3_fin,
+  hecho:()=>!!dest.f.te4_fin,
+  objetivo:()=>te4Objetivo(),
+  entra:1});
+function te4Objetivo(){
+  if(!dest.f.te3_fin)return null;
+  if(!dest.f.te4_baja)return['En el Ojo de la Ciénaga, un esqueje viejo hunde su raíz en la turba: baja con él',226,628];
+  if(!dest.f.te4_esq)return['Cruza el Vivero Alto y baja a los Bancales, hasta el Banco donde alguien injerta',236,838];
+  if(!beaten.patron)return['Pasa el muro y el foso de los Bancales y baja al Tronco',197,869];
+  if(!dest.f.te4_fin)return['Vuelve con Esqueje, en el Banco',236,838];
+  return null}
+{const H=HILOS.tea;if(H){const o0=H.objetivo;H.id='tea4';H.etapas=[...(H.etapas||[]),'cap_te4'];H.vecinos=[...(H.vecinos||[]),'esqueje'];
+  H.hecho=()=>!!dest.f.te4_fin;H.objetivo=function(){const r=o0?o0.apply(this,arguments):null;return r||te4Objetivo()}}}
+bajada({id:'te4',x:226,fila:628,a:[158,806],abierta:()=>te4Es()&&!!dest.f.te3_fin,texto:'bajar con el esqueje',dib:BAJ_DIB.raiz,son:'dash',
+  llegar(){dest.f.te4_baja=1},aviso:['El Injertal','Aquí injertaba Sarmiento']});
+bajada({id:'te4s',x:154,fila:806,a:[226,628],abierta:()=>te4Es()&&!!dest.f.te4_baja,texto:'subir por el esqueje',dib:BAJ_DIB.raiz});
+
+/* ---------- el Patrón: jefe mediano del capítulo IV de Tea ----------
+   Un tronco gris, recto como un poste, con cicatrices de injerto por todas partes; de él salen seis ramas, tres a cada
+   lado, cada una de una planta distinta. Mecánicas propias (ningún otro jefe las usa):
+   · cada rama hace lo suyo: la de látigo barre su altura de punta a pared; la de espino apunta y dispara tres espinas;
+     la de fruto engorda un fruto que cae y revienta en un charco de savia; la de hoja tapa ese lado del tronco;
+   · cortar una rama (a golpes) deja al aire su cicatriz un momento: es lo único donde le duele;
+   · la rama cortada vuelve a brotar al rato, pero de otra planta (látigo → espino → fruto → hoja → látigo…);
+   · las ramas altas sólo se alcanzan con un injerto: en la sala hay dos patrones y dos esquejeras;
+   · en la segunda mitad las ramas van más deprisa y salen pulgones de su raíz, a por tus injertos. */
+const PTA={x0:166,x1:228,suelo:870,techo:856,cx:197};
+const PT_TIPOS=['latigo','espino','fruto','hoja'];
+const PT_ALT=[869,865.5,861.5];
+const ptRama=(lado,a,tipo)=>({lado,a,y:PT_ALT[a],tipo,hp:0,st:'viva',t:0,cd:rnd(1.5,4)+a,act:null,hit:0});
+if(typeof F3C!=='undefined'){
+  F3_DICE.patron=['«Si no te gusta ninguna rama… te planto un hijo.»','Suelta un esqueje que echa raíz y crece. Córtalo antes de que madure: comparte savia con él. Si madura, le vuelven a brotar todas las ramas'];
+  F3C.patron={entra(b){b.esq={st:'espera',t:1.2,x:0,crece:0,hp:0,ring:0,rt:0};shake=Math.max(shake,10);snd('boom')}}}
+capJefe('patron',{
+  nombre:'el Patrón',voz:{g:'m',e:'mayor'},
+  arena:{gx:165,gy:864,gh:6,x0:166,x1:228,y0:856,y1:870,name:'El Patrón, el tronco del que todo salía igual'},
+  intro:['(En el centro de la sala, un tronco gris, recto como un poste. Tiene cicatrices de injerto por todas partes, y de cada una sale una rama de otra planta.)',
+    'Mmm. Una llama con raíces. Eso no está en el catálogo.','Yo soy el Patrón. De mí salía todo, igual, ordenado. Un tronco, una forma, una manera de crecer.',
+    'Aquel jardinero me injertaba cosas para hacerme dudar. Ya no duda nadie. Acércate, brote. Te voy a podar a mi forma.'],
+  corto:['(Las seis ramas se tensan a la vez, cada una a su manera.)','Mmm. Otra vez el brote torcido.'],
+  crear(A){const b={x:PTA.cx*T-30,y:(PTA.techo+1)*T,w:60,h:120,max:40,face:-1,ramas:[],cic:null,esp:[],frutos:[],charcos:[],f2:0,muerto:0,hidden:true,busy:0};
+    const ini=[['latigo','espino','hoja'],['fruto','hoja','espino']];for(const lado of[-1,1])for(let a=0;a<3;a++)b.ramas.push(ptRama(lado,a,ini[lado<0?0:1][a]));return b},
+  ia(b,dt){
+    const sp=D().spd||1,ds=dt*sp,F2=b.f2;b.ventanas=1;b.busy=Math.max(0,b.busy-ds);
+    if(b.hp<=b.max/2&&!b.f2){b.f2=1;say('El Patrón','Mmm. Más deprisa. Que crezca todo a la vez.',2.5);shake=Math.max(shake,8)}
+    ptEspinas(b,dt);ptFrutos(b,dt);ptCharcos(b,dt);if(b.esq)ptEsqueje(b,dt);
+    for(const R of b.ramas){R.t+=dt;R.hit=Math.max(0,R.hit-dt);
+      if(R.st==='cortada'){if(R.t>f3M([3.2,2.7,2.2])){R.st='brota';R.t=0;R.tipo=PT_TIPOS[(PT_TIPOS.indexOf(R.tipo)+1)%4];R.hp=0;burst(ptPunta(R).x,R.y*T,'#a8e070',14,140,-60);snd('heal')}continue}
+      if(R.st==='brota'){if(R.t>.8){R.st='viva';R.t=0;R.cd=rnd(1.2,2.4)}continue}
+      ptGolpesRama(b,R);if(R.st!=='viva')continue;
+      if(R.act){ptAccion(b,R,dt);continue}
+      // cada rama amenaza sólo su lado del tronco: si no hay nadie a ese lado, espera
+      const suLado=llamasVivas().some(l=>(l.x+l.w/2-PTA.cx*T)*R.lado>1.5*T);
+      R.cd-=ds*(F2?1.25:1);if(R.cd<=0&&b.busy<=0&&R.tipo!=='hoja'&&suLado){R.act={k:R.tipo,t:0};b.busy=f3M([2.7,2.3,1.9]);R.cd=f3M([8.5,7.5,6.5])+rnd(0,1.5)}}
+    // la cicatriz al aire: ahí se le pega (si una rama de hoja no tapa ese lado)
+    // la cicatriz se cierra sola al rato, o al tercer golpe (lo que pase antes)
+    if(b._hp0==null)b._hp0=b.hp;if(b.cic&&b.hp<b._hp0-.01){b.cic.n=(b.cic.n||0)+1;if(b.cic.n>=3){b.cic=null;sfx(300,.1,'sine',.04,200);burst(PTA.cx*T,PTA.suelo*T-60,'#c8f080',10,120,-40)}}b._hp0=b.hp;
+    if(b.cic){b.cic.t-=dt;if(b.cic.t<=0)b.cic=null}
+    const tapa=b.cic&&b.ramas.some(R=>R.lado===b.cic.lado&&R.tipo==='hoja'&&R.st==='viva');
+    b.hidden=!b.cic||tapa;
+    if(b.cic){b.w=44;b.h=40;b.x=PTA.cx*T+(b.cic.lado<0?-1.5*T-22:1.5*T-22);b.y=b.cic.y*T-20}else{b.w=60;b.h=120;b.x=PTA.cx*T-30;b.y=(PTA.techo+1)*T}},
+  muere(b,dt){b.muerto+=dt;b.hidden=true;b.esp=[];b.frutos=[];b.charcos=[];b.esq=null},
+  fin(b){for(const P of TE4_PAT)if(P.cu&&P.hib)te4Quitar(P);startTalk('El Patrón',['(Las ramas se caen una detrás de otra, cada una a su manera. El tronco se queda pelado, gris, solo.)',
+      'Mmm… Sin ramas no soy nada. Era eso, ¿verdad? Lo que decía el jardinero.','Se lo llevaron atado con mi propia rafia. Iba hablando de esquejes. Que si uno de manzano, que si uno de zarza.',
+      'Bajaron hacia la ceniza. Hacia los secaderos. Allí todo se quema igual… y aun así él sonreía.'],()=>{flash=.4;saveGame();say('El Tronco se queda pelado','Vuelve con Esqueje, en el Banco',5)})},
+  limpiar(b){b.esp=[];b.frutos=[];b.charcos=[];b.esq=null;for(const P of TE4_PAT)if(P.cu&&P.hib)te4Quitar(P)},
+  dibujar(b){ptDibujar(b)}});
+const ptBase=R=>PTA.cx*T+R.lado*1.5*T;
+const ptPunta=R=>({x:PTA.cx*T+R.lado*(1.5+5.5)*T,y:R.y*T});
+function ptCaja(R){const a=ptBase(R),z=ptPunta(R).x;return{x:Math.min(a,z),y:R.y*T-12,w:Math.abs(z-a),h:24}}
+// cortar ramas: cada golpe de cada llama cuenta una vez
+function ptGolpesRama(b,R){if(R.st!=='viva')return;
+  for(const l of llamasVivas()){if(!(l.atk>.04)||l.hitSet.has(R))continue;let k=false;const o=p;p=l;try{k=ov(atkBox(),ptCaja(R))}catch(e){}finally{p=o}if(!k)continue;
+    l.hitSet.add(R);R.hp++;R.hit=.15;sfx(600,.06,'square',.03,400);burst(l.x+l.w/2+l.face*30,R.y*T,'#a8c070',6,120,-40);
+    if(R.hp>=f3M([2,3,3])){R.st='cortada';R.t=0;R.act=null;b.cic={lado:R.lado,y:R.y,t:f3M([2.8,2.4,2])};snd('hit',true);shake=Math.max(shake,6);
+      for(let i=0;i<14;i++)parts.push({x:ptPunta(R).x-R.lado*i*10,y:R.y*T,vx:rnd(-60,60),vy:rnd(-120,0),life:.9,max:.9,col:'#6a8a40',s:4,g:500,add:0});
+      const tapa=R.tipo!=='hoja'&&b.ramas.some(Q=>Q.lado===R.lado&&Q.tipo==='hoja'&&Q.st==='viva');
+      if(tapa&&!dest.f.te4_tapa){dest.f.te4_tapa=1;say('La hoja tapa ese lado','Mientras una rama de hoja siga viva en un lado, sus cicatrices no se tocan. Córtala primero',5)}
+      else if(!tapa&&!dest.f.te4_cic){dest.f.te4_cic=1;say('La cicatriz','Al cortar una rama se le ve la cicatriz: pégale ahí antes de que se cierre',4)}}}}
+function ptAccion(b,R,dt){const A=R.act;A.t+=dt;const fl=PTA.suelo*T;
+  if(A.k==='latigo'){// se echa atrás (el aviso), y barre su altura de la punta a la pared
+    const av=f3M([1.1,.95,.85]);if(A.t>=av&&!A.barre){A.barre=1;sfx(160,.2,'sawtooth',.05,90);shake=Math.max(shake,5)}
+    if(A.barre){const k=Math.min(1,(A.t-av)/.32),x0=ptBase(R),x1=R.lado<0?PTA.x0*T:(PTA.x1+1)*T,xx=x0+(x1-x0)*k;A.xx=xx;
+      for(const l of llamasVivas()){const cy=(l.y+l.h/2)/T,cx=l.x+l.w/2;if(Math.abs(cy-R.y)<.75&&(R.lado<0?cx<x0&&cx>xx:cx>x0&&cx<xx))f3Dano(b,l,x0,'latigazo')}
+      if(A.t>av+.5)R.act=null}}
+  else if(A.k==='espino'){if(!A.q){const L=llamasVivas().filter(l=>(l.x+l.w/2-PTA.cx*T)*R.lado>0),P=ptPunta(R);A.q=L.sort((a,c)=>Math.hypot(a.x-P.x,a.y-P.y)-Math.hypot(c.x-P.x,c.y-P.y))[0]||masCerca(P.x,P.y)}
+    // apunta siguiendo a la llama y, a mitad del aviso, fija la puntería (la línea se queda quieta y se pone roja)
+    const av=f3M([1.15,1,.9]),P=ptPunta(R);if(A.t>=av*.5&&A.ang==null){const q=A.q;A.ang=Math.atan2(q.y+q.h/2-P.y,q.x+q.w/2-P.x);sfx(900,.05,'square',.02,1100)}
+    if(A.t>=av&&!A.dis){A.dis=1;for(const d of[-.17,0,.17])b.esp.push({x:P.x,y:P.y,vx:Math.cos(A.ang+d)*f3M([250,290,330]),vy:Math.sin(A.ang+d)*f3M([250,290,330]),t:0});sfx(1200,.06,'triangle',.03,600)}
+    if(A.t>av+.3)R.act=null}
+  else if(A.k==='fruto'){// el fruto engorda en la punta (su sombra en el suelo), cae y revienta
+    const av=f3M([1.5,1.3,1.1]);if(A.t>=av&&!A.cae){A.cae=1;b.frutos.push({x:ptPunta(R).x,y:R.y*T+10,vy:0})}if(A.t>av+.2)R.act=null}}
+function ptEspinas(b,dt){for(const e of b.esp){e.t+=dt;e.x+=e.vx*dt;e.y+=e.vy*dt;
+    for(const l of llamasVivas())if(ov(l,{x:e.x-5,y:e.y-5,w:10,h:10})){f3Dano(b,l,e.x,'espina');e.fin=1}
+    if(e.t>3||solid(get(Math.floor(e.x/T),Math.floor(e.y/T))))e.fin=1}
+  b.esp=b.esp.filter(e=>!e.fin)}
+function ptFrutos(b,dt){const fl=PTA.suelo*T;for(const f of b.frutos){f.vy+=1400*dt;f.y+=f.vy*dt;
+    for(const l of llamasVivas())if(ov(l,{x:f.x-12,y:f.y-12,w:24,h:24})){f3Dano(b,l,f.x,'fruto');f.fin=1}
+    if(f.y>=fl-6){f.fin=1;b.charcos.push({x:f.x,t:0,vida:f3M([2.8,3.3,3.8]),w:f3M([2.4,2.8,3.2])*T});burst(f.x,fl-6,'#c05050',16,200,-80);sfx(220,.12,'sine',.05,120)}}
+  b.frutos=b.frutos.filter(f=>!f.fin)}
+function ptCharcos(b,dt){const fl=PTA.suelo*T;for(const c of b.charcos){c.t+=dt;if(c.t>c.vida)c.fin=1;
+    for(const l of llamasVivas())if(l.onG&&Math.abs(l.x+l.w/2-c.x)<c.w/2&&l.y+l.h>fl-6)f3Dano(b,l,c.x,'savia')}
+  b.charcos=b.charcos.filter(c=>!c.fin)}
+/* la tercera fase: el esqueje. Suelta un esqueje que cae lejos de la llama, echa raíz y crece; mientras crece, sus
+   ramitas dan latigazos en corro (un anillo avisa). Tres golpes lo cortan, y como comparte savia con el Patrón, el
+   corte le duele a él. Si madura, se une al tronco y le vuelven a brotar todas las ramas cortadas. */
+function ptEsqueje(b,dt){const E=b.esq,fl=PTA.suelo*T;E.t-=dt;
+  if(E.st==='espera'){if(E.t<=0){const q=masCerca(PTA.cx*T,fl);let x;for(let k=0;k<12;k++){x=rnd((PTA.x0+3)*T,(PTA.x1-3)*T);if(Math.abs(x-(q.x+q.w/2))>7*T&&Math.abs(x-PTA.cx*T)>3*T)break}
+      E.st='cae';E.x=x;E.y=(PTA.techo+2)*T;E.vy=0;E.crece=0;E.hp=0;E.rt=f3M([2.4,2.1,1.8]);E.ring=0;snd('dash')}return}
+  if(E.st==='cae'){E.vy+=1200*dt;E.y+=E.vy*dt;if(E.y>=fl-4){E.st='crece';E.y=fl;burst(E.x,fl,'#6a5030',14,140,-60);say('El Patrón','Mmm. Crece, hijo. Crece igual que yo.',1.6)}return}
+  if(E.st==='crece'){E.crece=Math.min(1,E.crece+dt/f3M([13,11,9]));
+    // latigazos en corro
+    E.rt-=dt;if(E.rt<=0&&!E.ring){E.ring=.01}
+    if(E.ring){E.ring+=dt;if(E.ring>=f3M([.75,.65,.55])&&!E.zas){E.zas=1;sfx(200,.15,'sawtooth',.05,100);
+        for(const l of llamasVivas())if(Math.hypot(l.x+l.w/2-E.x,l.y+l.h/2-(fl-20))<(1.6+1.2*E.crece)*T)f3Dano(b,l,E.x,'arbolillo')}
+      if(E.ring>.95){E.ring=0;E.zas=0;E.rt=f3M([2.4,2.1,1.8])}}
+    // tres golpes lo cortan
+    for(const l of llamasVivas()){if(!(l.atk>.04)||l.hitSet.has(E))continue;let k=false;const o=p;p=l;try{k=ov(atkBox(),{x:E.x-18,y:fl-30-60*E.crece,w:36,h:30+60*E.crece})}catch(e){}finally{p=o}
+      if(!k)continue;l.hitSet.add(E);E.hp++;burst(E.x,fl-20,'#a8d070',8,120,-50);sfx(700,.06,'square',.03,500);
+      if(E.hp>=3){f3Quita(b,3);b._hp0=b.hp;shake=Math.max(shake,8);say('El Patrón','¡Mmmgh! ¡Mi savia!',1.3);burst(E.x,fl-30,'#c8f080',24,220,-80);E.st='espera';E.t=f3M([3,2.6,2.2]);return}}
+    if(E.crece>=1){// madura: se une al tronco y le brotan todas las ramas
+      for(const R of b.ramas)if(R.st!=='viva'){R.st='brota';R.t=0;R.tipo=PT_TIPOS[(PT_TIPOS.indexOf(R.tipo)+1)%4]}b.cic=null;
+      say('El Patrón','Mmm… Ya es mío. Ya es igual que yo.',2);shake=Math.max(shake,10);E.st='espera';E.t=f3M([4,3.4,2.8])}}}
+function ptDibujar(b){const fl=PTA.suelo*T,cx=PTA.cx*T;ctx.save();
+  const cae=b.muerto?Math.min(1,b.muerto):0;
+  // el tronco: gris, recto, con cicatrices; un poco de vaivén
+  const tw=3*T,top=(PTA.techo+1)*T,sw=Math.sin(time*.8)*2;
+  ctx.fillStyle=b.dormido?'#4a4a42':'#5a5a50';ctx.beginPath();ctx.moveTo(cx-tw/2-10,fl);ctx.lineTo(cx-tw/2+sw,top);ctx.lineTo(cx+tw/2+sw,top);ctx.lineTo(cx+tw/2+10,fl);ctx.closePath();ctx.fill();
+  ctx.strokeStyle='#3a3a32';ctx.lineWidth=2;for(let i=0;i<7;i++){const y=top+20+i*55;ctx.beginPath();ctx.moveTo(cx-tw/2+6,y);ctx.quadraticCurveTo(cx,y+8,cx+tw/2-6,y-4);ctx.stroke()}
+  // las cicatrices de injerto (la abierta, en carne viva)
+  for(const R of b.ramas){const X=ptBase(R),Y=R.y*T,ab=b.cic&&b.cic.lado===R.lado&&Math.abs(b.cic.y-R.y)<.1;
+    ctx.fillStyle=ab?'#c8f080':'#3a3a30';ctx.beginPath();ctx.ellipse(X,Y,10,14,0,0,TAU);ctx.fill();
+    if(ab){const tapa=b.ramas.some(Q=>Q.lado===R.lado&&Q.tipo==='hoja'&&Q.st==='viva');ctx.globalCompositeOperation='lighter';glow(X,Y,40,tapa?'#808060':'#d8ff90',.3+.15*Math.sin(time*10));ctx.globalCompositeOperation='source-over';
+      if(tapa){ctx.strokeStyle='#a8c070';ctx.lineWidth=2;ctx.beginPath();ctx.arc(X,Y,18,0,TAU);ctx.stroke()}}}
+  // las ramas
+  for(const R of b.ramas){if(R.st==='cortada')continue;const X0=ptBase(R),Y=R.y*T,P=ptPunta(R),cr=R.st==='brota'?Math.min(1,R.t/.8):1,X1=X0+(P.x-X0)*cr;
+    const A=R.act;let atr=0;if(A&&A.k==='latigo'&&!A.barre)atr=Math.min(1,A.t/.8)*20*-R.lado;
+    const col={latigo:'#7a5a30',espino:'#5a4a3a',fruto:'#4a6a30',hoja:'#3a7a30'}[R.tipo];ctx.strokeStyle=R.hit>0?'#f0f0c0':col;ctx.lineWidth=R.tipo==='latigo'?6:8;
+    ctx.beginPath();ctx.moveTo(X0,Y);ctx.quadraticCurveTo((X0+X1)/2+atr,Y-14,X1+atr,Y+Math.sin(time*2+R.a)*4);ctx.stroke();
+    if(R.tipo==='espino'){ctx.fillStyle='#d8c8a8';for(let i=1;i<6;i++){const x=X0+(X1-X0)*i/6;ctx.beginPath();ctx.moveTo(x,Y-6);ctx.lineTo(x+3,Y-14);ctx.lineTo(x+6,Y-6);ctx.fill()}
+      if(A&&A.q&&!A.dis){const q=A.q;ctx.setLineDash([6,6]);ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(P.x,P.y);
+        if(A.ang==null){ctx.strokeStyle=`rgba(255,220,180,${.3+.3*Math.sin(time*20)})`;ctx.lineTo(q.x+q.w/2,q.y+q.h/2)}
+        else{ctx.strokeStyle='rgba(255,90,70,.75)';ctx.lineWidth=3;for(const d of[-.17,0,.17]){ctx.moveTo(P.x,P.y);ctx.lineTo(P.x+Math.cos(A.ang+d)*14*T,P.y+Math.sin(A.ang+d)*14*T)}}
+        ctx.stroke();ctx.setLineDash([])}}
+    if(R.tipo==='hoja'){ctx.fillStyle='#5aa040';for(let i=1;i<=3;i++){const x=X0+(X1-X0)*i/3.2;ctx.beginPath();ctx.ellipse(x,Y-10,16,9,R.lado*.4,0,TAU);ctx.fill()}}
+    if(R.tipo==='fruto'){const k=A&&A.k==='fruto'&&!A.cae?Math.min(1,A.t/f3M([1.5,1.3,1.1])):.25;ctx.fillStyle='#c04848';ctx.beginPath();ctx.arc(X1,Y+10+10*k,6+10*k,0,TAU);ctx.fill();
+      if(A&&A.k==='fruto'&&!A.cae){ctx.fillStyle=`rgba(120,30,30,${.15+.35*k})`;ctx.beginPath();ctx.ellipse(X1,fl-2,14+18*k,4,0,0,TAU);ctx.fill()}}
+    if(R.tipo==='latigo'){ctx.strokeStyle='#a07840';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(X1+atr,Y);ctx.quadraticCurveTo(X1+atr+R.lado*20,Y+16,X1+atr+R.lado*34,Y+4);ctx.stroke();
+      if(A&&!A.barre){ctx.fillStyle=`rgba(255,220,160,${.08+.18*Math.min(1,A.t/.8)})`;const x0=X1,x1=R.lado<0?PTA.x0*T:(PTA.x1+1)*T;ctx.fillRect(Math.min(x0,x1),Y-.75*T,Math.abs(x1-x0),1.5*T)}
+      if(A&&A.barre&&A.xx!=null){ctx.strokeStyle='rgba(255,230,180,.8)';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(X1,Y);ctx.lineTo(A.xx,Y+Math.sin(time*40)*3);ctx.stroke()}}}
+  // espinas, frutos y charcos de savia
+  ctx.fillStyle='#e8d8b8';for(const e of b.esp||[]){ctx.save();ctx.translate(e.x,e.y);ctx.rotate(Math.atan2(e.vy,e.vx));ctx.beginPath();ctx.moveTo(8,0);ctx.lineTo(-6,-3);ctx.lineTo(-6,3);ctx.fill();ctx.restore()}
+  ctx.fillStyle='#c04848';for(const f of b.frutos||[]){ctx.beginPath();ctx.arc(f.x,f.y,14,0,TAU);ctx.fill()}
+  for(const c of b.charcos||[]){const a=c.vida-c.t<.8?(c.vida-c.t)/.8:1;ctx.fillStyle=`rgba(150,40,40,${.55*a})`;ctx.beginPath();ctx.ellipse(c.x,fl-2,c.w/2,6,0,0,TAU);ctx.fill();
+    ctx.fillStyle=`rgba(255,160,140,${.3*a})`;ctx.fillRect(c.x-c.w/3,fl-5,c.w/1.5,1.5)}
+  // el esqueje (tercera fase)
+  const E=b.esq;if(E&&E.st!=='espera'){const h=E.st==='cae'?30:30+60*E.crece,y=E.st==='cae'?E.y:fl;
+    ctx.strokeStyle='#5a5a50';ctx.lineWidth=4+5*E.crece;ctx.beginPath();ctx.moveTo(E.x,y);ctx.lineTo(E.x,y-h);ctx.stroke();
+    ctx.strokeStyle='#6a8a40';ctx.lineWidth=3;for(let i=0;i<3+E.crece*4;i++){const a=i*1.3+time*.5,r=10+24*E.crece;ctx.beginPath();ctx.moveTo(E.x,y-h*.6-i*4);ctx.lineTo(E.x+Math.cos(a)*r,y-h*.6-i*4-Math.abs(Math.sin(a))*12);ctx.stroke()}
+    if(E.st==='crece'){ctx.strokeStyle='rgba(200,240,150,.6)';ctx.lineWidth=3;ctx.beginPath();ctx.arc(E.x,fl+8,22,Math.PI,Math.PI+Math.PI*E.crece);ctx.stroke();
+      if(E.ring){const k=Math.min(1,E.ring/f3M([.75,.65,.55]));ctx.strokeStyle=`rgba(255,220,160,${.25+.5*k})`;ctx.lineWidth=2;ctx.beginPath();ctx.arc(E.x,fl-20,(1.6+1.2*E.crece)*T,0,TAU);ctx.stroke()}}}
+  if(cae){ctx.fillStyle=`rgba(10,12,8,${.4*cae})`;ctx.fillRect(cx-tw,top,tw*2,fl-top)}
+  ctx.restore()}
+// en el Tronco, la cámara baja para que se vea todo el tronco y el suelo
+{const f0=clampCam;clampCam=function(){f0.apply(this,arguments);if(boss&&boss.alive&&boss.kind==='patron')cam.y=Math.min(H*T-VH,(PTA.suelo+2)*T-VH)}}
 /* ---------- El Rellano de las Tres: el primer cruce de las tres historias ----------
    Un ensanche del pozo que baja de La Rejilla a la Hullera (cap. XI, x 166–167), justo en la roca que separa la sala del
    Sin Destino (Pavesa) del Semillero (Tea). La misma escena se ve desde las tres historias, cada una a su manera:

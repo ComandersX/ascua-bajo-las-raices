@@ -248,6 +248,20 @@ Cambios que ya se pueden probar en la web y que entrarán en la próxima versió
   - **Nevisca** hiela el suelo: resbalas, cuesta arrancar y cuesta frenar.
   - **Tizón** encadena tajos de tres en tres, pero si le golpeas mientras prepara uno, lo desarmas: queda aturdido y le haces más daño.
   - El modo cambia cuánto aprieta cada una: el compás es más rápido, hay más cirios y más duros, el polvo y las raíces llegan más a menudo y duran más.
+- **Los doce jefes de capítulo también tienen tercera fase**, y ninguna se parece a otra ni a lo que ya hacían. Con menos de un tercio de vida:
+  - **El Apagavelas** apaga llamas: si te hace daño te deja sin llama, y sin llama no puedes golpear ni lanzar nada hasta que te arrimes a un candelero encendido o a otra llama (o hasta que tu mecha prenda sola). Cada candelero que tapa suelta una voluta de humo que te busca y también te apaga.
+  - **El Copista** firma: suelta la pluma, que vuela tras de ti escribiendo, y la tinta fresca quema un rato. Dos golpes a la plumilla la tiran y la tinta le salpica a él.
+  - **El Fiel** dicta sentencia: la balanza se inclina a tu favor (dorada: tus golpes pesan el doble) o en tu contra (roja: tu golpe le cura y te carga de lastre). Hay que elegir cuándo dejarse lanzar hasta su cabeza.
+  - **La Hilandera** cose el suelo con una aguja enorme que entra y sale de pared a pared. Antes se marcan las puntadas: ponte donde la aguja va por debajo, o bajo lo alto del arco.
+  - **La Docena** pide orden: las iguales se encienden una tras otra y hay que golpearlas en ese orden. Si aciertas, la de verdad se resiente; si te equivocas o tardas, la fila te castiga.
+  - **La Horaria** espesa el tiempo entre sus dos agujas: dentro de esa cuña te mueves despacio, y la cuña gira con el reloj.
+  - **La Carcelera** suelta a los presos, que arrastran sus cadenas hacia ti, y ella los oye. Un golpe los libera: corren gritando hasta la otra pared y ella va tras ellos, de espaldas a ti.
+  - **La Espejera** pelea con tu reflejo: hace lo mismo que tú al otro lado de la sala, y si su golpe la alcanza, la deslumbra. Pero su luz también te hace daño si da en tu reflejo.
+  - **La Sopladora** pierde aire: sale disparada rebotando por toda la sala (se ve antes por dónde arranca) y al acabar se queda flácida, que es cuando la aguja le entra.
+  - **La Cernedora** entierra brasas en la ceniza. Resbalan con la artesa, brillan cada vez más y revientan en una llamarada. Si las golpeas antes, salen volando hacia su cabeza.
+  - **La Grisú** te pega su grisú: si te alcanza, se te queda encima y va a estallar. Llévaselo y golpéala para que le estalle a ella antes que a ti.
+  - **El Calafate** te hace un casco a tu medida: pone la quilla bajo tus pies y va alzando las cuadernas y las tablas. Si no sales a tiempo, te encierra y te embrea dentro hasta que lo rompas a golpes (desde fuera también se puede ayudar).
+  - Como con los guardianes, el modo cambia cuánto aprieta cada uno.
 - **Los tres modos suben.** Brasa tranquila deja de ser un paseo: las criaturas aguantan un golpe más, los guardianes tienen su vida y su velocidad normales, estás menos rato intocable tras un golpe y curarse cuesta algo más. Llama firme y Rescoldo final dan más vida a los guardianes y encarecen curarse.
 
 **Añadido (tu viaje)**

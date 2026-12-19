@@ -15,6 +15,21 @@ Las versiones para descargar están en [Releases](https://github.com/ComandersX/
 
 Cambios que ya se pueden probar en la web y que entrarán en la próxima versión para Windows y móvil.
 
+**Añadido (técnicas de combate)**
+- **Técnicas: combos de varias teclas.** Además del golpe de siempre, ahora se pueden encadenar siete técnicas, cada una con su secuencia y su espera:
+  - **Tres pabilos** (golpe, golpe, golpe): el tercer tajo seguido barre por delante, más ancho y más fuerte.
+  - **Mecha al cielo** (↓ ↑ golpe, en el suelo): lanza por los aires a lo que tienes delante.
+  - **Estocada de vela** (embestir y golpe): te lanzas a fondo y atraviesas todo lo que hay en línea.
+  - **Gota de cera** (↓ ↓ golpe, en el aire): caes a plomo y, al tocar el suelo, levantas una onda de cera a los dos lados.
+  - **Remolino** (← → ← golpe, o → ← → golpe): giras con el arma y golpeas a los dos lados.
+  - **Salto de pavesa** (salto, salto y golpe): tras el doble salto, giras en el aire y golpeas en círculo.
+  - **Eco de mecha** (habilidad E y golpe enseguida): un eco de sombra repite el tajo.
+- **La tienda de los faroles tiene una pestaña nueva, «Técnicas»** (← → para cambiar de pestaña). Cada técnica enseña sus teclas, que se encienden al ritmo al que hay que pulsarlas, qué hace y cuándo usarla. Tres pabilos y Mecha al cielo se saben desde el principio; las demás se aprenden con 50 de ámbar. Cada técnica tiene tres niveles:
+  - **Nivel 1:** la aprendes.
+  - **Nivel 2** (120 de ámbar): se abre su **rama**, tres variantes con una ventaja y un inconveniente cada una. Por ejemplo, Tres pabilos puede ser Abanico (barre también por detrás, pero pega algo menos), Tajo que prende (deja ardiendo, pero no empuja) o Compás (devuelve brillo y alarga el combo, pero tarda más en volver). Eliges una y **la cambias gratis en cualquier farol** cuando quieras.
+  - **Nivel 3** (220 de ámbar, con dos guardianes vencidos): +30 % de daño y espera un 25 % más corta.
+- Las técnicas cuentan para el combo, el crisol y el inventario como cualquier golpe, y se guardan con la partida. Las usa la primera llama; las demás llamas, en compañía o en línea, siguen con el golpe de siempre.
+
 **Cambiado (lo que pedían los jugadores)**
 - **Los guardianes vuelven a curarse del todo si los dejas tranquilos.** Es una regla del juego y se queda: tras 7 segundos sin recibir golpes, el guardián recobra vida (del 3 % al 5 % por segundo) hasta quedar al 100 %. Un golpe lo corta en seco. No se cura mientras está escondido, ni mientras estás caída, y espera mientras está agotado o cambiando de fase. Se quitan el tope del 10 % por combate y el del tercio que se habían puesto poco antes. Los jefes de capítulo también se curan hasta el 100 %. Como a la mayoría sólo se les puede golpear en ciertos momentos (al Fiel cuando suelta una pesa, a la Horaria desde el eje, a la Grisú con explosiones…), con ellos cuenta como ataque cualquier tajo que des, acierte o no: si dejas de atacar 7 segundos, se curan; mientras sigas peleando, no. Pasa igual con los jefes de Pavesa y Tea: el Sin Destino, la Glotona, la Cortamechas y el Rizoma.
 - **Los combos dan más margen.** Tienes 2,2 segundos para el siguiente golpe (antes, 1,2). Un tajo al aire ya no rompe el combo: sólo le quita medio segundo. Con un remate listo, la ventana se alarga a 3,5 segundos para que dé tiempo a rematar. Además, los enemigos ya no salen cada vez más lejos con cada golpe del combo, así que el siguiente golpe llega.

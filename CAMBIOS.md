@@ -362,6 +362,28 @@ Cambios que ya se pueden probar en la web y que entrarán en la próxima versió
 - **Cuentas ajustadas.** Recorriendo los capítulos una vez, sin volver a cazar, se llega justo al calor que pide cada uno en Llama firme. Para ir sobrado hay que volver a por criaturas, secretos y cofres. Mejorarlo todo cuesta mucho más que el camino.
 - Las partidas de antes reciben materiales por cada guardián que ya vencieron, para poder fundir enseguida lo que piden los capítulos a los que ya llegaron.
 
+**Añadido (encargos de los vecinos, en las tres partes)**
+- **Cada día de juego, hasta tres vecinos te piden algo.** Un día dura diez minutos de juego y empieza al descansar en un farol. Solo piden los vecinos con los que ya hablaste.
+- **Siete clases de encargo, nunca dos iguales el mismo día:**
+  - Limpiar una zona de criaturas.
+  - Derrotar unas cuantas sin que te toquen.
+  - Derrotar tres en pocos segundos.
+  - Recoger cosas perdidas por el suelo.
+  - Llevar un paquete del vecino a otra zona antes de que se acabe el tiempo.
+  - Ganar una revancha a un guardián.
+  - Terminar una Cera Perdida.
+
+  Tampoco se repite el mismo encargo en la misma zona de un día para otro.
+- **Si fallas, puedes volver a intentarlo.** Si te tocan, el encargo se estropea hasta que descansas. Si se te acaba el tiempo, el paquete vuelve con el vecino. El tiempo se para en las pausas y las escenas.
+- **Se ven en el mapa y en pantalla.** En el mapa hay una lista abajo a la izquierda y cada zona sale marcada, con las cosas perdidas y el paquete. En pantalla, en pequeño, cuando estás en su zona.
+- **Pagan ámbar** y, en la historia principal, un poco de material del crisol. Cada cinco encargos de un mismo vecino, el doble.
+- Tres logros nuevos de encargos.
+
+**Cambiado (conseguir algo)**
+- **Al recoger un objeto ya no hay fogonazo blanco ni explosión de cuadraditos.** Lo que recoges sube en un arco de luz hasta tu llama y se funde con ella: la llama se aviva y se abren unas ondas finas.
+- **El aviso es una cinta de cera.** Dos hilos dorados se tienden desde el centro, el objeto aparece en un medallón con rayos de luz y el nombre se escribe de izquierda a derecha. De la cinta caen gotas de cera. Mientras dura, los demás avisos esperan su turno.
+- **El aviso de logro tiene el mismo estilo**, en pequeño y arriba.
+
 **Añadido (revanchas con rango, en las tres partes)**
 - **Revanchas con rango: bronce, plata y oro.** Al pedirle la revancha a un eco eliges el rango. Bronce es ganarle sin más. Plata, ganarle con una condición, y oro, con dos:
   - **Como mucho dos golpes:** al tercero que te den, se acaba.

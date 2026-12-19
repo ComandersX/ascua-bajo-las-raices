@@ -236,6 +236,32 @@ Cambios que ya se pueden probar en la web y que entrarán en la próxima versió
   - Se alza y saca una lengua de dientes, larga y a ras de suelo, que se esquiva saltando. Al arrastrarse, aparta de un empujón a quien se le pone delante.
   - En la segunda mitad pone huevos, y las crías van a mordisquear las macetas. Un golpe las aplasta.
 - Al vencerla, Tea gana el agarre a las paredes y los brotes del Invernadero prenden. Liquen le da la vuelta a la etiqueta de la maceta de Tea y lee lo que nadie quiso apuntar en el registro. Con eso, la historia de Tea queda completa por ahora.
+- **El Rellano de las Tres: las historias se cruzan.** Bajo la Rejilla, el pozo que lleva a la Hullera se ensancha en una sala donde se encuentran las tres llamas, cada una por su camino: Pavesa entra por un muro de lacre, Tea por las raíces y Ascua baja por el pozo. Cada una vive el encuentro desde su lado.
+  - Si juegas con Pavesa o con Tea, la otra se queda contigo un trecho, llevada por el juego: te sigue, salta, pelea y se cura sola. Cada una tiene su reja en el suelo, y solo se abre encendiendo los dos braseros a la vez, uno cada llama.
+  - Si juegas con Ascua, las otras dos se van por sus rejas y ella sigue sola por el pozo, como siempre.
+  - Las llamas que lleva el juego no cuentan como jugadoras: no suben la dificultad del juego en compañía, no votan en los destinos y no dan el logro «Dos llamas».
+- **Pavesa, capítulo II: La Candelería.** Bajo su reja, el Bajante del Lacre lleva a la vieja escuela de las encendedoras del Faro. Tea la acompaña hasta el pozo y allí se despiden.
+  - **Velas de puente:** al golpear una vela al borde de un hueco, vierte un puente de cera sobre el foso hirviendo. Aguanta unos segundos y se funde desde la punta.
+  - **Moco, el farolero:** vive en su cuarto, al fondo de la Candelería, y te da una misión, «Cabos de vela». Al final te cuenta quién era Centella, la encendedora del Faro que tuvo una hija con un cerero, y adónde se la llevaron.
+  - **La Cortamechas, jefa de Pavesa:** unas tijeras de despabilar del tamaño de la sala, las que el Consejo usaba para recortar las mechas «torcidas». Pelea como ningún otro guardián:
+    - Anda abriéndose y cerrándose como un compás.
+    - Da tijeretazos tumbada a dos alturas: a ras de suelo se saltan, y a media altura se esquivan quedándote abajo.
+    - Cuando se queda clavada, el gozne baja y es lo único que se le puede golpear.
+    - **Despabila:** te corta la mecha, te roba brillo y energía y te hace golpear más despacio un rato.
+    - En la segunda mitad suelta la caja apagadora, que avisa con su sombra y te atrapa si te pilla debajo.
+  - Al vencerla, Pavesa gana la embestida, y la historia de Pavesa queda completa por ahora.
+- **Tea, capítulo II: Las Raíces Madre.** Bajo su reja, la Galería de las Raíces y el Pozo de la Raíz, que se sube con el agarre a las paredes, bajan al Herbario Hundido. Pavesa la acompaña hasta el pozo y allí se despiden.
+  - **Semillas de raíz:** coges una semilla de una vaina y la plantas con ↑ en la tierra blanda. Crece una enredadera con hojas que se pueden pisar, una a cada lado, para subir adonde no llega el salto. Solo llevas una semilla a la vez.
+  - **Turba, la del registro:** vive en la Casa de Turba y te da una misión, «Etiquetas sin maceta». Tea es un injerto de dos fuegos, y el registro que lo cuenta se lo tragó el Rizoma.
+  - Para llegar a él, una raíz viva tiene que tocar el nudo de las Raíces Madre: se aparta y abre una trampilla.
+  - **El Rizoma, jefe de Tea:** un tubérculo que cuelga del techo de la Bóveda. Pelea como ningún otro guardián:
+    - Viaja por su raíz madre entre tres anclas. Solo se le puede pegar en la yema, y solo cuando está anclado. Para llegar a la yema hay que trepar por una enredadera plantada debajo.
+    - Mientras viaja, lanza latigazos de raíz a ras de suelo, que avisan con una grieta, y suelta bulbillos que avisan con su sombra y echan brotes que pinchan.
+    - Si le pegas muchas veces seguidas, se sacude y te tira de la enredadera.
+    - En la segunda mitad estrangula la enredadera de debajo. El Escudo de Cera de Tea la protege.
+    - Mientras viaja no se puede curar: solo se recupera si lo dejas tranquilo con la yema a tiro.
+  - Al vencerlo, Tea gana el rebrote (el doble salto). Turba lee el registro, y la historia de Tea queda completa por ahora.
+- Moco y Turba dicen la misma frase: a la madre de Pavesa y a los padres de Tea se los llevaron «por el pozo de las vetas, al carbón». Es la Hullera, el capítulo XI de Ascua.
 
 **Cambiado (más difícil, sin repetir)**
 - **Caer cuesta: tu cera se enfría.** Al caer, el brillo y la energía de la definitiva que llevabas se cuajan dentro de ti como **cera fría**. Vuelves al farol sin poder usarlos, y el fuego de tus propios golpes los vuelve a fundir: cada golpe que das devuelve un poco, sin tener que volver a ningún sitio. Llevas goterones grises encima mientras te quede cera fría, y el marcador dice cuánta. Al volver a caer, la costra se agrieta y se desprende una parte: nada en Brasa tranquila, una cuarta parte en Llama firme y la mitad en Rescoldo final. Se guarda con la partida. (En compañía, de momento, caer sigue sin costar nada.)

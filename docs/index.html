@@ -4361,8 +4361,10 @@ let coop=null,coopJoin=null,golpeJ=null;
    alguna entra o se va. Los enemigos y guardianes aguantan ×N golpes; desde ×3 cada golpe quita dos llamas;
    en ×4 todo va más deprisa y el rescoldo se enfría antes. El invitado en línea usa la del anfitrión. */
 let coopMult=2;try{const v=+localStorage.getItem('ascua-coopmult');if(v>=2&&v<=4)coopMult=v}catch(e){}
-const multN=()=>Math.max(2,Math.min(4,unidas().length+1));
-const multV=()=>!coop?1:(typeof redInv==='function'&&redInv())?(coop.mult||2):multN(),dmgV=()=>multV()>=3?2:1,spdV=()=>[1,1,1.08,1.14,1.22][multV()];
+// las llamas que lleva la IA (principal/i_ia_llamas.js) no cuentan: la dificultad es por persona
+const unidasP=()=>unidas().filter(s=>s.pad!=='ia');
+const multN=()=>Math.max(2,Math.min(4,unidasP().length+1));
+const multV=()=>!coop||!unidasP().length?1:(typeof redInv==='function'&&redInv())?(coop.mult||2):multN(),dmgV=()=>multV()>=3?2:1,spdV=()=>[1,1,1.08,1.14,1.22][multV()];
 const tRescoldo=()=>15*RITMO()*(multV()>=4?.6:1);
 function cambiarMult(d){say('Dificultad en grupo',`Es una por llama: sois ${unidas().length+1}, así que ×${multV()}`,3);snd('blip',420)}
 const P2={w:18,h:28,down:0,hp:5,maxHp:5,ess:0,face:1,x:0,y:0},P3={...P2},P4={...P2};
@@ -4474,7 +4476,7 @@ function reavivar(q){
 function coopDescanso(){if(!coop)return;P1.down=0;P1.rev=0;for(const s of unidas()){const q=s.q;q.down=0;q.rev=0;q.maxHp=P1.maxHp;q.hp=q.maxHp}}
 function coopStep(dt){
   if(!coop)return;
-  if(!(typeof redInv==='function'&&redInv()))coop.mult=multN();
+  if(!(typeof redInv==='function'&&redInv()))coop.mult=unidasP().length?multN():1;
   for(const s of unidas()){s.q.maxHp=P1.maxHp;if(s.q.hp>s.q.maxHp)s.q.hp=s.q.maxHp}
   const J=jugadores();
   for(const q of J){
@@ -4722,7 +4724,7 @@ function curaLuz(q,ch,lk){
     ctx.fillStyle=lc[2];ctx.globalAlpha=ok;ctx.beginPath();ctx.arc(cx*(ok)+0*(1-ok),-17+e*2,3*ok+.5,0,TAU);ctx.fill();ctx.globalAlpha=1}
   ctx.restore()}
 /* las llamas que votan en las decisiones, además de J1: las plazas encendidas */
-const votantes=()=>unidas().filter(pl=>!pl.q.down);
+const votantes=()=>unidas().filter(pl=>!pl.q.down&&pl.pad!=='ia');
 /* ---------- destino: decisiones, plazos, méritos y ramas al azar ----------
    Una línea de diálogo puede ser una pregunta:
      {q:'texto', o:[{t:'opción', id:'bandera', v:valor, l:[líneas que siguen], f:()=>efecto, c:()=>visible}]}
@@ -7840,7 +7842,7 @@ function listaLogros(){
   G('Destino','decisiones','Sin vuelta atrás','Toma cinco decisiones en una misma partida',()=>dest.dec.length>=5);
   G('Dificultad','dif1',`Terminar en «${DIFF[1].n}»`,'Completa la historia en esa dificultad o más',()=>ganado&&diff>=1);
   G('Dificultad','dif3',`Terminar en «${DIFF[DIFF.length-1].n}»`,'Completa la historia en la dificultad más alta',()=>ganado&&diff>=DIFF.length-1);
-  G('Dos llamas','coop','Dos llamas','Juega con una segunda llama',()=>!!coop);
+  G('Dos llamas','coop','Dos llamas','Juega con una segunda llama',()=>!!coop&&unidas().some(s=>s.pad!=='ia'));
   G('Dos llamas','coop3','Tres llamas','Jugad tres llamas a la vez',()=>(dest.f.coopN||0)>=3);
   G('Dos llamas','coop4','Cuatro llamas','Jugad cuatro llamas a la vez',()=>(dest.f.coopN||0)>=4);
   G('Dos llamas','reavivar','Vuelve a arder','Reaviva a la otra llama desde su rescoldo',()=>(dest.f.reavivadas||0)>0);
@@ -16587,6 +16589,886 @@ function glDibujar(b){
   glConcha(scx,fl-30*K-(b.st==='pone'?4+3*Math.sin(time*20):0),f,mu,b.st==='hierveT',28*K);ctx.restore();
   if(b.dormido)return;
   if(b.alive&&!b.hidden){ctx.save();ctx.globalCompositeOperation='lighter';glow(hx,fl-18,30,'#d8ffd0',.12);ctx.restore()}}
+/* ---------- llamas que lleva la IA ----------
+   Una llama compañera ocupa una plaza del juego en compañía, como un mando más: pad 'ia'. Cada fotograma, iaPensar
+   decide qué botones pulsa (los mismos que una persona: l r u d j a s h g k), y updatePlayer la mueve como a cualquiera.
+     iaUnir('tea',{lado})   la trae junto a la llama que juegas (lado -1: detrás, 1: delante)
+     iaDejar('tea')         se va (sin 'tea', se van todas las de la IA)
+   Lo que hace: te sigue, salta lo que tú saltas, pelea con lo que tienes cerca, se cura cuando está baja y nada amenaza,
+   reaviva tu rescoldo si caes, usa su habilidad (E) y su definitiva (T) cuando toca; Tea guarda la cúpula para cuando
+   estás en apuros. No cuenta para la dificultad en grupo, no vota en las decisiones ni da logros de compañía. */
+const iaPlazas=()=>typeof PLAZAS==='undefined'?[]:PLAZAS.filter(s=>s.pad==='ia');
+const humanas=()=>typeof PLAZAS==='undefined'?[]:PLAZAS.filter(s=>s.pad!=null&&s.pad!=='ia');
+const iaDe=ch=>iaPlazas().find(s=>s.ch===ch)||null;
+function iaUnir(ch,o={}){
+  const ya=iaDe(ch);if(ya)return ya;
+  const s=plazaLibre();if(!s)return null;
+  s.pad='ia';s.ch=ch;vaciar(s.down);vaciar(s.hit);
+  s.ia={t:0,jh:0,quieto:0,ox:0,lado:o.lado||-1,golpeT:0,hz:0,ult:0,saltoT:0};
+  if(!coop)coop={mult:1};coop.pad=PLAZAS[0].pad;
+  const q=s.q;colocarUna(s);q.ess=o.ess!=null?o.ess:60;q.ult=o.ult||0;q.inv=1;
+  juntoA(q,s.n,P1,s.ia.lado);q.face=P1.face;
+  burst(q.x+q.w/2,q.y+q.h/2,(hzDe&&hzDe(ch).col)||'#ffd59a',26,200,-60);snd('chime');
+  return s}
+function iaDejar(ch){for(const s of iaPlazas())if(!ch||s.ch===ch){s.ch=null;s.ia=null;dejarJ(s,true)}}
+// la llama de una plaza de la IA es la suya, no la que toque por orden
+{const f0=chDe;chDe=function(s){return s&&s.pad==='ia'&&s.ch?s.ch:f0.apply(this,arguments)}}
+// la cámara y el hilo de luz siguen a quien juega
+{const f0=camJ2;camJ2=function(){if(coop&&!humanas().length)return null;return f0.apply(this,arguments)}}
+{const f0=hiloLider;hiloLider=function(){if(coop&&!humanas().length)return hiloL=P1;return f0.apply(this,arguments)}}
+// al cargar o empezar partida, ninguna llama de la IA se queda colgada
+{const f0=newGame;newGame=function(){iaDejar();return f0.apply(this,arguments)}}
+{const f0=loadGame;loadGame=function(){iaDejar();return f0.apply(this,arguments)}}
+
+const iaSol=(x,y)=>solid(get(Math.floor(x/T),Math.floor(y/T)));
+const iaPincho=(x,y)=>get(Math.floor(x/T),Math.floor(y/T))===2;
+// ¿hay suelo bajo ese punto, a pocas casillas?
+function iaSuelo(x,y,n){for(let k=0;k<n;k++){const t=get(Math.floor(x/T),Math.floor(y/T)+k);if(t===2)return false;if(solid(t)||t===3)return true}return false}
+function iaPensar(s,dt){
+  const q=s.q,A=s.ia,d=s.down,h=s.hit;for(const k in d)d[k]=false;
+  if(!A||q.down||state!=='play'||paused||talk)return;
+  A.t+=dt;A.golpeT-=dt;A.hz-=dt;A.saltoT-=dt;
+  const L=P1,cx=q.x+q.w/2,cy=q.y+q.h/2,lx=L.x+L.w/2,ly=L.y+L.h/2,peligro=q.inv<=0;
+  let tx=lx+A.lado*30*(L.face||1),foe=null,fd=1e9,ataca=false;
+  /* con guion (las escenas): {quieto} mira a quien juega; {tx, llega()} va a ese sitio y avisa al llegar;
+     {tx, golpe()} se queda allí y golpea cuando golpe() lo pide (encender un pebetero, por ejemplo) */
+  const G=A.guion;
+  if(G){if(G.quieto){if(q.onG)q.face=lx>cx?1:-1;return}
+    tx=G.tx;ataca=true;
+    if(Math.abs(G.tx-cx)<12&&q.onG){if(G.cara)q.face=G.cara;
+      if(G.llega&&!G.ya){G.ya=1;G.llega(s)}
+      if(G.golpe&&G.golpe(s)&&A.golpeT<=0&&q.acd<=0){h.a=true;A.golpeT=.25}}}
+  // reavivar: si la llama que juegas está en el suelo, ir a su lado y quedarse
+  else if(L.down===1)tx=lx;
+  else{
+    for(const e of enemies){if(e.dead||e.hidden||e.hp<=0)continue;const ex=e.x+e.w/2,ey=e.y+e.h/2;
+      if(Math.abs(ex-lx)>300||Math.abs(ey-ly)>170)continue;const dd=Math.abs(ex-cx)+Math.abs(ey-cy)*1.6;if(dd<fd){fd=dd;foe=e}}
+    if(boss&&boss.alive&&!boss.hidden&&!boss.dormido){const bx=boss.x+boss.w/2,by=boss.y+boss.h/2,dd=Math.abs(bx-cx)*.7+Math.abs(by-cy);if(dd<fd+120){fd=dd;foe=boss}}
+    const baja=q.hp<=Math.max(1,Math.floor(q.maxHp/3));
+    if(foe&&!(baja&&foe!==boss)){
+      const ex=foe.x+foe.w/2,ey=foe.y+foe.h/2,lado=ex>cx?1:-1,alc=foe===boss?foe.w/2+26:foe.w/2+22;
+      tx=ex-lado*alc;
+      if(Math.abs(ex-cx)<alc+40&&ey<cy-34&&ey>cy-170&&q.onG&&A.saltoT<=0){h.j=true;A.jh=.28;A.saltoT=.5}
+      if(Math.abs(ex-cx)<alc+20&&Math.abs(ey-cy)<foe.h/2+36){ataca=true;q.face=lado;
+        if(A.golpeT<=0&&q.acd<=0){h.a=true;A.golpeT=.12+Math.random()*.1;if(ey<q.y-8)d.u=true;else if(ey>q.y+q.h+8&&!q.onG)d.d=true}}
+      // la habilidad (E), con brillo de sobra y algo cerca
+      if(A.hz<=0&&(q.ess||0)>=30&&fd<260&&(!q.hbCd||q.hbCd<=0)&&(s.ch!=='tea'||fd<120)){h.g=true;A.hz=2+Math.random()*2}}
+    // la definitiva (T): Tea la guarda para cubrirte cuando vas mal; las otras, contra un guardián o un grupo
+    if((q.ult||0)>=100&&!(q.hzCd>0)&&A.hz<=0){
+      const grupo=enemies.filter(e=>!e.dead&&Math.abs(e.x-cx)<220&&Math.abs(e.y-cy)<120).length;
+      const ok=s.ch==='tea'?(L.hp<=2||(boss&&boss.alive&&L.hp<L.maxHp/2))&&Math.hypot(lx-cx,ly-cy)<90:(foe===boss&&fd<300)||grupo>=3;
+      if(ok){h.k=true;A.hz=1.5}}
+    // curarse: baja de vida, con brillo, sin nada encima y quieta en el suelo
+    if(baja&&q.onG&&(q.ess||0)>=healCost()&&!(foe&&fd<160)){d.h=true;return}
+    // mantenerse a un lado si está muy baja y hay guardián
+    if(baja&&foe===boss)tx=lx-(boss.x+boss.w/2>lx?1:-1)*60}
+  // andar
+  const dx=tx-cx,dir=dx>0?1:-1;
+  if(Math.abs(dx)>(ataca?4:14))d[dir>0?'r':'l']=true;
+  // atascada: si quiere andar y no avanza, salta; si sigue, el hilo de luz la trae
+  if(Math.abs(dx)>40&&Math.abs(q.x-A.ox)<1.5)A.quieto+=dt;else A.quieto=Math.max(0,A.quieto-dt*2);A.ox=q.x;
+  if(A.quieto>4&&!G&&L.down!==1&&!(boss&&boss.alive)){juntoA(q,s.n,L,A.lado);q.vx=q.vy=0;A.quieto=0;burst(q.x+q.w/2,q.y+q.h/2,'#ffd59a',14,160);return}
+  // saltar: si quien juega está más arriba, si hay pared o hueco delante, si hay pinchos, si viene un proyectil
+  const pie=q.y+q.h,fx=cx+dir*(q.w/2+8);
+  let salta=false;
+  if(q.onG){
+    if(!G&&ly<cy-46&&Math.abs(lx-cx)<200)salta=true;
+    if(G&&G.ty!=null&&G.ty*T<q.y-T*1.4&&Math.abs(dx)<T*5)salta=true;
+    if(Math.abs(dx)>14&&(iaSol(fx,pie-6)||iaSol(fx,pie-T-6)))salta=true;
+    if(Math.abs(dx)>14&&!iaSuelo(fx+dir*6,pie+4,4)&&(ly<=cy+40||Math.abs(lx-cx)>T*3))salta=true;
+    if(iaPincho(fx+dir*10,pie+4)||iaPincho(fx+dir*10,pie-6))salta=true;
+    if(A.quieto>.7)salta=true;
+    if(L.down===1&&Math.abs(dx)<30)salta=false}
+  for(const pr of proj){if(pr.mine||pr.de===q)continue;const px=pr.x+(pr.w||8)/2,py=pr.y+(pr.h||8)/2;
+    if(Math.abs(py-cy)<40&&Math.abs(px-cx)<110&&(pr.vx||0)*(cx-px)>0&&q.onG){salta=true;break}}
+  if(salta&&A.saltoT<=0){h.j=true;A.jh=.32;A.saltoT=.25}
+  if(A.jh>0){A.jh-=dt;d.j=true}
+  // en el aire: doble salto si aún hay que subir; salto de pared si está pegada y quiere subir
+  if(!q.onG&&q.vy>-60&&q.air>0&&A.saltoT<=0&&(ly<cy-60||(Math.abs(dx)>14&&!iaSuelo(cx+dir*20,pie+4,6)))){h.j=true;A.jh=.3;A.saltoT=.3}
+  if(q.wall&&A.saltoT<=0&&ly<cy-30){h.j=true;A.jh=.3;A.saltoT=.3}
+  // embestida para alcanzar a quien juega si se ha quedado lejos
+  if(has.dash&&Math.abs(dx)>260&&q.onG&&!foe&&Math.random()<.03)h.s=true}
+{const f0=coopStep;coopStep=function(dt){if(coop)for(const s of iaPlazas())try{iaPensar(s,dt)}catch(e){}return f0.apply(this,arguments)}}
+// la llama de la IA lleva su nombre encima, en lugar de «J2»
+const iaNombres=f0=>function(){const M={};for(const s of iaPlazas()){const c=CHARS.find(c=>c.id===s.ch);if(c)M['J'+s.n]=c.n}
+  if(!Object.keys(M).length)return f0.apply(this,arguments);
+  const ft=ctx.fillText;ctx.fillText=function(t,...a){return ft.call(this,M[t]||t,...a)};
+  try{return f0.apply(this,arguments)}finally{ctx.fillText=ft}};
+drawJ2=iaNombres(drawJ2);hudJ2=iaNombres(hudJ2);
+/* ---------- Historia de Pavesa · Capítulo II: La Candelería ----------
+   Por la Reja de los Dos Fuegos (El Rellano de las Tres) se baja al Bajante del Lacre, un pasadizo por debajo del
+   Palomar que Pavesa recorre con Tea (la lleva la IA) hasta que Tea se despide y vuelve a lo suyo. Al fondo está la
+   Candelería: la escuela de las encendedoras del Faro, las chispas que subían por cadenas a prender los candeleros de
+   toda la nación. El suelo es un foso de cera hirviendo y sólo se cruza con las velas de puente: se golpea una vela al
+   borde y vierte un puente de cera hacia el otro lado, que aguanta un rato y se funde empezando por la punta.
+   En el Cuarto del Farolero vive Moco, un farolero viejo de cera, que conoció a la encendedora que le dio su nombre a
+   Pavesa: Centella, del Faro, que encendió candeleros con alguien de la Cera. Por eso Pavesa es de dos fuegos.
+   Al fondo, la Sala de las Tijeras: las tijeras del Consejo que recortaban las mechas que ardían torcidas.
+   Región: x 2–118, filas 340–411 (a la izquierda del cap. XI, que empieza en x 121). Al vencer a la Cortamechas,
+   Pavesa gana la embestida. */
+const CNL_Y=346;
+const CNL={x0:2,x1:120,y0:340,y1:411};
+const CNL_L0=LANT.length;
+const pv2Es=()=>hiloCh==='pavesa';
+function cnlMancha(cx,cy,rx,ry,s,ymin){
+  for(let y=Math.floor(cy-ry-2);y<=cy+ry+2;y++)for(let x=Math.floor(cx-rx-2);x<=cx+rx+2;x++){
+    if(x<CNL.x0||x>CNL.x1||y<(ymin||CNL.y0)||y>CNL.y1)continue;
+    const dx=(x-cx)/rx,dy=(y-cy)/ry,d=dx*dx+dy*dy,n=hr(x*5.13+y*9.37+s)*.34+.2*Math.sin(x*.53+s)*Math.cos(y*.71+s*.4);
+    if(d<.78+n)set(x,y,0)}}
+const cnlSuelo=(x0,x1,y)=>{for(let x=x0;x<=x1;x++)set(x,y,1)};
+// las velas de puente: [x de la vela, fila del suelo donde está, hacia dónde vierte, casillas del puente]
+OBJ_MIS.cabo=['Cabo de vela','#f0d8a8'];
+const CNL_FOSO=386;
+const CNL_VELAS=[[99,CNL_FOSO,-1,12],[86,CNL_FOSO,1,12],[83,CNL_FOSO,-1,13],[69,CNL_FOSO,1,13],[66,CNL_FOSO,-1,13],[52,CNL_FOSO,1,13],[49,CNL_FOSO,-1,5],[43,CNL_FOSO,1,5]];
+capitulo({
+  id:'pv2',nivel:1.4,H0:420,
+  tallar(){
+    // El Bajante del Lacre: de la reja (x 165) baja un pasadizo bajo el Palomar hacia el oeste, y luego un pozo con repisas
+    rect(165,340,1,2,0);rect(121,341,45,4,0);for(const[x,s]of[[132,1],[146,2],[158,3]])cnlMancha(x,342.5,5,2,s,340);rect(121,341,45,4,0);cnlSuelo(121,165,345);rect(113,346,53,2,1);
+    rect(106,341,15,4,0);cnlMancha(112,342.5,6,2.2,4,340);
+    rect(106,345,7,41,0);for(let y=348;y<=383;y+=3)plat(y%2?106:111,y,2);
+    // La Candelería: una nave alta y ancha, con el foso de cera hirviendo abajo y tres pilares
+    cnlMancha(72,366,40,16,5,350);cnlMancha(50,372,18,10,6,350);cnlMancha(95,370,14,12,7,350);
+    rect(30,374,83,12,0);rect(44,386,55,6,0);cnlSuelo(30,113,392);for(let x=44;x<=98;x++)set(x,391,2);
+    for(let y=CNL_FOSO;y<=391;y++){for(let x=99;x<=113;x++)set(x,y,1);for(let x=30;x<=43;x++)set(x,y,1)}
+    for(const x0 of[83,66,49])for(let y=CNL_FOSO;y<=391;y++)for(let x=x0;x<x0+4;x++)set(x,y,1);
+    // un camino alto (opcional) con repisas, hasta un nicho con un cofre
+    plat(90,372,4);plat(78,368,4);plat(64,365,4);plat(52,362,4);rect(36,356,10,5,0);cnlSuelo(36,45,361);
+    // El Cuarto del Farolero: al oeste, tras la nave, una sala cálida y segura
+    cnlMancha(18,380,12,6,8,350);rect(8,378,23,8,0);cnlSuelo(4,30,386);
+    // Los Pabiladeros: un pozo hondo de mechas colgantes que baja hacia la sala
+    cnlMancha(16,398,10,10,9,386);rect(10,386,2,1,0);rect(8,387,6,3,0);rect(6,390,22,19,0);cnlSuelo(4,29,409);
+    for(const[x,y,w]of[[8,406,5],[15,403,5],[8,400,5],[15,397,5],[8,394,5],[10,390,4]])plat(x,y,w);
+    // el pasillo y La Sala de las Tijeras
+    rect(28,403,8,6,0);cnlSuelo(28,36,409);
+    rect(37,396,46,14,0);cnlMancha(60,396,20,3,10,393);rect(37,396,46,14,0);cnlSuelo(35,84,410);
+    for(let y=392;y<410;y++){set(36,y,y>=403&&y<409?0:1);set(83,y,1)}},
+  zonas:[['El Bajante del Lacre',104,340,62,6,'p2bajante'],['La Candelería',30,350,84,43,'p2candeleria'],
+    ['El Cuarto del Farolero',4,370,26,17,'p2farolero'],['Los Pabiladeros',4,387,30,23,'p2pabila'],
+    ['La Sala de las Tijeras',35,392,49,19,'p2tijeras']],
+  temas:{
+    p2bajante:{pal:{skyT:'#3a2e22',skyB:'#0e0a06',far:'#342a20',mid:'#221b14',near:'#15100b',fog:'#e0c49a',ray:'#fff0d0',dark:'#060403',moss:'#e8cc90',rim:'#5e4a32',acc:'#d8a838'},base:'archivo',fam:'piedra'},
+    p2candeleria:{pal:{skyT:'#40301e',skyB:'#120a04',far:'#3a2a1a',mid:'#271c12',near:'#170f08',fog:'#ffd8a0',ray:'#fff4d8',dark:'#070402',moss:'#ffd890',rim:'#6e5030',acc:'#ffb040'},
+      musica:{root:55,sc:'lyd',bpm:60,ch:[[0,2,4],[1,3,5],[4,6,8],[0,2,4]],mel:'bell',den:.18,bass:'drone',pad:.06,echo:1},base:'bronce',fam:'piedra'},
+    p2farolero:{pal:{skyT:'#46321c',skyB:'#140c04',far:'#3c2c18',mid:'#2a1e10',near:'#1a1208',fog:'#ffe0b0',ray:'#fff8e0',dark:'#080503',moss:'#ffe0a0',rim:'#70522e',acc:'#ffc860'},
+      musica:{root:57,sc:'ion',bpm:54,ch:[[0,2,4],[3,5,7],[4,6,8],[0,2,4]],mel:'box',den:.12,bass:'drone',pad:.07},base:'archivo',fam:'nido'},
+    p2pabila:{pal:{skyT:'#30261c',skyB:'#0c0805',far:'#2c2219',mid:'#1d1610',near:'#120d09',fog:'#d8c0a0',ray:'#fff0dc',dark:'#050302',moss:'#d8c098',rim:'#544232',acc:'#ffb860'},base:'pozo',fam:'piedra'},
+    p2tijeras:{pal:{skyT:'#2e2a2a',skyB:'#0a0808',far:'#2a2626',mid:'#1c1919',near:'#121010',fog:'#d0c8c0',ray:'#fff8f0',dark:'#050404',moss:'#c8c0b8',rim:'#504848',acc:'#ffc060'},base:'bronce',fam:'piedra'}},
+  lant:[[110,CNL_FOSO-1],[22,385],[12,408]],
+  tabs:[[150,344,'Grabado en el lacre del techo, al revés, como si alguien lo hubiera escrito tumbada: «Abajo enseñan a encender. Arriba sólo enseñan a obedecer».'],
+    [104,CNL_FOSO-1,'Una placa de bronce junto a la vela: «Encendedora: la vela de puente se vierte una vez y se funde por la punta. Cruza antes de que se acuerde de que es cera».'],
+    [26,408,'Unas tijeras pequeñas, oxidadas, clavadas en la roca. En el mango, a punta de aguja: «Las mechas torcidas también alumbran. Por eso las cortaban».']],
+  carteles:[['↓ La Candelería · Escuela de encendedoras',112,350],['← Cuarto del Farolero',32,384]],
+  enem:[['c',130,344],['j',145,344],['f',155,342],
+    ['f',70,362],['f',80,372],['f',57,370],['f',62,380],
+    ['s',38,CNL_FOSO-1],['j',12,408],['f',18,397],['c',22,408],['f',10,392]],
+  vecino:{id:'mocofarol',name:'Moco, el farolero',tx:14,ty:385,voz:{g:'m',e:'mayor'},
+    spec:{e:'cera',cera:'#f0e0c0',ropa:'#5a4630',ropa2:'#2a2016',acc:'farol',ojo:'#c08030',esc:.75},
+    bark:['(Se le cae una gota de cera de la nariz. Se la vuelve a pegar.)','Una vela, una mecha, una chispa. Y a subir.','¿Oyes? Ya no chisporrotea nadie.'],
+    lineas(){
+      if(dest.f.pv2_fin)return['Centella bajó por el pozo grande, el de las vetas. Dicen que allí abajo lo que se entierra no se apaga: espera.',
+        'Si la encuentras, dile que su chispa sigue saltando. Que la he visto yo.'];
+      if(beaten.despabiladera){dest.f.pv2_fin=1;return['¿Las has… roto? ¿Las tijeras? (Se sienta. Se le derrite un poco el sombrero.)',
+        'Entonces te lo debo. Escucha. La encendedora que le dio su nombre a tu carta se llamaba Centella. Del Faro, como tú. La mejor subiendo cadenas.',
+        'Y se enamoró de un cerero. De la Cera, ¿entiendes? Dos fuegos. Tuvieron una chispa pequeña, que chisporroteaba de lado. Torcida, decía el Consejo.',
+        'A Centella se la llevaron por el pozo de las vetas, al carbón. A la chispa la escondieron en la linterna del Faro, con una carta.',
+        'Esa chispa eres tú, Pavesa. Chisporroteas igual que ella.']}
+      if(dest.f.pv2_moco)return['Las velas de puente se vierten una vez. Cruza deprisa: la cera se acuerda enseguida de que es cera.',
+        'Las tijeras están al fondo de los Pabiladeros. Cortaban todo lo que ardía de lado.'];
+      dest.f.pv2_moco=1;return['¡Una chispa! ¡Una chispa de verdad, aquí abajo! Pasa, pasa. Soy Moco. Era farolero de la Candelería.',
+        'Aquí enseñaban a las encendedoras del Faro: chispas que subían por las cadenas a prender los candeleros de toda la nación.',
+        '¿Una carta? ¿«Como a la que encendía los candeleros»? (Se le cae una gota de cera. No se la pega.) Eso sólo lo decíamos de una.',
+        'No. Primero, las tijeras. Al fondo de los Pabiladeros está la Cortamechas, la que recortaba las mechas torcidas. Mientras corte, no hablo: me oye.']}},
+  mision:MB('pv2_cabos','mocofarol',{t:'Cabos de vela',cond:()=>pv2Es()&&!!dest.f.pv2_moco,
+    res:'Moco guarda los cabos de las velas de las encendedoras. Se cayeron por los Pabiladeros.',
+    of:['Ya que bajas… se me cayeron unos cabos de vela por los Pabiladeros. Eran de las encendedoras.','Tráeme tres. Las chispas no tiran nada, pero yo sí.'],
+    pasos:[{buscar:'Los Pabiladeros',n:3,o:'cabo',txt:'Recoge cabos de vela en los Pabiladeros'},
+      {txt:'Vuelve con Moco, en el Cuarto del Farolero',ok:()=>zone==='El Cuarto del Farolero'}],
+    cie:['Tres cabos. Este era de una que siempre se quemaba los dedos. Este, de una que no subía nunca. Y este…','Este tiene una muesca. Así marcaba Centella los suyos.','¿Qué hago con ellos?'],
+    q:'Moco sostiene los tres cabos de vela. ¿Qué le dices?',
+    fin:[['Enciéndelos los tres, aquí, para que se vean','encender',{faro:2},70],
+      ['Fúndelos en una vela nueva: la de todas','fundir',{cera:2},70],
+      ['Guarda el de la muesca para Centella','guardar',{cera:1,ceniza:1},70]]}),
+  etapa:{n:'Pavesa · Capítulo II',t:'La Candelería',ep:'«Una vela, una mecha, una chispa. Y a subir.»',au:'Lema de las encendedoras',
+    r:'Las encendedoras del Faro eran chispas que trepaban por cadenas para prender los candeleros de toda la nación. Las enseñaban aquí abajo, lejos de la luz alta. Cuando el Consejo decidió que una mecha torcida no debía arder, trajo unas tijeras.'},
+  abierto:()=>pv2Es()&&!!dest.f.rl_reja_pavesa,
+  hecho:()=>!!dest.f.pv2_fin,
+  objetivo:()=>pv2Objetivo(),
+  entra:1});
+function pv2Objetivo(){
+  if(!dest.f.rl_reja_pavesa)return null;
+  if(!dest.f.pv2_moco)return['Baja por el Bajante del Lacre y cruza la Candelería hasta el Cuarto del Farolero',14,385];
+  if(!beaten.despabiladera)return['Baja por los Pabiladeros hasta la Sala de las Tijeras',60,409];
+  if(!dest.f.pv2_fin)return['Vuelve con Moco, en el Cuarto del Farolero',14,385];
+  return null}
+// la historia de Pavesa sigue: su hilo pasa a 'pavesa2' (la marca de «completa» se vuelve a ganar con el capítulo II)
+{const H=HILOS.pavesa;if(H){const o0=H.objetivo;H.id='pavesa2';H.etapas=[...(H.etapas||[]),'cap_pv2'];H.vecinos=[...(H.vecinos||[]),'mocofarol'];
+  H.hecho=()=>!!dest.f.pv2_fin;H.objetivo=function(){const r=o0?o0.apply(this,arguments):null;return r||pv2Objetivo()}}}
+
+/* ---------- las velas de puente ---------- */
+const cnlVelas=CNL_VELAS.map(([x,y,d,n])=>({x,y,d,n,ext:0,t:-1,cd:0}));
+function cnlCelda(x,y,v){if(get(x,y)===v)return;set(x,y,v);for(const dx of[-1,0,1])for(const dy of[-1,0,1]){const k=Math.floor((x+dx*2)/CH)+','+Math.floor((y+dy*2)/CH);chunks.delete(k);if(chunkLights.delete)chunkLights.delete(k)}mapDirty=true}
+const cnlVelaCaja=v=>({x:v.x*T+6,y:(v.y-2)*T+8,w:T-12,h:2*T-8});
+const CNL_PUENTE={vierte:.05,dura:6.5,funde:.11};
+function cnlVelasPaso(dt){
+  for(const v of cnlVelas){
+    v.cd=Math.max(0,v.cd-dt);
+    if(v.t<0){
+      // ¿la golpea alguna llama?
+      for(const q of(typeof jugadores==='function'?jugadores():[p])){if(q.down||!(q.atk>0))continue;const o=p;p=q;let hb;try{hb=atkBox()}finally{p=o}
+        if(v.cd<=0&&ov(hb,cnlVelaCaja(v))){v.t=0;v.ext=0;burst(v.x*T+T/2,(v.y-2)*T,'#ffd070',18,200,-80);snd('heal');
+          if(!dest.f.pv2_vela){dest.f.pv2_vela=1;say('Vela de puente','Vierte un puente de cera hacia el otro lado. Se funde por la punta',4)}}}
+      continue}
+    v.t+=dt;
+    // otra vela ya vertió en el mismo hueco: no se pisan
+    if(v.t<v.n*CNL_PUENTE.vierte){const n=Math.min(v.n,Math.floor(v.t/CNL_PUENTE.vierte)+1);while(v.ext<n){v.ext++;const x=v.x+v.d*v.ext;if(get(x,v.y)===0)cnlCelda(x,v.y,3)}}
+    else if(v.t>v.n*CNL_PUENTE.vierte+CNL_PUENTE.dura){
+      const k=Math.floor((v.t-v.n*CNL_PUENTE.vierte-CNL_PUENTE.dura)/CNL_PUENTE.funde);
+      while(v.ext>0&&v.n-v.ext<k+1){const x=v.x+v.d*v.ext;if(get(x,v.y)===3&&!cnlVelasOtra(v,x))cnlCelda(x,v.y,0);
+        if(Math.random()<.5)parts.push({x:x*T+T/2,y:v.y*T+4,vx:rnd(-20,20),vy:rnd(20,80),life:.7,max:.7,col:'#ffd890',s:3,g:300,add:0});v.ext--}
+      if(v.ext<=0){v.t=-1;v.cd=.6}}}}
+// ¿hay otra vela vertida que tape esa casilla?
+function cnlVelasOtra(v,x){for(const o of cnlVelas)if(o!==v&&o.t>=0&&o.y===v.y&&o.ext>0){const a=o.x+o.d,b=o.x+o.d*o.ext;if(x>=Math.min(a,b)&&x<=Math.max(a,b))return true}return false}
+// el paso de la reja al Bajante toca el pozo de la Hullera: en las partidas de las otras llamas es roca
+function cnlCerrarPaso(){if(pv2Es()&&!hiloViejo)return;for(let y=340;y<=344;y++)set(165,y,1);chunks.clear();chunkLights.clear();mapDirty=true}
+{const f0=newGame;newGame=function(){const r=f0.apply(this,arguments);try{cnlCerrarPaso()}catch(e){}return r}}
+{const f0=loadGame;loadGame=function(){const r=f0.apply(this,arguments);try{cnlCerrarPaso();if(dest.f.rl_adios_pavesa==='hablando')dest.f.rl_adios_pavesa=1}catch(e){}return r}}
+// al empezar o cargar, sin puentes
+function cnlVelasLimpiar(){for(const v of cnlVelas){v.t=-1;v.ext=0;v.cd=0}}
+{const f0=buildMap;buildMap=function(){cnlVelasLimpiar();return f0.apply(this,arguments)}}
+{const f0=step;step=function(dt){const r=f0.apply(this,arguments);try{if(state==='play'&&!paused&&Math.abs(p.y/T-370)<70&&p.x/T<170)cnlVelasPaso(dt)}catch(e){}return r}}
+function cnlVelasDibujar(){
+  for(const v of cnlVelas){const cx=v.x*T+T/2,fl=v.y*T;if(cx<cam.x-80||cx>cam.x+VW+80||fl<cam.y-80||fl>cam.y+VH+120)continue;
+    ctx.save();
+    // la vela: gruesa, con chorretones, y su mecha encendida (o una brasa si espera)
+    const h=v.t>=0?40-Math.min(10,v.t*2):44;ctx.fillStyle='#e8d8b8';ctx.fillRect(cx-9,fl-h,18,h);
+    ctx.fillStyle='#f6ead0';ctx.fillRect(cx-9,fl-h,5,h);ctx.fillStyle='#d8c098';for(const k of[-6,2,6])ctx.fillRect(cx+k,fl-h,3,8+((k*7+v.x)%9));
+    ctx.strokeStyle='#3a2a18';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(cx,fl-h);ctx.lineTo(cx,fl-h-6);ctx.stroke();
+    ctx.globalCompositeOperation='lighter';
+    if(v.cd<=0){glow(cx,fl-h-10,30,'#ffb040',.3);flame(ctx,cx,fl-h-6,.6,time*9+v.x)}
+    // el pico de la vela señala hacia dónde vierte
+    ctx.globalCompositeOperation='source-over';ctx.fillStyle='#c8a868';ctx.beginPath();ctx.moveTo(cx+v.d*9,fl-h+6);ctx.lineTo(cx+v.d*16,fl-h+10);ctx.lineTo(cx+v.d*9,fl-h+14);ctx.fill();
+    // el puente: cera clara que gotea; las casillas de la punta, más oscuras cuando están a punto de fundirse
+    for(let i=1;i<=v.ext;i++){const x=(v.x+v.d*i)*T,y=v.y*T,vieja=v.t>v.n*CNL_PUENTE.vierte+CNL_PUENTE.dura-1.5;
+      ctx.fillStyle=vieja&&i>v.ext-3?'#c8a070':'#f0dcb0';ctx.fillRect(x,y,T,9);ctx.fillStyle='#d8bc88';ctx.fillRect(x,y+7,T,3);
+      ctx.fillStyle='rgba(240,220,176,.8)';const g=(i*13+v.x)%3;if(g===0)ctx.fillRect(x+10,y+9,4,6+3*Math.sin(time*3+i))}
+    ctx.restore()}}
+// el foso: cera hirviendo, con burbujas
+function cnlFosoDibujar(){const y=391*T;if(y<cam.y-40||y>cam.y+VH+40)return;ctx.save();
+  for(let x=44;x<=98;x++){const X=x*T;if(X<cam.x-T||X>cam.x+VW+T)continue;ctx.fillStyle='#ff9a3a';ctx.fillRect(X,y+6,T,T-6);ctx.fillStyle='#ffd070';ctx.fillRect(X,y+6,T,4);
+    const u=(time*.8+x*.37)%1;ctx.globalAlpha=1-u;ctx.strokeStyle='#ffe0a0';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(X+T/2+Math.sin(x)*8,y+4-u*14,2+u*3,0,TAU);ctx.stroke();ctx.globalAlpha=1}
+  ctx.globalCompositeOperation='lighter';for(let x=48;x<=96;x+=8)glow(x*T,y,70,'#ff8030',.12);ctx.restore()}
+{const f0=drawEnemies;drawEnemies=function(){try{cnlFosoDibujar();cnlVelasDibujar()}catch(e){}return f0.apply(this,arguments)}}
+
+/* ---------- Tea acompaña a Pavesa por el Bajante del Lacre y se despide al llegar al pozo ---------- */
+{const f0=step;step=function(dt){const r=f0.apply(this,arguments);try{
+  if(state==='play'&&!paused&&!talk&&pv2Es()&&dest.f.rl_pavesa===1&&!dest.f.rl_adios_pavesa&&p.x/T<113&&p.y/T<346&&zone==='El Bajante del Lacre'){
+    dest.f.rl_adios_pavesa='hablando';
+    const lin=[['Tea','Hasta aquí.'],['Pavesa','¿Ya? ¡Pero si íbamos genial! Bueno, tú ibas genial. Yo iba hablando.'],
+      ['Tea','Huele a cera de la tuya. Lo mío huele a tierra, y está al otro lado de la reja. Vuelvo.'],
+      ['Pavesa','¿Nos volveremos a ver?'],['Tea','Las tres somos pocas. Seguro.']];
+    rlCharla(lin,()=>{dest.f.rl_adios_pavesa=1;const s=iaDe('tea');if(s){const q=s.q;burst(q.x+q.w/2,q.y+q.h/2,'#ffb070',26,220,-60);snd('dash');iaDejar('tea')}
+      say('Tea se vuelve','Pavesa sigue sola hacia la Candelería',4);saveGame()})}}catch(e){}return r}}
+
+/* ---------- la Cortamechas: jefe mediano del capítulo II de Pavesa ----------
+   Unas despabiladeras gigantes: las tijeras con cajita que recortaban y apagaban las mechas torcidas.
+   Mecánicas propias (ningún otro jefe las usa):
+   · anda como un compás: apoya una punta y voltea la otra hoja por encima (la hoja que gira quema);
+   · el tijeretazo: se tumba de lado y cierra las hojas de golpe mientras avanza, a ras de suelo (se salta) o a media
+     altura (hay que quedarse en el suelo); el aviso son las hojas abiertas que brillan y una raya a esa altura;
+   · se queda clavada: tras los tijeretazos hinca las dos puntas abiertas en el suelo y el gozne baja: es lo único que
+     se le puede golpear;
+   · despabilar: se inclina y la cajita de la punta recorta la llama: no quita vida, roba brillo y energía;
+   · segunda mitad: dos tijeretazos seguidos (uno abajo y otro arriba) y la caja apagadora, que se suelta y cae sobre
+     una llama (avisa su sombra) y la deja atrapada un momento. */
+const DPA={x0:37,x1:83,suelo:410};
+const DP_LH=150;   // largo de cada hoja
+ECHO.despabiladera=[60,409];
+const dpSuelo=()=>DPA.suelo*T;
+// las dos hojas: desde el gozne, con el ángulo de apertura y el giro de todo el conjunto (0: de pie, hojas hacia abajo)
+function dpHojas(b){const r=[];for(const s of[-1,1]){const th=b.rot+s*b.ang/2;r.push([b.px+Math.sin(th)*DP_LH,b.py+Math.cos(th)*DP_LH])}return r}
+function dpCaja(b){const th=b.rot+b.ang/2,L=DP_LH+10;return[b.px+Math.sin(th)*L,b.py+Math.cos(th)*L]}
+function dpPonerCaja(b){b.x=b.px-18;b.y=b.py-18;b.w=36;b.h=36}
+// de pie: el gozne a la altura que dan las hojas apoyadas en el suelo
+const dpDePie=b=>{b.rot=0;b.py=dpSuelo()-Math.cos(b.ang/2)*DP_LH};
+capJefe('despabiladera',{
+  nombre:'la Cortamechas',voz:{g:'f',e:'mayor'},
+  arena:{gx:36,gy:403,gh:6,x0:37,x1:83,y0:392,y1:410,name:'La Cortamechas, las tijeras del Consejo'},
+  intro:['(Unas tijeras más altas que una casa. Abren. Cierran. Abren. El ruido es seco, como de hueso.)',
+    'Chisporroteas de lado, chispa. Eso es una mecha torcida.',
+    'Las mechas torcidas gotean, ahúman, queman lo que no deben. El Consejo me hizo para enderezarlas.',
+    'No duele. Sólo te recorto un poco. Y luego otro poco. Hasta que ardas derecha. O no ardas.'],
+  corto:['(Las tijeras se abren despacio, con un chirrido.)','Otra vez de lado. Otra vez a recortar.'],
+  crear(A){const b={px:60*T,py:0,rot:0,ang:.6,max:34,face:-1,st:'espera',k:1,f2:0,snips:0,alt:0,tx:0,
+      despCd:3,conoCd:6,cono:null,paso:0,pisa:-1,brillo:0,muerto:0,hidden:true};dpDePie(b);dpPonerCaja(b);return b},
+  ia(b,dt){
+    const sp=D().spd||1,ds=dt*sp,F2=b.f2,fl=dpSuelo(),Lv=llamasVivas();b.ventanas=1;
+    b.k-=ds;b.despCd-=ds;b.conoCd-=ds;b.brillo=Math.max(0,b.brillo-dt);
+    if(b.hp<=b.max/2&&!b.f2){b.f2=1;b.conoCd=1.5;say('La Cortamechas','Más torcida de lo que pensaba. Habrá que cortar dos veces.',2.5);shake=Math.max(shake,8)}
+    const obj=masCerca(b.px,b.py),ox=obj.x+obj.w/2,lado=ox>b.px?1:-1;
+    const X0=(DPA.x0+2)*T,X1=(DPA.x1-2)*T;
+    // la caja apagadora (segunda mitad): sombra, cae, se queda un rato en el suelo
+    if(b.cono){const c=b.cono;c.t+=dt;
+      if(c.st==='sombra'&&c.t>.9){c.st='cae';c.t=0;sfx(200,.3,'square',.04,80)}
+      else if(c.st==='cae'){c.y=Math.min(fl-40,c.y0+(c.t*c.t)*2600);if(c.y>=fl-40){c.st='suelo';c.t=0;shake=8;snd('land');burst(c.x,fl,'#c8c0b8',20,220,-40);
+        const s=p;for(const q of llamasVivas())if(Math.abs(q.x+q.w/2-c.x)<34&&q.y+q.h>fl-60){p=q;try{hurt(c.x);q._dpAtrapa=1}finally{p=s}}}}
+      else if(c.st==='suelo'&&c.t>2.2)b.cono=null}
+    if(F2&&!b.cono&&b.conoCd<=0&&(b.st==='anda')){b.cono={st:'sombra',t:0,x:ox,y0:(DPA.x0)*0+fl-12*T,y:fl-12*T};b.conoCd=8;sfx(700,.4,'sine',.02,400)}
+    switch(b.st){
+      case'espera':if(b.k<=0){b.st='anda';b.k=1.6}break;
+      case'anda':{dpDePie(b);
+        // anda como un compás: un paso cada 0,5 s, la hoja de atrás pasa por encima
+        b.paso+=ds*2;const f=b.paso%1;b.ang=.55+.35*Math.sin(f*Math.PI);
+        b.px=Math.max(X0,Math.min(X1,b.px+lado*ds*(F2?120:95)));b.face=lado;
+        if(f<.5){const[hx,hy]=dpHojas(b)[lado>0?0:1];pegarPunto(hx,hy,22,b.px)}
+        if(Math.floor(b.paso)!==b.pisa){b.pisa=Math.floor(b.paso);snd('step');sfx(160,.08,'square',.03,90)}
+        if(b.k<=0){const cerca=Math.abs(ox-b.px)<190;
+          if(cerca&&b.despCd<=0&&Math.random()<.45){b.st='despT';b.k=.6;b.face=lado;sfx(900,.3,'sine',.02,1300)}
+          else{b.snips=F2?2:1;dpEmpezarSnip(b,obj)}}break}
+      case'snipT':{// tumbada, con las hojas abiertas, avisando a qué altura cortará
+        b.rot=b.face*Math.PI/2;b.ang=Math.min(.6,b.ang+ds*2);b.py=fl-b.alt;if(b.k<=0){b.st='snip';b.k=.34;b.x0=b.px;sfx(1400,.12,'sawtooth',.05,300)}break}
+      case'snip':{const t=1-b.k/.34;b.ang=Math.max(0,.6*(1-t*1.1));b.px=b.x0+b.face*t*330;
+        // corta en una franja: a ras de suelo (se salta) o a media altura (se queda una en el suelo)
+        if(b.ang<.5){const H=dpHojas(b);for(const[hx,hy]of H)pegarSeg(b.px,b.py,hx,hy,12)}
+        if(b.k<=0){shake=6;snd('break');b.snips--;if(b.snips>0){dpEmpezarSnip(b,masCerca(b.px,b.py),b.alt<50?84:22)}else{b.st='clava';b.k=F2?1.9:2.3;b.ang=.6;b.rot=0;b.px=Math.max(X0,Math.min(X1,b.px));dpDePie(b);
+          if(!dest.f.pv2_gozne){dest.f.pv2_gozne=1;say('¡Se le ve el gozne!','Con las puntas clavadas en el suelo, el gozne baja: golpéalo',2.5)}else flotar(b.px,b.py-30,'¡El gozne!','#ffc070',14)}}break}
+      case'clava':{// abierta del todo, con las puntas hincadas: el gozne baja al alcance
+        b.rot=0;b.ang=Math.min(2.5,b.ang+ds*7);dpDePie(b);b.brillo=.3;if(b.k<=0){b.st='levanta';b.k=.45}break}
+      case'levanta':{b.ang=Math.max(.6,b.ang-ds*5);dpDePie(b);if(b.k<=0){b.st='anda';b.k=F2?1.4:1.9}break}
+      case'despT':{b.rot=-b.face*.5;b.ang=.15;b.py=fl-DP_LH*.95;if(b.k<=0){b.st='desp';b.k=.35;b.x0=b.px}break}
+      case'desp':{const t=1-b.k/.35;b.rot=b.face*(1.2*Math.sin(t*Math.PI));b.px=b.x0+b.face*t*120;
+        const[cx,cy]=dpCaja(b);for(const q of llamasVivas())if(!q._dpYa&&Math.hypot(q.x+q.w/2-cx,q.y+8-cy)<32)dpDespabila(q,b);
+        if(b.k<=0){for(const q of llamasVivas())q._dpYa=0;b.st='anda';b.k=1.3;b.despCd=F2?4:5.5}break}}
+    b.hidden=b.st!=='clava';dpPonerCaja(b)},
+  muere(b,dt){b.muerto+=dt;b.hidden=true;b.cono=null;b.rot=Math.min(1.5,b.muerto*1.2)*b.face;b.ang=Math.min(2.8,.6+b.muerto*2);b.py=Math.min(dpSuelo()-12,b.py+dt*120);dpPonerCaja(b)},
+  limpiar(b){b.cono=null},
+  fin(b){dest.f.pv2_tijeras=Math.round(b.px/T);
+    startTalk('La Cortamechas',['(El gozne salta con un chasquido. Las dos hojas caen cada una por su lado, separadas.)',
+      'Dos hojas… sin gozne. Ya no cortan. Sólo… están.','Las mechas torcidas también alumbraban. Lo sabía. Por eso me hicieron afilada.',
+      '…Arde de lado, chispa. Total, ya no hay nadie que recorte.'],
+      ()=>{flash=.5;const nuevo=!has.dash;has.dash=true;
+        if(nuevo)say('Embestida de chispa',`${kn('s')} para salir disparada hacia delante`,4.5);
+        say('Pavesa · Capítulo II','Las tijeras ya no cortan. Moco querrá saberlo',5);saveGame()})},
+  dibujar(b){dpDibujar(b)}
+});
+function dpEmpezarSnip(b,obj,alt){const fl=dpSuelo(),ox=obj.x+obj.w/2;b.st='snipT';b.k=b.f2?.6:.75;
+  b.alt=alt!=null?alt:(Math.random()<.5?22:84);
+  // se tumba a un lado de la llama, mirándola, a unos ocho pasos (por donde haya sitio)
+  const X0=(DPA.x0+2)*T,X1=(DPA.x1-2)*T;b.face=ox-260>=X0?1:-1;if(ox+260>X1&&ox-260<X0)b.face=ox-X0>X1-ox?1:-1;b.px=Math.max(X0-40,Math.min(X1+40,ox-b.face*260));
+  b.ang=.1;b.rot=b.face*Math.PI/2;b.py=fl-b.alt;burst(b.px,b.py,'#e8e0d8',16,200)}
+// despabilar: no quita vida; le roba brillo y energía y la deja despabilada (más lenta al golpear) un rato
+function dpDespabila(q,b){q._dpYa=1;q.ess=Math.max(0,(q.ess||0)-25);q.ult=Math.max(0,(q.ult||0)-25);q._dpT=4;
+  q.kb=.15;q.kbv=b.face*260;q.vy=-200;snd('hurt');burst(q.x+q.w/2,q.y,'#c8c0b8',18,200,-60);flotar(q.x+q.w/2,q.y-24,'¡Despabilada!','#e8e0d0',15);
+  if(!dest.f.pv2_despab){dest.f.pv2_despab=1;say('Despabilada','La cajita te recorta la llama: pierdes brillo y energía, y golpeas más despacio',3.5)}}
+// despabilada: golpea más despacio; atrapada bajo la caja: quieta un momento
+{const f0=updatePlayer;updatePlayer=function(dt){if(p._dpAtrapa>0){p._dpAtrapa-=dt;p.vx=0;if(p.vy<0)p.vy=0;
+    if(Math.random()<.3)parts.push({x:p.x+p.w/2+rnd(-10,10),y:p.y,vx:0,vy:-40,life:.4,max:.4,col:'#8a8078',s:2,g:0,add:0})}
+  const r=f0.apply(this,arguments);if(p._dpT>0){p._dpT-=dt;if(p.acd>0)p.acd+=dt*.6}return r}}
+function dpDibujar(b){const fl=dpSuelo();ctx.save();
+  // la caja apagadora y su sombra
+  if(b.cono){const c=b.cono;if(c.st==='sombra'){const k=c.t/.9;ctx.fillStyle=`rgba(0,0,0,${.25+.35*k})`;ctx.beginPath();ctx.ellipse(c.x,fl-2,40-12*k,7,0,0,TAU);ctx.fill();
+      ctx.strokeStyle=`rgba(255,220,180,${.3+.4*Math.sin(time*14)})`;ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(c.x,fl-2,42,8,0,0,TAU);ctx.stroke()}
+    const cy=c.st==='sombra'?fl-12*T:c.y;dpCono(c.x,cy+40)}
+  const H=dpHojas(b),viva=b.alive!==false&&!b.muerto;
+  // las hojas: acero largo y afilado, con el filo claro
+  H.forEach(([hx,hy],i)=>{const dx=hx-b.px,dy=hy-b.py,L=Math.hypot(dx,dy),nx=-dy/L,ny=dx/L,s=i?1:-1;
+    ctx.fillStyle='#8a8a92';ctx.beginPath();ctx.moveTo(b.px+nx*9*s,b.py+ny*9*s);ctx.lineTo(hx,hy);ctx.lineTo(b.px-nx*4*s,b.py-ny*4*s);ctx.closePath();ctx.fill();
+    ctx.strokeStyle=(b.st==='snipT'||b.st==='snip')?`rgba(255,250,235,${.6+.4*Math.sin(time*20)})`:'#d8d8e0';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(b.px-nx*4*s,b.py-ny*4*s);ctx.lineTo(hx,hy);ctx.stroke();
+    // los mangos: dos aros de bronce al otro lado del gozne
+    const ax=b.px-dx/L*58,ay=b.py-dy/L*58;ctx.strokeStyle='#8a6a38';ctx.lineWidth=7;ctx.beginPath();ctx.moveTo(b.px,b.py);ctx.lineTo(b.px-dx/L*34,b.py-dy/L*34);ctx.stroke();
+    ctx.lineWidth=6;ctx.beginPath();ctx.ellipse(ax,ay,20,13,Math.atan2(dy,dx),0,TAU);ctx.stroke();ctx.strokeStyle='#c89a58';ctx.lineWidth=2;ctx.stroke()});
+  // la cajita de la punta (la que apaga)
+  {const[cx,cy]=dpCaja(b);ctx.fillStyle='#6a6470';ctx.fillRect(cx-11,cy-8,22,16);ctx.strokeStyle='#b8b0c0';ctx.lineWidth=2;ctx.strokeRect(cx-11,cy-8,22,16)}
+  // la raya del aviso del tijeretazo
+  if(b.st==='snipT'){ctx.strokeStyle=`rgba(255,240,200,${.25+.25*Math.sin(time*18)})`;ctx.setLineDash([10,8]);ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(b.px,b.py);ctx.lineTo(b.px+b.face*460,b.py);ctx.stroke();ctx.setLineDash([])}
+  // el gozne: gris; al rojo cuando se le puede pegar
+  const v=b.st==='clava';ctx.fillStyle=v?'#ffb050':'#5a5660';ctx.beginPath();ctx.arc(b.px,b.py,v?13:10,0,TAU);ctx.fill();ctx.strokeStyle='#2a2628';ctx.lineWidth=3;ctx.stroke();
+  if(v&&viva){ctx.globalCompositeOperation='lighter';glow(b.px,b.py,50,'#ff9a40',.4+.2*Math.sin(time*10));ctx.globalCompositeOperation='source-over'}
+  // dormida: las hojas cerradas, quietas, con un brillo de vez en cuando por el filo
+  if(b.dormido){ctx.fillStyle=`rgba(255,255,255,${.15+.15*Math.sin(time*1.3)})`;ctx.fillRect(b.px-1,b.py+20,2,DP_LH-30)}
+  ctx.restore()}
+function dpCono(x,y){ctx.save();ctx.fillStyle='#5a5460';ctx.beginPath();ctx.moveTo(x-30,y);ctx.lineTo(x+30,y);ctx.lineTo(x+14,y-40);ctx.lineTo(x-14,y-40);ctx.closePath();ctx.fill();
+  ctx.strokeStyle='#a8a0b0';ctx.lineWidth=2;ctx.stroke();ctx.fillStyle='#3a3440';ctx.fillRect(x-4,y-50,8,10);ctx.restore()}
+// tras vencerla: las dos hojas, separadas, tiradas en el suelo de la sala
+{const f0=drawRemains;drawRemains=function(){const r=f0.apply(this,arguments);try{if(beaten.despabiladera&&dest.f.pv2_tijeras){const x=dest.f.pv2_tijeras*T,fl=dpSuelo();
+  ctx.save();for(const s of[-1,1]){ctx.translate(0,0);ctx.fillStyle='#6a6a72';ctx.beginPath();ctx.moveTo(x+s*20,fl-4);ctx.lineTo(x+s*170,fl-2);ctx.lineTo(x+s*20,fl-12);ctx.closePath();ctx.fill();
+    ctx.strokeStyle='#8a6a38';ctx.lineWidth=5;ctx.beginPath();ctx.ellipse(x-s*30,fl-10,18,8,0,0,TAU);ctx.stroke()}ctx.restore()}}catch(e){}return r}}
+/* ---------- Historia de Tea · Capítulo II: Las Raíces Madre ----------
+   Por la Reja de los Dos Fuegos (El Rellano de las Tres) se baja a la Galería de las Raíces, por debajo del Semillero,
+   que Tea recorre con Pavesa (la lleva la IA) hasta el Pozo de la Raíz, donde Pavesa se despide. El pozo se sube y se
+   baja con el agarre de Tea. Abajo, el Herbario Hundido de la Raíz: un huerto bajo tierra donde nada se alcanza sin
+   plantar. La mecánica propia: las semillas de raíz. Se coge una en una vaina, se planta con ↑ en la tierra blanda y
+   crece una enredadera con hojas que se pueden pisar (sólo una semilla a la vez; las vainas vuelven a dar).
+   En la Casa de Turba vive la que lleva el registro de la Raíz. El registro se lo tragó el Rizoma, en la Bóveda: un
+   tubérculo enorme que cuelga del techo y sólo se deja tocar la yema, y la yema sólo se alcanza trepando lo plantado.
+   Región: la galería (filas 340–345, x 169–297), el pozo (x 296–298) y, debajo, filas 420–486 (x 156–298), siempre al este
+   del Pozo de la Pez del capítulo XII (x 146–147); el capítulo XII empieza en la fila 490. Al vencer al Rizoma, Tea gana el rebrote (el doble salto). */
+const RZ_L0=LANT.length;
+const te2Es=()=>hiloCh==='tea';
+function rzMancha(cx,cy,rx,ry,s,ymin,ymax){
+  for(let y=Math.floor(cy-ry-2);y<=cy+ry+2;y++)for(let x=Math.floor(cx-rx-2);x<=cx+rx+2;x++){
+    if(x<108||x>298||y<ymin||y>ymax)continue;
+    const dx=(x-cx)/rx,dy=(y-cy)/ry,d=dx*dx+dy*dy,n=hr(x*4.71+y*8.13+s)*.32+.2*Math.sin(x*.61+s)*Math.cos(y*.57+s*.3);
+    if(d<.8+n)set(x,y,0)}}
+const rzSuelo=(x0,x1,y)=>{for(let x=x0;x<=x1;x++)set(x,y,1)};
+// la tierra blanda: [x de la planta, fila del suelo, alto que crece, qué es]
+const RZ_TIERRA=[[247,448,14,'herbario'],[206,467,18,'madre'],[200,450,15,'casa'],[172,467,14,'nudo'],
+  [161,486,20,'ante'],[176,486,9,'arena'],[187,486,9,'arena'],[198,486,9,'arena']];
+// las vainas de semillas: [x, fila del suelo]
+const RZ_VAINAS=[[262,448],[193,450],[186,467],[158,486],[168,486],[206,486]];
+const RZ_NUDO=[172,452];
+capitulo({
+  id:'te2',nivel:1.5,H0:490,
+  tallar(){
+    // La Galería de las Raíces: de la reja de Tea (x 169) hacia el este, por debajo del Semillero
+    set(169,340,0);rect(169,341,129,4,0);for(const[x,s]of[[190,1],[222,2],[251,3],[280,4]])rzMancha(x,342,6,1.6,s,341,344);
+    // El Pozo de la Raíz: estrecho, para subirlo a saltos de pared
+    rect(296,345,3,76,0);plat(296,372,1);plat(298,396,1);
+    // El Herbario Hundido: una nave baja y ancha, con el suelo de tierra y un rellano alto al oeste
+    rzMancha(268,431,30,9,5,421,447);rect(246,421,52,27,0);rect(226,421,20,13,0);rzSuelo(226,298,448);
+    for(let y=434;y<448;y++)for(let x=226;x<=245;x++)set(x,y,1);
+    for(let i=0;i<9;i++)plat(i%2?287:291,445-3*i,4);
+    // La Casa de Turba: una madriguera seca, con un hueco en el suelo que baja a las Raíces Madre
+    rect(198,426,28,8,0);rzSuelo(196,225,434);rzSuelo(196,225,435);rect(199,434,3,3,0);
+    // Las Raíces Madre: una cueva alta, un saliente a media altura y, al oeste, el nudo que tapa el paso
+    rzMancha(192,450,30,14,6,436,466);rect(160,437,65,30,0);rzSuelo(158,225,467);
+    for(let y=450;y<=451;y++)for(let x=190;x<=204;x++)set(x,y,1);
+    for(let y=RZ_NUDO[1]-1;y<=RZ_NUDO[1]+1;y++)for(let x=160;x<=RZ_NUDO[0]-2;x++)set(x,y,1);
+    rect(161,467,3,4,0);
+    // la antesala, bajo la trampilla, y La Bóveda del Rizoma (al este del Pozo de la Pez del capítulo XII, x 146–147)
+    rect(158,471,6,15,0);rect(165,471,45,15,0);rzMancha(187,471,20,2,7,470,472);rect(165,471,45,15,0);rzSuelo(156,211,486);rect(164,479,1,7,0)},
+  zonas:[['La Casa de Turba',196,424,30,11,'rzturba'],['La Galería de las Raíces',168,340,131,6,'rzgaleria'],
+    ['El Pozo de la Raíz',295,345,4,76,'rzpozo'],['El Herbario Hundido',226,420,73,29,'rzherbario'],
+    ['Las Raíces Madre',158,436,67,32,'rzmadre'],['La Bóveda del Rizoma',157,469,54,19,'rzboveda']],
+  temas:{
+    rzgaleria:{pal:{skyT:'#25301c',skyB:'#070a04',far:'#222c1a',mid:'#161d10',near:'#0d120a',fog:'#c0d09a',ray:'#eef8d0',dark:'#040602',moss:'#a8c870',rim:'#4a5a30',acc:'#c8e070'},base:'raiz',fam:'piedra'},
+    rzpozo:{pal:{skyT:'#1e2618',skyB:'#050704',far:'#1b2216',mid:'#12180e',near:'#0b0f08',fog:'#b0c090',ray:'#e8f0d0',dark:'#030402',moss:'#98b868',rim:'#3e4a2c',acc:'#b8d070'},base:'pozo',fam:'piedra'},
+    rzherbario:{pal:{skyT:'#2a3820',skyB:'#0a0e06',far:'#26321c',mid:'#1a2412',near:'#10160a',fog:'#d0e0a8',ray:'#f4ffe0',dark:'#050703',moss:'#b8d880',rim:'#506638',acc:'#d0f080'},
+      musica:{root:52,sc:'dor',bpm:66,ch:[[0,2,4],[3,5,7],[1,3,5],[4,6,8]],mel:'pluck',den:.2,bass:'drone',pad:.06},base:'raiz',fam:'nido'},
+    rzturba:{pal:{skyT:'#3a3020',skyB:'#100c06',far:'#342a1a',mid:'#241d12',near:'#16110a',fog:'#e8d8b0',ray:'#fff4dc',dark:'#060403',moss:'#d8c890',rim:'#62523a',acc:'#e8c870'},
+      musica:{root:50,sc:'mix',bpm:52,ch:[[0,2,4],[4,6,8],[3,5,7],[0,2,4]],mel:'box',den:.1,bass:'drone',pad:.07},base:'archivo',fam:'nido'},
+    rzmadre:{pal:{skyT:'#1c2a18',skyB:'#040703',far:'#1a2616',mid:'#111a0e',near:'#0a1008',fog:'#a8c890',ray:'#e0f4d0',dark:'#020402',moss:'#90c068',rim:'#384a2a',acc:'#a8e070'},base:'raiz',fam:'piedra'},
+    rzboveda:{pal:{skyT:'#2a2418',skyB:'#080604',far:'#262016',mid:'#1a160e',near:'#100d08',fog:'#d8c8a0',ray:'#fff0d0',dark:'#040302',moss:'#c0b080',rim:'#56482e',acc:'#c8e070'},base:'raiz',fam:'piedra'}},
+  lant:[[216,433],[292,447]],
+  tabs:[[232,344,'Raspado en la roca, a la altura de una mecha pequeña: «Por aquí bajaban los jardineros. Por aquí no volvió ninguno».'],
+    [266,447,'Una tablilla clavada en la tierra: «Semilla en tierra blanda, y arriba. La raíz sube sola. Tú sólo tienes que no soltarte».'],
+    [176,466,'Un nudo de raíz, grueso como un tronco, tapa una trampilla del suelo. En la corteza, rascado: «Tócalo con una raíz viva y se aparta».']],
+  carteles:[['↓ El Herbario Hundido',290,343],['↓ La Bóveda del Rizoma',165,466]],
+  enem:[['c',205,344],['j',238,344],['f',268,342],
+    ['f',270,428],['c',280,447],['j',255,447],['f',236,428],
+    ['f',182,444],['f',178,456],['c',196,466],['j',197,449],['f',170,440]],
+  vecino:{id:'turbareg',name:'Turba, la del registro',tx:210,ty:433,voz:{g:'f',e:'mayor'},
+    spec:{e:'cera',cera:'#d8c8a8',ropa:'#4a3a28',ropa2:'#2a2016',acc:'libro',ojo:'#a09080',esc:.78},
+    bark:['(Pasa los dedos por una página que no está. Se la sabe de memoria.)','Lo que no se apunta, no existió.','Huele a tierra removida. Alguien ha plantado.'],
+    lineas(){
+      if(dest.f.te2_fin)return['El pozo de las vetas baja al carbón. Dicen que lo que se entierra allí no se apaga: espera.',
+        'Si los encuentras… a Sarmiento dile que la maceta catorce prendió. A Pira no le digas nada: ya lo sabrá. Siempre lo sabía todo antes.'];
+      if(beaten.rizoma){dest.f.te2_fin=1;return['¿Es… el registro? (Lo palpa. Las hojas están húmedas, pegadas, pero están.) Lo es. Huele a Rizoma, pero lo es.',
+        'A ver. Maceta catorce. Aquí: «Injerto. Sarmiento, jardinero de la Raíz. Pira, de la Ceniza, la que cuidaba los hornos».',
+        'Dos fuegos. El Consejo decía que los injertos de dos fuegos se tuercen. Se los llevaron a los dos por el pozo de las vetas, al carbón.',
+        'A ti te escondí yo. En una maceta del Semillero, con la etiqueta del revés y «No apuntar en el registro». Lo apunté igual. Aparte.',
+        'Eres terca como Sarmiento. Y te pones delante de todo, como Pira delante de sus hornos, para que la chispa no saltara a nadie.']}
+      if(dest.f.te2_turba)return['El registro lo tiene el Rizoma, abajo, en la Bóveda. Para llegar, el nudo de las Raíces Madre tiene que apartarse.',
+        'Planta, niña. Aquí abajo todo se alcanza plantando.'];
+      dest.f.te2_turba=1;return['¿Quién pisa mi tierra? Hueles a raíz… y a ceniza. Ven, que te toque la mecha. No muerdo: no tengo dientes desde hace mucho.',
+        'Soy Turba. Llevo el registro de la Raíz: cada maceta, cada injerto, cada esqueje. Lo que no se apunta, no existió.',
+        '¿Una etiqueta? «Maceta catorce. No apuntar en el registro». (Se ríe por la nariz.) Claro que te apunté. Aparte, donde no miraran.',
+        'Pero el registro se lo tragó el Rizoma cuando el Consejo bajó a quemar las páginas. Desde entonces no suelta nada.',
+        'Abajo, en las Raíces Madre, hay un nudo que tapa el paso. Toca el nudo con una raíz viva y se aparta. Y luego, a la Bóveda.']}},
+  mision:MB('te2_etiquetas','turbareg',{t:'Etiquetas sin maceta',cond:()=>te2Es()&&!!dest.f.te2_turba,
+    res:'Turba arrancó las etiquetas de las macetas de dos fuegos para que el Consejo no las encontrara. Se le cayeron en las Raíces Madre.',
+    of:['Ya que bajas: se me cayeron unas etiquetas en las Raíces Madre. Las arranqué yo, hace mucho. Eran de macetas como la tuya.','Tráeme tres. Las conozco por el tacto.'],
+    pasos:[{buscar:'Las Raíces Madre',n:3,o:'etiqueta',txt:'Recoge etiquetas en las Raíces Madre'},
+      {txt:'Vuelve con Turba, en su casa',ok:()=>zone==='La Casa de Turba'}],
+    cie:['Tres. Esta era de un esqueje de Cera y Faro. Esta, de uno de Ceniza y Raíz, como tú. Y esta…','Esta no tiene nombre. Sólo un número. Nadie se acordó de ponérselo.','¿Qué hago con ellas?'],
+    q:'Turba sostiene las tres etiquetas. ¿Qué le dices?',
+    fin:[['Apúntalas otra vez en el registro, con su nombre','apuntar',{cera:2},70],
+      ['Quémalas: que nadie vuelva a buscarlas','quemar',{ceniza:2},70],
+      ['Plántalas: una etiqueta, un esqueje nuevo','plantar',{faro:1,ceniza:1},70]]}),
+  etapa:{n:'Tea · Capítulo II',t:'Las Raíces Madre',ep:'«Lo que no se apunta, no existió.»',au:'Turba, la del registro',
+    r:'La Raíz no encendía sus velas: las criaba, como esquejes, y apuntaba cada una en su registro. Cuando el Consejo decidió que los injertos de dos fuegos se torcían, bajó a quemar las páginas. Una jardinera ciega se quedó con lo que pudo.'},
+  abierto:()=>te2Es()&&!!dest.f.rl_reja_tea,
+  hecho:()=>!!dest.f.te2_fin,
+  objetivo:()=>te2Objetivo(),
+  puertas:[{r:[161,467,3,1],abierta:()=>!!dest.f.rz_nudo,aviso:['El nudo se aparta','Las raíces dejan libre la trampilla del suelo']}],
+  entra:1});
+OBJ_MIS.etiqueta=['Etiqueta de maceta','#c8e0a0'];
+function te2Objetivo(){
+  if(!dest.f.rl_reja_tea)return null;
+  if(!dest.f.te2_turba)return['Sigue la Galería de las Raíces, baja por el pozo y busca quién vive bajo el Herbario',210,433];
+  if(!dest.f.rz_nudo)return['Baja a las Raíces Madre y aparta el nudo con una raíz viva',172,466];
+  if(!beaten.rizoma)return['Baja por la trampilla a la Bóveda del Rizoma',187,485];
+  if(!dest.f.te2_fin)return['Vuelve con Turba con el registro',210,433];
+  return null}
+// la historia de Tea sigue: su hilo pasa a 'tea2'
+{const H=HILOS.tea;if(H){const o0=H.objetivo;H.id='tea2';H.etapas=[...(H.etapas||[]),'cap_te2'];H.vecinos=[...(H.vecinos||[]),'turbareg'];
+  H.hecho=()=>!!dest.f.te2_fin;H.objetivo=function(){const r=o0?o0.apply(this,arguments):null;return r||te2Objetivo()}}}
+// el paso de la reja de Tea: en las partidas de las otras llamas es roca
+function rzCerrarPaso(){if(te2Es()&&!hiloViejo)return;set(169,340,1);chunks.clear();chunkLights.clear();mapDirty=true}
+{const f0=newGame;newGame=function(){const r=f0.apply(this,arguments);try{rzCerrarPaso()}catch(e){}return r}}
+{const f0=loadGame;loadGame=function(){const r=f0.apply(this,arguments);try{rzCerrarPaso();if(dest.f.rl_adios_tea==='hablando')dest.f.rl_adios_tea=1}catch(e){}return r}}
+
+/* ---------- las semillas de raíz ---------- */
+const rzPlantas=RZ_TIERRA.map(([x,fila,alto,que])=>({x,fila,alto,que,ext:0,t:-1,hojas:[],estr:0}));
+const rzVainas=RZ_VAINAS.map(([x,fila])=>({x,fila,t:0}));
+function rzCelda(x,y,v){if(get(x,y)===v)return;set(x,y,v);for(const dx of[-1,0,1])for(const dy of[-1,0,1]){const k=Math.floor((x+dx*2)/CH)+','+Math.floor((y+dy*2)/CH);chunks.delete(k);if(chunkLights.delete)chunkLights.delete(k)}mapDirty=true}
+const rzPie=q=>Math.round((q.y+q.h)/T);
+// la tierra de la Bóveda sólo acepta semillas con el Rizoma despierto: antes, ↑ es para despertarlo
+const rzTierraDe=q=>rzPlantas.find(s=>(s.que!=='arena'||(boss&&boss.kind==='rizoma'&&!boss.dormido))&&rzPie(q)===s.fila&&Math.abs((q.x+q.w/2)/T-(s.x+.5))<1.3&&q.onG);
+function rzMarchita(s){for(const[x,y]of s.hojas)if(get(x,y)===3)rzCelda(x,y,0);
+  for(let i=0;i<10;i++)parts.push({x:(s.x+.5)*T+rnd(-10,10),y:(s.fila-rnd(1,s.ext||1))*T,vx:rnd(-30,30),vy:rnd(20,90),life:.8,max:.8,col:'#8a9a50',s:3,g:240,add:0});
+  s.hojas=[];s.ext=0;s.t=-1;s.estr=0}
+function rzPlantar(s){rzMarchita(s);s.t=0;burst((s.x+.5)*T,s.fila*T,'#a8d070',18,180,-80);snd('heal');
+  if(!dest.f.rz_planta){dest.f.rz_planta=1;say('Raíz viva','Crece hacia arriba con hojas que se pueden pisar. Se queda hasta que plantes otra vez ahí',4)}}
+function rzPaso(dt){
+  const Q=typeof jugadores==='function'?jugadores():[p];
+  // las vainas: dan una semilla a quien no lleve
+  for(const v of rzVainas){v.t=Math.max(0,v.t-dt);if(v.t>0)continue;
+    for(const q of Q){if(!q||q.down||q._rzSem)continue;if(Math.abs((q.x+q.w/2)/T-(v.x+.5))<.9&&Math.abs(rzPie(q)-v.fila)<=1){q._rzSem=1;v.t=2.5;sfx(900,.1,'triangle',.03,1300);
+      burst((v.x+.5)*T,(v.fila-1)*T,'#c8f080',10,140,-60);if(!dest.f.rz_semilla){dest.f.rz_semilla=1;say('Semilla de raíz',`Plántala en la tierra blanda con ${kn('u')}`,4)}break}}}
+  // las plantas crecen una fila cada poco; una hoja cada dos filas, a un lado y a otro
+  for(const s of rzPlantas){if(s.t<0)continue;s.t+=dt;
+    const n=Math.min(s.alto,Math.floor(s.t/.07));
+    while(s.ext<n){s.ext++;if(s.ext%2===0){const i=s.ext/2-1,y=s.fila-s.ext,c=i%2?[s.x,s.x+1]:[s.x-1,s.x];for(const x of c)if(get(x,y)===0){rzCelda(x,y,3);s.hojas.push([x,y])}}}
+    if(s.que==='nudo'&&s.ext>=s.alto&&!dest.f.rz_nudo){dest.f.rz_nudo=1;shake=8;snd('break');burst(RZ_NUDO[0]*T,RZ_NUDO[1]*T,'#a8d070',30,260);saveGame()}}}
+function rzLimpiar(){for(const s of rzPlantas){s.ext=0;s.t=-1;s.hojas=[];s.estr=0}for(const v of rzVainas)v.t=0}
+{const f0=buildMap;buildMap=function(){rzLimpiar();return f0.apply(this,arguments)}}
+{const f0=step;step=function(dt){const r=f0.apply(this,arguments);try{if(state==='play'&&!paused&&p.y/T>338&&p.x/T>100)rzPaso(dt)}catch(e){}return r}}
+// plantar: arriba, sobre la tierra blanda, con una semilla
+{const f0=interact;interact=function(){try{if(state==='play'&&!talk&&hit.u&&p._rzSem){const s=rzTierraDe(p);if(s){delete hit.u;p._rzSem=0;rzPlantar(s)}}}catch(e){}return f0.apply(this,arguments)}}
+function rzDibujar(){
+  // la tierra blanda: oscura, removida, con brotes; las vainas, con su semilla
+  for(const s of rzPlantas){const X=s.x*T,Y=s.fila*T;if(X<cam.x-80||X>cam.x+VW+80||Y<cam.y-60||Y>cam.y+VH+600)continue;
+    ctx.fillStyle='#3a2a18';ctx.fillRect(X-T,Y,3*T,8);ctx.fillStyle='#5a4228';for(let i=0;i<6;i++)ctx.fillRect(X-T+4+i*15,Y+2+(i%2)*2,6,3);
+    if(s.t<0){ctx.strokeStyle='#7aa048';ctx.lineWidth=2;for(const dx of[-10,4,16]){ctx.beginPath();ctx.moveTo(X+T/2+dx-4,Y);ctx.quadraticCurveTo(X+T/2+dx-6,Y-7,X+T/2+dx-2,Y-10);ctx.stroke()}}
+    // la enredadera: el tallo y las hojas
+    if(s.ext>0){const top=Y-s.ext*T,est=s.estr>0;ctx.strokeStyle=est?'#4a4a30':'#5a8a30';ctx.lineWidth=6;ctx.beginPath();ctx.moveTo(X+T/2,Y);
+      for(let y=Y;y>=top;y-=16)ctx.lineTo(X+T/2+Math.sin(y*.05+time*1.2)*4,y);ctx.stroke();
+      ctx.strokeStyle=est?'#6a6a48':'#8ac050';ctx.lineWidth=2;ctx.stroke();
+      for(const[x,y]of s.hojas){const hx=x*T,hy=y*T;ctx.fillStyle=est?'#6a6a40':'#7ab840';ctx.beginPath();ctx.ellipse(hx+T/2,hy+4,T*.6,6,0,0,TAU);ctx.fill();ctx.fillStyle=est?'#8a8a58':'#a8e060';ctx.fillRect(hx+4,hy+1,T-8,2)}
+      if(s.ext<s.alto){ctx.globalCompositeOperation='lighter';glow(X+T/2,top,26,'#b8f070',.35);ctx.globalCompositeOperation='source-over'}}}
+  for(const v of rzVainas){const X=(v.x+.5)*T,Y=v.fila*T;if(X<cam.x-60||X>cam.x+VW+60||Y<cam.y-60||Y>cam.y+VH+60)continue;
+    ctx.strokeStyle='#5a7a30';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(X,Y);ctx.quadraticCurveTo(X-6,Y-14,X,Y-24);ctx.stroke();
+    ctx.fillStyle=v.t>0?'#5a6a38':'#8ab848';ctx.beginPath();ctx.ellipse(X+4,Y-26,8,12,.3,0,TAU);ctx.fill();
+    if(v.t<=0){ctx.fillStyle='#e0f8a0';ctx.beginPath();ctx.arc(X+5,Y-27,3.5,0,TAU);ctx.fill();ctx.globalCompositeOperation='lighter';glow(X+4,Y-26,22,'#c8f080',.25+.1*Math.sin(time*3));ctx.globalCompositeOperation='source-over'}}
+  // el nudo del oeste
+  if(!dest.f.rz_nudo){const X=RZ_NUDO[0]*T,Y=RZ_NUDO[1]*T;if(Math.abs(X-cam.x-VW/2)<VW){ctx.fillStyle='#5a3e22';ctx.beginPath();ctx.ellipse(X-T,Y+T/2,30,34,0,0,TAU);ctx.fill();
+    ctx.strokeStyle='#7a5a34';ctx.lineWidth=3;for(let i=0;i<3;i++){ctx.beginPath();ctx.ellipse(X-T,Y+T/2,10+i*7,12+i*7,0,0,TAU);ctx.stroke()}
+    ctx.globalCompositeOperation='lighter';glow(X-T,Y+T/2,40,'#a8d070',.12+.08*Math.sin(time*2));ctx.globalCompositeOperation='source-over'}}
+  // la semilla que lleva cada llama, y el aviso de plantar
+  for(const q of(typeof jugadores==='function'?jugadores():[p])){if(!q||!q._rzSem)continue;const x=q.x+q.w/2,y=q.y-12+Math.sin(time*4)*2;
+    ctx.fillStyle='#c8f080';ctx.beginPath();ctx.ellipse(x,y,4,6,.3,0,TAU);ctx.fill();ctx.globalCompositeOperation='lighter';glow(x,y,16,'#c8f080',.3);ctx.globalCompositeOperation='source-over'}
+  if(p._rzSem&&state==='play'){const s=rzTierraDe(p);if(s)prompts.push([(s.x+.5)*T,(s.fila-2.6)*T,'↑  plantar'])}}
+{const f0=drawEnemies;drawEnemies=function(){try{if(Math.abs(cam.y/T-450)<80)rzDibujar()}catch(e){}return f0.apply(this,arguments)}}
+
+/* ---------- Pavesa acompaña a Tea por la Galería de las Raíces y se despide en el pozo ---------- */
+{const f0=step;step=function(dt){const r=f0.apply(this,arguments);try{
+  if(state==='play'&&!paused&&!talk&&te2Es()&&dest.f.rl_tea===1&&!dest.f.rl_adios_tea&&p.x/T>292&&p.y/T<346&&zone==='La Galería de las Raíces'){
+    dest.f.rl_adios_tea='hablando';
+    const lin=[['Pavesa','¡Uf! ¿Ahí abajo? Eso es un agujero. Un agujero muy, muy hondo.'],['Tea','Huele a raíz vieja. Es lo mío.'],
+      ['Pavesa','Pues lo mío es el aire. Y las cartas. Y hablar. Me vuelvo antes de que me entre tierra en la mecha.'],
+      ['Pavesa','¡No te caigas! Bueno, sí, cáete, pero con cuidado.'],['Tea','Vete ya. …Y gracias.']];
+    rlCharla(lin,()=>{dest.f.rl_adios_tea=1;const s=iaDe('pavesa');if(s){const q=s.q;burst(q.x+q.w/2,q.y+q.h/2,'#ffd070',26,220,-60);snd('dash');iaDejar('pavesa')}
+      say('Pavesa se vuelve','Tea baja sola por el Pozo de la Raíz',4);saveGame()})}}catch(e){}return r}}
+
+/* ---------- el Rizoma: jefe mediano del capítulo II de Tea ----------
+   Un tubérculo enorme que cuelga del techo de la Bóveda y se arrastra por una raíz madre de un lado a otro.
+   Mecánicas propias (ningún otro jefe las usa):
+   · cuelga fuera de alcance: sólo se le puede golpear la yema cuando se ancla encima de una tierra blanda, y a la yema
+     sólo se llega trepando una enredadera plantada ahí (se puede plantar antes, adivinando a dónde irá);
+   · el latigazo de raíz: el suelo se agrieta y brilla de una pared a la otra, y una raíz barre el suelo; se esquiva
+     subida a una enredadera o saltando;
+   · los bulbillos: suelta bulbos que avisan con su sombra; al caer echan raíces y se quedan pinchando hasta que se les
+     pega o se secan;
+   · segunda mitad: estrangula la enredadera que tiene debajo (se oscurece desde arriba y se seca); el Escudo de Cera de
+     Tea, puesto al pie, la protege;
+   · si se le pega demasiado seguido, se sacude y tira a quien esté colgada cerca. */
+const RZA={x0:165,x1:209,techo:471,suelo:486};
+const RZ_ANC=[176,187,198];
+ECHO.rizoma=[187,485];
+const rzYemaY=()=>(RZA.techo+5.05)*T;
+const rzPlantaEn=i=>rzPlantas.find(s=>s.que==='arena'&&s.x===RZ_ANC[i]);
+const rzMuros=()=>typeof hzMuros==='undefined'?[]:hzMuros.filter(w=>w.r&&!(w.t>=w.dur)&&!w.fin);
+capJefe('rizoma',{
+  nombre:'el Rizoma',voz:{g:'m',e:'mayor'},
+  arena:{gx:164,gy:479,gh:7,x0:164,x1:210,y0:470,y1:486,name:'El Rizoma, el que se tragó el registro'},
+  intro:['(Del techo cuelga algo enorme, nudoso, que respira despacio. Huele a tierra mojada y a papel.)',
+    'Mmmh. Una raicilla. Una raicilla que anda.','Todo lo que baja, me lo quedo. Las semillas. Las páginas. Los jardineros. Lo guardo. Nadie vuelve a pedirlo.',
+    'Tú también te quedarás. Un injerto más, bien guardado. Al fondo. Con los otros.'],
+  corto:['(El Rizoma se balancea en su raíz madre.)','Mmmh. Vuelve la raicilla.'],
+  crear(A){const b={ax:RZ_ANC[1]*T+T/2,anc:1,dest:1,max:24,face:-1,st:'espera',k:1.2,f2:0,latCd:3.5,bulCd:6,estCd:0,lat:null,bul:[],brotes:[],
+      estr:null,golpes:0,hpAnt:null,abre:0,sway:0,muerto:0,hidden:true};rzCaja(b);return b},
+  ia(b,dt){
+    const sp=D().spd||1,ds=dt*sp,F2=b.f2,fl=RZA.suelo*T;b.ventanas=1;
+    // la calma para curarse (comun/jefes_recuperan.js) sólo corre con la yema a tiro: mientras viaja no se le puede pegar
+    if(b.st!=='ancla')b._calma=Math.max(0,(b._calma||0)-dt);
+    b.k-=ds;b.latCd-=ds;b.bulCd-=ds;b.estCd-=ds;b.sway+=dt;
+    if(b.hp<=b.max/2&&!b.f2){b.f2=1;say('El Rizoma','Mmmh. Lo que trepa por mí… se seca.',2.5);shake=Math.max(shake,8)}
+    if(b.hpAnt!=null&&b.hp<b.hpAnt)b.golpes++;b.hpAnt=b.hp;
+    // el latigazo: grieta que avisa y luego la raíz que barre el suelo
+    if(b.lat){const L=b.lat;L.t+=dt;
+      if(L.st==='grieta'&&L.t>.85){L.st='barre';L.t=0;snd('break');shake=Math.max(shake,5)}
+      else if(L.st==='barre'){const u=Math.min(1,L.t/.9);L.x=L.lado<0?(RZA.x0+.5)*T+u*(RZA.x1-RZA.x0)*T:(RZA.x1+.5)*T-u*(RZA.x1-RZA.x0)*T;
+        const s=p;for(const q of llamasVivas())if(q.onG&&rzPie(q)===RZA.suelo&&Math.abs(q.x+q.w/2-L.x)<28){p=q;try{hurt(L.x)}finally{p=s}}
+        if(u>=1)b.lat=null}}
+    // los bulbillos: sombra, caen, echan raíz
+    for(const u of b.bul){u.t+=dt;if(u.st==='sombra'&&u.t>.8){u.st='cae';u.t=0;u.y=(RZA.techo+1.5)*T}
+      if(u.st==='cae'){u.vy=(u.vy||0)+1400*dt;u.y+=u.vy*dt;pegarPunto(u.x,u.y,14,u.x);if(u.y>=fl-10){u.y=fl-10;burst(u.x,fl,'#8a6a3a',12,160,-40);sfx(140,.12,'square',.03,80);
+        // junto al pie de una enredadera no echa raíz: rueda un poco hacia fuera
+        const s=RZ_ANC.find(x=>Math.abs(u.x/T-(x+.5))<1.5);if(s!=null){u.st='rueda';u.t=0;u.vx=(u.x/T<s+.5?-1:1)*200}else{u.st='fin';b.brotes.push({x:u.x,t:F2?4.5:3.5,e:0})}}}
+      if(u.st==='rueda'){u.x+=u.vx*dt;u.x=Math.max((RZA.x0+.6)*T,Math.min((RZA.x1-.4)*T,u.x));if(u.t>.32){u.st='fin';b.brotes.push({x:u.x,t:F2?4.5:3.5,e:0})}}}
+    b.bul=b.bul.filter(u=>u.st!=='fin');
+    for(const r of b.brotes){r.t-=dt;r.e+=dt;if(r.e>.45)pegar({x:r.x-10,y:fl-24,w:20,h:24},r.x);
+      for(const q of llamasVivas()){if(!(q.atk>0))continue;const s=p;p=q;let hb;try{hb=atkBox()}finally{p=s}if(ov(hb,{x:r.x-14,y:fl-30,w:28,h:30})){r.t=0;burst(r.x,fl-12,'#a8c060',14,180);snd('hit')}}}
+    b.brotes=b.brotes.filter(r=>r.t>0);
+    // estrangular (segunda mitad): la enredadera de debajo se seca si no la tapa el escudo de cera
+    if(b.estr){const E=b.estr,s=E.s;E.t+=dt;s.estr=E.t;
+      if(E.t>1.6){const base={x:(s.x+.5)*T,y:(s.fila-3)*T},tapa=rzMuros().some(w=>Math.hypot(w.x-base.x,w.y-base.y)<w.r+20);
+        if(tapa){burst(base.x,base.y-40,'#ffb070',20,200);say('La cera aguanta','El Escudo de Cera protege la enredadera',2);s.estr=0}
+        else{rzMarchita(s);shake=6;snd('break')}b.estr=null}}
+    const ancX=i=>RZ_ANC[i]*T+T/2;
+    switch(b.st){
+      case'espera':if(b.k<=0){b.st='viaja';b.dest=rzElige(b)}break;
+      case'viaja':{const tx=ancX(b.dest),d=tx-b.ax,v=(F2?210:170)*ds;b.ax+=Math.sign(d)*Math.min(Math.abs(d),v);b.face=Math.sign(d)||b.face;
+        // mientras viaja, suelta bulbillos donde están las llamas (anclado no: anclado es para pegarle)
+        if(b.bulCd<=0&&!b.lat){b.bulCd=F2?5:6.5;const n=F2?3:2,q=masCerca(b.ax,fl);for(let i=0;i<n;i++){const x=Math.max((RZA.x0+1)*T,Math.min((RZA.x1-1)*T,q.x+q.w/2+(i-(n-1)/2)*90+rnd(-20,20)));b.bul.push({x,st:'sombra',t:-i*.25})}}
+        if(b.latCd<=0&&!b.lat&&!b.bul.length){b.lat={st:'grieta',t:0,lado:masCerca(b.ax,fl).x<(RZA.x0+RZA.x1)/2*T?1:-1,x:0};b.latCd=F2?4.5:6;sfx(70,.9,'sawtooth',.05,140)}
+        if(Math.abs(d)<2){b.anc=b.dest;b.st='ancla';b.k=F2?3.1:3.8;b.golpes=0;b.abre=0;sfx(300,.4,'sine',.03,520);
+          if(F2&&b.estCd<=0&&Math.random()<.6){const s=rzPlantaEn(b.anc);if(s&&s.ext>=4&&!b.estr){b.estr={s,t:0};b.estCd=9}}}break}
+      case'ancla':{b.abre=Math.min(1,b.abre+dt*3);
+        if(b.golpes>=(F2?6:7)){b.st='sacude';b.k=.6;rzSacude(b)}
+        else if(b.k<=0){b.st='cierra';b.k=.5}break}
+      case'sacude':if(b.k<=0){b.st='cierra';b.k=.3}break;
+      case'cierra':b.abre=Math.max(0,b.abre-dt*3);if(b.k<=0){b.st='viaja';b.dest=rzElige(b)}break}
+    b.hidden=b.st!=='ancla'||b.abre<.6;rzCaja(b)},
+  muere(b,dt){b.muerto+=dt;b.hidden=true;b.lat=null;b.bul=[];b.brotes=[];b.estr=null;b.abre=Math.max(0,b.abre-dt);rzCaja(b)},
+  limpiar(b){b.lat=null;b.bul=[];b.brotes=[];b.estr=null;for(const s of rzPlantas)s.estr=0},
+  fin(b){dest.f.te2_libro=1;dest.f.rz_cae=Math.round(b.ax/T);
+    startTalk('El Rizoma',['(El Rizoma se suelta de su raíz madre y cae. Se abre como un tubérculo partido: dentro hay páginas húmedas, apretadas.)',
+      'Mmmh… Lo guardaba. Todo. Lo que me dieron.','Nadie volvió… a pedirlo. Ni los jardineros. Ni sus semillas.','Llévatelo, raicilla. Pesa menos… repartido.'],
+      ()=>{flash=.5;const nuevo=!has.double;has.double=true;p.air=1;
+        if(nuevo)say('Rebrote',`En el aire, ${kn('j')} otra vez para volver a saltar`,4.5);
+        say('Tea · Capítulo II','El registro de la Raíz. Turba querrá tocarlo',5);saveGame()})},
+  dibujar(b){rzJefeDibujar(b)}
+});
+function rzCaja(b){const y=rzYemaY();b.x=b.ax-20;b.y=y-20;b.w=40;b.h=40}
+function rzElige(b){const L=[0,1,2].filter(i=>i!==b.anc);const q=masCerca(b.ax,RZA.suelo*T),qx=(q.x+q.w/2)/T;
+  // casi siempre va a la que queda más lejos de la llama; a veces, a la más cercana
+  L.sort((i,j)=>Math.abs(RZ_ANC[j]-qx)-Math.abs(RZ_ANC[i]-qx));return Math.random()<.7?L[0]:L[1]}
+function rzSacude(b){shake=10;snd('toll',30);
+  for(const q of llamasVivas())if(!q.onG&&Math.abs(q.x+q.w/2-b.ax)<90&&q.y<(RZA.suelo-4)*T){q.vy=200;q.kb=.25;q.kbv=(q.x+q.w/2<b.ax?-1:1)*320;q.drop=.4}
+  for(let i=0;i<16;i++)parts.push({x:b.ax+rnd(-40,40),y:RZA.techo*T+rnd(10,70),vx:rnd(-60,60),vy:rnd(40,160),life:.9,max:.9,col:'#7a5a34',s:3,g:300,add:0})}
+function rzJefeDibujar(b){const fl=RZA.suelo*T,top=RZA.techo*T;ctx.save();
+  // la raíz madre por el techo
+  ctx.strokeStyle='#4a3420';ctx.lineWidth=12;ctx.beginPath();ctx.moveTo((RZA.x0-1)*T,top+6);for(let x=RZA.x0;x<=RZA.x1+1;x++)ctx.lineTo(x*T,top+6+Math.sin(x*.9)*3);ctx.stroke();
+  ctx.strokeStyle='#6a4a2c';ctx.lineWidth=3;ctx.stroke();
+  // el latigazo
+  if(b.lat){const L=b.lat;if(L.st==='grieta'){const a=.35+.35*Math.sin(time*20);ctx.strokeStyle=`rgba(200,240,120,${a})`;ctx.lineWidth=3;ctx.beginPath();
+      for(let x=RZA.x0;x<=RZA.x1;x++)ctx.lineTo(x*T+T/2,fl-2+Math.sin(x*2.3)*2);ctx.stroke();
+      if(Math.random()<.5)parts.push({x:(RZA.x0+Math.random()*(RZA.x1-RZA.x0))*T,y:fl,vx:0,vy:-rnd(30,90),life:.5,max:.5,col:'#8a6a3a',s:2,g:200,add:0})}
+    else{const x0=L.lado<0?RZA.x0*T:(RZA.x1+1)*T;ctx.strokeStyle='#5a3e22';ctx.lineWidth=14;ctx.beginPath();ctx.moveTo(x0,fl-8);ctx.quadraticCurveTo((x0+L.x)/2,fl-34,L.x,fl-12);ctx.stroke();
+      ctx.strokeStyle='#8a6a40';ctx.lineWidth=4;ctx.stroke()}}
+  // los bulbillos y sus brotes
+  for(const u of b.bul){if(u.st==='sombra'&&u.t>0){ctx.fillStyle=`rgba(0,0,0,${.2+.4*u.t/.8})`;ctx.beginPath();ctx.ellipse(u.x,fl-2,16,5,0,0,TAU);ctx.fill()}
+    if(u.st==='cae'||u.st==='rueda'){ctx.fillStyle='#8a6a3a';ctx.beginPath();ctx.ellipse(u.x,u.y,10,13,0,0,TAU);ctx.fill();ctx.fillStyle='#b8d070';ctx.fillRect(u.x-2,u.y-17,4,6)}}
+  for(const r of b.brotes){const g=Math.min(1,(r.e||0)/.45);ctx.fillStyle='#6a4a2a';ctx.beginPath();ctx.ellipse(r.x,fl-6,12,8,0,0,TAU);ctx.fill();ctx.strokeStyle=g<1?'#d8f0a0':'#a8c060';ctx.lineWidth=3;
+    for(const a of[-.7,-.2,.3,.8]){ctx.beginPath();ctx.moveTo(r.x,fl-8);ctx.lineTo(r.x+Math.sin(a)*18*g,fl-8-Math.cos(a)*22*g);ctx.stroke()}}
+  // estrangular: raíces oscuras que bajan por la enredadera
+  if(b.estr){const s=b.estr.s,u=Math.min(1,b.estr.t/1.6),X=(s.x+.5)*T,Y0=(s.fila-s.ext)*T,Y1=Y0+(s.ext*T)*u;ctx.strokeStyle='#2a1a10';ctx.lineWidth=4;
+    for(const o of[-6,6]){ctx.beginPath();ctx.moveTo(X+o,Y0);for(let y=Y0;y<Y1;y+=10)ctx.lineTo(X+o+Math.sin(y*.3+o)*7,y);ctx.stroke()}}
+  // el cuerpo: cuelga de la raíz, se balancea un poco; nudoso, con ojos de patata
+  const vivo=!b.muerto,cae=b.muerto?Math.min(1,b.muerto*1.5):0,cx=b.ax+Math.sin(b.sway*1.4)*(b.st==='viaja'?8:3)+(b.st==='sacude'?Math.sin(time*60)*6:0);
+  const cy=top+78+cae*((RZA.suelo-RZA.techo)*T-128),yy=rzYemaY()+cae*((RZA.suelo-RZA.techo)*T-180);
+  if(!b.muerto){ctx.strokeStyle='#4a3420';ctx.lineWidth=9;ctx.beginPath();ctx.moveTo(b.ax,top+6);ctx.quadraticCurveTo(cx+10,top+30,cx,cy-40);ctx.stroke()}
+  ctx.fillStyle='#6a4a2a';ctx.beginPath();ctx.ellipse(cx,cy,58,46,Math.sin(b.sway)*.05,0,TAU);ctx.fill();
+  ctx.fillStyle='#7e5a34';for(const[ox,oy,r]of[[-30,-14,16],[24,-20,14],[34,12,12],[-18,20,13],[4,-30,10]]){ctx.beginPath();ctx.arc(cx+ox,cy+oy,r,0,TAU);ctx.fill()}
+  ctx.fillStyle='#3a2818';for(const[ox,oy]of[[-36,4],[14,-6],[40,-6],[-8,26],[22,24]]){ctx.beginPath();ctx.arc(cx+ox,cy+oy,3,0,TAU);ctx.fill()}
+  // raíces colgando
+  ctx.strokeStyle='#5a3e22';ctx.lineWidth=3;for(let i=0;i<7;i++){const x=cx-48+i*16;ctx.beginPath();ctx.moveTo(x,cy+30);ctx.quadraticCurveTo(x+Math.sin(time*1.5+i)*10,cy+60,x+Math.sin(time+i)*6,cy+70+(i%3)*14);ctx.stroke()}
+  // el tallito que sujeta la yema
+  ctx.strokeStyle='#5a4a28';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(cx,cy+40);ctx.lineTo(cx,yy-12);ctx.stroke();
+  // la yema: cerrada, escamosa; abierta, verde y brillante (lo único que se puede golpear)
+  const ab=b.abre||0;ctx.fillStyle=ab>.6?'#b8e070':'#7a6a40';ctx.beginPath();ctx.ellipse(cx,yy,12+ab*8,16+ab*6,0,0,TAU);ctx.fill();
+  ctx.strokeStyle='#3a3018';ctx.lineWidth=2;for(let i=0;i<3;i++){ctx.beginPath();ctx.ellipse(cx,yy-4+i*6,10+ab*6-i*2,5,0,Math.PI,TAU);ctx.stroke()}
+  if(ab>.6&&vivo){ctx.globalCompositeOperation='lighter';glow(cx,yy,50,'#c8f070',.35+.15*Math.sin(time*8));ctx.globalCompositeOperation='source-over'}
+  if(b.dormido){ctx.fillStyle=`rgba(255,255,255,${.06+.05*Math.sin(time*1.1)})`;ctx.beginPath();ctx.ellipse(cx,cy,60,48,0,0,TAU);ctx.fill()}
+  ctx.restore()}
+// tras vencerlo: el tubérculo partido en el suelo de la Bóveda
+{const f0=drawRemains;drawRemains=function(){const r=f0.apply(this,arguments);try{if(beaten.rizoma&&dest.f.rz_cae){const x=dest.f.rz_cae*T,fl=RZA.suelo*T;
+  ctx.save();ctx.fillStyle='#5a3e22';ctx.beginPath();ctx.ellipse(x-30,fl-14,40,16,-.2,0,TAU);ctx.fill();ctx.beginPath();ctx.ellipse(x+34,fl-12,36,14,.25,0,TAU);ctx.fill();
+  ctx.fillStyle='#d8cca8';ctx.beginPath();ctx.ellipse(x-30,fl-22,30,6,-.2,0,TAU);ctx.fill();ctx.restore()}}catch(e){}return r}}
+// en el combate, la cámara sube: el nombre del jefe no tapa el suelo de la Bóveda
+{const f0=clampCam;clampCam=function(){f0.apply(this,arguments);if(boss&&boss.alive&&boss.kind==='rizoma')cam.y=Math.min(H*T-VH,RZA.suelo*T-445)}}
+/* ---------- El Rellano de las Tres: el primer cruce de las tres historias ----------
+   Un ensanche del pozo que baja de La Rejilla a la Hullera (cap. XI, x 166–167), justo en la roca que separa la sala del
+   Sin Destino (Pavesa) del Semillero (Tea). La misma escena se ve desde las tres historias, cada una a su manera:
+     · Ascua, bajando por el pozo hacia la Hullera: Pavesa revienta el muro de lacre y Tea aparta las raíces. Hablan y
+       cada una vuelve por su lado; Ascua sigue bajando sola (no quiere compañía).
+     · Pavesa, al terminar su capítulo I (el muro de lacre del Palomar se abre): Ascua cae por el pozo, Tea llega por
+       las raíces. Ascua se va por la reja del pozo; Tea se queda y la acompaña un trecho (la lleva la IA).
+     · Tea, al terminar su capítulo I (las raíces del fondo del Semillero se apartan): lo mismo, y la acompaña Pavesa.
+   La Reja de los Dos Fuegos: en el suelo del rellano, con un pebetero a cada lado. Sólo se abre si los dos arden a la
+   vez, y una llama sola no llega a los dos: hace falta la compañera. Lleva al capítulo II de Pavesa o de Tea.
+   En las partidas de Pavesa y de Tea el pozo queda cerrado por encima y por debajo del rellano (no llegan a los
+   capítulos de Ascua); en la de Ascua, las dos puertas de los lados no se abren nunca. */
+const RL={x0:164,x1:171,y0:330,y1:338,suelo:339,peb:[164.5,170.5]};
+// la reja de cada una: la de Pavesa baja hacia el oeste, la de Tea hacia el este
+const RL_REJA={pavesa:[165,339,1,1],tea:[169,339,1,1]};
+const rlLlama=()=>{const H=typeof hiloDe==='function'&&hiloDe();return H?H.llama:'ascua'};
+const rlNombre=id=>(CHARS.find(c=>c.id===id)||{n:id}).n;
+// la compañera que se queda tras el cruce: Tea con Pavesa, Pavesa con Tea
+const RL_COMP={pavesa:'tea',tea:'pavesa'};
+// ¿está la compañera con nosotras? (del cruce hasta que se despiden en su capítulo II)
+const rlConCompania=()=>{const L=rlLlama();return!!RL_COMP[L]&&dest.f['rl_'+L]===1&&!dest.f['rl_adios_'+L]};
+capitulo({id:'rel',nivel:2,H0:420,
+  tallar(){
+    // el rellano, con un hueco arriba a la derecha hacia el Semillero
+    rect(RL.x0,RL.y0,8,9,0);rect(168,325,3,5,0);
+    for(let x=163;x<=171;x++)if(x<166||x>167)set(x,RL.suelo,1);set(171,329,1);set(163,339,1)},
+  zonas:[['El Rellano de las Tres',163,325,9,15,'rellano']],
+  temas:{rellano:{pal:{skyT:'#2c2624',skyB:'#0a0808',far:'#2a2422',mid:'#1c1816',near:'#120f0e',fog:'#d8c8b0',ray:'#fff0dc',dark:'#050404',moss:'#b8a888',rim:'#4e4440',acc:'#ffb070'},
+    musica:{root:50,sc:'dor',bpm:52,ch:[[0,2,4],[5,7,9],[3,5,7],[0,2,4]],mel:'bell',den:.12,bass:'drone',pad:.08,echo:1},base:'corteza',fam:'piedra'}},
+  puertas:[
+    {r:[163,334,1,5],abierta:()=>rlLlama()==='pavesa'&&!!dest.f.pv_fin,dib:'lacre',col:'#d8a838',
+      aviso:['El muro de lacre se agrieta','Al este del Palomar Hundido se abre un paso']},
+    {r:[171,325,1,4],abierta:()=>rlLlama()==='tea'&&!!dest.f.te_fin,col:'#6a5a3a',
+      aviso:['Las raíces del Semillero se apartan','Al fondo, hacia el oeste, hay un paso']}],
+  abierto:()=>false,hecho:()=>true});
+// el pozo, cerrado por encima y por debajo del rellano en las partidas de Pavesa y de Tea (se aplica al empezar y al
+// cargar, cuando ya se sabe de quién es la partida; los escondites se siembran antes, con el mapa de siempre)
+function rlCerrarPozo(){if(rlLlama()==='ascua'||H<RL.suelo+13)return;
+  for(let y=296;y<RL.y0;y++)for(const x of[166,167])set(x,y,1);
+  for(let y=RL.suelo;y<=351;y++)for(const x of[166,167])set(x,y,1);
+  chunks.clear();chunkLights.clear();mapDirty=true}
+// la reja del suelo: cerrada hasta que arden los dos pebeteros a la vez
+function rlReja(){const L=rlLlama();if(!RL_REJA[L])return;const[x,y,w,h]=RL_REJA[L],ab=!!dest.f['rl_reja_'+L];
+  for(let j=y;j<y+h;j++)for(let i=x;i<x+w;i++)set(i,j,ab?0:1);chunks.clear();chunkLights.clear();mapDirty=true}
+{const f0=newGame;newGame=function(){const r=f0.apply(this,arguments);try{rlCerrarPozo();rlReja()}catch(e){}return r}}
+{const f0=loadGame;loadGame=function(){const r=f0.apply(this,arguments);try{rlCerrarPozo();rlReja();rlTraerCompania()}catch(e){}return r}}
+function rlTraerCompania(){if(!rlConCompania()||state==='title')return;const c=RL_COMP[rlLlama()];
+  if(typeof humanas==='function'&&humanas().some(s=>chDe(s)===c))return;iaUnir(c,{lado:-1})}
+
+/* ---------- las escenas ---------- */
+let rlEsc=null;   // {t, fase}
+const RL_ESC={
+  ascua:[['Pavesa','¡Ay! ¡Perdón! ¿Te he dado? Venía por aquí detrás y la pared estaba… bueno, estaba. Ya no.'],
+    ['Tea','Quietas. Las dos. ¿Quiénes sois y qué hacéis tan abajo?'],
+    ['Pavesa','Pavesa. Del Faro. Bueno, de debajo del Faro. Busco unos candeleros. ¿Y tú?'],
+    ['Tea','Tea. Del Vivero. Busco a quien se llevó los pabilos que faltan.'],
+    ['Ascua','Ascua.','(Un silencio largo.)','Voy hacia abajo.'],
+    ['Pavesa','¿Hacia abajo? ¡Nosotras también! Dicen que debajo de todo bajaban a los de dos fuegos.'],
+    ['Ascua','Abajo hay carbón. Y un aire que estalla si lo mira una llama.'],
+    ['Tea','Entonces no bajes sola.'],
+    ['Ascua','Siempre bajo sola.'],
+    ['Pavesa','…Vale. Pero si te apagas, que conste que lo dije.'],
+    ['Tea','Ve. Si vuelves a pasar por aquí, avisa. Las tres somos pocas.']],
+  pavesa:[['Tea','Atrás. —Ah. Sois llamas.'],
+    ['Pavesa','¡Llamas! ¡Dos! ¡Hola! Yo soy Pavesa. Llevo una carta medio borrada y muchas preguntas. ¿Vosotras de qué fuego sois?'],
+    ['Ascua','Ascua.'],
+    ['Tea','Tea. Mi etiqueta dice «Raíz y Ceniza». Y «no apuntar en el registro».'],
+    ['Pavesa','¡La mía dice que encendía candeleros! Bueno, la carta. Y Hollín dice que los candeleros están donde bajaban a los de dos fuegos.'],
+    ['Ascua','Lo de debajo de todo es carbón. Yo bajo por el pozo.'],
+    ['Pavesa','¿Sola? ¡Vamos contigo!'],
+    ['Ascua','No.']],
+  tea:[['Pavesa','¡Ay, perdón, perdón! ¿Hay alguien? ¡Hay alguien! ¡Dos alguienes!'],
+    ['Tea','Quietas. ¿Quiénes sois?'],
+    ['Ascua','Ascua.'],
+    ['Pavesa','¡Pavesa! Del Faro. Bueno, de debajo. Tengo una carta que dice que encendía candeleros, y un mensajero que dice que los candeleros están donde bajaban a los de dos fuegos.'],
+    ['Tea','A los de dos fuegos.','(Mira la etiqueta de su maceta: «Raíz y Ceniza».)','Esa soy yo.'],
+    ['Pavesa','¡Y yo! Creo. No sé de qué dos, pero dos seguro.'],
+    ['Ascua','Yo bajo por el pozo. Esa reja del suelo no es la mía.'],
+    ['Tea','Ve con cuidado.']]};
+// lo que se dicen después, cuando Ascua ya se ha ido (en las partidas de Pavesa y de Tea)
+const RL_DESPUES={
+  pavesa:[['Pavesa','…Qué simpática.'],
+    ['Tea','Déjala. Mira el suelo: otra reja, con un pebetero a cada lado. Hacen falta dos fuegos para abrirla.'],
+    ['Pavesa','¡Dos fuegos! ¡Somos dos! ¿Vienes?'],
+    ['Tea','Un trecho. Alguien tiene que cuidarte. Tú el de la izquierda; yo, el de la derecha. A la vez.']],
+  tea:[['Pavesa','¿Se ha ido? ¿Así, sin más?'],
+    ['Tea','Cada una baja por donde le toca. La nuestra es esa reja: un pebetero a cada lado. Dos fuegos.'],
+    ['Pavesa','¡Somos dos! ¿Te acompaño? Di que sí. Di que sí.'],
+    ['Tea','Un trecho. Pero voy yo delante. Tú el de la derecha; yo, el de la izquierda. A la vez.']]};
+// una charla de varias voces: una página de cada una, seguidas
+function rlCharla(L,fin){const[q,...lin]=L.shift()||[];if(!q){fin&&fin();return}
+  startTalk(q,lin,()=>rlCharla(L,fin))}
+// ¿dónde aparece cada una? Pavesa por el muro de lacre, Tea por las raíces, Ascua cae por el pozo
+const RL_SALE={pavesa:[164.7,338],tea:[170,329],ascua:[166.9,331]};
+function rlAparece(c){const s=iaUnir(c,{lado:-1});if(!s)return null;const q=s.q,[x,y]=RL_SALE[c];
+  q.x=x*T-q.w/2;q.y=y*T-q.h;q.vx=q.vy=0;if(c==='pavesa')burst(163.5*T,336*T,'#d8a838',30,260,0);q.face=x<RL.peb[0]+3?1:-1;if(c==='ascua')q.vy=200;
+  const col=(typeof hzDe==='function'&&hzDe(c).col)||'#ffd59a';burst(q.x+q.w/2,q.y+q.h/2,col,30,240,-40);shake=6;
+  snd(c==='pavesa'?'break':'dash');s.ia.guion={quieto:1};return s}
+function rlEmpezar(){const L=rlLlama();dest.f['rl_'+L]='viendo';rlEsc={t:0,L};
+  p.vx=0;for(const c of['ascua','pavesa','tea'])if(c!==L&&!(typeof humanas==='function'&&humanas().some(s=>chDe(s)===c)))rlAparece(c)}
+function rlSigue(dt){const E=rlEsc;if(!E)return;E.t+=dt;
+  if(E.fase==null&&E.t>1.1){E.fase='habla';rlCharla(RL_ESC[E.L].map(a=>a.slice()),()=>{E.fase='va';E.t=0;rlDespedida(E.L)})}}
+function rlSeVa(c,fx){const s=iaDe(c);if(!s)return;const q=s.q;s.ia.guion={tx:fx*T,llega:()=>{
+  burst(q.x+q.w/2,q.y+q.h/2,(typeof hzDe==='function'&&hzDe(c).col)||'#ffd59a',24,200,-60);if(c==='ascua'){rlPozoT=1;snd('land')}else snd('dash');iaDejar(c)}}}
+function rlDespedida(L){
+  if(L==='ascua'){rlSeVa('pavesa',164.6);rlSeVa('tea',170.6);dest.f.rl_ascua=1;rlEsc=null;
+    say('El Rellano de las Tres','Pavesa y Tea vuelven cada una por su lado',4);saveGame();return}
+  const c=RL_COMP[L];rlSeVa('ascua',166.9);
+  setTimeout(()=>{if(state!=='play'&&state!=='talk')return;rlCharla(RL_DESPUES[L].map(a=>a.slice()),()=>{
+    dest.f['rl_'+L]=1;rlEsc=null;const s=iaDe(c);if(s)s.ia.guion=null;
+    say('La Reja de los Dos Fuegos',`Enciende tu pebetero a la vez que ${rlNombre(c)} el suyo`,5);saveGame()})},1600)}
+let rlPozoT=0;
+// los pebeteros: arden 1,6 s al darles un golpe; si arden los dos a la vez, la reja se abre
+const rlPeb=RL.peb.map(x=>({x,t:0}));
+const rlPebCaja=b=>({x:b.x*T-12,y:RL.suelo*T-46,w:24,h:46});
+function rlPebetero(dt){
+  for(const b of rlPeb)b.t=Math.max(0,b.t-dt);
+  const L=rlLlama();if(L==='ascua'||dest.f['rl_reja_'+L]||dest.f['rl_'+L]!==1)return;
+  for(const q of(typeof jugadores==='function'?jugadores():[p])){if(q.down||!(q.atk>0))continue;const o=p;p=q;let hb;try{hb=atkBox()}finally{p=o}
+    for(const b of rlPeb)if(ov(hb,rlPebCaja(b))){if(b.t<.2){burst(b.x*T,RL.suelo*T-40,'#ffb050',14,160,-80);snd('blip',520)}b.t=1.6}}
+  if(rlPeb.every(b=>b.t>0)){dest.f['rl_reja_'+L]=1;rlReja();shake=10;snd('chime');
+    for(const b of rlPeb)burst(b.x*T,RL.suelo*T-40,'#ffd070',30,260,-120);
+    const[x,y]=RL_REJA[L];burst((x+.5)*T,y*T,'#ffd070',40,300,-60);
+    say('La Reja de los Dos Fuegos','Se abre hacia abajo',4);saveGame()}}
+// la compañera, en el rellano, se pone junto a su pebetero y lo enciende cuando ve arder el otro (o de vez en cuando)
+function rlGuionPeb(){const L=rlLlama(),c=RL_COMP[L];if(!c||dest.f['rl_'+L]!==1||dest.f['rl_reja_'+L])return;
+  const s=iaDe(c);if(!s||!s.ia)return;const enRellano=zone==='El Rellano de las Tres';
+  if(!enRellano){if(s.ia.guion&&s.ia.guion.peb)s.ia.guion=null;return}
+  const mio=L==='pavesa'?1:0,otro=1-mio;
+  if(!s.ia.guion)s.ia.guion={peb:1,tx:RL.peb[mio]*T+(mio?-14:14),cara:mio?1:-1,golpe:()=>rlPeb[otro].t>0&&rlPeb[mio].t<.5||Math.random()<.004}}
+{const f0=step;step=function(dt){const r=f0.apply(this,arguments);try{
+  if(rlPozoT>0)rlPozoT=Math.max(0,rlPozoT-dt*1.6);
+  if(state==='play'&&!paused){rlPebetero(dt);rlGuionPeb();if(rlEsc)rlSigue(dt);
+    else{const L=rlLlama(),ok=L==='ascua'?!!beaten.cernedora:L==='pavesa'?!!dest.f.pv_fin:L==='tea'?!!dest.f.te_fin:false;
+      if(ok&&!dest.f['rl_'+L]&&zone==='El Rellano de las Tres'&&p.onG&&!boss&&!talk)rlEmpezar();
+      if(dest.f['rl_'+L]==='viendo'&&!rlEsc)rlEmpezar()}}}catch(e){}return r}}
+// la guía de Pavesa y de Tea, después de su capítulo I: al rellano, y luego a la reja
+function rlGuia(L){const c=RL_COMP[L];
+  if(!dest.f['rl_'+L])return L==='pavesa'?['Cruza el muro de lacre, al este del Palomar Hundido',165,338]:['Pasa por las raíces del fondo del Semillero, al oeste',169,329];
+  if(!dest.f['rl_reja_'+L])return[`Enciende tu pebetero a la vez que ${rlNombre(c)}, en el Rellano de las Tres`,RL_REJA[L][0],338];
+  return null}
+for(const L of['pavesa','tea']){const H=HILOS[L];if(!H)continue;const o0=H.objetivo,fin=L==='pavesa'?()=>!!dest.f.pv_fin:()=>!!dest.f.te_fin;
+  H.objetivo=function(){const r=o0?o0.apply(this,arguments):null;if(r||!fin())return r;return rlGuia(L)}}
+
+/* ---------- el dibujo: los pebeteros, la reja de los dos fuegos y la reja del pozo ---------- */
+function rlDibujar(){
+  const X0=163*T,Y0=325*T;if(X0>cam.x+VW+60||X0+10*T<cam.x-60||Y0>cam.y+VH+60||(RL.suelo+1)*T<cam.y-60)return;
+  const L=rlLlama(),fl=RL.suelo*T;
+  if(L!=='ascua'){
+    // la reja del pozo (cerrada en estas partidas): barrotes de hierro sobre el hueco; se levanta un momento al irse Ascua
+    const a=rlPozoT>0?Math.sin(rlPozoT*Math.PI)*.8:0;ctx.save();ctx.translate(166*T,fl);ctx.rotate(-a);
+    ctx.fillStyle='#1a1614';ctx.fillRect(0,0,2*T,6);ctx.strokeStyle='#5a504a';ctx.lineWidth=3;
+    for(let i=4;i<2*T;i+=8){ctx.beginPath();ctx.moveTo(i,0);ctx.lineTo(i,6);ctx.stroke()}ctx.strokeRect(1,1,2*T-2,5);ctx.restore();
+    // la Reja de los Dos Fuegos, en el suelo
+    const[x,y,w]=RL_REJA[L],ab=!!dest.f['rl_reja_'+L];ctx.save();
+    if(ab){ctx.globalCompositeOperation='lighter';glow((x+w/2)*T,y*T+10,40,'#ffb050',.25);ctx.globalCompositeOperation='source-over';
+      ctx.strokeStyle='#6a4a30';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(x*T,y*T);ctx.lineTo(x*T-10,y*T-18);ctx.stroke();ctx.beginPath();ctx.moveTo((x+w)*T,y*T);ctx.lineTo((x+w)*T+10,y*T-18);ctx.stroke()}
+    else{ctx.fillStyle='#120e0c';ctx.fillRect(x*T,y*T,w*T,8);ctx.strokeStyle='#8a6a40';ctx.lineWidth=3;ctx.strokeRect(x*T+1,y*T+1,w*T-2,7);
+      for(let i=6;i<w*T;i+=9){ctx.beginPath();ctx.moveTo(x*T+i,y*T);ctx.lineTo(x*T+i,y*T+8);ctx.stroke()}
+      // dos llamitas grabadas en el marco
+      for(const k of[.3,.7]){const cx=x*T+w*T*k;ctx.fillStyle='#c89040';ctx.beginPath();ctx.moveTo(cx,y*T-1);ctx.quadraticCurveTo(cx+5,y*T-7,cx,y*T-12);ctx.quadraticCurveTo(cx-5,y*T-7,cx,y*T-1);ctx.fill()}}
+    ctx.restore();
+    // los pebeteros: un cuenco de hierro sobre un pie, con su fuego si arde
+    for(const b of rlPeb){const cx=b.x*T;ctx.save();ctx.fillStyle='#2a2220';ctx.fillRect(cx-3,fl-34,6,34);ctx.fillRect(cx-9,fl-4,18,4);
+      ctx.fillStyle='#4a3a30';ctx.beginPath();ctx.moveTo(cx-14,fl-40);ctx.lineTo(cx+14,fl-40);ctx.lineTo(cx+9,fl-32);ctx.lineTo(cx-9,fl-32);ctx.closePath();ctx.fill();
+      ctx.strokeStyle='#8a6a48';ctx.lineWidth=1.5;ctx.stroke();
+      if(b.t>0||ab){const k=ab?1:Math.min(1,b.t/.4);ctx.globalCompositeOperation='lighter';glow(cx,fl-46,46*k,'#ff9a40',.35*k);flame(ctx,cx,fl-40,.9*k+.2,time*8+b.x)}
+      else{ctx.fillStyle='rgba(120,110,100,.5)';for(let i=0;i<3;i++){const u=(time*.5+i/3)%1;ctx.globalAlpha=.4*(1-u);ctx.beginPath();ctx.arc(cx+Math.sin(time+i)*3,fl-44-u*18,2+u*3,0,TAU);ctx.fill()}}
+      ctx.restore()}}}
+{const f0=drawEnemies;drawEnemies=function(){try{rlDibujar()}catch(e){}return f0.apply(this,arguments)}}
 /* ---------- bucle ---------- */
 newGame();state='title';syncAudioUI();
 window._t={get,ZONES,ENEM,dest:()=>dest,quedan,coop:()=>coop,P1,P2,unirJ2,dejarJ2,golpear:q=>{golpeJ=q;return hurt(q.x+q.w/2+10)},hablar:(n,l,e)=>startTalk(n,l,e),pregunta,hit2:()=>hit2,down2:()=>down2,killBoss:()=>{if(boss&&boss.alive){boss.hp=0;killBoss()}},loadGame,newGame,setState:v=>state=v,getState:()=>state,talk:()=>talk,story:()=>story,msg:()=>msg,zone:()=>zone,interact:()=>0,openCron,openWard,toggleMap,openOpts,titleItems,pauseItems,aTitulo,TABS,NPCS,LANT,CHESTS,ECHO,ARENA,setPaused:v=>paused=v,optOpen:()=>optOpen,objective:typeof objective==='function'?objective:null};

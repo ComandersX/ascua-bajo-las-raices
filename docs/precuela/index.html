@@ -4331,8 +4331,10 @@ let coop=null,coopJoin=null,golpeJ=null;
    alguna entra o se va. Los enemigos y guardianes aguantan ×N golpes; desde ×3 cada golpe quita dos llamas;
    en ×4 todo va más deprisa y el rescoldo se enfría antes. El invitado en línea usa la del anfitrión. */
 let coopMult=2;try{const v=+localStorage.getItem('ascua-coopmult');if(v>=2&&v<=4)coopMult=v}catch(e){}
-const multN=()=>Math.max(2,Math.min(4,unidas().length+1));
-const multV=()=>!coop?1:(typeof redInv==='function'&&redInv())?(coop.mult||2):multN(),dmgV=()=>multV()>=3?2:1,spdV=()=>[1,1,1.08,1.14,1.22][multV()];
+// las llamas que lleva la IA (principal/i_ia_llamas.js) no cuentan: la dificultad es por persona
+const unidasP=()=>unidas().filter(s=>s.pad!=='ia');
+const multN=()=>Math.max(2,Math.min(4,unidasP().length+1));
+const multV=()=>!coop||!unidasP().length?1:(typeof redInv==='function'&&redInv())?(coop.mult||2):multN(),dmgV=()=>multV()>=3?2:1,spdV=()=>[1,1,1.08,1.14,1.22][multV()];
 const tRescoldo=()=>15*RITMO()*(multV()>=4?.6:1);
 function cambiarMult(d){say('Dificultad en grupo',`Es una por llama: sois ${unidas().length+1}, así que ×${multV()}`,3);snd('blip',420)}
 const P2={w:18,h:28,down:0,hp:5,maxHp:5,ess:0,face:1,x:0,y:0},P3={...P2},P4={...P2};
@@ -4444,7 +4446,7 @@ function reavivar(q){
 function coopDescanso(){if(!coop)return;P1.down=0;P1.rev=0;for(const s of unidas()){const q=s.q;q.down=0;q.rev=0;q.maxHp=P1.maxHp;q.hp=q.maxHp}}
 function coopStep(dt){
   if(!coop)return;
-  if(!(typeof redInv==='function'&&redInv()))coop.mult=multN();
+  if(!(typeof redInv==='function'&&redInv()))coop.mult=unidasP().length?multN():1;
   for(const s of unidas()){s.q.maxHp=P1.maxHp;if(s.q.hp>s.q.maxHp)s.q.hp=s.q.maxHp}
   const J=jugadores();
   for(const q of J){
@@ -4692,7 +4694,7 @@ function curaLuz(q,ch,lk){
     ctx.fillStyle=lc[2];ctx.globalAlpha=ok;ctx.beginPath();ctx.arc(cx*(ok)+0*(1-ok),-17+e*2,3*ok+.5,0,TAU);ctx.fill();ctx.globalAlpha=1}
   ctx.restore()}
 /* las llamas que votan en las decisiones, además de J1: las plazas encendidas */
-const votantes=()=>unidas().filter(pl=>!pl.q.down);
+const votantes=()=>unidas().filter(pl=>!pl.q.down&&pl.pad!=='ia');
 /* ---------- destino: decisiones, plazos, méritos y ramas al azar ----------
    Una línea de diálogo puede ser una pregunta:
      {q:'texto', o:[{t:'opción', id:'bandera', v:valor, l:[líneas que siguen], f:()=>efecto, c:()=>visible}]}
@@ -7810,7 +7812,7 @@ function listaLogros(){
   G('Destino','decisiones','Sin vuelta atrás','Toma cinco decisiones en una misma partida',()=>dest.dec.length>=5);
   G('Dificultad','dif1',`Terminar en «${DIFF[1].n}»`,'Completa la historia en esa dificultad o más',()=>ganado&&diff>=1);
   G('Dificultad','dif3',`Terminar en «${DIFF[DIFF.length-1].n}»`,'Completa la historia en la dificultad más alta',()=>ganado&&diff>=DIFF.length-1);
-  G('Dos llamas','coop','Dos llamas','Juega con una segunda llama',()=>!!coop);
+  G('Dos llamas','coop','Dos llamas','Juega con una segunda llama',()=>!!coop&&unidas().some(s=>s.pad!=='ia'));
   G('Dos llamas','coop3','Tres llamas','Jugad tres llamas a la vez',()=>(dest.f.coopN||0)>=3);
   G('Dos llamas','coop4','Cuatro llamas','Jugad cuatro llamas a la vez',()=>(dest.f.coopN||0)>=4);
   G('Dos llamas','reavivar','Vuelve a arder','Reaviva a la otra llama desde su rescoldo',()=>(dest.f.reavivadas||0)>0);

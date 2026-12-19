@@ -300,6 +300,30 @@ Cambios que ya se pueden probar en la web y que entrarán en la próxima versió
   - **La Glotona: la rueda.** Se mete en la concha y rueda de pared a pared, cada vez más deprisa. Hay que saltarla en cada pasada, y al último choque se queda mareada con la boca fuera: ahí se le pega.
   - **La Cortamechas: el recorte.** Raya un tramo del suelo y lo corta. El trozo cae y deja cera hirviendo, que a los pocos segundos vuelve a crecer. Nunca corta más de media sala a la vez.
   - **El Rizoma: se descuelga.** Suelta el techo y se arrastra por el suelo hacia ti, con la yema arriba, a tiro de salto. La raíz madre sigue enganchada a un ancla del techo: cuando se tensa, marca en el suelo el camino, y de un tirón lo arrastra hasta debajo del ancla, llevándose a quien esté en medio.
+- **Pavesa, capítulo III: La Vía del Lampadario.** Al terminar el capítulo II, Moco abre la trampilla del candelero de su cuarto, y Pavesa baja por la cadena a la vía por donde el fuego del Faro corría en mechas hasta los talleres.
+  - **Mechas que hay que acompañar:** con un golpe al yesquero, la llama corre por la mecha hasta la compuerta que abre. Los **grillos de yesca** salen de sus nidos mientras arde y roen la mecha por delante: si la llama llega a un corte, se apaga y hay que volver a prender. Un golpe revienta al grillo.
+  - Alguna compuerta solo se queda abierta un rato: hay que cruzarla a tiempo, con la llama todavía corriendo.
+  - **Pábilo Largo, el guardavía:** vive en la Garita y te da una misión, «Las mechas de señal»: encender los tres faroles de señal de la Vía, cada uno con su mecha, las más largas y las que más gustan a los grillos.
+  - **La Yesquera, jefa de Pavesa:** la caja de chispas del Polvorín. Pelea como ningún otro guardián:
+    - Alza el chasquido y suelta un abanico de chispas. Donde va a caer cada una se marca en el suelo.
+    - Tiene la tapa abierta un momento después de cada chasquido, y entonces no anda: es cuando se le puede pegar.
+    - Enciende mechas por el suelo hacia los barriles de la sala. Un golpe a la llama de la mecha la apaga. Si el barril revienta cerca de ella, se chamusca y queda a merced de tus golpes.
+    - Suelta nubes de yesca que prenden con el siguiente chasquido.
+    - En la segunda mitad chasquea dos veces seguidas y sus mechas corren más.
+    - **Tercera fase, la mecha propia:** prende su propia mecha y te persigue. Un golpe en la punta de la mecha la deja tiesa y chamuscada. Si la mecha se consume entera, revienta en un anillo de fuego.
+- **Tea, capítulo III: La Turbera.** Al terminar el capítulo II, en la Casa de Turba una raíz vieja se hunde en la tierra, y Tea baja agarrada a ella a los cortes de donde la Raíz sacaba turba para los hornos de la Ceniza.
+  - **La turba blanda:** las placas de turba flotan sobre el cieno y se hunden poco a poco si te quedas encima. Si las dejas, vuelven a subir. Una semilla de raíz plantada con ↑ en una placa la sostiene un rato. El cieno quema, y quien cae vuelve a tierra firme de verdad, no a una placa que ya no está.
+  - **Sanguijuelas de savia:** nadan por el cieno y saltan a la llama que pasa por encima. Pegadas, te frenan y de vez en cuando chupan. Dos golpes las sueltan.
+  - **Juncia, la cortadora:** corta turba en los Cortes y te da una misión, «Turba seca»: recoger tres adobes en la Ciénaga Honda y subírselos a su hermana, la del registro. Juncia conoció a Pira y a Sarmiento, los padres de Tea.
+  - **La Ciénaga, jefa de Tea:** el pantano que el Consejo levantó para ahogar los cortes. El suelo de su sala son ocho tramos de turba. Pelea como ningún otro guardián:
+    - Acecha bajo el suelo: las burbujas dicen bajo qué tramo está, y va hacia el tuyo.
+    - El tramo que se va a tragar tiembla y brilla antes. Si se lo traga, quien esté encima cae al cieno. Con el tramo en la boca asoma, y se le puede pegar desde el tramo de al lado.
+    - Escupe el tramo en otro hueco: una sombra y un marco marcan dónde cae, y aplasta a quien esté debajo.
+    - Al tragarse un tramo, escupe salpicones de cieno en arco. Donde van a caer se ve una mancha que crece.
+    - **Se atraganta:** si el tramo que va a tragarse tiene una raíz plantada, no puede. Le duele y se queda asomada un momento. Las vainas de las paredes dan semillas.
+    - En la segunda mitad traga más deprisa y cada terrón que escupe suelta sanguijuelas.
+    - **Tercera fase, el remolino:** abre la boca en un hueco y los tramos de los lados corren hacia ella a tirones. Solo asoma justo antes de cada tirón: hay que pegarle y apartarse. Una raíz en un lado atasca ese lado y se atraganta.
+  - Al vencerla, Juncia cuenta cómo se llevaron a Pira y a Sarmiento hacia abajo, y la historia de Tea sigue.
 
 **Cambiado (más difícil, sin repetir)**
 - **Caer cuesta: tu cera se enfría.** Al caer, el brillo y la energía de la definitiva que llevabas se cuajan dentro de ti como **cera fría**. Vuelves al farol sin poder usarlos, y el fuego de tus propios golpes los vuelve a fundir: cada golpe que das devuelve un poco, sin tener que volver a ningún sitio. Llevas goterones grises encima mientras te quede cera fría, y el marcador dice cuánta. Al volver a caer, la costra se agrieta y se desprende una parte: nada en Brasa tranquila, una cuarta parte en Llama firme y la mitad en Rescoldo final. Se guarda con la partida. (En compañía, de momento, caer sigue sin costar nada.)

@@ -16,6 +16,36 @@ Las versiones para descargar están en [Releases](https://github.com/ComandersX/
 Cambios que ya se pueden probar en la web y que entrarán en la próxima versión para Windows y móvil.
 
 **Añadido (la historia crece por capítulos)**
+- **Capítulo XVI: El Teatro de Sombras.** Al vencer a la Vaciadora se abre la rejilla del suelo de La Boca del Horno, y de abajo llega un aplauso lento. Los pedidos de las Listas bajaban por un tubo con un sello de lacre de tres colores, y nadie sabía quién los hacía. Al final del tubo hay un teatro. En su pantalla se proyectaban tres figuras sentadas, el Consejo, y los de abajo obedecían a esas sombras. Detrás de la pantalla no había nadie: sólo una linterna y tres placas de cristal pintadas.
+  - **El mapa crece hacia abajo** (de 936 a 1000 filas). Las mazmorras, que van debajo de todo, bajan con él.
+  - **Algo nuevo: la sombra se pisa.** Por el teatro hay linternas y figuras recortadas colgadas de varillas: pájaros, barcas, gatos, sillones. Donde cae la sombra de una figura hay suelo, y se sube a él desde abajo.
+    - Si la luz se mueve, la sombra se mueve con ella. Si se apaga, la sombra desaparece y lo que había encima cae.
+    - Cuanto más cerca está la figura de la luz, más grande es su sombra.
+    - Las figuras con raíl se mueven a golpes de aguja. Las linternas con portezuela se abren y se cierran a golpes, y las del patio se cierran solas al rato: parpadean antes de cerrarse.
+    - Al descansar en un farol, todo vuelve a su sitio. La sombra nunca cuenta como sitio seguro: si caes, vuelves a la piedra.
+  - **Camino principal:**
+    - El Tubo de los Pedidos y El Foso.
+    - Los Biombos: un foso con pinchos. Se golpea la barca colgada y su sombra hace de puente.
+    - La Galería de Siluetas: una linterna va y viene por el techo y las sombras de ocho siluetas corren por el suelo al revés que ella. En medio hay un pilar para descansar.
+    - La Chimenea: se baja de repisa en repisa hasta el Patio de Butacas.
+    - El Patio de Butacas: tres fosos, cada uno con una linterna que se abre a golpes y se cierra sola. Hay que cruzar mientras dura la luz.
+    - La Embocadura y El Escenario.
+  - **Ramales:** El Camerino, al este de El Foso, donde vive Bambalina. El Peine, en La Chimenea, tras un foso que sólo se cruza con la linterna abierta. El Palco, encima del tercer foso del patio, adonde sólo se llega por un peldaño de sombra mientras dura la luz.
+  - **Atajo:** al vencer a la Linternista se abren la compuerta del este de El Escenario y una trampilla en El Camerino. Entre las dos sube El Pozo del Atajo, con repisas.
+  - **Bambalina, la tramoyista:** movía las figuras delante de la linterna, también las del Consejo.
+    - Su encargo, «El Consejo de cristal», pide las tres placas de la linterna grande: la roja en la Galería de Siluetas, la verde en El Peine y la negra en El Palco.
+    - Tiene cuatro finales: proyectarlas una última vez para que todos lo vean, romperlas, mandarlas tubo abajo con una nota o guardarlas sin encender.
+  - **Jefa nueva, la Linternista:** una vela alta y negra, envuelta en un velo de tul, con una linterna mágica de latón en lo alto de una pértiga. Anda en el aire sobre el foso de pinchos del escenario. El suelo de las llamas es la sombra que su linterna echa de las siete figuras del telar, con rendijas de luz entre ellas. Donde ella va, el suelo corre al revés.
+    - **El paseo:** cruza el escenario y todo el suelo se mueve. Hay que ir saltando las rendijas.
+    - **La placa de color:** mete un cristal rojo en la linterna y por la pantalla corre una fiera de luz roja, a ras de suelo, que quema. Se salta. En la segunda mitad salen dos a la vez, una desde cada lado.
+    - **El apagón:** la linterna parpadea y se cierra un momento. Sin luz no hay sombra, y sin sombra no hay suelo: hay que estar en el aire mientras dura, o en las orillas de piedra.
+    - **La pértiga:** si te quedas pegada a ella, echa atrás la pértiga y la barre en arco. La linterna barre con ella y el suelo da un bandazo.
+    - En la segunda mitad, **el telar:** da vueltas a la manivela y las figuras se mecen a la vez, así que el suelo respira.
+    - **Tercera fase, la tijera:** corta los hilos de las figuras del telar, una tras otra (antes, los dos hilos tiemblan al rojo). La figura cortada cae y, donde estaba su sombra, se va el suelo hasta que la tramoya baja otra. La figura que cae corta si te da. Pero si la golpeas mientras cae, sale despedida hasta la linterna y se pega al cristal: su sombra lo cubre todo, todo el foso es suelo y la Linternista se queda ciega un momento.
+    - Mientras duerme y después de vencerla, la linterna cuelga quieta del telar y el foso tiene un suelo de sombra fijo.
+    - Como todos los jefes, si pasas un rato sin atacarle se cura, como mucho dos veces. Ningún otro jefe usa estos ataques.
+    - Probado con teclas: el jugador automático gana en Brasa tranquila en algo más de un minuto, cayendo dos veces; en Llama firme, en unos dos minutos, cayendo cuatro a seis veces; en Rescoldo final tarda unos seis minutos y muere muchas veces.
+  - Cuatro faroles (en El Foso, en la punta oeste de la Galería, en el Patio y en la Embocadura), tablillas y criaturas en su sitio. Ninguna criatura espera en la sala donde se aprende la sombra ni donde se aterriza al cruzar un foso.
 - **Capítulo XV: La Fundición.** Al vencer al Desalmador se hunde una losa del suelo del Banco de Desalmar, y de abajo sube un aire caliente que huele a metal. Las almas de plomo que arrancaba la Calamita bajaban a la Fundición. Allí las fundían y las vaciaban en letras, y con esas letras el Consejo componía las Listas de las apagadas. El plomo que tenía en pie a una llama acababa diciendo su nombre en la lista de las que ya no ardían.
   - **El mapa crece hacia abajo** (de 796 a 936 filas). Las filas 796 a 871 quedan para el capítulo IV de Pavesa y Tea. Las mazmorras, que van debajo de todo, bajan con él.
   - **Algo nuevo: el plomo fundido.** Por la Fundición cuelgan cazos y corren carros coladores llenos de plomo. Se vuelcan con un golpe desde abajo (de lado sólo suenan: «Desde abajo»). El plomo cae, corre hacia el hueco más cercano y llena zanjas y fosos.

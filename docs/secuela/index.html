@@ -3986,7 +3986,12 @@ function avisoIconoEn(m,yT,ySub){
      · la Vaciadora (cap. XV, principal): una vela gruesa de cera roja en un púlpito de tablones sobre la boca de un horno;
        nunca baja. Sólo se le pega en el púlpito, y al púlpito se sube por el plomo que ella misma vacía y que al enfriarse
        es escalón: el chorro del canalón donde estás, la lingotera (llena un molde bajo tus pies), el soplo de la puerta
-       del horno si llevas un rato en el púlpito y, en la segunda mitad, la refundición del plomo de tu mitad de la sala. */
+       del horno si llevas un rato en el púlpito y, en la segunda mitad, la refundición del plomo de tu mitad de la sala.
+     · la Linternista (cap. XVI, principal): una vela alta y negra con velo de tul y una linterna mágica en una pértiga;
+       anda en el aire sobre un foso de pinchos y el suelo de las llamas es la sombra que su linterna echa de las figuras
+       del telar (se mueve al revés que ella, con rendijas de luz). El paseo, la placa de color (una fiera de luz roja que
+       corre por la pantalla a ras de suelo), el apagón (sin luz no hay suelo: hay que estar en el aire), la pértiga que
+       barre en arco si te le pegas y, en la segunda mitad, el telar (las figuras se mecen). */
 const CAPS=[];
 const capEn=(C,z)=>C.zonas.some(q=>q[0]===z);
 const capZona=id=>{const C=CAPS.find(c=>c.id===id);return!!(C&&capEn(C,zone))};
@@ -9283,6 +9288,70 @@ F3C.vaciadora={
       ctx.fillStyle='#1a1616';for(let x=M.x0+10;x<M.x1-6;x+=26)ctx.fillRect(x,P.y-12,4,4);
       if(b.vqSt==='prensa'){ctx.globalCompositeOperation='lighter';ctx.fillStyle='rgba(255,180,90,.35)';ctx.fillRect(M.x0,P.y-2,w,4);ctx.globalCompositeOperation='source-over'}
       ctx.restore()}}};
+/* ---- La Linternista: la tijera ----
+   En la tercera fase la Linternista saca la tijera de la tramoya y corta los hilos de las figuras del telar, una
+   tras otra. Antes de cortar, los dos hilos de la figura tiemblan al rojo. La figura cortada cae de canto: según
+   baja hacia el suelo, su sombra se encoge (cuanto más lejos de la luz, más pequeña), y al llegar al foso se quema en
+   los pinchos. Donde estaba su sombra ya no hay suelo hasta que la tramoya baja otra figura igual.
+   La figura que cae corta si te da. Pero si le das con la aguja mientras cae (hacia arriba), sale despedida hacia la
+   linterna y se queda pegada al cristal: tan cerca de la luz, su sombra lo cubre todo. Durante un momento todo el
+   foso es suelo, la Linternista queda ciega con su propia figura delante y el golpe le duele.
+   Campos propios: b.ltT (hasta el próximo corte), b.ltC (las figuras cortadas), b.ltD (ceguera), b.ltG (pegada). */
+F3_DICE.linternista=['«Se acabó el decorado. Corto los hilos: a ver quién te sostiene.»','Corta los hilos de las figuras y, donde cae una, se va su sombra. Dale a la figura mientras cae: se pegará a la linterna, su sombra lo cubrirá todo y a ella la cegará'];
+// la figura del telar cuya sombra está bajo esta llama (o null)
+function ltBajo(l){const L=SM_J_L,x=Math.floor((l.x+l.w/2)/T)+.5,y=Math.floor(LNFL/T)+.5;
+  for(const R of SM_J.R)if(!R.ltFuera&&smCorta(L.px,L.py,x,y,R))return R;return null}
+const ltSana=R=>!R.ltFuera&&Math.abs(R.py-R.y)<.01;
+function ltRepon(){for(const R of SM_J.R){R.py=R.y;R.ltFuera=0}}
+F3C.linternista={
+  entra(b){b.ltT=f3M([2.2,1.9,1.6]);b.ltC=[];b.ltD=0;b.ltG=null;shake=Math.max(shake,8);snd('toll',30)},
+  paso(b,dt){const sp=c16Spd(),J=f3Ll();
+    if(b.muerto){if(b.ltC.length||b.ltG){b.ltC=[];b.ltG=null;ltRepon()}return}
+    // ciega: quieta, con su figura pegada al cristal
+    if(b.ltD>0){b.ltD-=dt;b.dest=b.mx;if(b.st!=='lt_ciega'){b.st='lt_ciega';b.fieras=[]}
+      if(b.ltD<=0){b.st='anda';b.k=f3M([1.1,.9,.75])/sp;if(b.ltG){const R=b.ltG;b.ltG=null;R.ltFuera=1;R.py=1200;b.ltC.push({R,st:'fuera',k:f3M([3.2,3.8,4.4])/sp,x:R.px*T,y:LNFL})}}}
+    if(b.ltG){const R=b.ltG;R.px=SM_J_L.px-R.w/2;R.py=SM_J_L.py+.55}
+    // el próximo corte: sólo cuando anda o pasea, y siempre quedan figuras colgadas
+    const quedan=SM_J.R.filter(ltSana).length;
+    if(b.ltD<=0&&(b.st==='anda'||b.st==='paseo')){b.ltT-=dt;
+      if(b.ltT<=0&&quedan>f3M([4,3,3])&&!b.ltC.some(c=>c.st==='marca'||c.st==='cae')){
+        const pie=J.filter(l=>l.onG||l.vy>=0).map(ltBajo).filter(R=>R&&ltSana(R));
+        let R=pie.length?pie[Math.floor(Math.random()*pie.length)]:null;
+        if(!R){const l=J[Math.floor(Math.random()*J.length)]||p,cx=(l.x+l.w/2)/T;let m=1e9;for(const Q of SM_J.R)if(ltSana(Q)){const d=Math.abs(Q.px+Q.w/2-cx);if(d<m){m=d;R=Q}}}
+        if(R){b.ltC.push({R,st:'marca',k:f3M([1.15,.95,.8])/sp});sfx(900,.25,'triangle',.02,1300)}
+        b.ltT=f3M([3.4,2.9,2.4])/sp}}
+    for(const c of b.ltC){const R=c.R;c.k-=dt;
+      if(c.st==='marca'){if(c.k<=0){c.st='cae';c.vy=0;R.ltFuera=0;snd('hit');sfx(1400,.08,'square',.03,600);burst((R.px+R.w/2)*T,(R.py-1.2)*T,'#e8d8b0',6,120)}}
+      else if(c.st==='cae'){c.vy+=f3M([34,38,42])*sp*dt;R.py+=c.vy*dt;
+        const caja={x:R.px*T,y:R.py*T,w:R.w*T,h:R.h*T};
+        // la aguja la devuelve hacia arriba, a la linterna
+        if(!b.ltG&&J.some(l=>f3Atk(l,caja))){c.st='vuela';c.k=.28;c.x0=R.px;c.y0=R.py;snd('hit',true);burst(caja.x+caja.w/2,caja.y+caja.h/2,'#ffe0a0',12,220);continue}
+        for(const l of J)if(ov(l,caja))c16Danar(l,caja.x+caja.w/2,'tijera');
+        if(R.py>=Math.floor(LNFL/T)-.2){c.st='fuera';R.ltFuera=1;c.x=caja.x+caja.w/2;c.y=LNFL;R.py=1200;c.k=f3M([4.4,5,5.6])/sp;c.arde=.7;burst(c.x,LNFL+T,'#ff8a40',16,240);snd('boom')}}
+      else if(c.st==='vuela'){const u=1-Math.max(0,c.k)/.28,tx=SM_J_L.px-R.w/2,ty=SM_J_L.py+.55;
+        R.px=c.x0+(tx-c.x0)*u;R.py=c.y0+(ty-c.y0)*u;
+        if(c.k<=0){c.fin=1;b.ltG=R;b.ltD=f3M([2.4,2.1,1.8]);f3Quita(b,2);flash=.25;shake=Math.max(shake,9);snd('toll',40);burst(SM_J_L.px*T,SM_J_L.py*T,'#fff0c0',24,300);
+          say('La Linternista','¡Mis ojos! ¡Que alguien baje el telón!',1.8)}}
+      else if(c.st==='fuera'){c.arde=Math.max(0,(c.arde||0)-dt);if(c.k<=0){c.st='baja';c.k=.9}}
+      else if(c.st==='baja'&&c.k<=0){R.py=R.y;R.ltFuera=0;c.fin=1;sfx(260,.3,'sine',.03,200)}}
+    b.ltC=b.ltC.filter(c=>!c.fin);
+    for(const c of b.ltC)if(c.st!=='vuela'&&c.st!=='marca'&&c.st!=='cae')c.R.py=1200;
+    smCalcula(SM_J)},
+  limpiar(b){b.ltC=[];b.ltG=null;b.ltD=0;ltRepon()},
+  dibujar(b){const top=(Math.floor(LNPIV)-2.4)*T;
+    for(const c of b.ltC){const R=c.R,cx=(R.px+R.w/2)*T;
+      if(c.st==='marca'){const a=.5+.5*Math.sin(time*26),tb=(R.py-1.2)*T;ctx.save();
+        // los dos hilos, al rojo, y la tijera que se abre encima
+        ctx.strokeStyle=`rgba(255,${80+90*a|0},60,.95)`;ctx.lineWidth=2;for(const f of[.25,.75]){const x=(R.px+R.w*f)*T+Math.sin(time*40+f*9)*1.5;ctx.beginPath();ctx.moveTo(x,top);ctx.lineTo(x,R.py*T);ctx.stroke()}
+        const ab=.25+.35*Math.abs(Math.sin(time*9));ctx.translate(cx,top-6);ctx.fillStyle='#c8c0b0';ctx.strokeStyle='#2a2420';ctx.lineWidth=1.5;
+        for(const s of[-1,1]){ctx.save();ctx.rotate(s*ab);ctx.beginPath();ctx.moveTo(-2,0);ctx.lineTo(2,0);ctx.lineTo(1,18);ctx.closePath();ctx.fill();ctx.stroke();ctx.beginPath();ctx.arc(0,-6,4,0,TAU);ctx.stroke();ctx.restore()}
+        ctx.restore()}
+      else if(c.st==='fuera'&&c.arde>0){ctx.save();ctx.globalCompositeOperation='lighter';ctx.globalAlpha=c.arde/.7;
+        for(let i=0;i<4;i++){ctx.fillStyle=i%2?'rgba(255,140,50,.7)':'rgba(255,210,120,.6)';ctx.beginPath();ctx.ellipse(c.x+(i-1.5)*14,c.y+T*1.6-(1-c.arde/.7)*20,5,10+i*2,0,0,TAU);ctx.fill()}ctx.restore()}
+      else if(c.st==='baja'){const u=1-Math.max(0,c.k)/.9,y=(R.y-6+6*u)*T;ctx.save();ctx.globalAlpha=.35+.4*u;ctx.strokeStyle='#4a4038';ctx.lineWidth=1.5;
+        ctx.beginPath();ctx.moveTo(cx,top-4*T);ctx.lineTo(cx,y);ctx.stroke();ctx.translate(R.px*T,y);ctx.fillStyle='#0c0907';smForma(ctx,R.forma,R.w*T,R.h*T);ctx.restore()}}
+    // ciega: chispas de luz alrededor de la cabeza
+    if(b.ltD>0){ctx.save();ctx.fillStyle='#fff0c0';for(let i=0;i<5;i++){const a=time*3+i*TAU/5;ctx.globalAlpha=.5+.5*Math.sin(time*12+i);ctx.fillRect(b.mx+Math.cos(a)*18-2,LNFL-78+Math.sin(a)*6-2,4,4)}ctx.restore()}}};
 /* ---------- cada guardián con su método y sus ataques propios: ninguno comparte tipo de ataque ----------
    Principal: Campanero (anillos, onda de suelo, badajo) · Madre Cirio (cera que se encharca, goteo del techo)
    Lúmina (orbes) · Raíz Sedienta (raíces, semillas, barrido, madriguera) · Nevisca (abanico de hielo, ventisca,

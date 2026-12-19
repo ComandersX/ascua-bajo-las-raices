@@ -145,7 +145,7 @@ footer{color:#5d6a7c;font-size:14px;margin-top:18px}
 <script>
 {
 const cv=document.getElementById('c'),ctx=cv.getContext('2d',{alpha:false});
-const VW=960,VH=540,T=32,W=300,H=978,OCU_H0=185,MAZ_Y0=936;
+const VW=960,VH=540,T=32,W=300,H=1042,OCU_H0=185,MAZ_Y0=1000;
 const MOVIL=matchMedia('(pointer:coarse)').matches;
 if(MOVIL)document.body.classList.add('movil');
 let RS=1,hiRes=true;try{if(localStorage.getItem('ascua-nitidez')==='0')hiRes=false}catch(e){}
@@ -4059,7 +4059,12 @@ function avisoIconoEn(m,yT,ySub){
      · la Vaciadora (cap. XV, principal): una vela gruesa de cera roja en un púlpito de tablones sobre la boca de un horno;
        nunca baja. Sólo se le pega en el púlpito, y al púlpito se sube por el plomo que ella misma vacía y que al enfriarse
        es escalón: el chorro del canalón donde estás, la lingotera (llena un molde bajo tus pies), el soplo de la puerta
-       del horno si llevas un rato en el púlpito y, en la segunda mitad, la refundición del plomo de tu mitad de la sala. */
+       del horno si llevas un rato en el púlpito y, en la segunda mitad, la refundición del plomo de tu mitad de la sala.
+     · la Linternista (cap. XVI, principal): una vela alta y negra con velo de tul y una linterna mágica en una pértiga;
+       anda en el aire sobre un foso de pinchos y el suelo de las llamas es la sombra que su linterna echa de las figuras
+       del telar (se mueve al revés que ella, con rendijas de luz). El paseo, la placa de color (una fiera de luz roja que
+       corre por la pantalla a ras de suelo), el apagón (sin luz no hay suelo: hay que estar en el aire), la pértiga que
+       barre en arco si te le pegas y, en la segunda mitad, el telar (las figuras se mecen). */
 const CAPS=[];
 const capEn=(C,z)=>C.zonas.some(q=>q[0]===z);
 const capZona=id=>{const C=CAPS.find(c=>c.id===id);return!!(C&&capEn(C,zone))};
@@ -9356,6 +9361,70 @@ F3C.vaciadora={
       ctx.fillStyle='#1a1616';for(let x=M.x0+10;x<M.x1-6;x+=26)ctx.fillRect(x,P.y-12,4,4);
       if(b.vqSt==='prensa'){ctx.globalCompositeOperation='lighter';ctx.fillStyle='rgba(255,180,90,.35)';ctx.fillRect(M.x0,P.y-2,w,4);ctx.globalCompositeOperation='source-over'}
       ctx.restore()}}};
+/* ---- La Linternista: la tijera ----
+   En la tercera fase la Linternista saca la tijera de la tramoya y corta los hilos de las figuras del telar, una
+   tras otra. Antes de cortar, los dos hilos de la figura tiemblan al rojo. La figura cortada cae de canto: según
+   baja hacia el suelo, su sombra se encoge (cuanto más lejos de la luz, más pequeña), y al llegar al foso se quema en
+   los pinchos. Donde estaba su sombra ya no hay suelo hasta que la tramoya baja otra figura igual.
+   La figura que cae corta si te da. Pero si le das con la aguja mientras cae (hacia arriba), sale despedida hacia la
+   linterna y se queda pegada al cristal: tan cerca de la luz, su sombra lo cubre todo. Durante un momento todo el
+   foso es suelo, la Linternista queda ciega con su propia figura delante y el golpe le duele.
+   Campos propios: b.ltT (hasta el próximo corte), b.ltC (las figuras cortadas), b.ltD (ceguera), b.ltG (pegada). */
+F3_DICE.linternista=['«Se acabó el decorado. Corto los hilos: a ver quién te sostiene.»','Corta los hilos de las figuras y, donde cae una, se va su sombra. Dale a la figura mientras cae: se pegará a la linterna, su sombra lo cubrirá todo y a ella la cegará'];
+// la figura del telar cuya sombra está bajo esta llama (o null)
+function ltBajo(l){const L=SM_J_L,x=Math.floor((l.x+l.w/2)/T)+.5,y=Math.floor(LNFL/T)+.5;
+  for(const R of SM_J.R)if(!R.ltFuera&&smCorta(L.px,L.py,x,y,R))return R;return null}
+const ltSana=R=>!R.ltFuera&&Math.abs(R.py-R.y)<.01;
+function ltRepon(){for(const R of SM_J.R){R.py=R.y;R.ltFuera=0}}
+F3C.linternista={
+  entra(b){b.ltT=f3M([2.2,1.9,1.6]);b.ltC=[];b.ltD=0;b.ltG=null;shake=Math.max(shake,8);snd('toll',30)},
+  paso(b,dt){const sp=c16Spd(),J=f3Ll();
+    if(b.muerto){if(b.ltC.length||b.ltG){b.ltC=[];b.ltG=null;ltRepon()}return}
+    // ciega: quieta, con su figura pegada al cristal
+    if(b.ltD>0){b.ltD-=dt;b.dest=b.mx;if(b.st!=='lt_ciega'){b.st='lt_ciega';b.fieras=[]}
+      if(b.ltD<=0){b.st='anda';b.k=f3M([1.1,.9,.75])/sp;if(b.ltG){const R=b.ltG;b.ltG=null;R.ltFuera=1;R.py=1200;b.ltC.push({R,st:'fuera',k:f3M([3.2,3.8,4.4])/sp,x:R.px*T,y:LNFL})}}}
+    if(b.ltG){const R=b.ltG;R.px=SM_J_L.px-R.w/2;R.py=SM_J_L.py+.55}
+    // el próximo corte: sólo cuando anda o pasea, y siempre quedan figuras colgadas
+    const quedan=SM_J.R.filter(ltSana).length;
+    if(b.ltD<=0&&(b.st==='anda'||b.st==='paseo')){b.ltT-=dt;
+      if(b.ltT<=0&&quedan>f3M([4,3,3])&&!b.ltC.some(c=>c.st==='marca'||c.st==='cae')){
+        const pie=J.filter(l=>l.onG||l.vy>=0).map(ltBajo).filter(R=>R&&ltSana(R));
+        let R=pie.length?pie[Math.floor(Math.random()*pie.length)]:null;
+        if(!R){const l=J[Math.floor(Math.random()*J.length)]||p,cx=(l.x+l.w/2)/T;let m=1e9;for(const Q of SM_J.R)if(ltSana(Q)){const d=Math.abs(Q.px+Q.w/2-cx);if(d<m){m=d;R=Q}}}
+        if(R){b.ltC.push({R,st:'marca',k:f3M([1.15,.95,.8])/sp});sfx(900,.25,'triangle',.02,1300)}
+        b.ltT=f3M([3.4,2.9,2.4])/sp}}
+    for(const c of b.ltC){const R=c.R;c.k-=dt;
+      if(c.st==='marca'){if(c.k<=0){c.st='cae';c.vy=0;R.ltFuera=0;snd('hit');sfx(1400,.08,'square',.03,600);burst((R.px+R.w/2)*T,(R.py-1.2)*T,'#e8d8b0',6,120)}}
+      else if(c.st==='cae'){c.vy+=f3M([34,38,42])*sp*dt;R.py+=c.vy*dt;
+        const caja={x:R.px*T,y:R.py*T,w:R.w*T,h:R.h*T};
+        // la aguja la devuelve hacia arriba, a la linterna
+        if(!b.ltG&&J.some(l=>f3Atk(l,caja))){c.st='vuela';c.k=.28;c.x0=R.px;c.y0=R.py;snd('hit',true);burst(caja.x+caja.w/2,caja.y+caja.h/2,'#ffe0a0',12,220);continue}
+        for(const l of J)if(ov(l,caja))c16Danar(l,caja.x+caja.w/2,'tijera');
+        if(R.py>=Math.floor(LNFL/T)-.2){c.st='fuera';R.ltFuera=1;c.x=caja.x+caja.w/2;c.y=LNFL;R.py=1200;c.k=f3M([4.4,5,5.6])/sp;c.arde=.7;burst(c.x,LNFL+T,'#ff8a40',16,240);snd('boom')}}
+      else if(c.st==='vuela'){const u=1-Math.max(0,c.k)/.28,tx=SM_J_L.px-R.w/2,ty=SM_J_L.py+.55;
+        R.px=c.x0+(tx-c.x0)*u;R.py=c.y0+(ty-c.y0)*u;
+        if(c.k<=0){c.fin=1;b.ltG=R;b.ltD=f3M([2.4,2.1,1.8]);f3Quita(b,2);flash=.25;shake=Math.max(shake,9);snd('toll',40);burst(SM_J_L.px*T,SM_J_L.py*T,'#fff0c0',24,300);
+          say('La Linternista','¡Mis ojos! ¡Que alguien baje el telón!',1.8)}}
+      else if(c.st==='fuera'){c.arde=Math.max(0,(c.arde||0)-dt);if(c.k<=0){c.st='baja';c.k=.9}}
+      else if(c.st==='baja'&&c.k<=0){R.py=R.y;R.ltFuera=0;c.fin=1;sfx(260,.3,'sine',.03,200)}}
+    b.ltC=b.ltC.filter(c=>!c.fin);
+    for(const c of b.ltC)if(c.st!=='vuela'&&c.st!=='marca'&&c.st!=='cae')c.R.py=1200;
+    smCalcula(SM_J)},
+  limpiar(b){b.ltC=[];b.ltG=null;b.ltD=0;ltRepon()},
+  dibujar(b){const top=(Math.floor(LNPIV)-2.4)*T;
+    for(const c of b.ltC){const R=c.R,cx=(R.px+R.w/2)*T;
+      if(c.st==='marca'){const a=.5+.5*Math.sin(time*26),tb=(R.py-1.2)*T;ctx.save();
+        // los dos hilos, al rojo, y la tijera que se abre encima
+        ctx.strokeStyle=`rgba(255,${80+90*a|0},60,.95)`;ctx.lineWidth=2;for(const f of[.25,.75]){const x=(R.px+R.w*f)*T+Math.sin(time*40+f*9)*1.5;ctx.beginPath();ctx.moveTo(x,top);ctx.lineTo(x,R.py*T);ctx.stroke()}
+        const ab=.25+.35*Math.abs(Math.sin(time*9));ctx.translate(cx,top-6);ctx.fillStyle='#c8c0b0';ctx.strokeStyle='#2a2420';ctx.lineWidth=1.5;
+        for(const s of[-1,1]){ctx.save();ctx.rotate(s*ab);ctx.beginPath();ctx.moveTo(-2,0);ctx.lineTo(2,0);ctx.lineTo(1,18);ctx.closePath();ctx.fill();ctx.stroke();ctx.beginPath();ctx.arc(0,-6,4,0,TAU);ctx.stroke();ctx.restore()}
+        ctx.restore()}
+      else if(c.st==='fuera'&&c.arde>0){ctx.save();ctx.globalCompositeOperation='lighter';ctx.globalAlpha=c.arde/.7;
+        for(let i=0;i<4;i++){ctx.fillStyle=i%2?'rgba(255,140,50,.7)':'rgba(255,210,120,.6)';ctx.beginPath();ctx.ellipse(c.x+(i-1.5)*14,c.y+T*1.6-(1-c.arde/.7)*20,5,10+i*2,0,0,TAU);ctx.fill()}ctx.restore()}
+      else if(c.st==='baja'){const u=1-Math.max(0,c.k)/.9,y=(R.y-6+6*u)*T;ctx.save();ctx.globalAlpha=.35+.4*u;ctx.strokeStyle='#4a4038';ctx.lineWidth=1.5;
+        ctx.beginPath();ctx.moveTo(cx,top-4*T);ctx.lineTo(cx,y);ctx.stroke();ctx.translate(R.px*T,y);ctx.fillStyle='#0c0907';smForma(ctx,R.forma,R.w*T,R.h*T);ctx.restore()}}
+    // ciega: chispas de luz alrededor de la cabeza
+    if(b.ltD>0){ctx.save();ctx.fillStyle='#fff0c0';for(let i=0;i<5;i++){const a=time*3+i*TAU/5;ctx.globalAlpha=.5+.5*Math.sin(time*12+i);ctx.fillRect(b.mx+Math.cos(a)*18-2,LNFL-78+Math.sin(a)*6-2,4,4)}ctx.restore()}}};
 /* ---------- cada guardián con su método y sus ataques propios: ninguno comparte tipo de ataque ----------
    Principal: Campanero (anillos, onda de suelo, badajo) · Madre Cirio (cera que se encharca, goteo del techo)
    Lúmina (orbes) · Raíz Sedienta (raíces, semillas, barrido, madriguera) · Nevisca (abanico de hielo, ventisca,
@@ -21480,6 +21549,414 @@ function vcQuieta(){if(!beaten.vaciadora)return;const hx=228*T;if(!c15Vis(VCX0,c
 {const f0=drawEnemies;drawEnemies=function(){const r=f0.apply(this,arguments);try{if(!(boss&&boss.kind==='vaciadora'))vcQuieta()}catch(e){}return r}}
 // el plomo de la Vaciadora se funde al empezar y al acabar (también si caes)
 {const f0=startBoss;startBoss=function(k){if(k==='vaciadora')try{pbFunde(true)}catch(e){}return f0.apply(this,arguments)}}
+/* ---------- Capítulo XVI: El Teatro de Sombras ----------
+   Las Listas subían por el tubo y los pedidos bajaban por él, con su sello de lacre de tres colores. La Vaciadora nunca
+   supo quién los pedía. Debajo del horno, el tubo acababa en un teatro. Allí la Linternista encendía su linterna mágica,
+   metía tres placas de cristal pintadas y proyectaba en la pantalla grande tres figuras sentadas: el Consejo. Los de
+   abajo subían al patio de butacas a recibir órdenes, y obedecían a una sombra. Detrás de la pantalla no había nadie.
+   Región nueva debajo de todo (H 936→1000): al vencer a la Vaciadora se abre la rejilla del suelo de La Boca del Horno
+   (x 213–215) y el Tubo de los Pedidos baja a El Foso. Al este, El Camerino, donde vive Bambalina, la tramoyista. Al
+   oeste, Los Biombos y la Galería de Siluetas; de su punta oeste baja La Chimenea (con un ramal, El Peine) hasta el
+   Patio de Butacas, que lleva al este, por la Embocadura, a El Escenario, donde espera la Linternista. Arriba del
+   patio, El Palco. Atajo: al vencerla se abre la compuerta del este del escenario, a un pozo que sube a El Camerino.
+   Mecánica propia: la sombra se pisa. Las linternas proyectan las figuras recortadas que cuelgan de varillas, y donde
+   cae la sombra de una figura hay suelo. Si la luz se mueve, la sombra se mueve; si la luz se apaga, la sombra se va.
+   Cuanto más cerca está la figura de la luz, más grande es su sombra. Las figuras de raíl se mueven a golpes de aguja;
+   las linternas con portezuela se abren y se cierran a golpes, y algunas se cierran solas al rato. Al descansar en un
+   farol todo vuelve a su sitio. La sombra no es suelo seguro: si caes, vuelves a la piedra. */
+const C16Y=940;                       // primera fila de la región (debajo del capítulo XV)
+const c16y=r=>C16Y+r;
+const C16={x0:96,x1:262,y0:C16Y,y1:C16Y+58};
+const c16Vis=(x,y,w,h)=>x+w>cam.x-60&&x<cam.x+VW+60&&y+h>cam.y-60&&y<cam.y+VH+60;
+const c16Jug=()=>typeof jugadores==='function'?jugadores().filter(l=>l&&!l.down):[p];
+const c16Df=()=>Math.max(0,Math.min(2,typeof diff==='number'?diff:1));
+const c16Spd=()=>{try{return D().spd||1}catch(e){return 1}};
+function c16Danar(l,sx,ult){if(!l||l.inv>0)return false;golpeJ=l;if(boss&&boss.kind==='linternista')boss.ult=ult||'';return hurt(sx)}
+
+/* --- la sombra que se pisa: salas con linternas (L), figuras recortadas (R) y una franja de pantalla --- */
+const SM_SALAS=[],SM_TODO=new Set();
+const smN=(x,y)=>y*W+x;
+// franja: [x,y,w,h] en casillas: ahí, donde cae sombra, hay suelo (de un solo sentido: se sube desde abajo)
+function smSala(nombre,franjas,o){const S=Object.assign({nombre,franjas,L:[],R:[],on:new Set(),cel:[]},o||{});
+  for(const[x,y,w,h]of franjas)for(let j=y;j<y+(h||1);j++)for(let i=x;i<x+w;i++)S.cel.push([i,j]);SM_SALAS.push(S);return S}
+// linterna: x,y (centro, en casillas). tipo: fija | puerta (se abre y se cierra a golpes) | tiempo (se abre a golpes y se
+// cierra sola) | vaiven (va y viene por su raíl) | jefe (la lleva la Linternista)
+function smLint(S,x,y,tipo,o){const L=Object.assign({x,y,px:x,py:y,tipo,on:tipo==='fija'||tipo==='vaiven'||tipo==='jefe',t:0,dur:0,dir:1,vel:2.2},o||{});
+  L.on0=L.on;L.px0=x;S.L.push(L);return L}
+// figura recortada: x,y,w,h en casillas; con raíl [xa,xb] un golpe la lleva al otro extremo
+function smRec(S,x,y,w,h,forma,o){const R=Object.assign({x,y,w,h,px:x,py:y,forma,dest:null,vel:4},o||{});R.px0=x;S.R.push(R);return R}
+// una figura colocada para que su sombra, vista desde la linterna L, cubra de xs0 a xs1 en la fila by
+function smRecPara(S,L,by,xs0,xs1,ry,h,forma,o){const t=(by+.5-L.y)/(ry+h/2-L.y),x0=L.x+(xs0-L.x)/t,x1=L.x+(xs1-L.x)/t;
+  return smRec(S,+x0.toFixed(2),ry,+(x1-x0).toFixed(2),h,forma,o)}
+// ¿el rayo de la linterna a la casilla corta la figura? (Liang–Barsky, en casillas)
+function smCorta(x0,y0,x1,y1,R){let t0=0,t1=1;const dx=x1-x0,dy=y1-y0,P=[-dx,dx,-dy,dy],Q=[x0-R.px,R.px+R.w-x0,y0-R.py,R.py+R.h-y0];
+  for(let i=0;i<4;i++){if(P[i]===0){if(Q[i]<0)return false}else{const r=Q[i]/P[i];if(P[i]<0){if(r>t1)return false;if(r>t0)t0=r}else{if(r<t0)return false;if(r<t1)t1=r}}}
+  return t0<=t1&&t1>0&&t0<1}
+function smSombra(S,x,y){for(const L of S.L){if(!L.on)continue;for(const R of S.R)if(smCorta(L.px,L.py,x+.5,y+.5,R))return true}return false}
+function smCalcula(S){const nuevo=new Set();for(const[x,y]of S.cel)if(smSombra(S,x,y))nuevo.add(smN(x,y));
+  for(const n of S.on)if(!nuevo.has(n)){SM_TODO.delete(n);if(map[n]===3)map[n]=0}
+  for(const n of nuevo)if(!S.on.has(n)){if(map[n]===0){map[n]=3;SM_TODO.add(n)}}
+  for(const n of nuevo)if(!SM_TODO.has(n))nuevo.delete(n);
+  S.on=nuevo}
+// todo a su sitio (al descansar, al caer, al empezar un combate)
+function smReinicia(){for(const S of SM_SALAS){for(const L of S.L){L.on=L.on0;L.px=L.px0;L.t=0;L.dir=1}for(const R of S.R){R.px=R.px0;R.dest=null}
+  if(S.jefe)continue;smCalcula(S)}}
+// las casillas de sombra no se pintan como tablones: el dibujo de trozos de mapa no las ve
+{const f0=renderChunk;renderChunk=function(){const g=[];for(const n of SM_TODO)if(map[n]===3){map[n]=0;g.push(n)}
+  try{return f0.apply(this,arguments)}finally{for(const n of g)map[n]=3}}}
+// la sombra no es suelo seguro: se va en cuanto se mueve la luz
+{const f0=safeGround;safeGround=function(){const r=f0.apply(this,arguments);if(!r||!SM_TODO.size)return r;const ty=Math.floor((p.y+p.h+1)/T);
+  for(const x of[Math.floor((p.x-T)/T),Math.floor(p.x/T),Math.floor((p.x+p.w)/T),Math.floor((p.x+p.w+T)/T)])if(SM_TODO.has(smN(x,ty)))return false;return r}}
+const smCajaL=L=>({x:L.px*T-18,y:L.py*T-20,w:36,h:40});
+const smCajaR=R=>({x:R.px*T-6,y:R.py*T-6,w:R.w*T+12,h:R.h*T+12});
+function smGolpes(S){for(const l of c16Jug()){if(!(l.atk>0))continue;const o=p;p=l;let hb=null;try{hb=atkBox()}catch(e){}finally{p=o}if(!hb)continue;
+    for(const L of S.L){if(!(L.tipo==='puerta'||L.tipo==='tiempo'))continue;if(!ov(hb,smCajaL(L))||l.hitSet&&l.hitSet.has(L))continue;l.hitSet&&l.hitSet.add(L);
+      snd('hit');burst(L.px*T,L.py*T,'#ffe0a0',10,160);
+      if(L.tipo==='puerta'){L.on=!L.on;sfx(L.on?660:330,.15,'square',.03,L.on?990:220)}else{L.on=true;L.t=L.dur;sfx(660,.15,'square',.03,990)}
+      S.sucia=1;smAviso(l)}
+    for(const R of S.R){if(!R.rail)continue;if(!ov(hb,smCajaR(R))||l.hitSet&&l.hitSet.has(R))continue;l.hitSet&&l.hitSet.add(R);
+      snd('hit');burst(R.px*T+R.w*T/2,R.py*T+R.h*T/2,'#c8b8a0',10,160);
+      const[a,b]=R.rail;R.dest=Math.abs(R.px-a)<Math.abs(R.px-b)?b:a;sfx(260,.25,'triangle',.03,180);smAviso(l)}}}
+function smAviso(l){if(l!==p||dest.f.c16_sombra)return;dest.f.c16_sombra=1;
+  say('La sombra se pisa','Donde cae la sombra de una figura hay suelo. Si mueves la figura o la luz, la sombra se va con ellas.',4.5)}
+function smMueve(S,dt){const sp=c16Spd();let cambio=false;
+  for(const L of S.L){
+    if(L.tipo==='tiempo'&&L.on){L.t-=dt;if(L.t<=0){L.on=false;cambio=true;sfx(300,.2,'square',.03,150)}}
+    if(L.tipo==='vaiven'){const[a,b]=L.rail;L.px+=L.dir*L.vel*sp*dt;if(L.px>=b){L.px=b;L.dir=-1}else if(L.px<=a){L.px=a;L.dir=1}cambio=true}}
+  for(const R of S.R){if(R.dest==null)continue;const d=R.dest-R.px,st=R.vel*sp*dt;if(Math.abs(d)<=st){R.px=R.dest;R.dest=null}else R.px+=Math.sign(d)*st;cambio=true}
+  return cambio}
+let smAcc=0;
+function smTick(dt){smAcc+=dt;
+  for(const S of SM_SALAS){if(S.jefe)continue;const cerca=S.franjas.some(([x,y,w,h])=>c16Vis(x*T-200,y*T-200,w*T+400,(h||1)*T+400));if(!cerca&&!S.on.size)continue;
+    smGolpes(S);const c=smMueve(S,dt);if(c||smAcc>.25||S.sucia){S.sucia=0;smCalcula(S)}}
+  if(smAcc>.25)smAcc=0}
+
+/* --- las placas de linterna (para Bambalina) --- */
+const C16_PLACAS=[{k:1,x:129.5,y:c16y(10)-.35,col:'#c84a3a',n:'roja'},{k:2,x:115.5,y:c16y(29)-.35,col:'#4a8a5a',n:'verde'},{k:3,x:188.5,y:c16y(44)-.35,col:'#2a2a3a',n:'negra'}];
+const c16Placas=()=>C16_PLACAS.filter(a=>dest.f['c16_p'+a.k]).length;
+function c16PlacasTick(){for(const a of C16_PLACAS){if(dest.f['c16_p'+a.k])continue;const X=a.x*T,Y=a.y*T;
+  for(const l of c16Jug()){if(!ov(l,{x:X-14,y:Y-16,w:28,h:30}))continue;dest.f['c16_p'+a.k]=1;snd('chime');burst(X,Y,a.col,14,180);
+    const n=c16Placas();flotar(X,Y-20,'Una placa de linterna ('+n+'/3)','#e8dcc8',15);
+    if(n===1)say('Una placa de linterna','Un cristal pintado con el borde de latón: una figura sentada en un sillón alto, con un sello '+a.n+' en el pecho.',4);
+    else if(n===3)say('Las tres placas','Tres figuras sentadas, tres sellos. Bambalina sabrá dónde iban.',3.4);break}}}
+
+/* --- el dibujo: luz en la pantalla, sombras, linternas y figuras --- */
+function smForma(g,f,w,h){g.beginPath();
+  if(f==='pajaro'){g.moveTo(0,h*.6);g.quadraticCurveTo(w*.25,0,w*.45,h*.55);g.lineTo(w*.5,h*.35);g.lineTo(w*.55,h*.55);g.quadraticCurveTo(w*.75,0,w,h*.6);g.quadraticCurveTo(w*.5,h*.9,0,h*.6)}
+  else if(f==='barca'){g.moveTo(0,h*.35);g.lineTo(w,h*.35);g.lineTo(w*.85,h);g.lineTo(w*.15,h);g.closePath();g.rect(w*.48,-h*.6,w*.04,h);g.moveTo(w*.52,-h*.6);g.lineTo(w*.8,h*.2);g.lineTo(w*.52,h*.2)}
+  else if(f==='sillon'){g.rect(w*.1,0,w*.8,h);g.moveTo(w*.5,-h*.3);g.arc(w*.5,-h*.15,h*.22,0,TAU)}
+  else if(f==='gato'){g.ellipse(w*.45,h*.6,w*.4,h*.4,0,0,TAU);g.moveTo(w*.75,h*.3);g.lineTo(w*.8,-h*.1);g.lineTo(w*.88,h*.2);g.lineTo(w*.96,-h*.1);g.lineTo(w,h*.4);g.moveTo(w*.05,h*.6);g.quadraticCurveTo(-w*.1,0,w*.05,-h*.2)}
+  else if(f==='mano'){g.rect(0,h*.35,w,h*.65);for(let i=0;i<4;i++)g.rect(w*(.05+i*.24),0,w*.16,h*.4)}
+  else if(f==='llave'){g.arc(w*.15,h*.5,h*.45,0,TAU);g.rect(w*.25,h*.35,w*.75,h*.3);g.rect(w*.75,h*.6,w*.08,h*.35);g.rect(w*.9,h*.6,w*.08,h*.35)}
+  else{g.rect(0,0,w,h)}
+  g.fill('evenodd')}
+function smDibLint(L,cal){const X=L.px*T,Y=L.py*T;if(!c16Vis(X-60,Y-60,120,120))return;ctx.save();
+  if(L.rail){const[a,b]=L.rail;ctx.fillStyle='#2a2420';ctx.fillRect(a*T,Y-26,(b-a)*T,4)}
+  if(L.on){ctx.globalCompositeOperation='lighter';const g=ctx.createRadialGradient(X,Y,4,X,Y,150);g.addColorStop(0,'rgba(255,230,170,.45)');g.addColorStop(1,'rgba(255,200,120,0)');
+    ctx.fillStyle=g;ctx.fillRect(X-150,Y-150,300,300);ctx.globalCompositeOperation='source-over'}
+  ctx.strokeStyle='#3a3028';ctx.lineWidth=2;ctx.beginPath();if(L.poste){ctx.lineWidth=4;let yy=Y+12;while(yy<Y+12+8*T&&!solid(get(Math.floor(X/T),Math.floor(yy/T))))yy+=4;ctx.moveTo(X,Y+12);ctx.lineTo(X,yy)}else{ctx.moveTo(X,Y-26);ctx.lineTo(X,Y-14)}ctx.stroke();
+  ctx.fillStyle='#6a5030';ctx.fillRect(X-12,Y-14,24,26);ctx.fillStyle='#8a6a40';ctx.fillRect(X-14,Y-16,28,4);ctx.fillRect(X-5,Y-22,10,6);
+  const parp=L.tipo==='tiempo'&&L.on&&L.t<1&&Math.sin(time*30)>0;
+  ctx.fillStyle=L.on&&!parp?'#fff2c8':'#1a1410';ctx.beginPath();ctx.arc(X,Y-1,7,0,TAU);ctx.fill();
+  if(L.tipo==='puerta'||L.tipo==='tiempo'){ctx.fillStyle='#4a3a28';ctx.fillRect(X+(L.on?8:-8)-4,Y-10,8,18)}
+  if(cal&&(L.tipo==='puerta'||L.tipo==='tiempo')&&!L.on){ctx.fillStyle='#ffd890';ctx.globalAlpha=.4+.3*Math.sin(time*5);ctx.font='10px sans-serif';ctx.textAlign='center';ctx.fillText('✦',X,Y-30);ctx.globalAlpha=1}
+  ctx.restore()}
+function smDibRec(R){const X=R.px*T,Y=R.py*T,w=R.w*T,h=R.h*T;if(!c16Vis(X-20,Y-200,w+40,h+220))return;ctx.save();
+  if(R.rail){const[a,b]=R.rail;ctx.fillStyle='#2a2420';ctx.fillRect(Math.min(a,b)*T,Y-T*1.2-2,(Math.abs(b-a)+R.w)*T,3)}
+  ctx.strokeStyle='#4a4038';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(X+w/2,Y-T*1.2);ctx.lineTo(X+w/2,Y);ctx.stroke();
+  ctx.translate(X,Y);ctx.fillStyle='#0c0907';smForma(ctx,R.forma,w,h);
+  ctx.strokeStyle='rgba(200,170,120,.35)';ctx.lineWidth=1;ctx.stroke();ctx.restore()}
+function smDibSala(S){const vis=S.franjas.some(([x,y,w,h])=>c16Vis(x*T,y*T,w*T,(h||1)*T));if(!vis&&!S.jefe)return;
+  const algun=S.L.some(L=>L.on);
+  // el haz: de cada linterna encendida a su franja de pantalla, una luz tenue
+  ctx.save();ctx.globalCompositeOperation='lighter';
+  for(const L of S.L){if(!L.on)continue;const lx=L.px*T,ly=L.py*T;
+    for(const[x,y,w]of S.franjas){const yb=y*T+2,g=ctx.createLinearGradient(lx,ly,lx,yb);g.addColorStop(0,'rgba(255,226,170,.16)');g.addColorStop(1,'rgba(255,226,170,.05)');
+      ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(lx,ly);ctx.lineTo(x*T,yb);ctx.lineTo((x+w)*T,yb);ctx.closePath();ctx.fill()}}
+  ctx.restore();
+  // la pantalla: donde da la luz, el papel se ve cálido; donde cae la sombra, negro de tinta con el borde de arriba claro
+  for(const[x,y]of S.cel){const n=smN(x,y),X=x*T,Y=y*T;if(!c16Vis(X,Y,T,T))continue;
+    if(S.on.has(n)){ctx.fillStyle='#070504';ctx.fillRect(X,Y,T,T*.7);ctx.fillStyle='rgba(7,5,4,.5)';ctx.fillRect(X,Y+T*.7,T,T*.3);
+      if(!S.on.has(n-W)){ctx.fillStyle='rgba(240,222,180,.8)';ctx.fillRect(X,Y,T,2.5);ctx.fillStyle='rgba(40,30,48,.9)';ctx.fillRect(X,Y+3,T,3)}
+      if(!S.on.has(n-1)){ctx.fillStyle='rgba(240,222,180,.35)';ctx.fillRect(X,Y,2,T*.6)}if(!S.on.has(n+1)){ctx.fillStyle='rgba(240,222,180,.35)';ctx.fillRect(X+T-2,Y,2,T*.6)}}
+    else if(algun){ctx.fillStyle='rgba(255,226,170,.10)';ctx.fillRect(X,Y,T,T*.5);ctx.fillStyle='rgba(255,226,170,.22)';ctx.fillRect(X,Y,T,1.5)}}
+  for(const R of S.R)smDibRec(R);
+  if(!S.jefe)for(const L of S.L)smDibLint(L,true)}
+function c16Dibujar(){if(!c16Vis(C16.x0*T,C16.y0*T,(C16.x1-C16.x0)*T,(C16.y1-C16.y0)*T))return;ctx.save();
+  for(const S of SM_SALAS)if(!S.jefe)smDibSala(S);
+  for(const a of C16_PLACAS){if(dest.f['c16_p'+a.k])continue;const X=a.x*T,Y=a.y*T+Math.sin(time*2+a.k)*2;if(!c16Vis(X-20,Y-30,40,50))continue;
+    ctx.save();ctx.translate(X,Y);ctx.globalCompositeOperation='lighter';ctx.fillStyle='rgba(255,230,190,.2)';ctx.beginPath();ctx.arc(0,0,16+2*Math.sin(time*3),0,TAU);ctx.fill();ctx.globalCompositeOperation='source-over';
+    ctx.fillStyle='#a88a50';ctx.fillRect(-11,-8,22,16);ctx.fillStyle='rgba(220,235,240,.85)';ctx.fillRect(-8,-5,16,10);
+    ctx.fillStyle=a.col;ctx.fillRect(-2,-3,4,7);ctx.beginPath();ctx.arc(0,-4,2,0,TAU);ctx.fill();ctx.restore()}
+  ctx.restore()}
+{const f0=drawEnemies;drawEnemies=function(){try{c16Dibujar()}catch(e){}return f0.apply(this,arguments)}}
+{const f0=step;step=function(dt){f0.apply(this,arguments);try{if(state==='play'&&!paused&&!(typeof talk!=='undefined'&&talk)&&capZona('c16')){smTick(dt);c16PlacasTick()}}catch(e){}}}
+// fuera del combate la linterna cuelga quieta del telar, encendida: mientras la Linternista duerme y después de vencerla,
+// el foso tiene su suelo de sombra fijo, con sus rendijas de luz
+{const f0=step;step=function(dt){f0.apply(this,arguments);try{if(boss&&boss.kind==='linternista'&&!boss.dormido&&(boss.alive||boss.muerto<1.3)){SM_J.reposo=0;return}
+  if(SM_J.reposo||!c16Vis(LNX0-8*T,c16y(30)*T,LNX1-LNX0+16*T,30*T))return;SM_J.reposo=1;
+  SM_J_L.on=true;SM_J_L.px=233;SM_J_L.py=c16y(45.5);for(const R of SM_J.R){R.px=R.px0;R.py=R.y;R.ltFuera=0}smCalcula(SM_J)}catch(e){}}}
+{const f0=rest;rest=function(){const r=f0.apply(this,arguments);try{smReinicia()}catch(e){}return r}}
+{const f0=respawn;respawn=function(){const r=f0.apply(this,arguments);try{smReinicia()}catch(e){}return r}}
+
+/* --- las salas de sombra de la región --- */
+// Los Biombos: una linterna fija y una figura de raíl; golpeada, se pone delante de la luz y su sombra tapa el foso
+const SM_B=smSala('biombos',[[165,c16y(10),17,1]]);
+const SM_B_L=smLint(SM_B,173.5,c16y(3.5),'fija');
+const SM_B_R=smRecPara(SM_B,SM_B_L,c16y(10),164.8,182.2,c16y(6),1,'barca');
+SM_B_R.rail=[SM_B_R.x,187];SM_B_R.px=SM_B_R.px0=187;SM_B_R.x=187;
+// la Galería de Siluetas: la linterna va y viene por el techo y las siluetas colgadas echan sombras que corren al revés
+const SM_G=smSala('galeria',[[110,c16y(10),19,1],[131,c16y(10),19,1]]);
+const SM_G_L=smLint(SM_G,130,c16y(2.5),'vaiven',{rail:[114,146],vel:2});
+for(const[i,x]of[111,116,121,126,131,136,141,146].entries())smRec(SM_G,x,c16y(7),3,1,['pajaro','gato','pajaro','mano','pajaro','gato','llave','pajaro'][i]);
+// El Peine: en La Chimenea, una linterna de portezuela; abierta, la sombra de un peine tapa el foso del nicho
+const SM_P=smSala('peine',[[105,c16y(29),8,1]]);
+const SM_P_L=smLint(SM_P,103.4,c16y(25.2),'puerta',{poste:1});
+smRecPara(SM_P,SM_P_L,c16y(29),104.8,113.2,c16y(26.4),.6,'mano');
+// el Patio de Butacas: tres fosos, cada uno con su linterna que se cierra sola; la del tercero, además, da un peldaño al palco
+const C16_FOSOS=[[118,14],[146,16],[176,16]];
+const SM_F=C16_FOSOS.map(([x,w],i)=>{const S=smSala('foso'+i,i===2?[[x,c16y(53),w,1],[178,c16y(48),6,1]]:[[x,c16y(53),w,1]]);
+  const L=smLint(S,x-1.5,c16y(52.2),'tiempo',{dur:0,poste:1});smRecPara(S,L,c16y(53),x-.2,x+w+.2,c16y(52.7),.3,['barca','gato','sillon'][i]);
+  if(i===2)smRecPara(S,L,c16y(48),177.8,184.2,c16y(50),.5,'llave');return S});
+function c16Duracion(){return[4.2,3.6,3][c16Df()]}
+for(const S of SM_F)S.L[0].dur=c16Duracion();
+{const f0=step;step=function(dt){f0.apply(this,arguments);try{const d=c16Duracion();for(const S of SM_F)S.L[0].dur=d}catch(e){}}}
+
+const C16_MIS=capitulo({
+  id:'c16',nivel:3.8,H0:c16y(60),
+  tallar(){
+    // el Tubo de los Pedidos: del suelo de La Boca del Horno a El Foso
+    rect(213,929,3,c16y(1)-929,0);for(let y=932;y<c16y(0);y+=4)plat(213,y,3);
+    // El Foso y El Camerino
+    rect(198,c16y(1),38,9,0);rect(236,c16y(4),26,6,0);
+    // Los Biombos: el foso, con pinchos al fondo
+    rect(156,c16y(2),42,8,0);rect(165,c16y(10),17,2,0);rect(165,c16y(12),17,1,2);
+    // la Galería de Siluetas: dos fosos a los lados del pilar de la placa
+    rect(98,c16y(1),58,9,0);rect(110,c16y(10),19,1,0);rect(110,c16y(11),19,1,2);rect(131,c16y(10),19,1,0);rect(131,c16y(11),19,1,2);
+    // La Chimenea, con El Peine (el nicho al este, tras un foso)
+    rect(98,c16y(10),6,34,0);rect(104,c16y(23),14,6,0);rect(105,c16y(29),8,2,0);rect(105,c16y(31),8,1,2);
+    // el Patio de Butacas, con tres fosos, y El Palco encima del tercero
+    rect(98,c16y(44),112,9,0);for(const[x,w]of C16_FOSOS){rect(x,c16y(53),w,2,0);rect(x,c16y(55),w,1,2)}
+    rect(178,c16y(40),18,4,0);rect(184,c16y(44),8,1,1);
+    // El Escenario: el suelo es un foso de pinchos entre dos orillas de piedra
+    rect(210,c16y(36),44,17,0);rect(218,c16y(53),31,2,0);rect(218,c16y(55),31,1,2);
+    // el pozo del atajo: de la compuerta del este del escenario a El Camerino (cerrado hasta vencer a la Linternista)
+    rect(255,c16y(11),3,c16y(53)-c16y(11),0);
+    for(const[x,y,w]of[
+      // La Chimenea: repisas a un lado y a otro
+      [98,c16y(14),3],[101,c16y(18),3],[98,c16y(22),3],[101,c16y(26),3],[98,c16y(30),3],[101,c16y(34),3],[98,c16y(38),3],[101,c16y(41),3],
+      // el pozo del atajo
+      ...Array.from({length:13},(_,i)=>[255,c16y(14)+i*3,3])])plat(x,y,w)},
+  zonas:[['El Tubo de los Pedidos',213,929,3,c16y(1)-929,'tubo'],['El Foso',198,c16y(0),38,11,'foso'],['El Camerino',236,c16y(3),26,8,'camerino'],
+    ['Los Biombos',156,c16y(1),42,13,'biombos'],['La Galería de Siluetas',98,c16y(0),58,13,'galeria'],['La Chimenea',98,c16y(13),6,31,'chimenea'],
+    ['El Peine',104,c16y(24),14,8,'chimenea'],['El Patio de Butacas',98,c16y(43),112,13,'patio'],['El Palco',178,c16y(39),18,5,'patio'],
+    ['El Escenario',210,c16y(35),44,21,'escenario'],['El Pozo del Atajo',255,c16y(11),3,c16y(53)-c16y(11),'camerino']],
+  temas:{
+    tubo:{pal:{skyT:'#1a1410',skyB:'#050403',far:'#28201a',mid:'#1a1410',near:'#100c08',fog:'#a89070',ray:'#f0e0c0',dark:'#030202',moss:'#7a6448',rim:'#3e3226',acc:'#e0b070'},base:'cera',fam:'piedra'},
+    foso:{pal:{skyT:'#1c1218',skyB:'#060306',far:'#2a1c24',mid:'#1c1218',near:'#120a10',fog:'#a88090',ray:'#f4dce4',dark:'#040203',moss:'#7a5868',rim:'#3e2834',acc:'#f0c070'},
+      musica:{root:41,sc:'dor',bpm:62,ch:[[0,2,4],[5,7,9],[3,5,7],[4,6,8]],mel:'bell',den:.06,bass:'drone',pad:.2,choir:.12},base:'cera',fam:'piedra'},
+    camerino:{pal:{skyT:'#20161a',skyB:'#070406',far:'#302028',mid:'#20161a',near:'#140c10',fog:'#c0a0a8',ray:'#fff0e8',dark:'#040203',moss:'#8a6a70',rim:'#46303a',acc:'#ffd890'},
+      musica:{root:46,sc:'ion',bpm:56,ch:[[0,2,4],[3,5,7],[4,6,8],[0,2,4]],mel:'bell',den:.05,bass:'drone',pad:.24,choir:.1},base:'cera',fam:'piedra'},
+    biombos:{pal:{skyT:'#1e1a14',skyB:'#060504',far:'#2c2620',mid:'#1e1a14',near:'#12100c',fog:'#c8b898',ray:'#fff4dc',dark:'#030302',moss:'#8a7a60',rim:'#463c2c',acc:'#ffe0a0'},
+      musica:{root:43,sc:'lyd',bpm:70,ch:[[0,2,4],[1,3,5],[4,6,8],[0,2,4]],mel:'pluck',den:.07,bass:'drone',pad:.18,choir:.1},base:'cera',fam:'piedra'},
+    galeria:{pal:{skyT:'#18141a',skyB:'#050406',far:'#262028',mid:'#18141a',near:'#0e0c10',fog:'#a898a8',ray:'#f0e8f0',dark:'#030203',moss:'#706070',rim:'#3a3040',acc:'#ffd8a0'},
+      musica:{root:38,sc:'aeo',bpm:88,ch:[[0,2,4],[5,7,9],[3,5,7],[6,8,10]],mel:'box',den:.1,bass:'pulse',pad:.12,choir:.08},base:'cera',fam:'piedra'},
+    chimenea:{pal:{skyT:'#141210',skyB:'#040403',far:'#201c18',mid:'#141210',near:'#0c0a08',fog:'#908070',ray:'#e8dcc8',dark:'#020202',moss:'#665848',rim:'#322a22',acc:'#e8c088'},base:'raiz',fam:'piedra'},
+    patio:{pal:{skyT:'#24100e',skyB:'#080303',far:'#341814',mid:'#24100e',near:'#160a08',fog:'#c07868',ray:'#ffd8c8',dark:'#050202',moss:'#904838',rim:'#58241c',acc:'#ffc070'},
+      musica:{root:36,sc:'dor',bpm:78,ch:[[0,2,4],[3,5,7],[5,7,9],[4,6,8]],mel:'flute',den:.08,bass:'drone',pad:.16,choir:.16},base:'cera',fam:'piedra'},
+    escenario:{pal:{skyT:'#1a0c10',skyB:'#060203',far:'#2a1218',mid:'#1a0c10',near:'#10060a',fog:'#d08088',ray:'#ffe0d8',dark:'#040102',moss:'#a04858',rim:'#5a2030',acc:'#ffd070'},
+      musica:{root:40,sc:'phr',bpm:108,ch:[[0,2,4],[1,3,5],[5,7,9],[0,2,4]],mel:'box',den:.13,bass:'pulse',pad:.1,choir:.18},base:'cera',fam:'piedra'}},
+  lant:[[204,c16y(9)],[107,c16y(9)],[112,c16y(52)],[206,c16y(52)]],
+  tabs:[[228,c16y(9),'Un cartel de teatro, comido por la humedad: «Hoy, como cada noche: EL CONSEJO. Función única. Se ruega silencio y obediencia».'],
+    [190,c16y(9),'Escrito con tiza junto al foso: «Lo que tapa la luz se puede pisar. Cuanto más cerca de la luz, más grande la sombra».'],
+    [138,c16y(52),'Un aviso en una butaca: «Las linternas del patio se cierran solas. Ábrelas y cruza mientras dure la luz».']],
+  carteles:[['← Los Biombos · → El Camerino',222,c16y(9.4)],['→ El Escenario',200,c16y(52.4)]],
+  // ninguna criatura junto a un farol, a Bambalina, donde se cae, donde se aterriza o al salir de un atajo
+  enem:[['f',130,c16y(4)],['f',140,c16y(46)],['j',230,c16y(8)]],
+  puertas:[{r:[213,928,3,1],abierta:()=>!!beaten.vaciadora,col:'#2a1a14',dib:'losa',
+      aviso:['El Teatro de Sombras','En La Boca del Horno se abre la rejilla del suelo. Abajo, alguien aplaude despacio.']},
+    {r:[255,c16y(10),3,1],abierta:()=>!!beaten.linternista,col:'#2a2026',dib:'losa'},
+    {r:[254,c16y(49),1,4],abierta:()=>!!beaten.linternista,col:'#3a2830',dib:'compuerta',
+      aviso:['El atajo','En El Escenario se abre la compuerta del este: un pozo sube a El Camerino.']}],
+  vecino:{id:'bambalina',name:'Bambalina, la tramoyista',tx:254,ty:c16y(9),voz:{g:'f',e:'joven'},
+    spec:{e:'cera',cera:'#ece4d4',ropa:'#2a2430',ropa2:'#16121a',acc:'libro',extra:'lazo',ojo:'#ffe8b0',esc:.92},
+    bark:['(Recorta una figura de cartón sin mirar las tijeras.)','Si te pones entre la luz y la pared, la pared te ve más grande.','Una sombra no pesa nada. Pero aquí abajo se pisa.'],
+    lineas(){
+      if(hecha('c16_placas'))return{proyectar:['Se vieron por última vez. Tres sillones vacíos y un sello en cada uno.','Ahora ya saben todos que eran de cristal.'],
+        romper:['Tres cristales, en mil trozos. Ya no hay Consejo que proyectar.','El tubo sigue bajando, eso sí. Alguien seguirá pidiendo.'],
+        tubo:['Los he mandado tubo abajo, con una nota: «No hay nadie en los sillones».','A ver qué contestan. Si contestan.'],
+        guardar:['Me las quedo. Hace frío sin una figura en la pantalla.','No las encenderé. Te lo prometo… creo.']}[misSt('c16_placas').v]||['…'];
+      if(beaten.linternista&&c16Placas()>=3)return['La linterna está apagada. Y tú traes las tres placas.','Siéntate. Te enseño qué eran.'];
+      if(dest.f.bb_hablo)return['Las tres placas eran de la linterna grande: una con sello rojo, otra verde y otra negra. Se cayeron cuando la Linternista corrió a esconderse.',
+        'La roja está en la Galería de Siluetas, en el pilar del medio. La verde, en El Peine, en La Chimenea. La negra, en El Palco, encima del patio.',
+        'Las figuras de raíl se mueven a golpes. Las linternas de portezuela se abren a golpes; las del patio se cierran solas.',
+        'Cuanto más cerca está la figura de la luz, más grande es su sombra. Y si la luz se va, la sombra se va con ella.',
+        'La Linternista está en El Escenario. Lleva la linterna en una pértiga y anda sobre el foso. Donde ella va, tu suelo se mueve.'];
+      dest.f.bb_hablo=1;
+      return['(Una vela delgada de cera blanca, con un pañuelo en la cabeza y unas tijeras de recortar colgadas al cuello.)','¿Has bajado por el tubo? Por ahí sólo bajaban los pedidos.',
+        'Yo movía las figuras. La Linternista encendía la linterna y yo ponía delante a quien hiciera falta: un pájaro, una barca, el Consejo.',
+        'El Consejo eran tres placas pintadas. Tres figuras sentadas en sillones altos. Los de arriba subían al patio, miraban la pantalla y obedecían.',
+        'Nadie se sentó nunca en esos sillones. Tráeme las tres placas y te lo enseño.']}},
+  mision:MB('c16_placas','bambalina',{t:'El Consejo de cristal',cond:()=>!!dest.f.bb_hablo,
+    res:'El Consejo que daba órdenes en el teatro eran tres placas pintadas en una linterna. Se le cayeron a la Linternista.',
+    of:['La roja en la Galería de Siluetas, la verde en El Peine y la negra en El Palco.','Donde cae la sombra de una figura recortada, hay suelo.'],
+    pasos:[{txt:'Recoge las tres placas de linterna',ok:()=>c16Placas()>=3},
+      {txt:'Vence a la Linternista, en El Escenario',ok:()=>!!beaten.linternista},
+      {txt:'Vuelve con Bambalina, a El Camerino',ok:()=>zone==='El Camerino'}],
+    cie:['Roja, verde, negra. Tres sellos, tres sillones. Ni una cara: las pintaron de espaldas.','¿Qué hacemos con ellas?'],
+    q:'Bambalina tiene las tres placas. ¿Qué le dices?',
+    fin:[['Proyéctalas una última vez, para que todos lo vean','proyectar',{faro:1,cera:1},260,1],
+      ['Rómpelas','romper',{ceniza:2},260],
+      ['Mándalas tubo abajo, con una nota','tubo',{cera:2},260,1],
+      ['Guárdalas sin encender','guardar',{faro:2},260]]}),
+  etapa:{n:'Capítulo XVI',t:'El Teatro de Sombras',ep:'«Obedecían a una sombra, y la sombra no era de nadie.»',au:'Bambalina',
+    r:'Los pedidos bajaban por el tubo con un sello de tres colores. Al final del tubo había un teatro, y en la pantalla, tres figuras sentadas: el Consejo. Detrás de la pantalla no había nadie: sólo una linterna y tres placas de cristal pintadas.'},
+  abierto:()=>!!beaten.vaciadora,
+  hecho:()=>!!beaten.linternista,
+  antes:()=>!beaten.nevisca,
+  objetivo(){
+    if(!dest.f.cap_c16)return['En La Boca del Horno se ha abierto la rejilla del suelo',214,927];
+    if(!dest.f.bb_hablo)return['Al este de El Foso alguien recorta figuras de cartón',254,c16y(9)];
+    if(!dest.f.c16_biombo)return['En Los Biombos, golpea la figura colgada: su sombra hará de puente sobre el foso',184,c16y(9)];
+    if(!beaten.linternista&&(dest.f.c16_p3||['El Escenario','El Palco'].includes(zone)||(zone==='El Patio de Butacas'&&p.x/T>192)))return['Al este del Patio de Butacas, en El Escenario, la Linternista enciende su linterna',214,c16y(52)];
+    return['Cruza la Galería de Siluetas y baja por La Chimenea hasta el Patio de Butacas',150,c16y(52)]},
+  entra:1
+});
+ECHO.linternista=[208,c16y(52)];
+NPC_BARK.bambalina=NPC_BARK.bambalina||[];
+// cruzar el foso de Los Biombos cuenta para la guía
+{const f0=step;step=function(dt){f0.apply(this,arguments);try{if(!dest.f.c16_biombo&&p.onG&&p.x/T<164&&p.x/T>156&&Math.abs(p.y/T-c16y(9))<1.6)dest.f.c16_biombo=1}catch(e){}}}
+
+/* ---------- la Linternista: jefa mediana del capítulo XVI ----------
+   Una vela alta y negra, envuelta en un velo de tul, con una linterna mágica de latón en lo alto de una pértiga. Anda
+   sobre el foso del escenario como si hubiera suelo, y lo hay: el suelo de las llamas es la sombra que su linterna
+   echa de las siete figuras que cuelgan del telar (entre una y otra, una rendija de luz de tres casillas). Donde ella va, la luz va; donde va la luz, se mueven las sombras.
+   Mecánicas propias (ningún otro jefe las usa):
+   · el paseo: cruza el escenario y todo el suelo de sombra corre al revés que ella (entre figura y figura queda una
+     rendija de luz que hay que saltar).
+   · la placa de color: mete un cristal rojo en la linterna y por la pantalla corre una fiera roja proyectada, a ras de
+     suelo, que quema: se salta. En la segunda mitad, dos a la vez, una desde cada lado.
+   · el apagón: la linterna parpadea y se cierra un momento; sin luz no hay sombra y sin sombra no hay suelo: hay que
+     estar en el aire (o en las orillas de piedra) mientras dura.
+   · la pértiga: si te quedas pegada a ella, echa atrás la pértiga y la barre en arco; la linterna barre con ella y el
+     suelo de sombra da un bandazo.
+   · segunda mitad, el telar: da vueltas a la manivela y las siete figuras se mecen a la vez: el suelo respira.
+   Animaciones propias: la pértiga que se inclina y barre, la portezuela de la linterna que parpadea y se cierra, el
+   cristal rojo que entra en la linterna, la fiera de luz que corre por la pantalla y las figuras que se mecen. */
+const LNX0=210*T,LNX1=254*T,LNFL=c16y(53)*T,LNPIV=c16y(49.5);
+const lnDf=()=>c16Df();
+const SM_J=smSala('escenario',[[218,c16y(53),31,1]],{jefe:1});
+const SM_J_L=smLint(SM_J,233,c16y(45.5),'jefe');
+for(const[i,x]of[218.5,223,227.5,232,236.5,241,245.5].entries())smRec(SM_J,x,c16y(49),3,1,['sillon','pajaro','gato','barca','mano','llave','sillon'][i]);
+// la linterna, en lo alto de la pértiga (ang: 0 derecha arriba; la pértiga mide 4 casillas desde la mano)
+function lnLinterna(b){const a=b.ang||0;SM_J_L.px=b.mx/T+Math.sin(a)*4;SM_J_L.py=LNPIV-Math.cos(a)*4;SM_J_L.on=!!b.luz}
+function lnTelar(b,dt){b.telT=(b.telT||0)+dt;const k=b.telar>0?Math.sin(b.telT*2.6)*[.8,1,1.2][lnDf()]:0;for(const R of SM_J.R)R.px=R.px0+k}
+capJefe('linternista',{
+  nombre:'la Linternista',voz:{g:'f',e:'mayor'},
+  arena:{gx:209,gy:c16y(44),gh:9,x0:210,x1:253,y0:c16y(36),y1:c16y(55),name:'La Linternista, la que daba sombra al Consejo'},
+  intro:['(Sobre el foso del escenario, en el aire, anda una vela alta envuelta en tul negro. En lo alto de una pértiga lleva una linterna de latón.)',
+    'Silencio en la sala. La función ha empezado.','¿No ves el suelo? Está donde yo diga. Lo hago con sombras.','Pisa con cuidado: si me muevo yo, se mueve todo.'],
+  corto:['(La linterna se enciende. Las figuras del telar se mecen.)','Silencio en la sala.'],
+  crear(A){const b={x:233*T-16,y:LNFL-62,w:32,h:62,max:34,face:-1,st:'anda',k:1.6,mx:233*T,dest:233*T,ult:'',ultSt:'',ventanas:1,
+      luz:1,parpa:0,ang:0,angT:0,cerca:0,fieras:[],telar:0,muerto:0,paso:0};return b},
+  ia(b,dt){const f2=b.hp<=b.max/2,J=c16Jug(),sp=c16Spd(),dif=lnDf();b.ventanas=1;
+    if(!b.guia){b.guia=1;if(typeof gtip==='function'&&typeof guideOn==='function'&&guideOn())gtip('boss_linternista','El suelo es la sombra que echa su linterna: se mueve al revés que ella. Salta las rendijas de luz, y cuando parpadee, estate en el aire.')}
+    if(f2&&!b.f2){b.f2=1;say('La Linternista','¡Segundo acto! Que se mueva el telar.',2.4);shake=Math.max(shake,7);snd('toll',36)}
+    const v=[2.4,2.8,3.2][dif]*(f2?1.2:1)*sp*T;
+    if(b.st!=='pertiga'&&b.st!=='pertiga_av'){const d=b.dest-b.mx;b.mx+=Math.max(-v*dt,Math.min(v*dt,d));if(Math.abs(d)>2)b.face=Math.sign(d);b.paso+=Math.min(Math.abs(d),v*dt)/T}
+    b.x=b.mx-16;b.y=LNFL-62;
+    const blanco=J.length?J.reduce((a,l)=>Math.abs(l.x+l.w/2-b.mx)<Math.abs(a.x+a.w/2-b.mx)?l:a,J[0]):p;
+    // quien se le pega mucho rato se lleva la pértiga
+    if(J.some(l=>Math.abs(l.x+l.w/2-b.mx)<2.6*T&&l.y>LNFL-5*T))b.cerca+=dt;else b.cerca=Math.max(0,b.cerca-dt);
+    if(b.telar>0)b.telar-=dt;lnTelar(b,dt);
+    if(b.st==='anda'){b.k-=dt;b.angT=0;
+      if(b.cerca>[1.7,1.25,.9][dif]){b.cerca=0;b.st='pertiga_av';b.k=[.85,.65,.5][dif]/sp;b.pd=blanco.x+blanco.w/2<b.mx?-1:1;sfx(180,.5,'sawtooth',.04,90)}
+      else if(b.k<=0)lnElegir(b,f2,blanco)}
+    else if(b.st==='paseo'){if(Math.abs(b.dest-b.mx)<4){b.st='anda';b.k=[1.4,1.15,.95][dif]/sp}}
+    else if(b.st==='fiera_av'){b.k-=dt;b.placa=Math.min(1,(b.placa||0)+dt*3);
+      if(b.k<=0){const vel=[8,9,10][dif]*T*sp;const lados=f2?[-1,1]:[b.mx<232*T?-1:1];
+        for(const s of lados)b.fieras.push({x:s<0?LNX0+T:LNX1-T,d:-s,vel,t:0});snd('boom');b.st='anda';b.k=[1.6,1.35,1.1][dif]/sp;b.placa=0}}
+    else if(b.st==='apagon_av'){b.k-=dt;b.parpa+=dt;b.luz=Math.sin(b.parpa*[16,20,24][dif])>-.2?1:0;
+      if(b.k<=0){b.st='apagon';b.k=[.55,.6,.65][dif];b.luz=0;sfx(90,.4,'sine',.05,50)}}
+    else if(b.st==='apagon'){b.k-=dt;if(b.k<=0){b.luz=1;b.parpa=0;b.st='anda';b.k=[1.5,1.25,1]/sp;snd('toll',44)}}
+    else if(b.st==='pertiga_av'){b.k-=dt;b.angT=-b.pd*.45;if(b.k<=0){b.st='pertiga';b.k=.42;snd('boom')}}
+    else if(b.st==='pertiga'){b.k-=dt;b.angT=b.pd*1.5;
+      const lx=b.mx+Math.sin(b.ang)*4*T,ly=LNPIV*T-Math.cos(b.ang)*4*T;
+      for(const l of J){const cx=l.x+l.w/2,cy=l.y+l.h/2;if(Math.hypot(cx-lx,cy-ly)<1.6*T||(Math.abs(cx-b.mx)<[3.4,3.9,4.4][dif]*T&&Math.sign(cx-b.mx)===b.pd&&cy>ly-T&&cy<LNPIV*T+T&&Math.abs(b.ang)>.6)){
+          if(c16Danar(l,b.mx,'pertiga')&&l===p){p.kbv=b.pd*620;p.kb=.3}l.vy=-300}}
+      if(b.k<=0){b.st='anda';b.k=[1.3,1.1,.9][dif]/sp}}
+    b.ang+=(b.angT-b.ang)*Math.min(1,dt*(b.st==='pertiga'?14:5));
+    if(b.st!=='apagon_av'&&b.st!=='apagon')b.luz=1;
+    // las fieras de luz
+    for(const F of b.fieras){F.x+=F.d*F.vel*dt;F.t+=dt;const box={x:F.x-1.1*T,y:LNFL-1.5*T,w:2.2*T,h:1.5*T};
+      for(const l of J)if(ov(l,box))c16Danar(l,F.x,'fiera');if(F.x<LNX0-2*T||F.x>LNX1+2*T)F.fin=1}
+    b.fieras=b.fieras.filter(F=>!F.fin);
+    lnLinterna(b);smCalcula(SM_J)},
+  muere(b,dt){b.muerto+=dt;b.st='muere';b.fieras=[];b.angT=0;b.ang*=.9;b.luz=1;lnLinterna(b);smCalcula(SM_J);b.y=LNFL-62+Math.min(14,b.muerto*20)},
+  limpiar(b){b.fieras=[];b.telar=0;SM_J.reposo=0},
+  fin(b){this.limpiar(b);if(typeof ambarSoltar==='function')ambarSoltar(233*T,LNFL-3*T,50);
+    startTalk('La Linternista',['(La vela cuelga la linterna del telar, encendida, y se sienta en la orilla con la pértiga en el regazo.)',
+      '… Fin de la función. No aplaude nadie. Nunca aplaudía nadie.','Yo no daba las órdenes. Las leía en la pantalla, como todos. Sólo que yo sabía que eran de cristal.',
+      'Los pedidos seguían bajando por el tubo. Más abajo. Siempre más abajo. Allí no he bajado nunca.'],
+      ()=>{flash=.5;say('Capítulo XVI','Se abre la compuerta del este del escenario: un pozo sube a El Camerino. Bambalina querrá saberlo',5);saveGame()})},
+  dibujar(b){lnDibujar(b)},
+  encima(b){}
+});
+function lnElegir(b,f2,blanco){const dif=lnDf(),sp=c16Spd();
+  const op=[['paseo',.4],['fiera',.32],['apagon',.24]];if(f2&&b.telar<=0)op.push(['telar',.22]);
+  const ok=op.filter(([k])=>k!==b.ultSt);let tot=0;for(const[,w]of ok)tot+=w;
+  let r=Math.random()*tot,el=ok[0][0];for(const[k,w]of ok){if(r<w){el=k;break}r-=w}
+  b.ultSt=el;
+  if(el==='paseo'){const izq=b.mx<232*T;b.dest=(izq?236+Math.random()*9:221+Math.random()*9)*T;b.st='paseo'}
+  else if(el==='fiera'){b.st='fiera_av';b.k=[1,.85,.7][dif]/sp;sfx(520,.3,'triangle',.03,700)}
+  else if(el==='apagon'){b.st='apagon_av';b.k=[1.1,1,.9][dif]/sp;b.parpa=0}
+  else if(el==='telar'){b.telar=[4,4.5,5][dif];b.st='anda';b.k=1/sp;sfx(200,.6,'square',.03,260)}}
+{const f0=clampCam;clampCam=function(){f0.apply(this,arguments);if(boss&&boss.alive&&boss.kind==='linternista')cam.y=Math.min(H*T-VH,LNFL-VH+3*T)}}
+// al empezar el combate, la linterna arranca encendida en el centro
+{const f0=startBoss;startBoss=function(k){const r=f0.apply(this,arguments);if(k==='linternista')try{SM_J_L.on=true;SM_J_L.px=233;SM_J_L.py=c16y(45.5);smCalcula(SM_J)}catch(e){}return r}}
+function lnDibujar(b){ctx.save();
+  // el telar: la barra de donde cuelgan las figuras
+  ctx.fillStyle='#2a1a20';ctx.fillRect(218*T,c16y(47.4)*T,31*T,5);
+  // el cono de luz de la linterna sobre el foso
+  const lx=SM_J_L.px*T,ly=SM_J_L.py*T;
+  if(b.luz){ctx.globalCompositeOperation='lighter';const g=ctx.createRadialGradient(lx,ly,6,lx,ly,15*T);g.addColorStop(0,'rgba(255,232,180,.42)');g.addColorStop(1,'rgba(255,200,140,0)');
+    ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(lx,ly);ctx.lineTo(lx-16*T,LNFL+T);ctx.lineTo(lx+16*T,LNFL+T);ctx.closePath();ctx.fill();ctx.globalCompositeOperation='source-over'}
+  smDibSala(SM_J);
+  // las fieras: siluetas de luz roja que corren por la pantalla
+  for(const F of b.fieras){ctx.save();ctx.translate(F.x,LNFL);ctx.scale(F.d,1);ctx.globalCompositeOperation='lighter';ctx.fillStyle='rgba(255,60,40,.55)';
+    const pz=Math.sin(F.t*22)*8;ctx.beginPath();ctx.ellipse(0,-30,30,11,0,0,TAU);ctx.fill();ctx.beginPath();ctx.ellipse(30,-40,10,8,.3,0,TAU);ctx.fill();
+    ctx.beginPath();ctx.moveTo(34,-46);ctx.lineTo(40,-58);ctx.lineTo(42,-44);ctx.fill();
+    for(const[x,s]of[[-20,1],[-12,-1],[14,1],[22,-1]]){ctx.fillRect(x+s*pz*.5,-22,5,22)}
+    ctx.beginPath();ctx.moveTo(-28,-34);ctx.quadraticCurveTo(-48,-44+pz,-52,-30);ctx.lineWidth=5;ctx.strokeStyle='rgba(255,60,40,.55)';ctx.stroke();
+    ctx.globalAlpha=.25;ctx.fillRect(-40,-50,90,50);ctx.restore()}
+  // la Linternista: vela alta y negra con velo de tul, pértiga y linterna
+  ctx.save();ctx.translate(b.mx,LNFL);if(b.muerto)ctx.rotate(Math.min(.4,b.muerto*.3)*b.face);
+  const bal=Math.sin(b.paso*3)*2;
+  ctx.fillStyle='rgba(20,14,22,.55)';ctx.beginPath();ctx.moveTo(-22,0);ctx.quadraticCurveTo(-26,-40,-12,-66);ctx.lineTo(12,-66);ctx.quadraticCurveTo(26,-40,22,0);ctx.closePath();ctx.fill();
+  ctx.fillStyle='#1c1418';ctx.beginPath();ctx.moveTo(-13,0);ctx.lineTo(-12,-58+bal);ctx.quadraticCurveTo(0,-66+bal,12,-58+bal);ctx.lineTo(13,0);ctx.closePath();ctx.fill();
+  ctx.fillStyle='#2c2228';ctx.fillRect(-9,-56+bal,5,50);
+  ctx.fillStyle='#ffe0a0';ctx.globalAlpha=.85+.15*Math.sin(time*9);ctx.beginPath();ctx.ellipse(0,-72+bal,3.5,7,0,0,TAU);ctx.fill();ctx.globalAlpha=1;
+  ctx.fillStyle='#ffd890';ctx.fillRect(-6*b.face-2,-48+bal,3,3);ctx.fillRect(2*b.face,-48+bal,3,3);
+  ctx.restore();
+  // la pértiga y la linterna (con la portezuela que parpadea y el cristal rojo)
+  const hx=b.mx+b.face*8,hy=LNPIV*T;ctx.strokeStyle='#4a3a2c';ctx.lineWidth=4;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(hx,hy+10);ctx.lineTo(lx,ly+12);ctx.stroke();
+  ctx.save();ctx.translate(lx,ly);ctx.rotate(b.ang*.5);
+  ctx.fillStyle='#7a5a30';ctx.fillRect(-14,-14,28,26);ctx.fillStyle='#9a7a48';ctx.fillRect(-16,-17,32,4);ctx.fillRect(-4,-26,8,10);
+  ctx.fillStyle=b.luz?(b.placa>0?`rgb(255,${200-150*b.placa|0},${120-90*b.placa|0})`:'#fff4d0'):'#1a1210';ctx.beginPath();ctx.arc(0,2,8,0,TAU);ctx.fill();
+  if(!b.luz){ctx.fillStyle='#4a3a28';ctx.fillRect(-10,-8,20,20)}
+  if(b.placa>0){ctx.fillStyle='rgba(220,40,30,.85)';ctx.fillRect(14-12*b.placa,-12,6,22)}
+  ctx.restore();ctx.restore()}
+// fuera del combate: el telar, las figuras y su sombra; vencida, la linterna cuelga del telar y la pértiga queda en la orilla
+function lnQuieta(){if(!c16Vis(LNX0,c16y(36)*T,LNX1-LNX0,LNFL-c16y(36)*T+2*T))return;ctx.save();
+  ctx.fillStyle='#2a1a20';ctx.fillRect(218*T,c16y(47.4)*T,31*T,5);
+  if(beaten.linternista){smDibSala(SM_J);smDibLint(SM_J_L,false);ctx.strokeStyle='#3a3028';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(233*T,c16y(47.4)*T);ctx.lineTo(233*T,SM_J_L.py*T+12);ctx.stroke();
+    ctx.strokeStyle='#4a3a2c';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(250*T,LNFL-4);ctx.lineTo(253.6*T,LNFL-2*T);ctx.stroke()}
+  else if(!(boss&&boss.kind==='linternista')){
+    // dormida: se ve su sombra en el foso y a ella la dibuja el sueño
+    ctx.globalCompositeOperation='lighter';const lx=SM_J_L.px*T,ly=SM_J_L.py*T,g=ctx.createRadialGradient(lx,ly,6,lx,ly,15*T);g.addColorStop(0,'rgba(255,232,180,.3)');g.addColorStop(1,'rgba(255,200,140,0)');
+    ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(lx,ly);ctx.lineTo(lx-16*T,LNFL+T);ctx.lineTo(lx+16*T,LNFL+T);ctx.closePath();ctx.fill();ctx.globalCompositeOperation='source-over';smDibSala(SM_J)}
+  ctx.restore()}
+{const f0=drawEnemies;drawEnemies=function(){const r=f0.apply(this,arguments);try{if(!(boss&&boss.kind==='linternista'))lnQuieta()}catch(e){}return r}}
 /* ---------- Historia de Pavesa · Capítulo I: Las Ruinas del Faro ----------
    Pavesa despierta dentro de la linterna caída del Faro Mayor, la de la facción que mandaba. Alguien le dijo su nombre
    muy bajito al encenderla y se fue. En la Estafeta del Faro, Hollín, el mensajero, ordena cartas que nadie va a leer:

@@ -300,6 +300,34 @@ Cambios que ya se pueden probar en la web y que entrarán en la próxima versió
   - Como con los guardianes, el modo cambia cuánto aprieta cada uno.
 - **Los tres modos suben.** Brasa tranquila deja de ser un paseo: las criaturas aguantan un golpe más, los guardianes tienen su vida y su velocidad normales, estás menos rato intocable tras un golpe y curarse cuesta algo más. Llama firme y Rescoldo final dan más vida a los guardianes y encarecen curarse.
 
+**Añadido (el crisol: materiales y mejoras, sólo en la historia principal)**
+- **Materiales según cómo vences.** Lo que sueltan las criaturas depende de con qué caen, así que conviene usarlo todo:
+  - **Cera:** criaturas vencidas con la aguja.
+  - **Pabilo:** criaturas vencidas con tu habilidad (E).
+  - **Hollín:** criaturas vencidas con tu definitiva (T), dos por criatura.
+  - **Azogue:** proyectiles parados con la aguja y criaturas curtidas.
+  - **Ceniza:** secretos, cofres y reliquias.
+  - Cada guardián vencido suelta de todo.
+- **El crisol del farol.** La tienda de cualquier farol tiene una segunda pestaña (← →, o con el ratón o el dedo). Allí la llama funde los materiales en sí misma. Hay cuatro pistas de cuatro niveles, y cada nivel cuesta bastante más que el anterior. Las mejoras se suman a lo de base: no multiplican la tienda de ámbar ni los objetos.
+  - **Aguja** (de todas las llamas): llega más lejos, da más brillo por golpe y hace más daño.
+  - **Mecha** (curarse, de todas): te curas más deprisa y gastas menos brillo; cada tercera cura da una ascua más.
+  - **Habilidad (E)** (de cada llama): espera más corta, más daño y menos brillo.
+  - **Definitiva (T)** (de cada llama): se carga antes; el rayo hace más daño y da más críticos, el tótem cura en un círculo mayor y dura más, y la cúpula es más grande y dura más.
+- **Vetas.** El nivel 3 de cada pista obliga a elegir una de dos vetas, que cambian cómo funciona la mejora. Con el nivel 4 se puede refundir la veta a cambio de ceniza.
+  - **Aguja:** Filo de azogue (cada golpe deja lenta a la criatura) o Punta de hollín (la que rematas revienta y daña a las de al lado).
+  - **Mecha:** Mecha de chispa (al curarte sueltas un estallido) o Mecha honda (cada cura carga la definitiva).
+  - **Ascua, Zarpa de Sombra:** la media luna vuelve, o se parte en dos.
+  - **Pavesa, Chispa Saltarina:** salta tres veces más, o deja brasas en el suelo que queman.
+  - **Tea, Pisotón de Cera:** la ola llega mucho más lejos, o levanta dos muros de cera que paran proyectiles y criaturas.
+  - **Ascua, Llama Oscura:** deja un pozo de sombra que frena y daña, o llega un segundo estallido.
+  - **Pavesa, Enjambre de Chispas:** el tótem te sigue, o también quema a las criaturas cercanas.
+  - **Tea, Escudo de Cera:** al deshacerse la cúpula, cura a quien siga dentro o revienta y aturde.
+- **El frío.** Cada capítulo de la historia principal pide un calor mínimo, que es la suma de los niveles fundidos: del capítulo III (1) al XII (10).
+  - Con menos calor, la llama tirita y pierde una ascua cada pocos segundos, salvo junto a un farol. Se ve la viñeta de escarcha y el «Calor» que tienes y el que hace falta.
+  - Brasa tranquila pide la mitad. Rescoldo final pide uno más y el frío muerde más deprisa.
+  - En compañía, cada llama tiene su propio calor.
+- Las partidas de antes reciben materiales por cada guardián que ya vencieron, para poder fundir enseguida lo que piden los capítulos a los que ya llegaron.
+
 **Añadido (tu viaje)**
 - La **Crónica** abre ahora con «**Tu viaje**»: tiempo de juego y caídas, tiempo y caídas en cada parte de la historia (el camino de siempre y cada capítulo), los intentos y el tiempo contra cada guardián, y en qué intento cayó, y las zonas donde más tiempo has pasado. Arriba, en la Crónica, sale siempre el tiempo total y las caídas.
 

@@ -15,6 +15,11 @@ Las versiones para descargar están en [Releases](https://github.com/ComandersX/
 
 Cambios que ya se pueden probar en la web y que entrarán en la próxima versión para Windows y móvil.
 
+**Cambiado (lo que pedían los jugadores)**
+- **Los guardianes ya no se curan sin fin.** Antes, tras 7 segundos sin recibir golpes recobraban hasta un 5 % de vida por segundo y sin límite, y había quien se pasaba minutos esperando a que pararan. Ahora esperan 12 segundos, recobran un 1 % por segundo y, en todo el combate, como mucho un 10 % de su vida. Además, nunca suben por encima del tercio en que están: lo que les quitaste de una fase no lo recuperan. Tampoco se curan agotados ni mientras cambian de fase.
+- **Los combos dan más margen.** Tienes 2,2 segundos para el siguiente golpe (antes, 1,2). Un tajo al aire ya no rompe el combo: sólo le quita medio segundo. Con un remate listo, la ventana se alarga a 3,5 segundos para que dé tiempo a rematar. Además, los enemigos ya no salen cada vez más lejos con cada golpe del combo, así que el siguiente golpe llega.
+- **Los plazos se paran durante los combates con guardianes.** El tiempo de Vela, el de Mirta y el de las misiones con plazo no corre mientras peleas con un guardián, y en el contador se ve «en pausa». Un combate largo ya no te cuesta un plazo.
+
 **Añadido (la historia crece por capítulos)**
 - **Capítulo I de la historia principal: La Hondura de los Pabilos.** Al vencer a la Raíz Sedienta, las raíces que tapaban el suelo de las Raíces Ahogadas se secan y se quiebran, y se abre una bajada a una región nueva, más grande y con forma de cueva: la Bajada de las Raíces Secas, la Ciudad de los Candiles, la Galería de las Mechas Cortas y la Sala del Apagavelas. Tiene tres faroles, tres tablillas, criaturas nuevas en su sitio y una tarjeta de capítulo con su página en la Crónica. Las partidas guardadas que ya habían vencido a la Raíz encuentran la bajada abierta.
 - **Mecha Gris, la de dos fuegos:** una vela hija de la Cera y del Faro, escondida en la Ciudad de los Candiles. Cuenta lo que la nación de las velas hacía con los «comienzos odiados» y te da una misión, «Las luces de la Hondura», con cuatro finales.

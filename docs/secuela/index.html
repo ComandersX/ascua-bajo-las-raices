@@ -9180,6 +9180,210 @@ function mapaNombre(n,lx,ly){const tw=ctx.measureText(n).width;
   if(lx-tw/2<44||lx+tw/2>VW-44||ly<84||ly>VH-74)return;
   const f0=ctx.fillStyle;ctx.shadowBlur=0;ctx.lineJoin='round';ctx.lineWidth=4;ctx.strokeStyle='rgba(20,14,9,.88)';ctx.strokeText(n,lx,ly+5);
   ctx.fillStyle=n===zone?'#ffd59a':'#f3dcae';ctx.fillText(n,lx,ly+5);ctx.fillStyle=f0}
+/* ---------- el mapa, otra vez: limpio, con forma de cueva y que se lee ----------
+   La autora lo encontró feísimo: la vista entera era una tira diminuta llena de iconos, el dibujo (bordes gruesos que
+   brillaban, roca rayada, acuarela a manchas) cansaba, las salas se veían como cajas y los nombres lo tapaban todo.
+   - Dibujo: cada sala con el color de su zona, más clara en el centro y en sombra junto a la pared; las paredes
+     ondulan como roca (las salas cuadradas dejan de parecer cajas) y llevan un solo trazo fino de tinta, con una
+     sombra suave por fuera para despegarlas del papel.
+   - Zoom por escalas fijas (casillas a tantos píxeles), no relativas al tamaño del mundo: el mapa se abre de cerca,
+     alrededor de la llama, y la vista entera queda como un nivel más.
+   - En la vista lejana sólo se ve lo que orienta: la llama, el farol de descanso, los guardianes sin vencer y las
+     misiones. Lo pequeño (cofres, reliquias, escondites, vecinos) aparece al acercar.
+   - Nombres: sólo de cerca, primero el de la zona en que estás y luego los de las zonas más grandes, sin pisarse
+     y como mucho unos pocos a la vez.
+   Sustituye a mapaPintar (mapa_cueva.js), a drawMap de las tres partes y al zoom de ocultos.js. */
+const MP_DET=4;// a partir de cuántos píxeles por casilla se ve el detalle
+const MP_NIV=[5,8];
+let mapaS=1;
+const MP={R:0,pad:3,st:null,cv:null,ver:-1,cent:{}};
+// lo que cambia de una parte a otra en la cabecera se saca del drawMap original
+const MP_TXT=(()=>{try{const s=drawMap.toString(),t=s.match(/centerText\('([^']+)',48/),c=s.match(/fillText\(`([^`$]*)\$\{tearsN\(\)\}\/(\d+)/);
+  return{tit:t?t[1]:'',lag:c?c[1]:'',tot:c?c[2]:'8',sello:/get\(152,10\)===5/.test(s)}}catch(e){return{tit:'',lag:'',tot:'8',sello:false}}})();
+function mpEstatico(){
+  if(MP.st)return MP.st;
+  const R=MP.R=MOVIL?6:Math.max(7,Math.min(11,Math.floor(Math.sqrt(2.4e6/(W*MZH))))),pad=MP.pad*R,CW=W*R+pad*2,CH=MZH*R+pad*2;
+  let sem=13;const rnd=()=>{sem=(sem*16807)%2147483647;return sem/2147483647};
+  const tabla=g=>{const gw=Math.ceil(CW/g)+2,gh=Math.ceil(CH/g)+2,a=new Float32Array(gw*gh);for(let i=0;i<a.length;i++)a[i]=rnd();return{g,gw,gh,a}};
+  const t1=tabla(R*4.2),t2=tabla(R*1.4),t3=tabla(R*.55);
+  const ruido=(px,py,t)=>{const fx=px/t.g,fy=py/t.g,x0=Math.floor(fx),y0=Math.floor(fy),tx=fx-x0,ty=fy-y0,sx=tx*tx*(3-2*tx),sy=ty*ty*(3-2*ty),
+    q=(i,j)=>t.a[(y0+j)*t.gw+(x0+i)];return(q(0,0)*(1-sx)+q(1,0)*sx)*(1-sy)+(q(0,1)*(1-sx)+q(1,1)*sx)*sy};
+  // ondulación de la pared: grande (la sala deja de ser una caja), media (roca) y fina (borde vivo)
+  const nz=new Float32Array(CW*CH);
+  for(let py=0,j=0;py<CH;py++)for(let px=0;px<CW;px++,j++)nz[j]=(ruido(px,py,t1)-.5)*.62+(ruido(px,py,t2)-.5)*.24+(ruido(px,py,t3)-.5)*.08;
+  // color de cada zona, con las juntas fundidas
+  const Z=mcLienzo(CW,CH),zx=Z.getContext('2d');
+  for(let y=0;y<MZH;y++){let x=0;while(x<W){if(solid(map[y*W+x])){x++;continue}const k=mapaZK(x,y);let e=x+1;while(e<W&&!solid(map[y*W+e])&&mapaZK(e,y)===k)e++;
+    zx.fillStyle=mpTono(k).suelo;zx.fillRect(pad+x*R-R,pad+y*R-R,(e-x+2)*R,R*3);x=e}}
+  const A=mcLienzo(CW,CH),ax=A.getContext('2d');ax.filter=`blur(${R*1.2}px)`;ax.drawImage(Z,0,0);ax.filter='none';
+  return MP.st={CW,CH,pad,nz,acu:A,R}}
+const mpTonos={};
+function mpTono(k){if(mpTonos[k])return mpTonos[k];const P=PR[k]||PR.umbral,f=P.fog,m=P.mid,
+  mez=(a,b,t)=>a.map((v,i)=>Math.round(v*(1-t)+b[i]*t)),base=mez(f,m,.6),suelo=mez(base.map(v=>v*.78),[60,48,36],.18),tinta=mez(base,[250,232,200],.62);
+  return mpTonos[k]={suelo:`rgb(${suelo})`,tinta:`rgb(${tinta})`}}
+function mpConstruir(){
+  const E=mpEstatico(),{CW,CH,pad,R}=E,vis=i=>seen[i]&&!solid(map[i]);
+  // 1. lo descubierto (y, de paso, dónde poner el nombre de cada zona)
+  const B=mcLienzo(CW,CH),bx=B.getContext('2d');bx.fillStyle='#fff';const cent={};
+  for(let y=0;y<MZH;y++){let x=0;while(x<W){if(!vis(y*W+x)){x++;continue}let e=x+1;while(e<W&&vis(y*W+e))e++;bx.fillRect(pad+x*R-.5,pad+y*R-.5,(e-x)*R+1,R+1);
+    for(let q=x;q<e;q++){const z=zoneAt(q,y);if(!z)continue;const c=cent[z[0]]||(cent[z[0]]={n:0,sx:0,sy:0,pts:[]});c.n++;c.sx+=q;c.sy+=y;if(c.pts.length<4000)c.pts.push(q,y)}x=e}}
+  for(const k in cent){const c=cent[k],mx=c.sx/c.n,my=c.sy/c.n;let b=1e9,bxp=mx,byp=my;for(let i=0;i<c.pts.length;i+=2){const d=(c.pts[i]-mx)**2+(c.pts[i+1]-my)**2*2.5;if(d<b){b=d;bxp=c.pts[i];byp=c.pts[i+1]}}
+    MP.cent[k]=b>9?[bxp+.5,byp+.5]:[(bxp+mx)/2+.5,byp+.5]}
+  // 2. la forma: suavizada y con la pared ondulada
+  const S=mcLienzo(CW,CH),sx=S.getContext('2d');sx.filter=`blur(${R*1.45}px)`;sx.drawImage(B,0,0);sx.filter='none';
+  {const d=sx.getImageData(0,0,CW,CH),a=d.data,nz=E.nz;for(let j=0,i=3;j<nz.length;j++,i+=4){const v=a[i]/255,w=v>.04&&v<.96?nz[j]*Math.min(1,(.96-v)*4,(v-.04)*4):0,t=(v+w-.4)*7+.5;a[i-3]=a[i-2]=a[i-1]=255;a[i]=t<=0?0:t>=1?255:t*255}sx.putImageData(d,0,0)}
+  const F=MP.cv&&MP.cv.width===CW&&MP.cv.height===CH?MP.cv:mcLienzo(CW,CH),f=F.getContext('2d');f.clearRect(0,0,CW,CH);
+  // 3. sombra suave por fuera
+  {const D=mcDilatar(S,R*.7,'#000',12),G=mcLienzo(CW,CH),g=G.getContext('2d');g.filter=`blur(${R*.9}px)`;g.drawImage(D,0,0);g.filter='none';f.globalAlpha=.75;f.drawImage(G,0,0);f.globalAlpha=1}
+  // 4. el suelo con su color, más oscuro junto a la pared
+  {const A=mcLienzo(CW,CH),ax=A.getContext('2d');ax.drawImage(E.acu,0,0);
+    const I=mcLienzo(CW,CH),ix=I.getContext('2d');ix.fillStyle='#000';ix.fillRect(0,0,CW,CH);ix.globalCompositeOperation='destination-out';ix.drawImage(S,0,0);
+    ax.globalAlpha=.45;ax.filter=`blur(${R*1.3}px)`;ax.drawImage(I,0,0);ax.filter='none';ax.globalAlpha=1;
+    // una luz tenue arriba de cada sala
+    ax.globalCompositeOperation='soft-light';const L=mcLienzo(CW,CH),lx=L.getContext('2d');lx.filter=`blur(${R*1.6}px)`;lx.drawImage(B,0,-R*1.2);lx.filter='none';
+    lx.globalCompositeOperation='destination-out';lx.filter=`blur(${R*.8}px)`;lx.drawImage(B,0,R*1.4);lx.filter='none';ax.globalAlpha=.35;ax.drawImage(L,0,0);ax.globalAlpha=1;ax.globalCompositeOperation='source-over';
+    ax.globalCompositeOperation='destination-in';ax.drawImage(S,0,0);f.drawImage(A,0,0)}
+  // 5. un solo trazo de tinta en la pared
+  {const T2=mcDilatar(S,R*.26,'#ecd3a6',12),t2=T2.getContext('2d');t2.globalCompositeOperation='destination-out';t2.drawImage(S,0,0);f.globalAlpha=.92;f.drawImage(T2,0,0);f.globalAlpha=1}
+  // 6. plataformas, pinchos y puertas selladas
+  const X=x=>pad+x*R,Y=y=>pad+y*R,lw=Math.max(1,R*.17);
+  f.fillStyle='#e0604a';f.beginPath();
+  for(let y=0;y<MZH;y++)for(let x=0;x<W;x++){const i=y*W+x;if(!seen[i]||map[i]!==2)continue;for(let k=0;k<3;k++){const a=X(x)+k*R/3;f.moveTo(a,Y(y+1));f.lineTo(a+R/6,Y(y+1)-R*.45);f.lineTo(a+R/3,Y(y+1))}}f.fill();
+  f.fillStyle='rgba(255,196,106,.9)';
+  for(let y=0;y<MZH;y++)for(let x=0;x<W;x++){if(map[y*W+x]!==5)continue;
+    if([[1,0],[-1,0],[0,1],[0,-1]].some(([dx,dy])=>{const nx=x+dx,ny=y+dy;return nx>=0&&ny>=0&&nx<W&&ny<MZH&&vis(ny*W+nx)}))f.fillRect(X(x)+R*.25,Y(y),R*.5,R)}
+  MP.cv=F;MP.ver=mapaVer}
+mapaPintar=function(ox,oy,s,px0,py0,pw,ph){
+  if(!mapInfo)return;
+  ctx.drawImage(mcPapel(pw-16,ph-16),px0+8,py0+8);
+  if(!MP.cv||MP.ver!==mapaVer)mpConstruir();
+  const k=s/MP.R,pad=MP.pad*MP.R;
+  ctx.imageSmoothingQuality='high';ctx.drawImage(MP.cv,ox-pad*k,oy-pad*k,MP.cv.width*k,MP.cv.height*k)};
+mapaCentro=function(n,b){return MP.cent[n]||[(b.x0+b.x1+1)/2,(b.y0+b.y1+1)/2]};
+
+// zoom por escalas fijas
+const mpMarco=()=>({px0:36,py0:74,pw:VW-72,ph:VH-140});
+function mpEncaje(){const m=mapInfo,{pw,ph}=mpMarco(),M=4,bx=Math.max(0,m.bx0-M),by=Math.max(0,m.by0-M),bw=Math.min(W,m.bx1+M+1)-bx,bh=Math.min(H,m.by1+M+1)-by;
+  return{fit:Math.min((pw-40)/bw,10),bx,by,bw,bh}}
+function mpNiveles(fit){const L=[fit];for(const v of MP_NIV)if(v>fit*1.25)L.push(v);return L}
+mapaAbrir=function(){if(!mapInfo)buildMapImage();const L=mpNiveles(mpEncaje().fit);let i=0;for(let j=1;j<L.length;j++)if(Math.abs(L[j]-5)<Math.abs(L[i]-5))i=j;
+  mapaZ.L=L;mapaZ.i=i;mapaZ.z=L[i]/L[0];mapaZ.cx=(p.x+p.w/2)/T;mapaZ.cy=(p.y+p.h/2)/T;grietasMapa=null};
+mapaInput=function(dt){const L=mapaZ.L||(mapaZ.L=mpNiveles(mpEncaje().fit));
+  if((hit.j||hit.e)&&mapaZ.i<L.length-1){if(mapaZ.i===0){mapaZ.cx=(p.x+p.w/2)/T;mapaZ.cy=(p.y+p.h/2)/T}mapaZ.i++;snd('blip',520+mapaZ.i*90)}
+  if((hit.a||hit.s)&&mapaZ.i>0){mapaZ.i--;snd('blip',480)}
+  mapaZ.i=Math.min(mapaZ.i,L.length-1);mapaZ.z=L[mapaZ.i]/L[0];
+  {const v=320/L[mapaZ.i]*dt*(down.s?2:1);if(down.l)mapaZ.cx-=v;if(down.r)mapaZ.cx+=v;if(down.u)mapaZ.cy-=v;if(down.d)mapaZ.cy+=v;
+    const m=mapInfo;if(m){mapaZ.cx=Math.max(m.bx0,Math.min(m.bx1+1,mapaZ.cx));mapaZ.cy=Math.max(m.by0,Math.min(m.by1+1,mapaZ.cy))}}};
+
+drawMap=function(){
+  if(!mapInfo)buildMapImage();
+  ctx.fillStyle='rgba(2,3,6,.97)';ctx.fillRect(0,0,VW,VH);
+  const{px0,py0,pw,ph}=mpMarco();
+  const pg=ctx.createLinearGradient(0,py0,0,py0+ph);pg.addColorStop(0,'#17120d');pg.addColorStop(1,'#0a0807');ctx.fillStyle=pg;ctx.beginPath();ctx.roundRect(px0,py0,pw,ph,8);ctx.fill();
+  ctx.strokeStyle='rgba(200,150,90,.6)';ctx.lineWidth=1.5;ctx.stroke();ctx.strokeStyle='rgba(200,150,90,.18)';ctx.beginPath();ctx.roundRect(px0+6,py0+6,pw-12,ph-12,5);ctx.stroke();
+  const m=mapInfo,E=mpEncaje(),L=mapaZ.L&&mapaZ.L[0]===E.fit?mapaZ.L:(mapaZ.L=mpNiveles(E.fit)),i=Math.min(mapaZ.i||0,L.length-1),s=mapaS=L[i],lejos=s<MP_DET;
+  mapaZ.z=s/L[0];
+  const hw=(pw-16)/2/s,hh=(ph-16)/2/s,enc=(c,a,b,h)=>b-a<=2*h?(a+b)/2:Math.max(a+h,Math.min(b-h,c));
+  const mcx=enc(mapaZ.cx,E.bx,E.bx+E.bw,hw),mcy=enc(mapaZ.cy,E.by,E.by+E.bh,hh),ox=px0+pw/2-mcx*s,oy=py0+ph/2-mcy*s,X=tx=>ox+tx*s,Y=ty=>oy+ty*s;mapaZ.cx=mcx;mapaZ.cy=mcy;
+  const seenAt=(tx,ty)=>seen[Math.floor(ty)*W+Math.floor(tx)];
+  ctx.save();ctx.beginPath();ctx.rect(px0+8,py0+8,pw-16,ph-16);ctx.clip();
+  mapaPintar(ox,oy,s,px0,py0,pw,ph);
+  if(s>=5){const x0=Math.max(0,Math.floor((px0-ox)/s)),x1=Math.min(W,Math.ceil((px0+pw-ox)/s)),y0=Math.max(0,Math.floor((py0-oy)/s)),y1=Math.min(MZH,Math.ceil((py0+ph-oy)/s));
+    ctx.strokeStyle='rgba(244,226,196,.38)';ctx.lineWidth=1.2;ctx.lineCap='round';ctx.beginPath();
+    for(let y=y0;y<y1;y++){let x=x0;while(x<x1){const i=y*W+x;if(!(seen[i]&&map[i]===3)){x++;continue}let e=x+1;while(e<x1&&seen[y*W+e]&&map[y*W+e]===3)e++;ctx.moveTo(X(x)+2,Y(y)+1);ctx.lineTo(X(e)-2,Y(y)+1);x=e}}ctx.stroke()}
+  // el sello de la torre (sólo en la historia principal)
+  if(MP_TXT.sello&&get(152,10)===5&&seenAt(151,10)){ctx.fillStyle='#ffc46a';ctx.fillRect(X(152),Y(4),Math.max(2,s*.8),14*s)}
+  const dentro=(x,y,mg)=>x>px0+8-mg&&x<px0+pw-8+mg&&y>py0+8-mg&&y<py0+ph-8+mg;
+  // guardianes: de lejos, sólo los que quedan
+  const rj=lejos?3.2:Math.max(4,Math.min(7,s*.6));
+  for(const k in ARENA){const A=ARENA[k],cx=X((A.x0+A.x1)/2),cy=Y((A.y0+A.y1)/2);if(!dentro(cx,cy,10))continue;if(!seenAt((A.x0+A.x1)/2,A.y1-2)&&!seenAt(A.gx+(k==='cirio'?-2:2),A.gy+A.gh-2))continue;
+    if(beaten[k]){if(lejos)continue;ctx.strokeStyle='rgba(200,190,170,.5)';ctx.lineWidth=1.6;ctx.beginPath();ctx.moveTo(cx-rj*.7,cy-rj*.7);ctx.lineTo(cx+rj*.7,cy+rj*.7);ctx.moveTo(cx+rj*.7,cy-rj*.7);ctx.lineTo(cx-rj*.7,cy+rj*.7);ctx.stroke()}
+    else{ctx.globalCompositeOperation='lighter';glow(cx,cy,rj*3,'#ff4a5a',.3+.12*Math.sin(time*4));ctx.globalCompositeOperation='source-over';
+      ctx.fillStyle='#ff6a6a';ctx.beginPath();ctx.moveTo(cx,cy-rj);ctx.lineTo(cx+rj*.75,cy);ctx.lineTo(cx,cy+rj);ctx.lineTo(cx-rj*.75,cy);ctx.closePath();ctx.fill();ctx.strokeStyle='#2a0a0a';ctx.lineWidth=1;ctx.stroke()}}
+  // vecinos: sólo de cerca, y su nombre sólo muy de cerca
+  if(!lejos)for(const n of NPCS){if(!talked[n.id])continue;const x=X(n.tx+.5),y=Y(n.ty);if(!dentro(x,y,0))continue;ctx.fillStyle='#bcd8ff';ctx.beginPath();ctx.arc(x,y,3,0,TAU);ctx.fill();
+    if(s>=8){ctx.font='12px "Alegreya Sans",sans-serif';ctx.textAlign='center';ctx.fillStyle='rgba(188,216,255,.85)';ctx.fillText(n.name.split(',')[0],x,y-7)}}
+  // faroles: de lejos, sólo el de descanso
+  LANT.forEach((l,i2)=>{const tx=l.x/T,ty=l.y/T-1;if(!seenAt(tx,ty))return;if(lejos&&i2!==curL)return;const x=X(tx),y=Y(ty);if(!dentro(x,y,10))return;const e=lejos?.7:1;
+    ctx.globalCompositeOperation='lighter';glow(x,y,(i2===curL?22:12)*e,'#ffb45a',i2===curL?.5:.25);ctx.globalCompositeOperation='source-over';
+    ctx.fillStyle='#2a1c10';ctx.fillRect(x-3.5*e,y-5*e,7*e,10*e);ctx.fillStyle=i2===curL?'#ffe0a0':'#d89a50';ctx.fillRect(x-2*e,y-3.5*e,4*e,6*e)});
+  // nombres: sólo de cerca; el de tu zona primero, luego los de las zonas grandes, sin pisarse
+  if(!lejos){ctx.textAlign='center';ctx.font=`${s>=9?15:13}px "IM Fell English SC",serif`;
+    const ocup=mapaOcup(X,Y,s,seenAt),zs=Object.keys(m.zb).filter(n=>m.zb[n].n>=12).sort((a,b)=>(b===zone)-(a===zone)||m.zb[b].n-m.zb[a].n);let n2=0;
+    for(const n of zs){if(n2>=(s>=9?10:7))break;const b=m.zb[n],c=mapaCentro(n,b),lx=X(c[0]),ly=Y(c[1]);if(!dentro(lx,ly,-30))continue;
+      const lw=ctx.measureText(n).width/2+8;let dy=null;for(const d of[0,-14,14])if(!ocup.some(([a,c2,w2])=>Math.abs(a-lx)<lw+(w2||8)&&Math.abs(c2-(ly+d))<16)){dy=d;break}
+      if(dy===null)continue;ocup.push([lx,ly+dy,lw]);mapaNombre(n,lx,ly+dy);n2++}}
+  ctx.shadowBlur=0;
+  // la llama
+  const ppx=X((p.x+p.w/2)/T),ppy=Y((p.y+p.h)/T);
+  ctx.globalCompositeOperation='lighter';glow(ppx,ppy-6,lejos?24:30,'#ff9a3c',.5+.2*Math.sin(time*5));ctx.globalCompositeOperation='source-over';flame(ctx,ppx,ppy,lejos?.45:.55,1);
+  mapaExtra(X,Y,s,seenAt);
+  ctx.restore();
+  // barra a la derecha: dónde está la vista dentro de todo lo explorado (y dónde estás tú)
+  if(E.bh*s>ph-16){const rx=px0+pw-13,ry=py0+18,rh=ph-36,a=(mcy-hh-E.by)/E.bh,b=(mcy+hh-E.by)/E.bh,yp=((p.y+p.h/2)/T-E.by)/E.bh;
+    ctx.fillStyle='rgba(255,220,170,.08)';ctx.beginPath();ctx.roundRect(rx-2,ry,4,rh,2);ctx.fill();
+    ctx.fillStyle='rgba(236,211,166,.45)';ctx.beginPath();ctx.roundRect(rx-2,ry+Math.max(0,a)*rh,4,Math.max(6,(Math.min(1,b)-Math.max(0,a))*rh),2);ctx.fill();
+    ctx.fillStyle='#ffb45a';ctx.beginPath();ctx.arc(rx,ry+Math.max(0,Math.min(1,yp))*rh,2.6,0,TAU);ctx.fill()}
+  // arriba el título, abajo la leyenda
+  centerText(MP_TXT.tit,48,34,'#f6e8d2',null,'rgba(255,140,40,.6)');
+  ctx.font='16px "Alegreya Sans",sans-serif';ctx.textAlign='left';ctx.fillStyle='#e0a868';ctx.fillText(zone,px0+4,52);
+  ctx.textAlign='right';ctx.fillText(`${MP_TXT.lag}${tearsN()}/${MP_TXT.tot}   ·   Explorado ${m.pct}%`,px0+pw-4,52);
+  ctx.textAlign='center';ctx.fillStyle='rgba(205,214,226,.8)';ctx.font='15px "Alegreya Sans",sans-serif';
+  mapaLeyenda();
+};
+
+// lo que va encima del plano (de ocultos.js): de lejos, sin cofres, reliquias, escondites ni grietas
+mapaExtra=function(X,Y,s,seenAt){const lejos=s<MP_DET;
+  // (sin cuadrícula: el plano de cueva va sobre papel liso)
+  const r=Math.max(3,Math.min(7,s*.7)),pu=.6+.4*Math.sin(time*4);
+  // paredes agrietadas: sólo con la piedra del cartógrafo (los escondites están enterrados)
+  if(!grietasMapa){grietasMapa=[];for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(map[y*W+x]===6&&map[(y-1)*W+x]!==6)grietasMapa.push([x,y])}
+  ctx.fillStyle=`rgba(255,170,90,${.45+.3*pu})`;
+  if(has.carto&&!lejos)for(const[x,y]of grietasMapa)if(get(x,y)===6&&seenAt(x,y))ctx.fillRect(X(x+.5)-1.5,Y(y+.5)-1.5,3,3);
+  // cofres
+  if(!lejos)for(const c of chests){const tx=c.x/T,ty=c.y/T-1;if(!seenAt(tx,ty)&&!has.carto)continue;const x=X(tx),y=Y(ty);
+    ctx.fillStyle=c.open?'rgba(150,140,125,.6)':'#e8b860';ctx.fillRect(x-r,y-r*.7,r*2,r*1.4);ctx.fillStyle='rgba(20,12,6,.8)';ctx.fillRect(x-r,y-r*.15,r*2,1.2)}
+  // reliquias aún por coger
+  if(!lejos)for(const q of relics){if(q.got)continue;const tx=q.x/T,ty=q.y/T;if(!seenAt(tx,ty)&&!has.carto)continue;const x=X(tx),y=Y(ty);
+    ctx.globalCompositeOperation='lighter';glow(x,y,r*3,'#ffd890',.35*pu);ctx.globalCompositeOperation='source-over';
+    ctx.fillStyle='#fff0c8';ctx.font=`bold ${Math.round(r*2.2)}px "Alegreya Sans",sans-serif`;ctx.textAlign='center';ctx.fillText('?',x,y+r*.8)}
+  // escondites
+  if(!lejos)for(const o of ocultos){const vis=o.got||has.carto;if(!vis)continue;const x=X(o.tx+.5),y=Y(o.ty+.3),c=o.k==='piedra'?'#9fd3ff':o.k==='recuerdo'?'#f0e0c0':'#ffa040';
+    if(o.got){ctx.fillStyle='rgba(160,150,140,.45)';ctx.beginPath();ctx.arc(x,y,r*.5,0,TAU);ctx.fill();continue}
+    ctx.globalCompositeOperation='lighter';glow(x,y,r*3.2,c,.45*pu);ctx.globalCompositeOperation='source-over';
+    ctx.fillStyle=c;ctx.beginPath();ctx.moveTo(x,y-r);ctx.lineTo(x+r*.7,y);ctx.lineTo(x,y+r);ctx.lineTo(x-r*.7,y);ctx.closePath();ctx.fill()}
+  // objetivo
+  if(guideOn()&&typeof objective==='function'){const ob=objective();if(ob){const x=X(ob[1]+.5),y=Y(ob[2]),k=r*1.6*(1+.15*Math.sin(time*5));
+    ctx.globalCompositeOperation='lighter';glow(x,y,k*3,'#ffb45a',.5);ctx.globalCompositeOperation='source-over';
+    ctx.fillStyle='#ffd28a';ctx.beginPath();for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,rr=i%2?k*.45:k;ctx.lineTo(x+Math.cos(a)*rr,y+Math.sin(a)*rr)}ctx.closePath();ctx.fill();
+    ctx.font='bold 12px "Alegreya Sans",sans-serif';ctx.textAlign='center';ctx.fillStyle='#ffd28a';ctx.shadowColor='#000';ctx.shadowBlur=5;ctx.fillText('Objetivo',x,y-k-5);ctx.shadowBlur=0}}
+  // escondites encontrados, en la esquina del pergamino
+  if(ocultos.length){const px0=36,py0=74,pw=VW-72,ph=VH-140;ctx.font='14px "Alegreya Sans",sans-serif';ctx.textAlign='right';ctx.fillStyle='rgba(255,190,120,.85)';ctx.shadowColor='#000';ctx.shadowBlur=6;
+    ctx.fillText(`Rescoldos ${rescN()}/${rescTot()}   ·   Escondites ${ocultos.filter(o=>o.got).length}/${ocultos.length}`,px0+pw-18,py0+ph-16);ctx.shadowBlur=0}
+  // las otras llamas, cada una con su color
+  if(coop)for(const s of unidas()){const q=s.q;if(q.down)continue;const x=X((q.x+q.w/2)/T),y=Y((q.y+q.h)/T),c=JCOL[s.n];ctx.globalCompositeOperation='lighter';glow(x,y-5,22,c,.5);ctx.globalCompositeOperation='source-over';flame(ctx,x,y,.45,1,[JCOLO[s.n],c,'#f4f8ff'])}
+  // hacia dónde mira la jugadora
+  {const x=X((p.x+p.w/2)/T)+p.face*12,y=Y((p.y+p.h)/T)-8;ctx.fillStyle='rgba(255,220,160,.9)';ctx.beginPath();ctx.moveTo(x+p.face*6,y);ctx.lineTo(x,y-4);ctx.lineTo(x,y+4);ctx.closePath();ctx.fill()}
+};
+mapaLeyenda=function(){
+  const items=[['farol','Farol'],['jefe','Guardián'],['vecino','Vecino'],['cofre','Cofre'],['rel','Reliquia'],['ocu','Escondite'],['grieta','Pared agrietada']];
+  if(guideOn())items.push(['obj','Objetivo']);
+  ctx.font='14px "Alegreya Sans",sans-serif';const ws=items.map(([,t])=>ctx.measureText(t).width+30);const tot=ws.reduce((a,b)=>a+b,0);let x=VW/2-tot/2;const y=VH-40;
+  items.forEach(([k,t],i)=>{const cx=x+8,cy=y-5;
+    if(k==='farol'){ctx.fillStyle='#d89a50';ctx.fillRect(cx-3,cy-5,6,9)}
+    else if(k==='jefe'){ctx.fillStyle='#ff6a6a';ctx.beginPath();ctx.moveTo(cx,cy-6);ctx.lineTo(cx+5,cy);ctx.lineTo(cx,cy+6);ctx.lineTo(cx-5,cy);ctx.fill()}
+    else if(k==='vecino'){ctx.fillStyle='#bcd8ff';ctx.beginPath();ctx.arc(cx,cy,3.5,0,TAU);ctx.fill()}
+    else if(k==='cofre'){ctx.fillStyle='#e8b860';ctx.fillRect(cx-5,cy-4,10,8)}
+    else if(k==='rel'){ctx.fillStyle='#fff0c8';ctx.font='bold 14px "Alegreya Sans",sans-serif';ctx.textAlign='center';ctx.fillText('?',cx,cy+5);ctx.font='14px "Alegreya Sans",sans-serif'}
+    else if(k==='ocu'){ctx.fillStyle='#ffa040';ctx.beginPath();ctx.moveTo(cx,cy-6);ctx.lineTo(cx+4,cy);ctx.lineTo(cx,cy+6);ctx.lineTo(cx-4,cy);ctx.fill()}
+    else if(k==='grieta'){ctx.fillStyle='#ffaa5a';ctx.fillRect(cx-2,cy-2,4,4)}
+    else{ctx.fillStyle='#ffd28a';ctx.beginPath();for(let j=0;j<10;j++){const a=-Math.PI/2+j*Math.PI/5,rr=j%2?3:7;ctx.lineTo(cx+Math.cos(a)*rr,cy+Math.sin(a)*rr)}ctx.fill()}
+    ctx.textAlign='left';ctx.fillStyle='rgba(215,222,232,.82)';ctx.fillText(t,x+18,y);x+=ws[i]});
+  ctx.textAlign='center';ctx.font='13px "Alegreya Sans",sans-serif';ctx.fillStyle='rgba(205,214,226,.6)';
+  ctx.fillText(mpAviso(),VW/2,VH-16);
+};
+function mpAviso(){const L=mapaZ.L||[1],i=mapaZ.i||0,t=[];if(i<L.length-1)t.push(`${kn('j')} ${i?'más cerca':'acercar'}`);if(i>0)t.push(`${kn('a')} más lejos`);
+  t.push('flechas para recorrerlo',`${kn('m')} o Esc cerrar`);return t.join('   ·   ')}
 /* ---------- las Ceras Perdidas: mazmorras que se rehacen en cada intento ----------
    La nación de velas hacía sus figuras a la cera perdida (molde de barro, cera que se funde y se va). Quedaron huecos
    que aún arden: las grietas de cera perdida. Se entra con ↑. Cada intento es distinto: de 6 a 9 salas sacadas de

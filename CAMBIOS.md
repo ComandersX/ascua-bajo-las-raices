@@ -395,8 +395,10 @@ Cambios que ya se pueden probar en la web y que entrarán en la próxima versió
 - Debajo del juego ya no salen los botones de sonido, el volumen ni el texto de ayuda: todo eso está en Opciones, dentro del juego.
 
 **Cambiado (el mapa)**
-- **El mapa es un plano de cueva dibujado a mano.** Las salas ya no son rectángulos: tienen el borde irregular de la roca y las esquinas redondeadas, con una línea de tinta gruesa y otra fina por fuera, la roca de alrededor rayada a mano y cada zona con su color de acuarela, que se funde con la de al lado. Va sobre papel oscuro, sin cuadrícula.
-- Los nombres de zona van sin cajas, con letra de grabado, en el punto más céntrico de lo que has recorrido de cada zona.
+- **El mapa, rehecho para que se lea y sea bonito, en las tres partes.** Cada sala lleva el color de su zona, más oscuro junto a la pared, y un solo trazo fino de tinta con una sombra suave por fuera. Las paredes ondulan como la roca, así que las salas largas ya no parecen cajas.
+- **Se abre de cerca, alrededor de tu llama.** Con salto te acercas, con ataque te alejas y con las flechas lo recorres. La vista más lejana ocupa todo el ancho del pergamino y se recorre de arriba abajo; ya no es una tira diminuta. Una barra a la derecha marca qué parte del mundo estás viendo y dónde estás tú.
+- **De lejos sólo se ve lo que orienta:** tu llama, el farol donde descansaste, los guardianes que quedan y las misiones. Los cofres, reliquias, escondites, vecinos y las plataformas aparecen al acercarte.
+- **Pocos nombres y sin pisarse:** sólo se ven de cerca, como mucho unos pocos a la vez. Primero sale el de la zona en la que estás y luego los de las zonas más grandes, en el punto más céntrico de lo que has recorrido.
 
 **Cambiado (jugar con otras llamas)**
 - **La dificultad en grupo es una por llama:** con dos llamas, ×2; con tres, ×3; con cuatro, ×4. Cambia sola cuando una llama entra o se va. En la pausa se ve cuál hay.

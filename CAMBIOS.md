@@ -371,6 +371,7 @@ Cambios que ya se pueden probar en la web y que entrarán en la próxima versió
   - **A media llama:** empiezas con la mitad de tu vida.
   - Las condiciones se sortean y cambian después de cada intento, así que ninguna revancha se repite igual. Si rompes una, la revancha se pierde ahí mismo, sin morir: el eco se vuelve a dormir y la sala se abre.
   - Cada medalla nueva da ámbar (20, 45 y 90), y repetirla da algo menos. Las medallas ganadas se ven sobre el eco, se guardan con la partida y tienen tres logros nuevos.
+  - Dentro de una Cera Perdida no se puede pedir una revancha: ahí la partida no se guarda.
 
 **Añadido (las Ceras Perdidas y el inventario, en las tres partes)**
 - **Las Ceras Perdidas, mazmorras que se rehacen cada vez.** La nación de las velas hacía sus figuras a la cera perdida, y quedaron huecos que aún arden: grietas de cera junto a algunos faroles (cinco en la historia principal, dos en la víspera y dos en la secuela). Se entra con ↑. Cada intento es distinto: de 6 a 9 salas hechas de piezas (pozos con goteras, prensas, fosos, hornos, puentes…). Cada sala se sella al entrar y se abre al vaciarla. A mitad hay un jefe de área, y al final un minijefe con el cofre del molde. Mientras estás dentro no se guarda la partida. Si caes, vuelves a tu farol y el intento cuenta igual.

@@ -15,6 +15,13 @@ Las versiones para descargar están en [Releases](https://github.com/ComandersX/
 
 Cambios que ya se pueden probar en la web y que entrarán en la próxima versión para Windows y móvil.
 
+**Cambiado (la aguja de Ascua, dibujada de nuevo)**
+- La aguja ya no es una línea blanca: tiene empuñadura de cuero, pomo de cera, guarda de latón, hoja con ojo de aguja y un brillo que la recorre. Ascua la lleva en la mano, también en reposo y corriendo, en vez de colgada a la espalda.
+- El golpe tiene amago, tajo, sobrepaso y vuelta a la guardia, con un pequeño paso adelante. Los golpes seguidos se alternan de arriba abajo y de abajo arriba.
+- La estela del tajo se dibuja con los colores de la estela que lleves puesta, con el borde nítido.
+- Al dar a un enemigo saltan chispas y un destello en cruz en el punto del impacto.
+- Sólo cambia el dibujo: el alcance, el daño y el tiempo de los golpes son los mismos. Las dagas de Pavesa y el mazo de Tea siguen como estaban.
+
 **Arreglado (sitios sin salida en los caminos largos)**
 - Pavesa, capítulo I: quien bajaba por el tubo del correo hasta el pasillo del Palomar no podía volver a subir; si no quería pelear todavía, se quedaba encerrado con el Sin Destino. Ahora el tubo tiene peldaños en la columna de la izquierda, para subir con el salto sencillo. Pegado a la pared de la derecha se sigue bajando de una vez.
 - Capítulo XIII: la repisa de arriba del pozo del Ramal de Socorro quedaba justo debajo de la roca, y con un salto sencillo no se salía del agujero. Ahora el agujero es tan ancho como el pozo.

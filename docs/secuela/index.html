@@ -11806,6 +11806,81 @@ musicTick=function(){
   if(th.next<now-.5)th.next=now+.05;
   while(th.next<now+.25){playStep(th,th.step,th.next,spb);th.next+=spb;th.step++}
 };
+/* ---------- música propia para cada zona y cada guardián ----------
+   Las zonas de los capítulos traían su armonía (THEMES) pero tomaban prestada la melodía de una zona antigua, y los
+   guardianes de capítulo no tenían tema: su combate sonaba en silencio. Aquí, la primera vez que suena una zona o un
+   guardián sin música propia, se le compone la suya, siempre la misma (sale de una semilla con su nombre):
+     · zonas: motivo agudo con su instrumento, su ritmo y su frase de pregunta y respuesta; línea grave; a veces
+       percusión. Si su armonía era una copia exacta de la de otra zona, se le cambia el tono, el pulso y el timbre.
+     · guardianes: armonía de combate (escala oscura, pulso rápido, tambores, coro o campana) y un motivo propio, más
+       marcado; en la segunda fase ya lo espesan las capas comunes de musica.js.
+   Lo que estaba escrito a mano (las zonas y los guardianes de siempre) no se toca. */
+const MP_Z0=new Set(Object.keys(ZSIG)),MP_T0=new Set(Object.keys(THEMES)),MP_HECHO=new Set();
+function mpRnd(k){let h=2166136261;for(const c of String(k))h=Math.imul(h^c.charCodeAt(0),16777619);
+  return()=>{h=Math.imul(h^(h>>>15),2246822507);h=Math.imul(h^(h>>>13),3266489909);h^=h>>>16;return(h>>>0)/4294967296}}
+const mpDe=(r,L)=>L[Math.floor(r()*L.length)%L.length];
+// los instrumentos agudos, con su octava y su volumen de siempre
+const MP_ALTO={flauta:[24,.05],celesta:[24,.05],cristal:[24,.045],arpa:[24,.05],madera:[24,.07],gota:[24,.05],pajaro:[24,.04],
+  burbuja:[24,.045],organo:[12,.035],metal:[12,.05],buho:[12,.06]};
+// células de ritmo (en pasos de semicorchea) para cada carácter
+const MP_RIT={lento:[[4],[6,2],[2,6],[8],[4,4],[3,1,4]],medio:[[2,2],[3,1],[1,1,2],[2,1,1],[4],[1,3]],
+  vivo:[[1,1],[1,1,1,1],[2,1,1],[1,1,2],[2]],gotas:[[1,3],[1,5],[1,2],[1,7]]};
+function mpFrase(r,estilo,len){const R=[];let t=0;
+  while(t<len){const c=mpDe(r,MP_RIT[estilo]);for(const d of c){if(t>=len)break;const du=Math.min(d,len-t);
+    // silencios: más en lo vivo y en las gotas, nunca en el primer tiempo
+    if(t>0&&r()<(estilo==='gotas'?.35:estilo==='vivo'?.18:.1))R.push([t,null,du]);else R.push([t,0,du]);t+=du}}
+  return R}
+function mpCamina(r,n,ini,fin){const G=[];let g=ini;
+  for(let i=0;i<n;i++){if(i===n-1&&fin!=null)g=fin;else if(i>0){const u=r();const paso=u<.58?1:u<.85?2:3+Math.floor(r()*3);g+=r()<.5?paso:-paso;
+      if(g>9)g-=2*paso;if(g<-2)g+=2*paso}G.push(g)}
+  return G}
+// el motivo de una zona: frase A (acaba en suspenso) y frase B (vuelve a casa), con el mismo ritmo o uno hermano
+function mpMotivo(k,jefe){const r=mpRnd('motivo:'+k);
+  const inst=jefe?mpDe(r,['metal','cristal','organo','flauta','arpa','madera','celesta','buho','metal','organo']):mpDe(r,Object.keys(MP_ALTO));
+  const estilo=jefe?mpDe(r,['vivo','medio','vivo']):inst==='gota'||inst==='pajaro'||inst==='burbuja'?'gotas':inst==='organo'||inst==='flauta'&&r()<.5?'lento':mpDe(r,['lento','medio','medio','vivo','gotas']);
+  const A=mpFrase(r,estilo,16),B=r()<.6?A.map(x=>x.slice()):mpFrase(r,estilo,16);
+  const nA=A.filter(x=>x[1]!==null).length,nB=B.filter(x=>x[1]!==null).length;
+  const gA=mpCamina(r,nA,mpDe(r,[0,2,4]),mpDe(r,[4,1,5]));
+  // la respuesta: o una frase nueva que acaba en casa, o empieza como la pregunta y luego vuelve
+  const cab=r()<.5?[]:gA.slice(0,Math.min(2,Math.max(0,nB-1)));
+  const gB=cab.concat(mpCamina(r,nB-cab.length,cab.length?cab[cab.length-1]+mpDe(r,[1,-1,2]):gA[0]+mpDe(r,[2,-1,3]),0));
+  const m=[];let a=0,b=0;
+  for(const[t,v,du]of A)if(v!==null)m.push([t,gA[a++],du]);
+  for(const[t,v,du]of B)if(v!==null)m.push([16+t,gB[b++],du]);
+  const[o,v]=MP_ALTO[inst];const Z={alto:{i:inst,o,v:jefe?v*1.1:v,m}};if(estilo==='lento'&&!jefe&&r()<.6)Z.alto.cada=2;
+  // la línea grave
+  const bajos=jefe?[
+      {i:'pizz',o:-12,v:.07,m:[[0,0,1],[3,0,1],[6,mpDe(r,[1,2,4]),1],[8,0,1],[11,0,1],[14,mpDe(r,[1,3,4]),1]]},
+      {i:'cuerda',o:-24,v:.06,m:[[0,0,6],[8,mpDe(r,[1,-2,4]),6]]},{i:'latido',o:-24,v:.12,m:[[0,0,1],[4,0,1],[8,0,1],[12,0,1]]}]:[
+      {i:'cuerda',o:-24,v:.06,m:[[0,0,16]]},{i:'cuerda',o:-12,v:.05,m:[[0,0,6],[8,mpDe(r,[-2,4,3]),6]]},
+      {i:'sub',o:-24,v:.085,m:[[0,0,6],[8,mpDe(r,[4,2,5]),6]]},
+      {i:'pizz',o:-12,v:.06,m:[[0,0,1],[4,mpDe(r,[2,4]),1],[8,mpDe(r,[4,5,3]),1],[12,mpDe(r,[2,1]),1]]},
+      {i:'latido',o:-24,v:.11,m:[[0,0,1],[8,0,1]]},
+      {i:'madera',o:-12,v:.06,m:[[0,0,1],[3,0,1],[6,mpDe(r,[4,2]),1],[8,0,1],[11,1,1],[14,0,1]]}];
+  Z.bajo=mpDe(r,bajos);
+  // percusión, a veces
+  const P=jefe?[[[4,'yunque',.035],[12,'yunque',.03]],[[0,'redoble',.025]],[[6,'tic',.02],[14,'tic',.018]],[[8,'trueno',.03]]]:
+    [null,null,[[4,'tic',.015],[12,'tic',.012]],[[6,'madera',.04]],[[0,'viento',.015]],[[0,'redoble',.018]],[[2,'tic',.012],[10,'madera',.03]]];
+  const pc=mpDe(r,P);if(pc)Z.perc=pc;
+  return Z}
+// la armonía de combate de un guardián sin tema
+function mpTemaJefe(k){const r=mpRnd('jefe:'+k);
+  const PRG=[[[0,2,4],[1,3,5],[0,2,4],[5,7,9]],[[0,2,4],[5,7,9],[3,5,7],[4,6,8]],[[0,2,4],[0,2,4],[1,3,5],[6,8,10]],
+    [[0,2,4],[6,8,10],[5,7,9],[4,6,8]],[[0,2,4],[3,5,7],[1,3,5],[4,6,8]],[[0,2,4],[5,7,9],[1,3,5],[4,6,8]]];
+  const t={root:40+Math.floor(r()*9),sc:mpDe(r,['phr','hm','aeo','hm','phr','dor']),bpm:118+Math.floor(r()*24),ch:mpDe(r,PRG),
+    mel:mpDe(r,['pluck','bell','box','pluck']),den:+(.18+r()*.2).toFixed(2),bass:'ost',pad:.035,drums:1};
+  if(r()<.55)t.choir=1;else t.toll=1;return t}
+// una zona con la armonía copiada de otra: otro tono, otro pulso y, a veces, otro timbre
+function mpVariar(t,k){const r=mpRnd('tema:'+k),n=Object.assign({},t);
+  n.root=t.root+mpDe(r,[-5,-3,-2,2,3,5,7]);n.bpm=Math.max(44,Math.round(t.bpm*(.88+r()*.24)));
+  if(r()<.5)n.mel=mpDe(r,['pluck','bell','box']);if(r()<.35)n.sc=mpDe(r,['dor','aeo','mix','lyd','ion','phr']);
+  n.den=+Math.max(.1,Math.min(.4,(t.den||.2)*(.8+r()*.4))).toFixed(2);return n}
+function mpAsegura(k){if(!k||MP_HECHO.has(k)||k==='title'||k==='end')return;MP_HECHO.add(k);
+  const jefe=k.startsWith('b_');
+  if(!THEMES[k]){if(!jefe)return;THEMES[k]=mpTemaJefe(k.slice(2))}
+  else if(!MP_T0.has(k)&&Object.keys(THEMES).some(o=>o!==k&&THEMES[o]===THEMES[k]))THEMES[k]=mpVariar(THEMES[k],k);
+  if(!MP_Z0.has(k))ZSIG[k]=mpMotivo(k,jefe)}
+{const f0=setTheme;setTheme=function(k){try{mpAsegura(k)}catch(e){console.warn(e)}return f0.apply(this,arguments)}}
 /* ---------- escondites: pasadizos tallados en la roca, detrás de paredes agrietadas ----------
    Se colocan solos, siempre en los mismos sitios para cada parte, junto a suelos por los que ya se puede andar.
    Dentro hay rescoldos (mejoras al juntar varios), piedras del cartógrafo (revelan su zona en el mapa) y recuerdos. */

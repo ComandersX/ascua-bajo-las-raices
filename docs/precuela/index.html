@@ -5299,6 +5299,22 @@ const CDN_BASE=[
   como:'No se pulsa nada: tu brillo se recarga solo, poco a poco.',cuando:'Siempre. Aprovecha el brillo para curarte y lanzar más a menudo.',
   mas:['Brillo sin tener que golpear'],menos:['Es lento: no sustituye a luchar'],
   v(t){cdnFondo();cdnSuelo(0,400);cdnHud(3,4,.2+cdnSg(t,0,3)*.7);for(let k=0;k<8;k++){const u=((t*.6+k/8)%1);ctx.save();ctx.globalAlpha=1-u;cdnBola(200+Math.sin(k*2.1)*60*(1-u),CDN_G-24+(1-u)*80-80*(1-u)+60*(1-u)*Math.cos(k),2,'#ffd59a');ctx.restore()}cdnLlama(200,CDN_G,{aura:'#ffcf7a'});return{}}},
+ {id:'cambiar',sec:'poder',n:'Cambiar tus poderes',k:['u','l','r','p'],dur:4.4,tiene:()=>true,
+  como:'En un farol pulsa {u} y cambia de pestaña con {l} {r}: en Técnicas, la rama de cada técnica; en Crisol, la veta de cada mejora. Gratis. Lo que llevas puesto: pausa ({p}) › Tu llama › Inventario.',
+  cuando:'Antes de un guardián, para prepararte contra lo que hace; y cuando un camino se te atasque.',
+  mas:['Gratis y sin límite: prueba cosas','Cada rama y cada veta cambia cómo funciona el poder, no sólo cuánto pega'],
+  menos:['Sólo en un farol (el inventario, en la pausa)','Las ramas y vetas se abren al subir de nivel'],
+  v(t){cdnFondo();cdnSuelo(0,400);const P={},lx=110,tab=t<1.2?0:t<2.2?1:2;
+   ctx.fillStyle='#3a2c20';ctx.fillRect(lx-3,CDN_G-78,6,78);glow(lx,CDN_G-86,34,'#ffb45a',.55);cdnBola(lx,CDN_G-86,7,'#ffd59a');
+   cdnLlama(lx+40,CDN_G,{});if(cdnEn(t,.2,.45)){P.u=1;cdnPop(lx+40,CDN_G-70,'u','farol')}
+   if(t>=.5){const X=190,Y=26,W=196,H=150;ctx.fillStyle='rgba(20,14,10,.92)';ctx.strokeStyle='rgba(255,200,120,.6)';ctx.lineWidth=2;ctx.fillRect(X,Y,W,H);ctx.strokeRect(X,Y,W,H);
+     ['Tienda','Crisol','Técnicas'].forEach((n,i)=>{ctx.font=`${i===tab?'bold ':''}12px "Alegreya Sans",sans-serif`;ctx.textAlign='center';ctx.fillStyle=i===tab?'#ffd59a':'rgba(205,214,226,.5)';ctx.fillText(n,X+32+i*66,Y+18)});
+     if(cdnEn(t,1.1,1.3)||cdnEn(t,2.1,2.3))P.r=1;
+     const L=tab===1?['Aguja · nivel 3','Veta: Filo de azogue','Veta: Punta de hollín']:tab===2?['Tres pabilos · nivel 2','Rama: Abanico','Rama: Tajo que prende','Rama: Compás']:['Mejoras y objetos'];
+     const sel=tab===1?(t<1.7?1:2):tab===2?(t<3.2?1:2):-1;
+     L.forEach((n,i)=>{ctx.font=`${i===sel?'bold ':''}12px "Alegreya Sans",sans-serif`;ctx.textAlign='left';ctx.fillStyle=i===0?'#e8d8c0':i===sel?'#ffd59a':'rgba(205,214,226,.6)';ctx.fillText((i===sel?'› ':'  ')+n,X+14,Y+44+i*22)});
+     if(tab>0&&((tab===1&&t>=1.7)||(tab===2&&t>=3.2)))cdnTxt('Gratis',X+W/2,Y+H-14,13,'#9ad870')}
+   return P}},
  {id:'farol',sec:'mundo',n:'Faroles: descansar y tienda',k:['r','u','l'],dur:3.6,tiene:()=>true,
   como:'Junto a un farol pulsa {u}: descansas, te curas y se guarda. Allí está la tienda (← → cambia de pestaña).',cuando:'Antes de un guardián y siempre que vayas justa de vida.',
   mas:['Vida llena y partida guardada','Al caer, vuelves al último farol'],menos:['Las criaturas de la zona vuelven a salir'],
@@ -5472,7 +5488,8 @@ function cdnSecciones(L){const S=[{id:'indice',n:'Índice',pg:0}];for(const[s,n]
 const cdnSecDe=(pg,L)=>pg===0?'indice':(L[pg-1]&&L[pg-1].sec);
 const cdnSecNombre=s=>(CDN_SEC.find(x=>x[0]===s)||[0,''])[1];
 // algo nuevo: se apunta y se abre en cuanto haya calma (en línea sólo avisa)
-function cdnNuevo(id){if(cdnDatos.v[id]||cdnCola.includes(id))return;cdnCola.push(id)}
+let cdnCuadT=0;
+function cdnNuevo(id){if(cdnDatos.v[id]||cdnCola.includes(id))return;cdnCola.push(id);cdnCuadT=time+14}
 function cdnCalma(){if(state!=='play'||paused||talk||mapOpen||optOpen||wardOpen||cronOpen||msg||fade>0)return false;
   if(typeof invOpen!=='undefined'&&invOpen||typeof forja!=='undefined'&&forja||typeof mzMenu!=='undefined'&&mzMenu)return false;
   // la ceremonia del poder nuevo (textos.js) va primero; el cuaderno, cuando se cierra
@@ -5741,7 +5758,8 @@ const CDN_LEC=[
   {id:'embestir',k:['s'],t:'embestir',sale:()=>has.dash,ok:()=>hit.s,n:3},
   {id:'grieta',k:['a'],t:'rompe la grieta',sale:()=>cdnTile(6,2,1),ok:()=>hit.a,n:1},
   {id:'mapa',k:['m'],t:'mapa',sale:()=>zonesSeen.size>=3,ok:()=>hit.m,n:1},
-  {id:'cuaderno',k:['c'],t:'tu cuaderno',sale:()=>lastInput!=='touch'&&Object.keys(cdnDatos.v).length>=3&&p.onG&&!cdnCerca(300),ok:()=>hit.c,n:1},
+  // sólo un rato justo después de que el cuaderno reciba algo nuevo (no a todas horas)
+  {id:'cuaderno',k:['c'],t:'tu cuaderno',sale:()=>lastInput!=='touch'&&time<cdnCuadT&&p.onG&&!cdnCerca(300),ok:()=>hit.c,n:1},
 ];
 // en la secuela la losa es de corteza y el poder se llama Picado
 const CDN_RAIZNO=document.title.includes('II')?'Corteza dura: necesitas aprender el picado.':'Esta losa no se rompe a golpes. '+'Vuelve con la Zambullida.';
@@ -5755,6 +5773,7 @@ function cdnPractica(dt){if(!cdnPracticaOn()||state!=='play'||paused){cdnLecAct=
   // el salto alto: Z mantenida durante buena parte de la subida
   cdnJ.alto=false;if(p.onG){cdnJ.aire=false}else{if(!cdnJ.aire){cdnJ.aire=true;cdnJ.hold=0;cdnJ.visto=false}if(p.vy<0&&down.j)cdnJ.hold+=dt;if(p.vy>=0&&!cdnJ.visto){cdnJ.visto=true;cdnJ.alto=cdnJ.hold>.22}}
   cdnLecOk=Math.max(0,cdnLecOk-dt);cdnLecT+=dt;const L=cdnLecAct;
+  if(L&&L.id==='cuaderno'&&cdnLecT>5)cdnCuadT=0;
   if(L&&!talk){let ok=false;try{ok=L.ok()}catch(e){}if(ok){const n=(cdnDatos.l[L.id]||0)+1;cdnDatos.l[L.id]=n;cdnGuardar();cdnLecOk=.6;
     if(n>=L.n){try{flotar(cdnPx(),p.y-40,'¡Bien!','#ffd27a',18)}catch(e){}snd('chime')}else snd('blip',760+n*80)}}
   cdnPrev.hp=p.hp;cdnPrev.dive=p.dive>0}
@@ -5829,6 +5848,11 @@ function cdnDibControles(){const o=optOpen;
   else centerText('Fijas: Enter confirmar   ·   Esc pausa y volver   ·   M silenciar   ·   F11 pantalla completa',VH-46,13,'rgba(224,168,104,.7)','"Alegreya Sans",sans-serif');
   centerText(o.cap?'Pulsa la tecla nueva   ·   Esc cancelar':'↑ ↓ acción   ·   ← → principal o alternativa   ·   Enter cambiar   ·   Esc volver',VH-20,14,'rgba(205,214,226,.55)','"Alegreya Sans",sans-serif')}
 
+// el mando: el cuaderno va en el panel táctil (PlayStation), el botón de compartir o captura en los otros
+if(typeof PBIND_DEF==='object'){for(const t in PBIND_DEF)if(!PBIND_DEF[t].c)PBIND_DEF[t].c=[17];
+  PADN.ps[17]='Panel táctil';PADN.xb[17]='Compartir';PADN.nx[17]='Captura';
+  if(!PACTS.some(a=>a[0]==='c'))PACTS.splice(PACTS.findIndex(a=>a[0]==='m'),0,['c','Cuaderno']);
+  {const f0=padPlayMap;padPlayMap=function(){const m=f0.apply(this,arguments);if(!Object.values(m).includes('c')&&!m[17])m[17]='c';return m}}}
 /* ---- los enganches (al final: pausa.js, raton.js y los demás se cargan después) ---- */
 setTimeout(()=>{
   {const f0=newGame;newGame=function(){const r=f0.apply(this,arguments);cdnBase=null;cdnCola.length=0;cdnLecAct=null;return r}}
@@ -13641,9 +13665,9 @@ function llTick(dt){
     if(!E.a[m.id]){
       // el sello de guardián no se ve hasta tenerlo casi delante; las otras puertas, siempre
       if(m.k==='j'&&m.cerca<.3)continue;
-      m.near=cerca&&!talk;if(cerca)E.vistas[m.id]=1;
+      m.near=cerca&&!talk&&!(boss&&boss.alive);if(cerca)E.vistas[m.id]=1;
       if(m.near){
-        if(m.forma==='lado'?hit.u:hit.d){if((E[m.k]||0)>0)llAbrir(m);else{snd('blip',220);say(LL[m.k].pn,m.k==='j'?'Un sello con el emblema de un guardián. Sólo lo abre una llave de guardián: los guardianes la sueltan a veces al caer, también en la revancha':
+        if(m.forma==='lado'?hit.u:hit.d){if((E[m.k]||0)>0)llAbrir(m);else if(!hit.a&&!(time-(m.dijo||-99)<30)){m.dijo=time;snd('blip',220);say(LL[m.k].pn,m.k==='j'?'Un sello con el emblema de un guardián. Sólo lo abre una llave de guardián: los guardianes la sueltan a veces al caer, también en la revancha':
           m.k==='r'?'Cerradura de ámbar. Sólo la abre una llave de ámbar, y muy pocas criaturas llevan una':'Cerradura de hierro. Algunas criaturas llevan una llave de hierro encima',4.5)}}}}
     else if(!E.g[m.id]){
       for(const q of jugA())if(ov({x:m.cx*T-10,y:m.cy*T-14,w:T+20,h:T+14},q)){E.g[m.id]=1;const txt=LL_PREMIO[m.k](E);
@@ -13662,7 +13686,7 @@ function drawLlaves(){
   for(const m of PUERTAS){const lado=m.forma==='lado',x=m.px*T,y=lado?(m.py-2)*T:m.py*T,w=lado?T:2*T,h=lado?3*T:T;
     if(x+120<cam.x||x-120>cam.x+VW||y+h+60<cam.y||y-60>cam.y+VH)continue;
     const ab=!!E.a[m.id],kx=x+w/2,ky=lado?y+h*.58:y+h*.45;
-    if(!ab&&m.near&&state==='play'&&(m.k!=='j'||m.cerca>=.3))prompts.push([m.ox*T,lado?y-14:y-46,lado?'↑  abrir':'↓  abrir']);
+    if(!ab&&m.near&&state==='play'&&(m.k!=='j'||m.cerca>=.3)&&(llEstado()[m.k]||0)>0)prompts.push([m.ox*T,lado?y-14:y-46,lado?'↑  abrir':'↓  abrir']);
     if(!ab){
       if(m.k==='c'){ctx.fillStyle='#2c241d';ctx.fillRect(x+2,y+(lado?0:2),w-4,h-(lado?0:4));ctx.fillStyle='#46382b';
         if(lado)for(let i=0;i<3;i++)ctx.fillRect(x+4+i*((w-8)/3),y+2,(w-8)/3-2,h-4);else for(let i=0;i<2;i++)ctx.fillRect(x+4,y+4+i*((h-8)/2),w-8,(h-8)/2-2);

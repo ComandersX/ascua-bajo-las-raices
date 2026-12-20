@@ -15,6 +15,16 @@ Las versiones para descargar están en [Releases](https://github.com/ComandersX/
 
 Cambios que ya se pueden probar en la web y que entrarán en la próxima versión para Windows y móvil.
 
+**Arreglado**
+- **Unos «rayos» cruzaban el Rellano de las Tres en las partidas de Pavesa y de Tea.** Era la cuerda del cabrestante del pozo del capítulo XI, que se seguía dibujando aunque en esas partidas el pozo está tapiado. Ahora sólo se ve con el pozo abierto.
+- **La llama que lleva la IA siempre viene a reavivarte.** Si caes, va a tu lado antes que a cualquier otra cosa, aunque esté en mitad de una escena. Y si en dos segundos y medio no llega (otra plataforma, un hueco, una pared), el hilo de luz la lleva junto a tu rescoldo.
+- **El aviso de las puertas cerradas ya no molesta.** Durante un combate con un guardián no sale. El letrero «↑ abrir» sólo aparece si llevas la llave, y el aviso de que falta la llave sale como mucho una vez cada medio minuto, nunca al golpear hacia arriba.
+- **El consejo «tu cuaderno» ya no sale a todas horas.** Sólo aparece unos segundos cuando el cuaderno recibe algo nuevo.
+
+**Nuevo**
+- **El cuaderno en el mando.** En los mandos de PlayStation el cuaderno se abre con el panel táctil (en los otros, con Compartir o Captura). También se puede cambiar en Opciones › Mando.
+- **Una página nueva en el cuaderno: «Cambiar tus poderes».** En cualquier farol, ↑ y las pestañas Técnicas (la rama de cada técnica) y Crisol (la veta de cada mejora), gratis y cuantas veces quieras; lo que llevas puesto, en la pausa › Tu llama › Inventario.
+
 **Cambiado (criaturas)**
 - **Las criaturas empiezan con menos vida y van subiendo poco a poco.** Al principio tienen una ascua menos que antes en cada modo. Luego ganan un poco más por cada zona y cada capítulo que avanzas: en los últimos capítulos, algo más de dos.
 - **Ya no se amontonan.** Al colocarlas, entre dos siempre quedan cinco casillas, y en un trozo de 24 no caben más de dos a la misma altura: la que sobra se corre a un sitio más vacío o no sale. Mientras pelean, se apartan unas de otras en vez de meterse unas dentro de otras, y las que patrullan se dan la vuelta al encontrarse.

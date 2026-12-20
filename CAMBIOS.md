@@ -105,6 +105,7 @@ Cambios que ya se pueden probar en la web y que entrarán en la próxima versió
 - **El mapa crece hacia abajo** (de 1000 a 1084 filas). Las mazmorras, que van debajo de todo, bajan con él.
 
 **Arreglado**
+- **Faltas de ortografía.** Se han repasado todos los textos de las tres partes (diálogos, carteles, misiones, menús y avisos). Estaban casi todos bien; se han corregido «enderezes» (ahora «endereces», en la Barrendera del capítulo V), «atásquale» («atáscale», en el capítulo V de Pavesa) y «tiempla» («templa», en una misión de la precuela).
 - **Windows: las actualizaciones ya no te quitan el acceso directo del escritorio.** Al actualizar, el instalador nuevo desinstala antes la versión anterior y esa desinstalación lo borraba. Ahora el instalador lo vuelve a poner al terminar, y el juego, la primera vez que se abre tras una actualización, lo repone si antes estaba. Llega con la próxima versión para Windows.
 - **Historia de Pavesa, capítulo III: después de vencer a la Yesquera ya se puede volver a subir.** Desde la Vía Baja hay dos escalones nuevos hacia el hueco de los Talleres (antes la primera repisa quedaba a 8 casillas del suelo), y en el Pozo de las Mechas las repisas están cada 3 casillas en vez de 4, que se llegaba por un pelo.
 - **Unos «rayos» cruzaban el Rellano de las Tres en las partidas de Pavesa y de Tea.** Era la cuerda del cabrestante del pozo del capítulo XI, que se seguía dibujando aunque en esas partidas el pozo está tapiado. Ahora sólo se ve con el pozo abierto.

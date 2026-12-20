@@ -15,6 +15,13 @@ Las versiones para descargar están en [Releases](https://github.com/ComandersX/
 
 Cambios que ya se pueden probar en la web y que entrarán en la próxima versión para Windows y móvil.
 
+**Nuevo (capítulo V: el Recuento, un camino más largo hasta la Docena)**
+- La Bajada de los Cabos tiene la losa echada y el túnel de La Hornada está tapiado: para llegar a la Sala de la Docena hay que dar la vuelta por el Recuento, dos galerías nuevas al oeste de Las Perchas donde se contaban las velas antes de bajarlas. Del último farol que prende a la puerta de la sala hay ahora unas 116 casillas (antes, 38).
+- Se cruza con la mecánica del capítulo, la de los iguales. Arriba, en la Fila, hay doce velas iguales y una que no es de aquí: a ratos, su llama late de dos colores. Abajo, en la Gota, todas gotean igual, pero la de verdad gotea hacia arriba, y sólo cuando la llama le da la espalda. Golpear a la verdadera abre la rejilla del suelo. Golpear a una igual la agrieta, la cerería «hace otra» (sale una criatura, como mucho dos a la vez) y la verdadera se cambia de sitio. Un tajo sólo cuenta la vela más cercana al filo.
+- Lo resuelto se queda resuelto: si caes, al volver sólo hay que andar. Dos tablillas y Rebaba dan las pistas, y la guía dice adónde ir.
+- El Recuento tiene su propia música y sus criaturas. Al vencer a la Docena, la losa de la Bajada y el túnel de La Hornada se abren como atajos de vuelta. Una partida que ya estaba abajo empuja la losa desde abajo y no se queda encerrada.
+- Escondites, pasadizos y llaves siguen en el mismo sitio en las partidas guardadas.
+
 **Cambiado (el camino hasta los guardianes)**
 - **El farol pegado a la sala de un guardián no prende hasta vencerlo.** Casi todos los guardianes tenían un farol a menos de veinte casillas de su puerta (la Docena, a dos), así que al caer se despertaba en la misma puerta. Ahora ese farol tiene la mecha fría: no se puede descansar en él hasta vencer a su guardián. Si caes, vuelves desde el farol anterior y haces otra vez todo el camino hasta la sala.
   - Pasa con 23 guardianes de la historia principal, 2 de la víspera y 4 de la secuela.

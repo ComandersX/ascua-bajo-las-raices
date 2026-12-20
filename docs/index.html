@@ -18475,6 +18475,162 @@ function c5Decorado(){
     ctx.globalCompositeOperation='lighter';glow(X,Y-12,30,'#ff7a30',g*.6);ctx.globalCompositeOperation='source-over';light(X,Y-16,120,.5*g,'#ff9040')}
   ctx.restore()}
 {const f0=drawEnemies;drawEnemies=function(){try{c5Decorado()}catch(e){}return f0.apply(this,arguments)}}
+/* ---------- Capítulo V: el Recuento, el camino largo hasta la Docena ----------
+   Prueba de mapas más grandes (la autora: «llegar a los jefes es demasiado fácil»). Antes, de Las Tinas a la Sala de la
+   Docena se bajaba en línea recta por la Bajada de los Cabos, y había un farol a dos casillas de la puerta.
+   Ahora la losa de la Bajada está echada y el túnel de La Hornada, tapiado: para bajar hay que pasar por el Recuento,
+   tallado en la roca maciza que había encima de la sala, al oeste de Las Perchas. Allí se contaban las velas antes de
+   bajarlas, de doce en doce. Usa la mecánica del capítulo, la de los iguales, y enseña a mirar como pide la Docena:
+     · La Fila (arriba): doce velas iguales y una que no es de aquí; a ratos, su llama late de dos colores.
+     · La Gota (abajo): doce iguales que gotean; la de verdad gotea hacia arriba, pero sólo cuando no la miras
+       (cuando la llama le da la espalda). Lo dice Rebaba, y lo dice una tablilla.
+     Golpear a la verdadera abre la rejilla del suelo. Golpear a una igual la agrieta, la cerería «hace otra» (sale una
+     criatura) y la verdadera se cambia de sitio. Lo resuelto se queda resuelto: al volver tras caer, sólo hay que andar.
+   Al vencer a la Docena, la losa de la Bajada y el túnel de La Hornada se abren desde abajo: atajos de vuelta.
+   Una partida vieja que ya estaba abajo (sin haber pasado por el Recuento) empuja la losa desde abajo y no se queda
+   encerrada. Lo tallado aquí se esconde mientras se colocan escondites, pasadizos y llaves, así que ninguno cambia de
+   sitio en las partidas guardadas; tampoco se añaden faroles ni tablillas a sus listas. */
+const REC_CEL=[];
+const REC_P=[
+  {r:[160,147,4,1],ab:()=>!!dest.f.c5_recA,aviso:['La rejilla cede','Al tocar a la que no era igual, la rejilla del suelo del Recuento se abre.']},
+  {r:[182,157,3,1],ab:()=>!!dest.f.c5_recB,aviso:['La rejilla cede','La de la gota al revés era la de verdad. Debajo, un paso baja hacia la Bajada de los Cabos.']},
+  {r:[186,157,6,1],ab:()=>!!(beaten.docena||dest.f.c5_losa),aviso:['La losa de la Bajada','Desde abajo, la losa de la Bajada de los Cabos cede. Ya no hace falta dar la vuelta por el Recuento.']},
+  {r:[192,170,1,3],ab:()=>!!(beaten.docena||dest.f.c5_losa),aviso:null}];
+function recTallar(){const antes=map.slice();
+  rect(186,143,9,4,0);        // el paso desde Las Perchas, al oeste
+  rect(160,140,26,7,0);       // la Fila: la galería de arriba
+  rect(160,148,25,9,0);       // la Gota: la galería de abajo
+  plat(163,153,3);plat(160,150,3);   // repisas para volver a subir a la Fila por la rejilla
+  rect(182,158,4,2,0);        // bajo la rejilla de la Gota, el paso hasta la Bajada
+  for(const D of REC_P){const[x,y,w,h]=D.r;rect(x,y,w,h,1)}
+  REC_CEL.length=0;const ya=new Set();
+  for(let i=0;i<map.length;i++)if(map[i]!==antes[i]){REC_CEL.push(i,antes[i]);ya.add(i)}
+  for(const D of REC_P){const[x,y,w,h]=D.r;for(let j=y;j<y+h;j++)for(let i=x;i<x+w;i++){const n=j*W+i;if(!ya.has(n)){REC_CEL.push(n,antes[n]);ya.add(n)}}}
+  recNuevas()}
+{const f0=buildMap;buildMap=function(){f0.apply(this,arguments);try{recTallar()}catch(e){console.error(e)}chunks.clear();chunkLights.clear()}}
+// lo tallado aquí no existe para escondites, pasadizos y llaves
+const recTapar=f0=>function(){const L=REC_CEL,ahora=[];for(let j=0;j<L.length;j+=2){ahora.push(map[L[j]]);map[L[j]]=L[j+1]}
+  try{return f0.apply(this,arguments)}finally{for(let j=0;j<L.length;j+=2)map[L[j]]=ahora[j/2]}};
+if(typeof ocultosCrear==='function')ocultosCrear=recTapar(ocultosCrear);
+if(typeof pasCrear==='function')pasCrear=recTapar(pasCrear);
+if(typeof capSecretos==='function')capSecretos=recTapar(capSecretos);
+
+/* ---- las velas de las dos filas ---- */
+const REC_F={A:{y:147,x0:166,x1:184,n:12},B:{y:157,x0:165,x1:180,n:12}};
+let REC=null;
+function recNuevas(){REC={};for(const k in REC_F){const F=REC_F[k],v=[];
+  for(let i=0;i<F.n;i++)v.push({x:(F.x0+(F.x1-F.x0)*i/(F.n-1)+.5)*T,grieta:0,tiembla:0});
+  REC[k]={v,odd:Math.floor(Math.random()*F.n),fase:Math.random()*3,brillo:0}}}
+const recJug=()=>typeof jugadores==='function'?jugadores().filter(q=>q&&!q.down):[p];
+const recResuelta=k=>k==='A'?!!dest.f.c5_recA:!!dest.f.c5_recB;
+function recCaja(k,v){const y=REC_F[k].y*T;return{x:v.x-9,y:y-44,w:18,h:44}}
+function recGolpe(k,i){const R=REC[k],v=R.v[i],F=REC_F[k];
+  if(i===R.odd){dest.f[k==='A'?'c5_recA':'c5_recB']=1;R.brillo=1.5;snd('chime');sfx(660,.8,'sine',.06,1320);flash=Math.max(flash,.3);
+    burst(v.x,F.y*T-30,k==='A'?'#9ab8ff':'#ffd8a0',36,240,-80);
+    say(k==='A'?'La que no era igual':'La gota al revés',k==='A'?'Su llama se queda de dos colores. Las otras once se apagan a la vez, como si les diera vergüenza.':'La gota sube por la cera hasta el pabilo y se queda allí, quieta. Las otras siguen goteando, todas al mismo paso.',4);return}
+  // una igual: se agrieta, la cerería hace otra y la de verdad se cambia de sitio
+  v.grieta=Math.min(3,v.grieta+1);v.tiembla=.5;snd('blip',160);shake=Math.max(shake,4);burst(v.x,F.y*T-24,'#efe6d6',14,160,-40);
+  const copias=enemies.filter(e=>e.recCopia&&!e.dead).length;
+  // sale de la fila, a unas casillas y por el lado contrario de quien golpeó, y tarda un poco en moverse
+  if(copias<2){const lado=Math.sign(v.x-(p.x+p.w/2))||1,cx=Math.max(F.x0,Math.min(F.x1,Math.floor(v.x/T)+lado*3)),e=mkEnemy(['j',cx,F.y-1]);
+    e.recCopia=1;e.wait=1.4;enemies.push(e);
+    burst(cx*T+T/2,F.y*T-10,'#ffffff',20,200,-60);flotar(cx*T+T/2,F.y*T-60,'La cerería hace otra','#efe6d6',14)}
+  let o=R.odd;while(o===R.odd||o===i)o=Math.floor(Math.random()*F.n);R.odd=o;R.fase=Math.random()*3}
+function recPaso(dt){if(!REC)return;
+  for(const k in REC){const R=REC[k];R.brillo=Math.max(0,R.brillo-dt);for(const v of R.v)v.tiembla=Math.max(0,v.tiembla-dt);
+    if(recResuelta(k))continue;const F=REC_F[k];
+    if(Math.abs(p.y/T-F.y)>14||Math.abs(p.x/T-(F.x0+F.x1)/2)>30)continue;
+    for(const l of recJug()){if(!(l.atk>0))continue;const hs=l.hitSet||(l.hitSet=new Set());
+      // un tajo cuenta una sola vela: la más cercana al filo (están tan juntas que el golpe roza dos)
+      if(hs.has(R))continue;let box=null;const o=p;p=l;try{box=atkBox()}catch(e){}finally{p=o}if(!box)continue;
+      const fx=box.x+box.w/2;let mej=-1,md=1e9;
+      R.v.forEach((v,i)=>{if(!ov(box,recCaja(k,v)))return;const d=Math.abs(v.x-fx);if(d<md){md=d;mej=i}});
+      if(mej>=0){hs.add(R);recGolpe(k,mej)}}}
+  // las rejillas, las losas y los avisos
+  for(const D of REC_P){const[x,y,w,h]=D.r;if(!D.ab())continue;
+    if(solid(get(x,y))){rect(x,y,w,h,0);chunks.clear();chunkLights.clear();mapDirty=true;if(typeof veloSucio!=='undefined')veloSucio=true}
+    if(state==='play'&&!talk&&D.aviso&&!dest.f['rca_'+x+'_'+y]){dest.f['rca_'+x+'_'+y]=1;say(D.aviso[0],D.aviso[1],5)}}
+  // una partida vieja que ya estaba abajo sin pasar por el Recuento empuja la losa desde abajo
+  if(!dest.f.c5_losa&&!dest.f.c5_recB&&!beaten.docena)for(const l of recJug()){const tx=(l.x+l.w/2)/T,ty=(l.y+l.h)/T;
+    if(tx>=186&&tx<214&&ty>158&&ty<175){dest.f.c5_losa=1;break}}
+  // las tablillas propias del Recuento
+  for(const t of REC_TAB){t.near=Math.abs(t.x*T+T/2-(p.x+p.w/2))<34&&Math.abs((t.y+1)*T-(p.y+p.h))<10;
+    if(t.near&&hit.u&&p.onG&&!talk){delete hit.u;snd('page');say(t.tit,t.t,7)}}}
+const REC_TAB=[
+  {x:184,y:146,tit:'Una cuenta a tiza en la pared',t:'«Doce iguales. Si al contar te salen trece, una no es de aquí. Mírales la llama: la que no es de aquí, a ratos, arde de dos colores.»'},
+  {x:163,y:156,tit:'Rayado en la cera, con letra torcida',t:'«La de verdad gotea hacia arriba. Pero sólo cuando no la miras. — R.»'}];
+function recDibujar(){if(!REC)return;
+  if(cam.y>182*T||cam.y+VH<135*T||cam.x>196*T||cam.x+VW<156*T)return;
+  const t=time;
+  for(const k in REC){const R=REC[k],F=REC_F[k],res=recResuelta(k),Y=F.y*T,pcx=p.x+p.w/2;
+    R.v.forEach((v,i)=>{const odd=i===R.odd,sx=v.x+(v.tiembla?Math.sin(t*60)*2*v.tiembla:0);
+      ctx.save();
+      ctx.fillStyle='rgba(0,0,0,.35)';ctx.beginPath();ctx.ellipse(sx,Y,11,3,0,0,TAU);ctx.fill();
+      // el cuerpo: cera blanca, todas iguales
+      const g=ctx.createLinearGradient(sx-9,0,sx+9,0);g.addColorStop(0,'#bdb6a8');g.addColorStop(.45,'#f4efe4');g.addColorStop(1,'#cfc8ba');
+      ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(sx-8,Y);ctx.lineTo(sx-8,Y-36);ctx.quadraticCurveTo(sx-8,Y-41,sx-3,Y-41);ctx.lineTo(sx+3,Y-41);ctx.quadraticCurveTo(sx+8,Y-41,sx+8,Y-36);ctx.lineTo(sx+8,Y);ctx.closePath();ctx.fill();
+      ctx.strokeStyle='rgba(60,54,46,.55)';ctx.lineWidth=1;ctx.stroke();
+      // una etiqueta igual en cada una
+      ctx.fillStyle='#d8cfb8';ctx.fillRect(sx-5,Y-22,10,7);ctx.fillStyle='rgba(80,70,56,.6)';ctx.fillRect(sx-3,Y-20,6,1);ctx.fillRect(sx-3,Y-18,4,1);
+      // grietas de las iguales golpeadas
+      if(v.grieta){ctx.strokeStyle='rgba(70,60,50,.8)';ctx.lineWidth=1.2;ctx.beginPath();
+        for(let c=0;c<v.grieta;c++){const ox=(c-1)*5;ctx.moveTo(sx+ox,Y-38+c*6);ctx.lineTo(sx+ox+3,Y-30+c*6);ctx.lineTo(sx+ox-2,Y-24+c*6);ctx.lineTo(sx+ox+2,Y-16+c*6)}ctx.stroke()}
+      // la gota (fila B): todas bajan al mismo paso; la de verdad sube si la llama le da la espalda
+      if(k==='B'){const espalda=Math.sign(sx-pcx)!==Math.sign(p.face||1),sube=odd&&(espalda||res),f=((t*.45)+(sube?.5:0))%1,gy=sube?Y-6-f*30:Y-36+f*30;
+        // un reguero de cera ámbar por el costado y la gota al final, con su borde oscuro
+        ctx.strokeStyle='rgba(214,170,96,.75)';ctx.lineWidth=2.2;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(sx+7.5,sube?Y-4:Y-38);ctx.lineTo(sx+7.5,gy);ctx.stroke();
+        ctx.fillStyle='#e2b46a';ctx.strokeStyle='#6a4a20';ctx.lineWidth=1;ctx.beginPath();
+        if(sube){ctx.moveTo(sx+7.5,gy-4.5);ctx.quadraticCurveTo(sx+10.5,gy+1,sx+7.5,gy+2.5);ctx.quadraticCurveTo(sx+4.5,gy+1,sx+7.5,gy-4.5)}
+        else{ctx.moveTo(sx+7.5,gy+4.5);ctx.quadraticCurveTo(sx+10.5,gy-1,sx+7.5,gy-2.5);ctx.quadraticCurveTo(sx+4.5,gy-1,sx+7.5,gy+4.5)}
+        ctx.fill();ctx.stroke()}
+      // el pabilo y la llama, que tiembla igual en todas
+      ctx.strokeStyle='#2a2018';ctx.lineWidth=1.4;ctx.beginPath();ctx.moveTo(sx,Y-41);ctx.lineTo(sx,Y-45);ctx.stroke();
+      const apagada=res&&!odd,dos=k==='A'&&odd&&(res||((t+R.fase)%2.8)<.55);
+      if(!apagada){ctx.globalCompositeOperation='lighter';glow(sx,Y-50,16,dos?'#7a9aff':'#ffb060',dos?.6:.35);ctx.globalCompositeOperation='source-over';
+        flame(ctx,sx,Y-44,.3+.02*Math.sin(t*9),1,dos?(Math.sin(t*14)>0?['#3a6ae0','#ff9a3c','#fff0b8']:['#ff4a14','#6a8aff','#e8f0ff']):null)}
+      else{ctx.strokeStyle='rgba(160,150,140,.4)';ctx.beginPath();ctx.moveTo(sx,Y-46);ctx.quadraticCurveTo(sx+3,Y-52,sx-1,Y-58);ctx.stroke()}
+      if(odd&&R.brillo>0){ctx.globalCompositeOperation='lighter';glow(sx,Y-24,40,'#ffe0a0',R.brillo*.5);ctx.globalCompositeOperation='source-over'}
+      ctx.restore()})}
+  // las tablillas
+  for(const tb of REC_TAB){const X=tb.x*T+T/2,Y=(tb.y+1)*T;ctx.save();ctx.fillStyle='#3a3026';ctx.fillRect(X-1,Y-20,2,20);
+    ctx.fillStyle='#d8ccb0';ctx.strokeStyle='#4a3c2c';ctx.lineWidth=1.5;ctx.beginPath();ctx.roundRect(X-13,Y-38,26,18,2);ctx.fill();ctx.stroke();
+    ctx.fillStyle='rgba(70,56,40,.7)';for(let i=0;i<3;i++)ctx.fillRect(X-8,Y-34+i*4,16-i*3,1.4);ctx.restore();
+    if(tb.near&&state==='play')prompts.push([X,Y-62,'↑  leer'])}
+  // las rejillas y las losas cerradas
+  for(const D of REC_P){const[x,y,w,h]=D.r;if(!solid(get(x,y)))continue;const X=x*T,Yp=y*T,Wp=w*T,Hp=h*T;ctx.save();
+    if(D===REC_P[0]||D===REC_P[1]){ctx.fillStyle='#24201c';ctx.fillRect(X,Yp,Wp,Math.min(Hp,T));ctx.strokeStyle='#8a8070';ctx.lineWidth=2;
+      for(let i=X+5;i<X+Wp;i+=9){ctx.beginPath();ctx.moveTo(i,Yp+2);ctx.lineTo(i,Yp+T-3);ctx.stroke()}ctx.strokeRect(X+1,Yp+1,Wp-2,T-3)}
+    else{ctx.fillStyle='#3a3430';ctx.fillRect(X+1,Yp,Wp-2,Hp);ctx.strokeStyle='#15110e';ctx.lineWidth=2;ctx.strokeRect(X+1,Yp,Wp-2,Hp);
+      ctx.strokeStyle='#7a6a58';ctx.lineWidth=3;ctx.beginPath();ctx.ellipse(X+Wp/2,Yp+Hp*.5,9,Math.min(5,Hp*.3),0,0,TAU);ctx.stroke()}
+    ctx.restore()}}
+setTimeout(()=>{
+  {const f0=step;step=function(dt){const r=f0.apply(this,arguments);if(state==='play'&&!paused&&!mapOpen)try{recPaso(dt)}catch(e){console.error(e)}return r}}
+  {const f0=drawEnemies;drawEnemies=function(){try{recDibujar()}catch(e){console.error(e)}return f0.apply(this,arguments)}}
+  // el farol del guardián mide los caminos como si rejillas y losas ya estuvieran abiertas: si no, el farol de la Bajada
+  // quedaría aislado mientras están cerradas, se libraría de la regla y prendería antes de vencer a la Docena
+  if(typeof gfCalcular==='function'){const f0=gfCalcular;gfCalcular=function(){const g=[];
+    for(const D of REC_P){const[x,y,w,h]=D.r;for(let j=y;j<y+h;j++)for(let i=x;i<x+w;i++){g.push(j*W+i,map[j*W+i]);map[j*W+i]=0}}
+    try{return f0.apply(this,arguments)}finally{for(let n=0;n<g.length;n+=2)map[g[n]]=g[n+1]}}}
+  // el Recuento tiene su zona, su música y unas criaturas sueltas
+  ZONES.push(['El Recuento',158,139,37,20,'recuento']);
+  {const t={pal:{skyT:'#34323a',skyB:'#0c0b0f',far:'#36343e',mid:'#24232a',near:'#151419',fog:'#dcd8e8',ray:'#f6f4ff',dark:'#050506',moss:'#cac6d6',rim:'#4e4c58',acc:'#efe4cc'},
+      musica:{root:47,sc:'dor',bpm:56,ch:[[0,2,4],[5,7,9],[3,5,7],[4,6,8]],mel:'box',den:.13,bass:'drone',pad:.07,choir:.3},base:'cera',fam:'cera'};
+    PAL.recuento=t.pal;PR.recuento={};for(const c in t.pal)PR.recuento[c]=h2r(t.pal[c]);
+    if(PR.recuento.dark&&PR.recuento.fog){const d=PR.recuento.dark,fg=PR.recuento.fog;PR.recuento.dark=[0,1,2].map(i=>Math.round(d[i]*.72+fg[i]*.28))}
+    THEMES.recuento=t.musica;if(typeof ZSIG!=='undefined')ZSIG.recuento=ZSIG.cera||ZSIG.umbral;if(typeof FAM_Z!=='undefined')FAM_Z.recuento='cera'}
+  ENEM.push(['f',172,143],['c',178,146],['f',170,152],['c',172,156]);
+  // la guía y Rebaba saben del Recuento
+  const C=CAPS.find(c=>c.id==='c5');if(!C)return;
+  {const f0=C.objetivo;C.objetivo=function(){const r=f0.apply(this,arguments);
+    if(dest.f.rb_hablo&&!beaten.docena&&!dest.f.c5_recB&&!dest.f.c5_losa)return dest.f.c5_recA?['En el Recuento de abajo, la que gotea al revés: dale la espalda y mira',172,156]:['La Bajada está tapada: sube a Las Perchas y busca al oeste el Recuento',190,146];
+    return r}}
+  if(C.vecino&&C.vecino.lineas){const f0=C.vecino.lineas;C.vecino.lineas=function(){const r=f0.apply(this,arguments);
+    if(Array.isArray(r)&&r[0]&&r[0].startsWith('La Sala de la Docena')&&!dest.f.c5_recB&&!dest.f.c5_losa)
+      return['La Bajada de los Cabos la taparon con una losa. Para bajar hay que dar la vuelta por arriba: al oeste de Las Perchas está el Recuento. Allí contaban las velas antes de bajarlas a la sala.',
+        'Te pondrán doce iguales delante, y una no lo es. Si le pegas a la que no toca, la cerería hace otra… y la otra no viene a saludar.',
+        'Te cuento un secreto: la de verdad gotea hacia arriba. Pero sólo cuando no la miras.',...r.slice(1)];
+    return r}}
+},0);
 /* ---------- Capítulo VI: La Sala de las Horas ----------
    Las velas iguales de la Cerería no se hacían por capricho: iguales arden al mismo paso, y al mismo paso se puede
    medir el tiempo. Al oeste de la Sala de la Docena estaba el Horario del Consejo, un reloj hecho de velas. Allí la

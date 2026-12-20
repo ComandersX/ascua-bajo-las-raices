@@ -4061,7 +4061,13 @@ function avisoIconoEn(m,yT,ySub){
        anda en el aire sobre un foso de pinchos y el suelo de las llamas es la sombra que su linterna echa de las figuras
        del telar (se mueve al revés que ella, con rendijas de luz). El paseo, la placa de color (una fiera de luz roja que
        corre por la pantalla a ras de suelo), el apagón (sin luz no hay suelo: hay que estar en el aire), la pértiga que
-       barre en arco si te le pegas y, en la segunda mitad, el telar (las figuras se mecen). */
+       barre en arco si te le pegas y, en la segunda mitad, el telar (las figuras se mecen).
+     · la Ceroplasta (cap. XVII, principal): una vela ancha y baja de cera rosada, con mandil de espátulas y lupa de
+       joyero; es blanda (sólo le duele un tercio) hasta que un doble de cera pisa la losa del horno y la vidria. Corre
+       a raspar el doble si el horno lleva rato encendido. Los alfileres (caen en abanico donde estabas y uno va recto
+       a clavarse en la pared, donde hace de repisa), el compás (abre las patas a tu alrededor y las cierra a la altura
+       del pecho), «¡Quieta!» (si te mueves, te tira una gota de cera) y, en la segunda mitad, el alfiletero (hileras de
+       alfileres que caen del techo con dos huecos). */
 const CAPS=[];
 const capEn=(C,z)=>C.zonas.some(q=>q[0]===z);
 const capZona=id=>{const C=CAPS.find(c=>c.id===id);return!!(C&&capEn(C,zone))};
@@ -9522,6 +9528,100 @@ F3C.linternista={
         ctx.beginPath();ctx.moveTo(cx,top-4*T);ctx.lineTo(cx,y);ctx.stroke();ctx.translate(R.px*T,y);ctx.fillStyle='#0c0907';smForma(ctx,R.forma,R.w*T,R.h*T);ctx.restore()}}
     // ciega: chispas de luz alrededor de la cabeza
     if(b.ltD>0){ctx.save();ctx.fillStyle='#fff0c0';for(let i=0;i<5;i++){const a=time*3+i*TAU/5;ctx.globalAlpha=.5+.5*Math.sin(time*12+i);ctx.fillRect(b.mx+Math.cos(a)*18-2,LNFL-78+Math.sin(a)*6-2,4,4)}ctx.restore()}}};
+/* ---- La Ceroplasta: el baño de velas ----
+   En la tercera fase la Ceroplasta cuelga del techo de El Taller de Vaciado una percha con mechas y las baña en cera,
+   capa a capa, como se hacían las velas de verdad. Antes de cada capa las mechas gotean y brillan; con la capa, todas
+   las velas crecen hacia abajo un trozo.
+     · La vela que llega al suelo es una columna: una pared de cera que parte la sala.
+     · Si al crecer encuentra a una llama debajo, se para en su cabeza, la quema y la echa a un lado.
+     · Si la encuentra a ella debajo, se la traga: se queda empotrada en la cera un rato, sin poder moverse, y cada
+       golpe le hace daño entero (además del suyo de siempre, que es blanda).
+     · Tres golpes cortan una vela o una columna a la altura del golpe: lo de abajo cae y se deshace.
+     · Las columnas también la paran a ella. Si se queda atascada contra una, la funde con la lámpara de alcohol
+       y la deja en media vela, pero mientras tanto está de espaldas.
+   No se parece a nada de lo que hace antes (raspado, alfileres, compás, pose, alfiletero) ni a otros jefes: no hay
+   copias, ni escudos, ni señuelos; lo que cambia es la forma de la sala, que crece desde el techo.
+   Campos propios: b.cpV (las velas), b.cpBT/b.cpBst/b.cpBk (la capa), b.cpEmp/b.cpEx (empotrada), b.cpTope. */
+F3_DICE.ceroplasta=['«Quieta. Te voy a sacar en vela, capa a capa.»','Baña las mechas del techo: con cada capa las velas bajan, y la que toca el suelo es una columna (tres golpes la cortan). Si está debajo cuando baja una, se queda dentro y le duele entero'];
+const CP3_X0=209,CP3_X1=245,CP3_FILA=1129,CP3_W=16;
+const cp3Spd=()=>{try{return typeof c17Spd==='function'?c17Spd():D().spd||1}catch(e){return 1}};
+const cp3FL=()=>CP3_FILA*T;
+// el techo encima de una columna de casillas (o 10 filas por encima del suelo si no lo encuentra)
+function cp3Techo(tx){for(let y=CP3_FILA-1;y>CP3_FILA-16;y--)if(solid(get(tx,y)))return(y+1)*T;return(CP3_FILA-10)*T}
+const cp3Caja=v=>({x:v.x-CP3_W/2,y:v.top,w:CP3_W,h:v.len});
+function cp3Corta(v,yc){const n=Math.max(T*.8,yc-v.top-6);if(n>=v.len)return;
+  const cae=v.len-n;v.len=n;v.obj=n;v.col=false;v.hp=3;v.trozo={y:v.top+n,h:cae,vy:0,t:.9};
+  sfx(420,.18,'triangle',.05,160);burst(v.x,v.top+n,'#efe2c4',12,200)}
+F3C.ceroplasta={
+  entra(b){const n=f3M([5,6,7]);b.cpV=[];
+    for(let i=0;i<n;i++){const tx=Math.round(CP3_X0+3+(CP3_X1-CP3_X0-6)*(i+.5)/n),top=cp3Techo(tx);
+      b.cpV.push({x:tx*T+T/2,top,len:T*1.1,obj:T*1.1,hp:3,col:false,golpe:0,trozo:null})}
+    b.cpBT=f3M([2.6,2.2,1.8]);b.cpBst=null;b.cpBk=0;b.cpEmp=0;b.cpTope=0;b.cpPx=b.x+b.w/2;shake=Math.max(shake,7);snd('toll',30);
+    say('La Ceroplasta','Quieta. Te voy a sacar en vela, capa a capa.',1.8)},
+  paso(b,dt){const sp=cp3Spd(),J=f3Ll(),FL=cp3FL();
+    if(!b.alive||!b.cpV){return}
+    // empotrada: no se mueve y le duele entero
+    if(b.cpEmp>0){b.cpEmp-=dt;b.x=b.cpEx;b.vx=0;const caja={x:b.x,y:b.y,w:b.w,h:b.h};
+      for(const l of J){const nuevo=l.atk>0&&!(l._cp3E>0);l._cp3E=l.atk;if(nuevo&&f3Atk(l,caja))burst(b.x+b.w/2,b.y+b.h/2,'#fff0d0',10,200)}  // el daño entero lo pone su ia (empotrada cuenta como vidriada)
+      if(b.cpEmp<=0&&b.cpVE){const v=b.cpVE;b.cpVE=null;v.col=false;v.len=v.obj=Math.max(T*.8,(v.len)*.4);v.hp=3;burst(b.x+b.w/2,b.y,'#efe2c4',22,260);snd('boom');shake=Math.max(shake,6)}}
+    // la capa: aviso (las mechas gotean) y luego todas bajan
+    if(b.cpBst==null){if(b.cpEmp<=0)b.cpBT-=dt;
+      if(b.cpBT<=0){b.cpBst='aviso';b.cpBk=f3M([.85,.72,.6])/sp;sfx(180,.5,'sine',.04,120);flotar(b.x+b.w/2,b.y-24,'¡Otra capa!','#efe2c4',15)}}
+    else if(b.cpBst==='aviso'){b.cpBk-=dt;if(b.cpBk<=0){b.cpBst='baja';b.cpBk=.35;const g=f3M([1.1,1.3,1.5])*T;
+        for(const v of b.cpV)if(!v.col)v.obj=Math.min(FL-v.top,v.len+g);snd('hit')}}
+    else if(b.cpBst==='baja'){b.cpBk-=dt;
+      for(const v of b.cpV){if(v.col||v.len>=v.obj)continue;
+        let n=Math.min(v.obj,v.len+(v.obj-v.len)*Math.min(1,dt*9)+dt*60);
+        // ¿ella debajo? se la traga
+        if(b.cpEmp<=0&&v.x+CP3_W/2>b.x+4&&v.x-CP3_W/2<b.x+b.w-4&&v.top+n>=b.y+6){n=FL-v.top;v.col=true;b.cpEmp=f3M([2.8,2.5,2.2]);b.cpEx=b.x;b.cpVE=v;
+          shake=Math.max(shake,9);snd('toll',40);burst(v.x,b.y,'#efe2c4',26,280);say('La Ceroplasta','¡Mi mandil! ¡Sacadme de esta cera!',1.6)}
+        // ¿una llama debajo? se para en su cabeza, la quema y la aparta
+        for(const l of J)if(!v.col&&l.x<v.x+CP3_W/2&&l.x+l.w>v.x-CP3_W/2&&l.y+l.h>v.top&&v.top+n>l.y){
+          n=Math.max(v.len,l.y-v.top);v.obj=n;if(c17Danar(l,v.x,'vela')){l.vx=(l.x+l.w/2<v.x?-1:1)*280;l.vy=Math.min(l.vy,-160)}}
+        v.len=n;if(!v.col&&v.top+v.len>=FL-1){v.len=FL-v.top;v.col=true;burst(v.x,FL-4,'#efe2c4',14,200);sfx(240,.25,'square',.04,140)}}
+      if(b.cpBk<=0){for(const v of b.cpV)v.obj=v.len;b.cpBst=null;b.cpBT=f3M([3.6,3.1,2.6])/sp}}
+    // golpes a las velas: tres la cortan a la altura del golpe
+    for(const l of J){const nuevo=l.atk>0&&!(l._cp3V>0);l._cp3V=l.atk;if(!nuevo)continue;
+      for(const v of b.cpV){if(v===b.cpVE)continue;const c=cp3Caja(v);if(!f3Atk(l,c))continue;v.hp--;v.golpe=.15;sfx(520+v.hp*80,.08,'square',.04,260);burst(v.x,l.y+l.h/2,'#efe2c4',6,140);
+        if(v.hp<=0)cp3Corta(v,Math.max(v.top+T,l.y+l.h/2));break}}
+    // las columnas son pared: para las llamas y para ella
+    for(const v of b.cpV){if(!v.col)continue;const x0=v.x-CP3_W/2,x1=v.x+CP3_W/2;
+      for(const l of J)if(l.x<x1&&l.x+l.w>x0&&l.y+l.h>v.top+2&&l.y<FL){if(l.x+l.w/2<v.x){l.x=x0-l.w;l.vx=Math.min(0,l.vx)}else{l.x=x1;l.vx=Math.max(0,l.vx)}}}
+    if(b.cpEmp<=0){const cx=b.x+b.w/2;let tope=null;
+      for(const v of b.cpV){if(!v.col||v===b.cpVE)continue;const x0=v.x-CP3_W/2,x1=v.x+CP3_W/2;
+        if(b.x<x1&&b.x+b.w>x0){tope=v;if(b.cpPx<v.x)b.x=x0-b.w;else b.x=x1;b.vx=0}}
+      if(tope){b.cpTope+=dt;if(b.cpTope>f3M([1.6,1.4,1.2])){b.cpTope=0;tope.col=false;tope.len=tope.obj=Math.max(T*.8,(FL-tope.top)*.45);tope.hp=3;
+          burst(tope.x,tope.top+tope.len,'#ffb060',18,220);sfx(300,.4,'sawtooth',.04,90);flotar(tope.x,tope.top+tope.len-10,'¡Fuera!','#ffb060',14)}}
+      else b.cpTope=Math.max(0,b.cpTope-dt);b.cpPx=b.x+b.w/2}
+    for(const v of b.cpV){v.golpe=Math.max(0,v.golpe-dt);if(v.trozo){const q=v.trozo;q.vy+=1400*dt;q.y+=q.vy*dt;q.t-=dt;if(q.t<=0||q.y>FL)v.trozo=null}}},
+  limpiar(b){b.cpV=null;b.cpBst=null;b.cpEmp=0;b.cpVE=null},
+  dibujar(b){if(!b.cpV)return;const FL=cp3FL(),av=b.cpBst==='aviso';
+    // la percha: un listón con ganchos bajo el techo
+    const x0=CP3_X0*T+T*2,x1=CP3_X1*T-T*2,yp=Math.min(...b.cpV.map(v=>v.top))+4;
+    ctx.fillStyle='#3a2a1c';ctx.fillRect(x0,yp-6,x1-x0,6);ctx.fillStyle='#5a4430';ctx.fillRect(x0,yp-6,x1-x0,2);
+    for(const v of b.cpV){const sh=v.golpe>0?rnd(-1.5,1.5):0,x=v.x+sh;
+      // la mecha, del gancho a la vela
+      ctx.strokeStyle='#2a2018';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(v.x,yp);ctx.lineTo(v.x,v.top);ctx.stroke();
+      // la vela: cera clara, más gruesa cuantas más capas, con chorreones
+      const w=CP3_W*(v.col?1:Math.min(1,.7+v.len/(T*12))),y=v.top,h=v.len;
+      ctx.fillStyle=v===b.cpVE?'#f6ecd4':v.col?'#e9dcbc':'#e3d4b0';ctx.fillRect(x-w/2,y,w,h);
+      ctx.fillStyle='rgba(255,255,255,.18)';ctx.fillRect(x-w/2+2,y,3,h);
+      ctx.fillStyle='rgba(120,90,50,.25)';for(let k=0;k<3;k++){const yy=y+((k*37+v.x)%Math.max(8,h));ctx.fillRect(x-w/2,yy,w,1.5)}
+      if(!v.col){ctx.fillStyle='#e3d4b0';ctx.beginPath();ctx.ellipse(x,y+h,w/2,4,0,0,TAU);ctx.fill();
+        // aviso: la punta gotea y brilla
+        if(av){const a=.5+.5*Math.sin(time*22);ctx.save();ctx.globalCompositeOperation='lighter';ctx.fillStyle=`rgba(255,220,150,${.25+.35*a})`;ctx.fillRect(x-w/2,y,w,h);ctx.restore();
+          ctx.fillStyle='#f4e8cc';ctx.beginPath();ctx.ellipse(x,y+h+5+((time*40)%10),2.5,3.5,0,0,TAU);ctx.fill()}}
+      else{ctx.fillStyle='#d8c8a4';ctx.fillRect(x-w/2-3,FL-6,w+6,6)}
+      // grietas según los golpes que lleva
+      if(v.hp<3){ctx.strokeStyle='rgba(90,60,30,.7)';ctx.lineWidth=1;for(let k=0;k<3-v.hp;k++){const yy=y+h*(.3+.25*k);ctx.beginPath();ctx.moveTo(x-w/2,yy);ctx.lineTo(x,yy+4);ctx.lineTo(x+w/2,yy-2);ctx.stroke()}}
+      // el trozo cortado, que cae y se deshace
+      if(v.trozo){const q=v.trozo;ctx.globalAlpha=Math.max(0,q.t/.9);ctx.fillStyle='#e3d4b0';ctx.fillRect(v.x-w/2,q.y,w,Math.min(q.h,FL-q.y));ctx.globalAlpha=1}}
+    // empotrada: la cera la cubre y se ve que forcejea
+    if(b.cpEmp>0){const a=Math.min(1,b.cpEmp*2);ctx.save();ctx.globalAlpha=.55*a;ctx.fillStyle='#efe2c4';
+      ctx.beginPath();ctx.ellipse(b.x+b.w/2+rnd(-1,1),b.y+b.h*.45,b.w*.62,b.h*.62,0,0,TAU);ctx.fill();ctx.restore()}
+    // atascada contra una columna, la lámpara de alcohol encendida
+    if(b.cpTope>0){const cx=b.x+b.w/2+(b.face||1)*b.w*.45;ctx.save();ctx.globalCompositeOperation='lighter';ctx.fillStyle=`rgba(120,170,255,${.35+.3*Math.sin(time*30)})`;
+      ctx.beginPath();ctx.ellipse(cx,b.y+b.h*.5,5,9,0,0,TAU);ctx.fill();ctx.restore()}}};
 /* ---------- cada guardián con su método y sus ataques propios: ninguno comparte tipo de ataque ----------
    Principal: Campanero (anillos, onda de suelo, badajo) · Madre Cirio (cera que se encharca, goteo del techo)
    Lúmina (orbes) · Raíz Sedienta (raíces, semillas, barrido, madriguera) · Nevisca (abanico de hielo, ventisca,

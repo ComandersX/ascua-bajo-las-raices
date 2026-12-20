@@ -80,6 +80,36 @@ Cambios que ya se pueden probar en la web y que entrarán en la próxima versió
 > Si tienes la 1.19.0, el botón Actualizar descarga el instalador completo, porque las voces nuevas sólo viajan en él.
 
 **Añadido (la historia crece por capítulos)**
+- **Capítulo XVII: El Obrador de los Dobles.** Al vencer a la Linternista, en la orilla este de El Escenario queda a la vista la concha del apuntador. Por ahí bajaban los pedidos, uno cada vez que se apagaba alguien. Abajo hay un obrador de cera. Escayola sacaba la cara a las apagadas mientras dormían, y la Ceroplasta vaciaba con esos moldes un doble de cera que ponía en su ventana. Desde la calle seguían ahí. Nadie las echaba de menos.
+  - **El mapa crece hacia abajo** (de 1084 a 1144 filas). Las mazmorras, que van debajo de todo, bajan con él.
+  - **Algo nuevo: el doble de cera.** Por el obrador hay armarios de escayola, los moldes.
+    - Si golpeas un molde, te graba durante unos segundos. Al acabar la grabación, o al dar otro golpe de aguja, sale de él un doble de cera que repite lo que hiciste.
+    - El doble se queda quieto donde acabó la grabación, aunque sea en el aire, y al rato se funde. En Rescoldo final se funde antes.
+    - Un doble pesa: pisa las losas, y las losas abren compuertas. También se puede pisar: cortado en el aire, es un peldaño sobre un foso que no se salta.
+    - Cada molde da un doble cada vez. Al descansar en un farol, todo vuelve a su sitio. Pisar un doble no cuenta como sitio seguro.
+    - Una compuerta que ya has cruzado se queda calzada con una cuña, para poder volver.
+  - **Camino principal:**
+    - La concha y La Ventanilla: el primer molde, una losa y una compuerta.
+    - El Taller de Escayola y La Escalera de Vitrinas, que baja de repisa en repisa.
+    - La Sala de Posado: dos losas a la vez. Una la pisa el doble y la otra tú.
+    - El Pozo de Cera y La Galería de Ilustres: un foso hondo que sólo se cruza pisando un doble cortado en el aire.
+    - El Almacén de Bustos: bustos en el techo que escupen cera a lo que se mueve, también a tu doble. Si te quedas quieta, no te ven.
+    - La Bajada del Almacén y Las Dos Manos: dos moldes, un doble para pisar el aire sobre el foso y otro para pisar la losa.
+    - La Antesala y El Taller de Vaciado.
+  - **Ramales:** El Taller de Escayola, donde vive Escayola, y El Nicho de las Caras, que se abre a media Escalera de Vitrinas.
+  - **Atajo:** al vencer a la Ceroplasta se abren una compuerta en el taller y una losa en la Galería. Entre las dos sube La Escalera de Servicio, con repisas.
+  - **Escayola, la moldeadora:** hacía los moldes de las caras y creía que eran para gente importante.
+    - Su encargo, «Las caras que faltan», pide los tres moldes que se le cayeron: uno en el nicho, otro colgado sobre el foso de la Galería y otro en lo alto del almacén de bustos, adonde sólo se llega desde un doble.
+    - Tiene cuatro finales: llevar las caras a sus casas para que sepan la verdad, romperlas, vaciar dobles nuevos para sus ventanas o guardarlas hasta que alguien pregunte.
+  - **Jefa nueva, la Ceroplasta:** una vela ancha y baja de cera rosada, con un mandil de espátulas y una lupa de joyero. Es blanda: tus golpes se le quedan en abolladuras y sólo le duele un tercio. En el fondo de su taller hay un molde y una losa junto al horno. Con un doble en la losa, el horno se enciende, ella se vidria y le duele entero. Si el horno lleva un rato encendido, corre a raspar el doble.
+    - **Los alfileres:** apunta con la lupa y caen en abanico donde estabas. Antes, unas crucecitas marcan en el suelo dónde caerán. Uno va recto, a la altura de la cabeza: de pie pasa por encima, pero si saltas te da. Se clava en la pared y un rato hace de repisa. Los que caen al suelo pinchan un momento.
+    - **El compás:** marca tu sitio, abre las patas a tu alrededor y las cierra de golpe a la altura del pecho. Se sale de su alcance o se salta.
+    - **«¡Quieta!»:** se queda mirándote. Si te mueves, saltas o atacas, te tira una gota de cera. Después todavía puedes apartarte de la gota.
+    - En la segunda mitad, **el alfiletero:** hileras de alfileres que caen del techo, con dos huecos.
+    - **Tercera fase, el baño de velas:** cuelga del techo una percha con mechas y las baña en cera, capa a capa, y las velas crecen hacia abajo. La que llega al suelo es una columna que parte la sala, y la que te encuentra debajo te quema y te aparta. Si la encuentra a ella, se la traga un rato y le duele cada golpe. Tres golpes cortan una vela.
+    - Como todos los jefes, si pasas un rato sin atacarle se cura, como mucho dos veces. Ningún otro jefe usa estos ataques.
+    - Probado con teclas: el jugador automático gana en Brasa tranquila en algo menos de un minuto, sin caer o cayendo una vez. En Llama firme llega a la tercera fase y cae con ella casi vencida. En Rescoldo final pierde.
+  - Cuatro faroles (en La Ventanilla, al pie del Pozo de Cera, en el almacén y en la Antesala), tablillas y criaturas en su sitio. Ninguna criatura espera donde se aterriza, junto a los faroles ni a la salida del atajo.
 - **Capítulo XVI: El Teatro de Sombras.** Al vencer a la Vaciadora se abre la rejilla del suelo de La Boca del Horno, y de abajo llega un aplauso lento. Los pedidos de las Listas bajaban por un tubo con un sello de lacre de tres colores, y nadie sabía quién los hacía. Al final del tubo hay un teatro. En su pantalla se proyectaban tres figuras sentadas, el Consejo, y los de abajo obedecían a esas sombras. Detrás de la pantalla no había nadie: sólo una linterna y tres placas de cristal pintadas.
   - **El mapa crece hacia abajo** (de 936 a 1000 filas). Las mazmorras, que van debajo de todo, bajan con él.
   - **Algo nuevo: la sombra se pisa.** Por el teatro hay linternas y figuras recortadas colgadas de varillas: pájaros, barcas, gatos, sillones. Donde cae la sombra de una figura hay suelo, y se sube a él desde abajo.

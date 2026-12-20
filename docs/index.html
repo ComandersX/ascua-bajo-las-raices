@@ -145,7 +145,7 @@ footer{color:#5d6a7c;font-size:14px;margin-top:18px}
 <script>
 {
 const cv=document.getElementById('c'),ctx=cv.getContext('2d',{alpha:false});
-const VW=960,VH=540,T=32,W=300,H=1126,OCU_H0=185,MAZ_Y0=1084;
+const VW=960,VH=540,T=32,W=300,H=1186,OCU_H0=185,MAZ_Y0=1144;
 const MOVIL=matchMedia('(pointer:coarse)').matches;
 if(MOVIL)document.body.classList.add('movil');
 let RS=1,hiRes=true;try{if(localStorage.getItem('ascua-nitidez')==='0')hiRes=false}catch(e){}
@@ -4091,7 +4091,13 @@ function avisoIconoEn(m,yT,ySub){
        anda en el aire sobre un foso de pinchos y el suelo de las llamas es la sombra que su linterna echa de las figuras
        del telar (se mueve al revés que ella, con rendijas de luz). El paseo, la placa de color (una fiera de luz roja que
        corre por la pantalla a ras de suelo), el apagón (sin luz no hay suelo: hay que estar en el aire), la pértiga que
-       barre en arco si te le pegas y, en la segunda mitad, el telar (las figuras se mecen). */
+       barre en arco si te le pegas y, en la segunda mitad, el telar (las figuras se mecen).
+     · la Ceroplasta (cap. XVII, principal): una vela ancha y baja de cera rosada, con mandil de espátulas y lupa de
+       joyero; es blanda (sólo le duele un tercio) hasta que un doble de cera pisa la losa del horno y la vidria. Corre
+       a raspar el doble si el horno lleva rato encendido. Los alfileres (caen en abanico donde estabas y uno va recto
+       a clavarse en la pared, donde hace de repisa), el compás (abre las patas a tu alrededor y las cierra a la altura
+       del pecho), «¡Quieta!» (si te mueves, te tira una gota de cera) y, en la segunda mitad, el alfiletero (hileras de
+       alfileres que caen del techo con dos huecos). */
 const CAPS=[];
 const capEn=(C,z)=>C.zonas.some(q=>q[0]===z);
 const capZona=id=>{const C=CAPS.find(c=>c.id===id);return!!(C&&capEn(C,zone))};
@@ -9552,6 +9558,100 @@ F3C.linternista={
         ctx.beginPath();ctx.moveTo(cx,top-4*T);ctx.lineTo(cx,y);ctx.stroke();ctx.translate(R.px*T,y);ctx.fillStyle='#0c0907';smForma(ctx,R.forma,R.w*T,R.h*T);ctx.restore()}}
     // ciega: chispas de luz alrededor de la cabeza
     if(b.ltD>0){ctx.save();ctx.fillStyle='#fff0c0';for(let i=0;i<5;i++){const a=time*3+i*TAU/5;ctx.globalAlpha=.5+.5*Math.sin(time*12+i);ctx.fillRect(b.mx+Math.cos(a)*18-2,LNFL-78+Math.sin(a)*6-2,4,4)}ctx.restore()}}};
+/* ---- La Ceroplasta: el baño de velas ----
+   En la tercera fase la Ceroplasta cuelga del techo de El Taller de Vaciado una percha con mechas y las baña en cera,
+   capa a capa, como se hacían las velas de verdad. Antes de cada capa las mechas gotean y brillan; con la capa, todas
+   las velas crecen hacia abajo un trozo.
+     · La vela que llega al suelo es una columna: una pared de cera que parte la sala.
+     · Si al crecer encuentra a una llama debajo, se para en su cabeza, la quema y la echa a un lado.
+     · Si la encuentra a ella debajo, se la traga: se queda empotrada en la cera un rato, sin poder moverse, y cada
+       golpe le hace daño entero (además del suyo de siempre, que es blanda).
+     · Tres golpes cortan una vela o una columna a la altura del golpe: lo de abajo cae y se deshace.
+     · Las columnas también la paran a ella. Si se queda atascada contra una, la funde con la lámpara de alcohol
+       y la deja en media vela, pero mientras tanto está de espaldas.
+   No se parece a nada de lo que hace antes (raspado, alfileres, compás, pose, alfiletero) ni a otros jefes: no hay
+   copias, ni escudos, ni señuelos; lo que cambia es la forma de la sala, que crece desde el techo.
+   Campos propios: b.cpV (las velas), b.cpBT/b.cpBst/b.cpBk (la capa), b.cpEmp/b.cpEx (empotrada), b.cpTope. */
+F3_DICE.ceroplasta=['«Quieta. Te voy a sacar en vela, capa a capa.»','Baña las mechas del techo: con cada capa las velas bajan, y la que toca el suelo es una columna (tres golpes la cortan). Si está debajo cuando baja una, se queda dentro y le duele entero'];
+const CP3_X0=209,CP3_X1=245,CP3_FILA=1129,CP3_W=16;
+const cp3Spd=()=>{try{return typeof c17Spd==='function'?c17Spd():D().spd||1}catch(e){return 1}};
+const cp3FL=()=>CP3_FILA*T;
+// el techo encima de una columna de casillas (o 10 filas por encima del suelo si no lo encuentra)
+function cp3Techo(tx){for(let y=CP3_FILA-1;y>CP3_FILA-16;y--)if(solid(get(tx,y)))return(y+1)*T;return(CP3_FILA-10)*T}
+const cp3Caja=v=>({x:v.x-CP3_W/2,y:v.top,w:CP3_W,h:v.len});
+function cp3Corta(v,yc){const n=Math.max(T*.8,yc-v.top-6);if(n>=v.len)return;
+  const cae=v.len-n;v.len=n;v.obj=n;v.col=false;v.hp=3;v.trozo={y:v.top+n,h:cae,vy:0,t:.9};
+  sfx(420,.18,'triangle',.05,160);burst(v.x,v.top+n,'#efe2c4',12,200)}
+F3C.ceroplasta={
+  entra(b){const n=f3M([5,6,7]);b.cpV=[];
+    for(let i=0;i<n;i++){const tx=Math.round(CP3_X0+3+(CP3_X1-CP3_X0-6)*(i+.5)/n),top=cp3Techo(tx);
+      b.cpV.push({x:tx*T+T/2,top,len:T*1.1,obj:T*1.1,hp:3,col:false,golpe:0,trozo:null})}
+    b.cpBT=f3M([2.6,2.2,1.8]);b.cpBst=null;b.cpBk=0;b.cpEmp=0;b.cpTope=0;b.cpPx=b.x+b.w/2;shake=Math.max(shake,7);snd('toll',30);
+    say('La Ceroplasta','Quieta. Te voy a sacar en vela, capa a capa.',1.8)},
+  paso(b,dt){const sp=cp3Spd(),J=f3Ll(),FL=cp3FL();
+    if(!b.alive||!b.cpV){return}
+    // empotrada: no se mueve y le duele entero
+    if(b.cpEmp>0){b.cpEmp-=dt;b.x=b.cpEx;b.vx=0;const caja={x:b.x,y:b.y,w:b.w,h:b.h};
+      for(const l of J){const nuevo=l.atk>0&&!(l._cp3E>0);l._cp3E=l.atk;if(nuevo&&f3Atk(l,caja))burst(b.x+b.w/2,b.y+b.h/2,'#fff0d0',10,200)}  // el daño entero lo pone su ia (empotrada cuenta como vidriada)
+      if(b.cpEmp<=0&&b.cpVE){const v=b.cpVE;b.cpVE=null;v.col=false;v.len=v.obj=Math.max(T*.8,(v.len)*.4);v.hp=3;burst(b.x+b.w/2,b.y,'#efe2c4',22,260);snd('boom');shake=Math.max(shake,6)}}
+    // la capa: aviso (las mechas gotean) y luego todas bajan
+    if(b.cpBst==null){if(b.cpEmp<=0)b.cpBT-=dt;
+      if(b.cpBT<=0){b.cpBst='aviso';b.cpBk=f3M([.85,.72,.6])/sp;sfx(180,.5,'sine',.04,120);flotar(b.x+b.w/2,b.y-24,'¡Otra capa!','#efe2c4',15)}}
+    else if(b.cpBst==='aviso'){b.cpBk-=dt;if(b.cpBk<=0){b.cpBst='baja';b.cpBk=.35;const g=f3M([1.1,1.3,1.5])*T;
+        for(const v of b.cpV)if(!v.col)v.obj=Math.min(FL-v.top,v.len+g);snd('hit')}}
+    else if(b.cpBst==='baja'){b.cpBk-=dt;
+      for(const v of b.cpV){if(v.col||v.len>=v.obj)continue;
+        let n=Math.min(v.obj,v.len+(v.obj-v.len)*Math.min(1,dt*9)+dt*60);
+        // ¿ella debajo? se la traga
+        if(b.cpEmp<=0&&v.x+CP3_W/2>b.x+4&&v.x-CP3_W/2<b.x+b.w-4&&v.top+n>=b.y+6){n=FL-v.top;v.col=true;b.cpEmp=f3M([2.8,2.5,2.2]);b.cpEx=b.x;b.cpVE=v;
+          shake=Math.max(shake,9);snd('toll',40);burst(v.x,b.y,'#efe2c4',26,280);say('La Ceroplasta','¡Mi mandil! ¡Sacadme de esta cera!',1.6)}
+        // ¿una llama debajo? se para en su cabeza, la quema y la aparta
+        for(const l of J)if(!v.col&&l.x<v.x+CP3_W/2&&l.x+l.w>v.x-CP3_W/2&&l.y+l.h>v.top&&v.top+n>l.y){
+          n=Math.max(v.len,l.y-v.top);v.obj=n;if(c17Danar(l,v.x,'vela')){l.vx=(l.x+l.w/2<v.x?-1:1)*280;l.vy=Math.min(l.vy,-160)}}
+        v.len=n;if(!v.col&&v.top+v.len>=FL-1){v.len=FL-v.top;v.col=true;burst(v.x,FL-4,'#efe2c4',14,200);sfx(240,.25,'square',.04,140)}}
+      if(b.cpBk<=0){for(const v of b.cpV)v.obj=v.len;b.cpBst=null;b.cpBT=f3M([3.6,3.1,2.6])/sp}}
+    // golpes a las velas: tres la cortan a la altura del golpe
+    for(const l of J){const nuevo=l.atk>0&&!(l._cp3V>0);l._cp3V=l.atk;if(!nuevo)continue;
+      for(const v of b.cpV){if(v===b.cpVE)continue;const c=cp3Caja(v);if(!f3Atk(l,c))continue;v.hp--;v.golpe=.15;sfx(520+v.hp*80,.08,'square',.04,260);burst(v.x,l.y+l.h/2,'#efe2c4',6,140);
+        if(v.hp<=0)cp3Corta(v,Math.max(v.top+T,l.y+l.h/2));break}}
+    // las columnas son pared: para las llamas y para ella
+    for(const v of b.cpV){if(!v.col)continue;const x0=v.x-CP3_W/2,x1=v.x+CP3_W/2;
+      for(const l of J)if(l.x<x1&&l.x+l.w>x0&&l.y+l.h>v.top+2&&l.y<FL){if(l.x+l.w/2<v.x){l.x=x0-l.w;l.vx=Math.min(0,l.vx)}else{l.x=x1;l.vx=Math.max(0,l.vx)}}}
+    if(b.cpEmp<=0){const cx=b.x+b.w/2;let tope=null;
+      for(const v of b.cpV){if(!v.col||v===b.cpVE)continue;const x0=v.x-CP3_W/2,x1=v.x+CP3_W/2;
+        if(b.x<x1&&b.x+b.w>x0){tope=v;if(b.cpPx<v.x)b.x=x0-b.w;else b.x=x1;b.vx=0}}
+      if(tope){b.cpTope+=dt;if(b.cpTope>f3M([1.6,1.4,1.2])){b.cpTope=0;tope.col=false;tope.len=tope.obj=Math.max(T*.8,(FL-tope.top)*.45);tope.hp=3;
+          burst(tope.x,tope.top+tope.len,'#ffb060',18,220);sfx(300,.4,'sawtooth',.04,90);flotar(tope.x,tope.top+tope.len-10,'¡Fuera!','#ffb060',14)}}
+      else b.cpTope=Math.max(0,b.cpTope-dt);b.cpPx=b.x+b.w/2}
+    for(const v of b.cpV){v.golpe=Math.max(0,v.golpe-dt);if(v.trozo){const q=v.trozo;q.vy+=1400*dt;q.y+=q.vy*dt;q.t-=dt;if(q.t<=0||q.y>FL)v.trozo=null}}},
+  limpiar(b){b.cpV=null;b.cpBst=null;b.cpEmp=0;b.cpVE=null},
+  dibujar(b){if(!b.cpV)return;const FL=cp3FL(),av=b.cpBst==='aviso';
+    // la percha: un listón con ganchos bajo el techo
+    const x0=CP3_X0*T+T*2,x1=CP3_X1*T-T*2,yp=Math.min(...b.cpV.map(v=>v.top))+4;
+    ctx.fillStyle='#3a2a1c';ctx.fillRect(x0,yp-6,x1-x0,6);ctx.fillStyle='#5a4430';ctx.fillRect(x0,yp-6,x1-x0,2);
+    for(const v of b.cpV){const sh=v.golpe>0?rnd(-1.5,1.5):0,x=v.x+sh;
+      // la mecha, del gancho a la vela
+      ctx.strokeStyle='#2a2018';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(v.x,yp);ctx.lineTo(v.x,v.top);ctx.stroke();
+      // la vela: cera clara, más gruesa cuantas más capas, con chorreones
+      const w=CP3_W*(v.col?1:Math.min(1,.7+v.len/(T*12))),y=v.top,h=v.len;
+      ctx.fillStyle=v===b.cpVE?'#f6ecd4':v.col?'#e9dcbc':'#e3d4b0';ctx.fillRect(x-w/2,y,w,h);
+      ctx.fillStyle='rgba(255,255,255,.18)';ctx.fillRect(x-w/2+2,y,3,h);
+      ctx.fillStyle='rgba(120,90,50,.25)';for(let k=0;k<3;k++){const yy=y+((k*37+v.x)%Math.max(8,h));ctx.fillRect(x-w/2,yy,w,1.5)}
+      if(!v.col){ctx.fillStyle='#e3d4b0';ctx.beginPath();ctx.ellipse(x,y+h,w/2,4,0,0,TAU);ctx.fill();
+        // aviso: la punta gotea y brilla
+        if(av){const a=.5+.5*Math.sin(time*22);ctx.save();ctx.globalCompositeOperation='lighter';ctx.fillStyle=`rgba(255,220,150,${.25+.35*a})`;ctx.fillRect(x-w/2,y,w,h);ctx.restore();
+          ctx.fillStyle='#f4e8cc';ctx.beginPath();ctx.ellipse(x,y+h+5+((time*40)%10),2.5,3.5,0,0,TAU);ctx.fill()}}
+      else{ctx.fillStyle='#d8c8a4';ctx.fillRect(x-w/2-3,FL-6,w+6,6)}
+      // grietas según los golpes que lleva
+      if(v.hp<3){ctx.strokeStyle='rgba(90,60,30,.7)';ctx.lineWidth=1;for(let k=0;k<3-v.hp;k++){const yy=y+h*(.3+.25*k);ctx.beginPath();ctx.moveTo(x-w/2,yy);ctx.lineTo(x,yy+4);ctx.lineTo(x+w/2,yy-2);ctx.stroke()}}
+      // el trozo cortado, que cae y se deshace
+      if(v.trozo){const q=v.trozo;ctx.globalAlpha=Math.max(0,q.t/.9);ctx.fillStyle='#e3d4b0';ctx.fillRect(v.x-w/2,q.y,w,Math.min(q.h,FL-q.y));ctx.globalAlpha=1}}
+    // empotrada: la cera la cubre y se ve que forcejea
+    if(b.cpEmp>0){const a=Math.min(1,b.cpEmp*2);ctx.save();ctx.globalAlpha=.55*a;ctx.fillStyle='#efe2c4';
+      ctx.beginPath();ctx.ellipse(b.x+b.w/2+rnd(-1,1),b.y+b.h*.45,b.w*.62,b.h*.62,0,0,TAU);ctx.fill();ctx.restore()}
+    // atascada contra una columna, la lámpara de alcohol encendida
+    if(b.cpTope>0){const cx=b.x+b.w/2+(b.face||1)*b.w*.45;ctx.save();ctx.globalCompositeOperation='lighter';ctx.fillStyle=`rgba(120,170,255,${.35+.3*Math.sin(time*30)})`;
+      ctx.beginPath();ctx.ellipse(cx,b.y+b.h*.5,5,9,0,0,TAU);ctx.fill();ctx.restore()}}};
 /* ---------- cada guardián con su método y sus ataques propios: ninguno comparte tipo de ataque ----------
    Principal: Campanero (anillos, onda de suelo, badajo) · Madre Cirio (cera que se encharca, goteo del techo)
    Lúmina (orbes) · Raíz Sedienta (raíces, semillas, barrido, madriguera) · Nevisca (abanico de hielo, ventisca,
@@ -22480,6 +22580,543 @@ function lnQuieta(){if(!c16Vis(LNX0,c16y(36)*T,LNX1-LNX0,LNFL-c16y(36)*T+2*T))re
     ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(lx,ly);ctx.lineTo(lx-16*T,LNFL+T);ctx.lineTo(lx+16*T,LNFL+T);ctx.closePath();ctx.fill();ctx.globalCompositeOperation='source-over';smDibSala(SM_J)}
   ctx.restore()}
 {const f0=drawEnemies;drawEnemies=function(){const r=f0.apply(this,arguments);try{if(!(boss&&boss.kind==='linternista'))lnQuieta()}catch(e){}return r}}
+/* ---------- Capítulo XVII: El Obrador de los Dobles ----------
+   Los pedidos seguían bajando por el tubo, más abajo del teatro. Al final había un obrador de cera. Allí la Ceroplasta
+   vaciaba dobles de las apagadas: les sacaba la cara en un molde de escayola mientras dormían y, cuando se apagaban,
+   ponía en su ventana un doble de cera con su cara. Desde la calle seguían ahí. Nadie las echaba de menos.
+   Región nueva, en dos partes: la roca que dejan libre los capítulos V de Pavesa y Tea (x 248–298, filas 994–1089) y,
+   debajo de ellos, filas 1090–1138 (H 1000→1144). Se entra por la trampilla de la concha del apuntador, en la orilla
+   este de El Escenario (se abre con ↓ cuando ya no está la Linternista). Abajo, La Ventanilla; al este, El Taller de
+   Escayola, donde vive Escayola, la moldeadora. La Escalera de Vitrinas baja a La Sala de Posado, y El Pozo de Cera a
+   La Galería de Ilustres, El Almacén de Bustos y Las Dos Manos; al fondo, El Taller de Vaciado, donde espera la
+   Ceroplasta. Atajo: al vencerla se abre la compuerta del este de su taller, a una escalera que sube a la Galería.
+   Mecánica propia: el doble de cera. Un golpe a un molde de escayola y el molde te graba unos segundos (o hasta que
+   vuelvas a dar un golpe de aguja). Luego sale de él un doble de cera que repite todo lo que hiciste, por el mismo
+   sitio, y se queda quieto donde acaba (aunque sea en el aire) hasta que se funde. El doble pesa: pisa las losas que
+   abren las compuertas (que se cierran despacio al soltarlas). Y por arriba es sólido: se puede pisar, también en el
+   aire. Cada molde tiene un solo doble: grabar otra vez funde el anterior. Al descansar en un farol, todo se funde. */
+const C17={x0:135,x1:298,y0:994,y1:1140};
+const c17Vis=(x,y,w,h)=>x+w>cam.x-60&&x<cam.x+VW+60&&y+h>cam.y-60&&y<cam.y+VH+60;
+const c17Jug=()=>typeof jugadores==='function'?jugadores().filter(l=>l&&!l.down):[p];
+const c17Df=()=>Math.max(0,Math.min(2,typeof diff==='number'?diff:1));
+const c17Spd=()=>{try{return D().spd||1}catch(e){return 1}};
+function c17Danar(l,sx,ult){if(!l||l.inv>0)return false;golpeJ=l;if(boss&&boss.kind==='ceroplasta')boss.ult=ult||'';return hurt(sx)}
+const c17Aqui=()=>p.x/T>C17.x0-4&&p.x/T<C17.x1+2&&p.y/T>C17.y0-4&&p.y/T<C17.y1+2;
+
+/* --- el doble de cera: moldes, dobles, losas y compuertas --- */
+const DB_MOLDES=[],DB_LOSAS=[],DB_COMP=[],DB_DOBLES=[],DB_TODO=new Set();
+const DB_REC=4;                                   // segundos que graba un molde como mucho
+const dbHold=()=>[10,8,6.5][c17Df()];             // lo que aguanta el doble quieto antes de fundirse
+const dbCierre=()=>[1.3,1,.8][c17Df()];           // lo que tarda en cerrarse una compuerta al soltar la losa
+// molde: x (centro, en casillas) e y (fila del suelo donde se apoya)
+function dbMolde(x,y,o){const M=Object.assign({x,y,st:'libre',rec:null,who:null,t:0,doble:null,abre:0},o||{});DB_MOLDES.push(M);return M}
+// losa: x (primera casilla), y (fila del suelo), w casillas
+function dbLosa(x,y,w,o){const L=Object.assign({x,y,w:w||2,on:false,baja:0},o||{});DB_LOSAS.push(L);return L}
+// compuerta: columna x, de la fila y, h casillas de alto; se abre mientras todas sus losas estén pisadas
+function dbComp(x,y,h,losas,o){const G=Object.assign({x,y,h,losas,a:0,k:0},o||{});DB_COMP.push(G);return G}
+const dbCajaM=M=>({x:M.x*T-17,y:M.y*T-2.3*T,w:34,h:2.3*T});
+const dbSolido=D=>D.st==='anda'||D.st==='posa';
+function dbChoca(x,y,w,h){for(const[px,py]of[[x+2,y+2],[x+w-2,y+2],[x+2,y+h-2],[x+w-2,y+h-2],[x+w/2,y+h/2]]){const t=get(Math.floor(px/T),Math.floor(py/T));if(t===1||t===5||t===6||t===7)return true}return false}
+function dbAviso(k,t,s,d){if(dest.f[k])return;dest.f[k]=1;say(t,s,d||4.5)}
+function dbFunde(D){if(D.st==='funde'||D.fin)return;D.st='funde';D.k=.7;sfx(220,.4,'sine',.03,120)}
+function dbSuelta(M){const R=M.rec;M.st='libre';M.rec=null;M.abre=1;if(!R||R.length<2)return;
+  const l=M.who;const D={M,rec:R,t:-.5,i:0,x:R[0].x,y:R[0].y,w:l?l.w:18,h:l?l.h:28,f:R[0].f,g:1,st:'sale',k:0,dx:0,dy:0,golpes:0};
+  M.doble=D;DB_DOBLES.push(D);snd('door');sfx(330,.3,'triangle',.03,520)}
+function dbGraba(M,l){if(M.doble)dbFunde(M.doble);M.doble=null;M.st='graba';M.who=l;M.t=0;M.atk0=true;
+  M.rec=[{t:0,x:l.x,y:l.y,f:l.face||1,g:l.onG?1:0}];snd('hit');sfx(880,.12,'square',.02,1200);burst(M.x*T,M.y*T-T,'#f0ece0',12,160);
+  if(l===p)dbAviso('c17_molde','El molde te graba','Lo que hagas ahora, lo repetirá tu doble. Un golpe de aguja corta la grabación.',4)}
+function dbGolpes(){for(const l of c17Jug()){if(!(l.atk>0))continue;const o=p;p=l;let hb=null;try{hb=atkBox()}catch(e){}finally{p=o}if(!hb)continue;
+  for(const M of DB_MOLDES){if(l.hitSet&&l.hitSet.has(M))continue;if(!ov(hb,dbCajaM(M)))continue;l.hitSet&&l.hitSet.add(M);
+    if(M.st==='graba'&&M.who===l)continue;dbGraba(M,l)}}}
+function dbTickMoldes(dt){for(const M of DB_MOLDES){M.abre=Math.max(0,M.abre-dt*1.5);
+  if(M.st!=='graba')continue;const l=M.who;M.t+=dt;
+  if(!l||l.down||l.hp<=0||state!=='play'){M.st='libre';M.rec=null;continue}
+  M.rec.push({t:M.t,x:l.x,y:l.y,f:l.face||1,g:l.onG?1:0});
+  const atk=l.atk>0;if(!atk)M.atk0=false;
+  if(M.t>=DB_REC||(atk&&!M.atk0&&M.t>.2))dbSuelta(M)}}
+function dbTickDobles(dt){const sp=c17Spd();
+  for(const D of DB_DOBLES){const ox=D.x,oy=D.y;
+    if(D.st==='sale'){D.t+=dt;if(D.t>=0){D.st='anda';D.t=0;D.i=0}}
+    else if(D.st==='anda'){D.t+=dt;const R=D.rec;while(D.i<R.length-2&&R[D.i+1].t<=D.t)D.i++;
+      const a=R[D.i],b=R[Math.min(R.length-1,D.i+1)],u=b.t>a.t?Math.max(0,Math.min(1,(D.t-a.t)/(b.t-a.t))):1;
+      const nx=a.x+(b.x-a.x)*u,ny=a.y+(b.y-a.y)*u;
+      if(dbChoca(nx,ny,D.w,D.h)){D.st='posa';D.k=dbHold();sfx(160,.2,'square',.03,120)}
+      else{D.x=nx;D.y=ny;D.f=a.f;D.g=a.g;if(D.t>=R[R.length-1].t){D.st='posa';D.k=dbHold()}}}
+    else if(D.st==='posa'){D.k-=dt;if(D.k<=0)dbFunde(D)}
+    else if(D.st==='funde'){D.k-=dt;if(D.k<=0)D.fin=1}
+    D.dx=D.x-ox;D.dy=D.y-oy}
+  for(const D of DB_DOBLES)if(D.fin&&D.M.doble===D)D.M.doble=null;
+  for(let i=DB_DOBLES.length-1;i>=0;i--)if(DB_DOBLES[i].fin)DB_DOBLES.splice(i,1)}
+// lo que pisa una losa: las llamas con los pies en ella y los dobles (quietos o andando)
+function dbPisa(L,x,w,fy){return Math.abs(fy-L.y*T)<6&&x+w/2>L.x*T-3&&x+w/2<(L.x+L.w)*T+3}
+function dbTickLosas(dt){for(const L of DB_LOSAS){const antes=L.on;
+  L.on=(!L.jefe&&c17Jug().some(l=>(l.onG||l._db)&&dbPisa(L,l.x,l.w,l.y+l.h)))||DB_DOBLES.some(D=>dbSolido(D)&&dbPisa(L,D.x,D.w,D.y+D.h));
+  L.baja+=((L.on?1:0)-L.baja)*Math.min(1,dt*12);
+  if(L.on!==antes){sfx(L.on?240:180,.12,'square',.03,L.on?160:120);if(L.on&&L.sale)dbAviso('c17_losa','La losa','Mientras algo pesa encima, la compuerta está abierta. Al soltarla, se cierra despacio.',4)}}}
+function dbOcupa(x,y){const c={x:x*T,y:y*T,w:T,h:T};return c17Jug().some(l=>ov(l,c))||DB_DOBLES.some(D=>dbSolido(D)&&ov(D,c))}
+function dbPonComp(G){for(let j=G.y;j<G.y+G.h;j++){const n=j*W+G.x,cerrada=j<G.y+G.h-G.k;map[n]=cerrada?1:0;if(cerrada)DB_TODO.add(n);else DB_TODO.delete(n)}
+  chunks.clear();chunkLights.clear();mapDirty=true}
+// una compuerta ya cruzada se queda calzada con una cuña: así se puede volver por ella
+function dbTickComp(dt){for(const G of DB_COMP){const quiere=(G.cuna&&dest.f[G.cuna])||G.losas.every(L=>L.on);
+  G.a=Math.max(0,Math.min(1,G.a+(quiere?dt/.3:-dt/dbCierre())));
+  let k=Math.floor(G.h*G.a+1e-6);
+  if(k<G.k){const fila=G.y+G.h-G.k;if(dbOcupa(G.x,fila)){k=G.k;G.a=Math.max(G.a,(G.k-.01)/G.h)}}
+  if(k!==G.k){const abre=k>G.k;G.k=k;dbPonComp(G);if(abre&&k===1)snd('door');if(!abre&&k===0)sfx(110,.3,'square',.04,70)}}}
+// todo a su sitio: al descansar o al caer
+function dbReinicia(){DB_DOBLES.length=0;for(const M of DB_MOLDES){M.st='libre';M.rec=null;M.doble=null}
+  for(const L of DB_LOSAS){L.on=false;L.baja=0}for(const G of DB_COMP){G.a=0;if(G.k){G.k=0;dbPonComp(G)}}
+  for(const l of c17Jug())l._db=null}
+// montarse en un doble: por arriba es sólido (también en el aire, y lleva a quien va encima)
+function dbMonta(l){const fy=l.y+l.h,cx=l.x+l.w/2;
+  if(l._db){const D=l._db;
+    if(!dbSolido(D)||l.vy<-60||l.down||Math.abs(cx-(D.x+D.w/2))>D.w/2+l.w/2-2){l._db=null;l._dbPb=fy;return}
+    const nx=l.x+D.dx,ny=D.y-l.h;
+    if(typeof libreEn==='function'&&!libreEn(nx,ny,l.w,l.h)){l._db=null;l._dbPb=fy;return}
+    l.x=nx;l.y=ny;l.vy=0;l.onG=true;l._dbPb=l.y+l.h;return}
+  if(l.vy<0||l.drop>0){l._dbPb=fy;return}
+  const pb=l._dbPb==null?fy:l._dbPb;
+  for(const D of DB_DOBLES){if(!dbSolido(D))continue;const top=D.y;if(cx<D.x-3||cx>D.x+D.w+3)continue;
+    if(fy>=top-2&&fy<=top+16&&pb<=top+6){l._db=D;l.y=top-l.h;l.vy=0;l.onG=true;
+      if(l===p)dbAviso('c17_encima','Encima del doble','Por arriba es sólido. Si se queda quieto en el aire, es un peldaño.',3.4);break}}
+  l._dbPb=l.y+l.h}
+// las compuertas no se pintan como roca: las dibuja el capítulo
+{const f0=renderChunk;renderChunk=function(){const g=[];for(const G of DB_COMP)for(let j=G.y;j<G.y+G.h-G.k;j++){const n=j*W+G.x;if(map[n]===1){map[n]=0;g.push(n)}}
+  try{return f0.apply(this,arguments)}finally{for(const n of g)map[n]=1}}}
+// ni un doble ni una repisa de alfiler son suelo seguro
+{const f0=safeGround;safeGround=function(){const r=f0.apply(this,arguments);if(!r)return r;if(p._db||p._alf)return false;return r}}
+
+/* --- los bustos vigías de El Almacén de Bustos: escupen cera a lo que se mueve (la llama o su doble); quieta, no te ven --- */
+const C17VG=[{x:175.5,y:1090.7,cd:2,av:0,aturd:0,mira:0},{x:191.5,y:1090.7,cd:2.8,av:0,aturd:0,mira:0}];
+const C17_GOTAS=[];
+const vgZona=()=>zone==='El Almacén de Bustos'||(zone==='La Galería de Ilustres'&&p.x/T<212);
+function vgTick(dt){const sp=c17Spd(),dif=c17Df();
+  for(const v of C17VG){
+    // un golpe de aguja le tapa los ojos un rato
+    for(const l of c17Jug()){if(!(l.atk>0))continue;const o=p;p=l;let hb=null;try{hb=atkBox()}catch(e){}finally{p=o}
+      if(hb&&!(l.hitSet&&l.hitSet.has(v))&&ov(hb,{x:v.x*T-16,y:v.y*T-14,w:32,h:34})){l.hitSet&&l.hitSet.add(v);v.aturd=[3.5,3,2.5][dif];v.av=0;snd('hit');burst(v.x*T,v.y*T,'#e8dcc8',10,160);
+        if(l===p)dbAviso('c17_busto','Los bustos','Escupen cera a lo que se mueve, también a tu doble. Si te quedas quieta, no te ven. Un golpe les tapa los ojos un momento.',4)}}
+    if(v.aturd>0){v.aturd-=dt;continue}
+    if(!vgZona())continue;
+    const X=v.x*T,Y=v.y*T+10;
+    const fig=[...c17Jug().filter(l=>!l.onG||Math.abs(l.vx||0)>35||l.atk>0).map(l=>({x:l.x+l.w/2,y:l.y+l.h/2,l})),...DB_DOBLES.filter(D=>D.st==='anda'&&(Math.abs(D.dx)+Math.abs(D.dy))>.3).map(D=>({x:D.x+D.w/2,y:D.y+D.h/2,D}))]
+      .filter(f=>Math.abs(f.x-X)<14*T&&f.y>Y);
+    if(!fig.length){v.av=0;continue}
+    const b=fig.reduce((a,f)=>Math.hypot(f.x-X,f.y-Y)<Math.hypot(a.x-X,a.y-Y)?f:a,fig[0]);v.mira=Math.sign(b.x-X)||1;
+    if(v.av>0){v.av-=dt;if(v.av<=0){const tt=.75,g=900,tx=b.x+(b.l?(b.l.vx||0)*tt*.6:0),ty=b.y;
+        C17_GOTAS.push({x:X,y:Y,vx:(tx-X)/tt,vy:(ty-Y-.5*g*tt*tt)/tt,g,t:0});sfx(520,.12,'triangle',.03,260);v.cd=[1.9,1.6,1.35][dif]/sp}}
+    else{v.cd-=dt;if(v.cd<=0){v.av=.6;sfx(700,.18,'sine',.02,900);if(b.l===p)dbAviso('c17_busto0','Los bustos','Escupen cera a lo que se mueve. Si te quedas quieta, no te ven.',3.4)}}}
+  for(const g of C17_GOTAS){g.t+=dt;g.vy+=g.g*dt;g.x+=g.vx*dt;g.y+=g.vy*dt;const c={x:g.x-6,y:g.y-6,w:12,h:12};
+    for(const l of c17Jug())if(ov(l,c)){c17Danar(l,g.x,g.jefe?'pose':'busto');g.fin=1}
+    for(const D of DB_DOBLES)if(!g.fin&&dbSolido(D)&&ov(D,c)){g.fin=1;D.golpes++;if(D.st==='posa')D.k-=1.4;burst(g.x,g.y,'#ffb060',8,120)}
+    if(!g.fin&&(solid(get(Math.floor(g.x/T),Math.floor(g.y/T)))||g.t>3)){g.fin=1;burst(g.x,g.y,'#ff9a50',6,100)}}
+  for(let i=C17_GOTAS.length-1;i>=0;i--)if(C17_GOTAS[i].fin)C17_GOTAS.splice(i,1)}
+
+/* --- las caras (los moldes de escayola que busca Escayola) --- */
+const C17_CARAS=[{k:1,x:286.5,y:1029-.35,n:'Lumbre Chica'},{k:2,x:228,y:1096,n:'el tío Cerillo'},{k:3,x:183.5,y:1090.9,n:'Alhucema'}];
+const c17Caras=()=>C17_CARAS.filter(a=>dest.f['c17_c'+a.k]).length;
+function c17CarasTick(){for(const a of C17_CARAS){if(dest.f['c17_c'+a.k])continue;const X=a.x*T,Y=a.y*T;
+  for(const l of c17Jug()){if(!ov(l,{x:X-14,y:Y-16,w:28,h:30}))continue;dest.f['c17_c'+a.k]=1;snd('chime');burst(X,Y,'#f4f0e8',14,180);
+    const n=c17Caras();flotar(X,Y-20,'Una cara de escayola ('+n+'/3)','#ece8e0',15);
+    if(n===1)say('Una cara de escayola','El molde de una cara dormida, con un nombre a lápiz por dentro: «'+a.n+'».',4);
+    else if(n===3)say('Las tres caras','Tres caras dormidas, tres nombres. Escayola las hizo; sabrá de quién son.',3.4);break}}}
+
+/* --- los moldes, las losas y las compuertas de la región --- */
+// La Ventanilla: un molde, una losa y una compuerta (lo que se aprende)
+const DB_M1=dbMolde(257,1010),DB_L1=dbLosa(263,1010,2,{sale:1}),DB_G1=dbComp(268,1002,8,[DB_L1],{cuna:'c17_g1'});
+// La Sala de Posado: la compuerta pide dos losas a la vez (una para ti y otra para tu doble)
+const DB_M2=dbMolde(271,1055),DB_L2a=dbLosa(266,1055,2),DB_L2b=dbLosa(258,1055,2),DB_G2=dbComp(254,1047,8,[DB_L2a,DB_L2b],{cuna:'c17_g2'});
+// La Galería de Ilustres: un molde junto a un foso que no se salta; un doble cortado en el aire es un peldaño
+const DB_M3=dbMolde(240,1100);
+// El Almacén de Bustos: la losa queda bajo los bustos, lejos de la compuerta
+const DB_M4=dbMolde(186,1100),DB_L3=dbLosa(171,1100,3),DB_G3=dbComp(152,1090,10,[DB_L3],{cuna:'c17_g3'});
+// Las Dos Manos: dos moldes, un foso hondo (la pared del este, con pinchos) y una losa lejos de la compuerta (un doble de peldaño y otro de peso)
+const DB_M5=dbMolde(146,1129),DB_M6=dbMolde(150,1129),DB_L4=dbLosa(171,1129,2),DB_G4=dbComp(187,1119,10,[DB_L4],{cuna:'c17_g4'});
+// El Taller de Vaciado: el molde y la losa del horno de recocer
+const CQ_M=dbMolde(242,1129,{jefe:1}),CQ_L=dbLosa(236,1129,3,{jefe:1});
+
+function c17Tick(dt){dbGolpes();dbTickMoldes(dt);dbTickDobles(dt);for(const l of c17Jug())dbMonta(l);dbTickLosas(dt);dbTickComp(dt);vgTick(dt);c17CarasTick();
+  if(!dest.f.c17_g1&&p.x/T>269&&p.y/T<1011)dest.f.c17_g1=1;
+  if(!dest.f.c17_g4&&p.x/T>188&&p.y/T>1115)dest.f.c17_g4=1;
+  if(!dest.f.c17_g2&&p.x/T<253.5&&p.y/T>1045&&p.y/T<1056)dest.f.c17_g2=1;
+  if(!dest.f.c17_g3&&p.x/T<151.5&&p.y/T>1089&&p.y/T<1101)dest.f.c17_g3=1;
+  for(const k of ['c17_g1','c17_g2','c17_g3','c17_g4'])if(dest.f[k]&&!dest.f[k+'c']){dest.f[k+'c']=1;dbAviso('c17_cuna','Calzada','La compuerta se queda abierta con una cuña de madera: ya puedes volver por aquí.',3.2)}}
+{const f0=step;step=function(dt){f0.apply(this,arguments);try{if(state==='play'&&!paused&&!(typeof talk!=='undefined'&&talk)&&(c17Aqui()||DB_DOBLES.length||DB_COMP.some(G=>G.k)))c17Tick(dt)}catch(e){}}}
+{const f0=rest;rest=function(){const r=f0.apply(this,arguments);try{dbReinicia();C17_GOTAS.length=0;CQ_ALF.length=0;for(const l of c17Jug())l._alf=null}catch(e){}return r}}
+{const f0=respawn;respawn=function(){const r=f0.apply(this,arguments);try{dbReinicia();C17_GOTAS.length=0;CQ_ALF.length=0;for(const l of c17Jug())l._alf=null}catch(e){}return r}}
+
+/* --- la concha del apuntador: en la orilla este de El Escenario, una trampilla que se abre con ↓ --- */
+{const f0=step;step=function(dt){f0.apply(this,arguments);try{
+  if(dest.f.c17_concha||!beaten.linternista||state!=='play'||talk)return;
+  const cx=(p.x+p.w/2)/T;if(!(p.onG&&cx>249.6&&cx<252.4&&Math.abs((p.y+p.h)/T-993)<.3))return;
+  if(!dest.f.c17_cvio){dest.f.c17_cvio=1;say('La concha del apuntador','Debajo del escenario hay una trampilla. ↓ para abrirla.',3.4)}
+  if(down.d){dest.f.c17_concha=1;snd('door');shake=Math.max(shake,4)}}catch(e){}}}
+
+/* --- el dibujo --- */
+function dbDibFigura(x,y,w,h,f,col,alto){// una llama de cera, sin llama: la mecha cortada
+  ctx.save();ctx.translate(x+w/2,y+h);ctx.scale(f||1,1);const hh=h*(alto==null?1:alto);
+  ctx.fillStyle=col;ctx.beginPath();ctx.moveTo(-w/2,0);ctx.lineTo(-w/2+1,-hh*.62);ctx.quadraticCurveTo(-w/2,-hh,0,-hh-3);ctx.quadraticCurveTo(w/2,-hh,w/2-1,-hh*.62);ctx.lineTo(w/2,0);ctx.closePath();ctx.fill();
+  ctx.strokeStyle='rgba(90,70,50,.55)';ctx.lineWidth=1.2;ctx.stroke();
+  if(alto==null||alto>.7){ctx.fillStyle='rgba(60,44,30,.75)';ctx.fillRect(1,-hh*.7,2.5,2.5);ctx.fillRect(5,-hh*.7,2.5,2.5);
+    ctx.strokeStyle='#3a2a1c';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(0,-hh-3);ctx.lineTo(1,-hh-7);ctx.stroke();
+    ctx.fillStyle='rgba(255,255,255,.25)';ctx.fillRect(-w/2+3,-hh*.6,2,hh*.45)}
+  ctx.restore()}
+function dbDibDoble(D){if(!c17Vis(D.x-20,D.y-30,D.w+40,D.h+60))return;
+  if(D.st==='sale'){const u=1+D.t/.5;ctx.save();ctx.globalAlpha=.4+.6*u;dbDibFigura(D.x,D.y,D.w,D.h,D.f,'#e6d6bc',u);ctx.restore();return}
+  if(D.st==='funde'){const u=Math.max(0,D.k/.7);dbDibFigura(D.x,D.y,D.w,D.h,D.f,'#e6c8a0',u);ctx.fillStyle='rgba(230,200,160,.7)';ctx.fillRect(D.x-4,D.y+D.h-3,D.w+8,3);return}
+  // quieto: cuanto menos le queda, más brilla de calor y más gotea
+  let col='#e8dac2';if(D.st==='posa'&&D.k<2.2){const a=1-D.k/2.2;col=`rgb(${232+20*a|0},${218-40*a|0},${194-80*a|0})`}
+  dbDibFigura(D.x,D.y,D.w,D.h,D.f,col);
+  if(D.st==='posa'&&D.k<2.2&&Math.sin(time*12)>.6){ctx.fillStyle='#f0c890';ctx.fillRect(D.x+D.w*.3,D.y+D.h*.5+((time*40)%12),2,4)}
+  if(D.st==='posa'&&!D.g){ctx.save();ctx.strokeStyle='rgba(240,230,210,.25)';ctx.setLineDash([3,4]);ctx.beginPath();ctx.moveTo(D.x+D.w/2,D.y+D.h);ctx.lineTo(D.x+D.w/2,D.y+D.h+22);ctx.stroke();ctx.restore()}}
+function dbDibMolde(M){const X=M.x*T,Y=M.y*T;if(!c17Vis(X-40,Y-90,80,100))return;ctx.save();
+  const ab=M.st==='graba'?1:M.abre;
+  // el armario de escayola: dos mitades que se abren, con la forma de una llama por dentro
+  ctx.fillStyle='#4a4440';ctx.fillRect(X-18,Y-4,36,4);
+  for(const s of[-1,1]){ctx.save();ctx.translate(X+s*16,Y-4);ctx.rotate(s*ab*.5);ctx.fillStyle='#d8d2c6';ctx.fillRect(s<0?0:-16,-66,16,66);
+    ctx.strokeStyle='#8a8478';ctx.lineWidth=1.5;ctx.strokeRect(s<0?0:-16,-66,16,66);ctx.fillStyle='#b8b0a2';ctx.fillRect(s<0?4:-12,-60,8,54);ctx.restore()}
+  ctx.fillStyle='#2a2622';ctx.beginPath();ctx.moveTo(X-9,Y-4);ctx.lineTo(X-8,Y-26);ctx.quadraticCurveTo(X,Y-40,X+8,Y-26);ctx.lineTo(X+9,Y-4);ctx.closePath();ctx.fill();
+  if(M.st==='graba'){const u=Math.min(1,M.t/DB_REC);ctx.globalCompositeOperation='lighter';ctx.fillStyle='rgba(255,236,200,.25)';ctx.beginPath();ctx.arc(X,Y-34,30+4*Math.sin(time*10),0,TAU);ctx.fill();
+    ctx.globalCompositeOperation='source-over';
+    // la grabación: un reloj de escayola sobre quien graba
+    const l=M.who;if(l){const cx=l.x+l.w/2,cy=l.y-16;ctx.strokeStyle='rgba(20,16,12,.6)';ctx.lineWidth=5;ctx.beginPath();ctx.arc(cx,cy,8,0,TAU);ctx.stroke();
+      ctx.strokeStyle='#f4eee0';ctx.lineWidth=3;ctx.beginPath();ctx.arc(cx,cy,8,-Math.PI/2,-Math.PI/2+TAU*(1-u));ctx.stroke();
+      if(Math.random()<.15)burst(cx,l.y+l.h-4,'#e8e2d4',1,40)}}
+  else if(!M.doble&&!M.jefe){ctx.fillStyle='#f4eee0';ctx.globalAlpha=.35+.25*Math.sin(time*4+M.x);ctx.font='10px sans-serif';ctx.textAlign='center';ctx.fillText('✦',X,Y-74);ctx.globalAlpha=1}
+  ctx.restore()}
+function dbDibLosa(L){const X=L.x*T,Y=L.y*T,w=L.w*T;if(!c17Vis(X-10,Y-20,w+20,30))return;const b=L.baja*3;
+  ctx.fillStyle='#2a2420';ctx.fillRect(X+2,Y-1,w-4,4);ctx.fillStyle=L.on?'#b8a070':'#8a7a5a';ctx.fillRect(X+4,Y-5+b,w-8,5);
+  ctx.fillStyle='rgba(0,0,0,.35)';ctx.fillRect(X+4,Y+b,w-8,1);ctx.fillStyle=L.on?'#ffe0a0':'#5a4c38';ctx.fillRect(X+w/2-3,Y-4+b,6,2)}
+function dbDibComp(G){const X=G.x*T,Y=G.y*T,Hc=G.h*T;if(!c17Vis(X-10,Y-10,T+20,Hc+20))return;const hh=Hc*(1-G.a);ctx.save();
+  // una compuerta de tablones con el contrapeso a un lado: la cadena tira de ella hacia arriba
+  ctx.fillStyle='#1a1410';ctx.fillRect(X-3,Y,3,Hc);ctx.fillRect(X+T,Y,3,Hc);
+  ctx.fillStyle='#5a4630';ctx.fillRect(X+2,Y,T-4,hh);ctx.strokeStyle='#2a1e12';ctx.lineWidth=2;for(let j=8;j<hh;j+=12){ctx.beginPath();ctx.moveTo(X+2,Y+j);ctx.lineTo(X+T-2,Y+j);ctx.stroke()}
+  ctx.fillStyle='#6a6a70';for(const f of[.15,.85])if(hh>Hc*f)ctx.fillRect(X+2,Y+hh*f,T-4,3);
+  if(hh>6){ctx.fillStyle='#3a2c20';for(let i=0;i<4;i++)ctx.fillRect(X+3+i*7,Y+hh-6,4,6)}
+  // la cuña: un taco de madera clavado bajo el borde, para que no baje
+  if(G.cuna&&dest.f[G.cuna]&&G.a>.9){ctx.fillStyle='#8a6a44';ctx.beginPath();ctx.moveTo(X+2,Y+hh+2);ctx.lineTo(X+T-2,Y+hh+2);ctx.lineTo(X+T/2,Y+hh+12);ctx.closePath();ctx.fill()}
+  ctx.strokeStyle='#8a8a90';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(X+T/2,Y);ctx.lineTo(X+T/2,Y-8);ctx.stroke();ctx.restore()}
+function vgDibujar(){for(const v of C17VG){const X=v.x*T,Y=v.y*T;if(!c17Vis(X-30,Y-30,60,60))continue;ctx.save();
+    ctx.fillStyle='#3a2c22';ctx.fillRect(X-22,Y-12,44,5);
+    ctx.translate(X,Y);ctx.fillStyle='#d6ccbc';ctx.beginPath();ctx.ellipse(0,6,13,15,0,0,TAU);ctx.fill();ctx.fillRect(-9,16,18,6);
+    ctx.strokeStyle='#8a8070';ctx.lineWidth=1.2;ctx.beginPath();ctx.ellipse(0,6,13,15,0,0,TAU);ctx.stroke();
+    const ojo=v.aturd>0?'#6a6258':v.av>0?(Math.sin(time*30)>0?'#ff7040':'#ffd080'):'#3a3028';
+    ctx.fillStyle=ojo;ctx.fillRect(-6+2*v.mira,2,4,3);ctx.fillRect(3+2*v.mira,2,4,3);
+    if(v.aturd>0){ctx.fillStyle='#e8dcc8';ctx.fillRect(-9,0,18,6)}
+    ctx.fillStyle='#5a4a3a';ctx.fillRect(-3+v.mira,12,6,v.av>0?4:2);ctx.restore()}
+  for(const g of C17_GOTAS){ctx.fillStyle='#ffb050';ctx.beginPath();ctx.arc(g.x,g.y,5,0,TAU);ctx.fill();ctx.fillStyle='rgba(255,220,150,.6)';ctx.beginPath();ctx.arc(g.x-1,g.y-1,2,0,TAU);ctx.fill()}}
+function c17Dibujar(){if(!c17Vis(C17.x0*T,C17.y0*T,(C17.x1-C17.x0)*T,(C17.y1-C17.y0)*T)&&!c17Vis(246*T,986*T,8*T,10*T))return;ctx.save();
+  // la concha del apuntador, en la orilla este de El Escenario
+  if(!dest.f.c17_concha&&c17Vis(246*T,986*T,8*T,10*T)){const X=251*T,Y=993*T;ctx.fillStyle='#3a2a24';ctx.beginPath();ctx.arc(X,Y,T*.95,Math.PI,0);ctx.fill();
+    ctx.strokeStyle='#6a4a38';ctx.lineWidth=2;for(let i=1;i<5;i++){ctx.beginPath();ctx.arc(X,Y,T*.95*i/5+3,Math.PI,0);ctx.stroke()}
+    if(beaten.linternista){ctx.fillStyle='#ffd890';ctx.globalAlpha=.4+.3*Math.sin(time*4);ctx.font='10px sans-serif';ctx.textAlign='center';ctx.fillText('↓',X,Y-T*1.3);ctx.globalAlpha=1}}
+  for(const G of DB_COMP)dbDibComp(G);
+  for(const L of DB_LOSAS)dbDibLosa(L);
+  for(const M of DB_MOLDES)dbDibMolde(M);
+  for(const D of DB_DOBLES)dbDibDoble(D);
+  vgDibujar();
+  for(const a of C17_CARAS){if(dest.f['c17_c'+a.k])continue;const X=a.x*T,Y=a.y*T+Math.sin(time*2+a.k)*2;if(!c17Vis(X-20,Y-30,40,50))continue;
+    ctx.save();ctx.translate(X,Y);ctx.globalCompositeOperation='lighter';ctx.fillStyle='rgba(255,245,225,.2)';ctx.beginPath();ctx.arc(0,0,16+2*Math.sin(time*3),0,TAU);ctx.fill();ctx.globalCompositeOperation='source-over';
+    ctx.fillStyle='#eae4d8';ctx.beginPath();ctx.ellipse(0,0,9,12,0,0,TAU);ctx.fill();ctx.strokeStyle='#9a9284';ctx.lineWidth=1;ctx.stroke();
+    ctx.strokeStyle='#7a7264';ctx.beginPath();ctx.moveTo(-5,-2);ctx.lineTo(-2,-2);ctx.moveTo(2,-2);ctx.lineTo(5,-2);ctx.moveTo(-3,5);ctx.quadraticCurveTo(0,7,3,5);ctx.stroke();ctx.restore()}
+  ctx.restore()}
+{const f0=drawEnemies;drawEnemies=function(){try{c17Dibujar()}catch(e){}return f0.apply(this,arguments)}}
+
+const C17_MIS=capitulo({
+  id:'c17',nivel:4,H0:1144,
+  tallar(){
+    // la concha del apuntador: de la orilla este de El Escenario a La Ventanilla
+    rect(250,994,2,8,0);
+    // La Ventanilla, el pasillo de arriba de La Escalera de Vitrinas y El Taller de Escayola
+    rect(248,1002,25,8,0);rect(269,1002,29,8,0);
+    // La Escalera de Vitrinas (con el nicho de una cara) y La Sala de Posado
+    rect(276,1010,7,37,0);rect(283,1026,6,3,0);rect(249,1047,37,8,0);
+    // El Pozo de Cera, hasta la Galería
+    rect(249,1055,4,35,0);
+    // la Galería de Ilustres y El Almacén de Bustos: un pasillo largo con un foso hondo que no se salta (la pared del oeste,
+    // con pinchos, no se trepa; caer no duele: se sale trepando por el este)
+    rect(140,1090,123,10,0);rect(220,1100,16,9,0);rect(220,1100,1,9,2);
+    // la bajada del almacén, Las Dos Manos (con su foso) y la antesala
+    rect(140,1100,4,19,0);rect(135,1119,74,10,0);rect(153,1129,16,9,0);rect(168,1129,1,9,2);
+    // El Taller de Vaciado
+    rect(209,1116,37,13,0);
+    // el atajo: de la compuerta del este del taller a la Galería (cerrado hasta vencer a la Ceroplasta)
+    rect(247,1125,11,4,0);rect(258,1101,3,28,0);
+    // las compuertas empiezan cerradas
+    for(const G of DB_COMP)rect(G.x,G.y,1,G.h,1);
+    for(const[x,y,w]of[
+      // La Escalera de Vitrinas: repisas a un lado y a otro
+      ...Array.from({length:8},(_,i)=>[i%2?280:276,1014+i*4,3]),[276,1046,3],[280,1050,3],
+      // El Pozo de Cera (y dos repisas debajo, en la Galería, para volver a subir)
+      ...Array.from({length:8},(_,i)=>[i%2?251:249,1059+i*4,2]),[249,1091,2],[251,1095,2],
+      // la bajada del almacén (con dos repisas en Las Dos Manos para volver) y el atajo
+      [140,1104,2],[142,1108,2],[140,1112,2],[142,1116,2],[140,1120,2],[142,1124,2],
+      ...Array.from({length:8},(_,i)=>[258,1104+i*3,3])])plat(x,y,w)},
+  zonas:[['La Concha del Apuntador',250,994,2,8,'ventanilla'],['La Ventanilla',248,1002,21,9,'ventanilla'],['El Taller de Escayola',283,1002,15,9,'escayola'],
+    ['La Escalera de Vitrinas',269,1002,14,45,'vitrinas'],['El Nicho de las Caras',283,1025,6,5,'vitrinas'],['La Sala de Posado',249,1047,37,9,'posado'],
+    ['El Pozo de Cera',249,1056,4,34,'vitrinas'],['La Galería de Ilustres',200,1090,63,20,'ilustres'],['El Almacén de Bustos',140,1090,60,12,'almacen'],
+    ['La Bajada del Almacén',140,1102,4,17,'almacen'],['Las Dos Manos',135,1119,54,20,'dosmanos'],['La Antesala del Vaciado',189,1119,19,11,'dosmanos'],
+    ['El Taller de Vaciado',208,1115,38,15,'vaciado'],['La Escalera de Servicio',247,1101,14,28,'ilustres']],
+  temas:{
+    ventanilla:{pal:{skyT:'#1c1a18',skyB:'#060505',far:'#2c2a26',mid:'#1c1a18',near:'#100f0d',fog:'#b8b0a0',ray:'#f4efe4',dark:'#030303',moss:'#7a7466',rim:'#423e36',acc:'#f0dcb0'},
+      musica:{root:45,sc:'mix',bpm:66,ch:[[0,2,4],[3,5,7],[4,6,8],[0,2,4]],mel:'pluck',den:.06,bass:'drone',pad:.2,choir:.08},base:'cera',fam:'piedra'},
+    escayola:{pal:{skyT:'#22201e',skyB:'#080707',far:'#34302c',mid:'#22201e',near:'#151311',fog:'#d0c8bc',ray:'#fffaf0',dark:'#040404',moss:'#8a8478',rim:'#4c4640',acc:'#ffe4b0'},
+      musica:{root:48,sc:'ion',bpm:58,ch:[[0,2,4],[5,7,9],[3,5,7],[4,6,8]],mel:'bell',den:.05,bass:'drone',pad:.24,choir:.1},base:'cera',fam:'piedra'},
+    vitrinas:{pal:{skyT:'#161a1c',skyB:'#040506',far:'#222a2c',mid:'#161a1c',near:'#0c0f10',fog:'#98a8ac',ray:'#e8f4f6',dark:'#020303',moss:'#5e6e70',rim:'#2e3a3c',acc:'#e8d8a8'},base:'raiz',fam:'piedra'},
+    posado:{pal:{skyT:'#1e1814',skyB:'#070504',far:'#30261e',mid:'#1e1814',near:'#120e0b',fog:'#c0a890',ray:'#fff0dc',dark:'#030202',moss:'#86705a',rim:'#4a3a2c',acc:'#ffd8a0'},
+      musica:{root:43,sc:'dor',bpm:76,ch:[[0,2,4],[3,5,7],[1,3,5],[4,6,8]],mel:'box',den:.08,bass:'pulse',pad:.14,choir:.08},base:'cera',fam:'piedra'},
+    ilustres:{pal:{skyT:'#1a1618',skyB:'#060506',far:'#2a2428',mid:'#1a1618',near:'#100d0f',fog:'#b0a0a8',ray:'#f6eef2',dark:'#030203',moss:'#726068',rim:'#3c3238',acc:'#f4dca8'},
+      musica:{root:40,sc:'aeo',bpm:70,ch:[[0,2,4],[5,7,9],[3,5,7],[4,6,8]],mel:'flute',den:.07,bass:'drone',pad:.2,choir:.16},base:'cera',fam:'piedra'},
+    almacen:{pal:{skyT:'#1c1612',skyB:'#060403',far:'#2c221a',mid:'#1c1612',near:'#110d0a',fog:'#b09478',ray:'#f8e8d4',dark:'#030202',moss:'#7a6450',rim:'#463628',acc:'#ffc880'},
+      musica:{root:38,sc:'phr',bpm:92,ch:[[0,2,4],[1,3,5],[4,6,8],[0,2,4]],mel:'pluck',den:.1,bass:'pulse',pad:.1,choir:.08},base:'raiz',fam:'piedra'},
+    dosmanos:{pal:{skyT:'#181414',skyB:'#050404',far:'#282020',mid:'#181414',near:'#0e0c0c',fog:'#a89090',ray:'#f4e8e8',dark:'#030202',moss:'#6e5a5a',rim:'#3a2e2e',acc:'#f0d0a0'},
+      musica:{root:41,sc:'dor',bpm:84,ch:[[0,2,4],[3,5,7],[5,7,9],[4,6,8]],mel:'bell',den:.08,bass:'drone',pad:.16,choir:.12},base:'cera',fam:'piedra'},
+    vaciado:{pal:{skyT:'#24140c',skyB:'#080403',far:'#381e12',mid:'#24140c',near:'#160c07',fog:'#d09068',ray:'#ffe4cc',dark:'#050201',moss:'#a05a38',rim:'#5c2e18',acc:'#ffc068'},
+      musica:{root:39,sc:'phr',bpm:112,ch:[[0,2,4],[1,3,5],[5,7,9],[0,2,4]],mel:'box',den:.13,bass:'pulse',pad:.1,choir:.18},base:'cera',fam:'piedra'}},
+  lant:[[252,1009],[253,1099],[146,1099],[198,1128]],
+  tabs:[[260,1009,'Escrito con lápiz graso sobre la escayola: «Golpea el molde y haz lo que quieras que haga tu doble. Lo repetirá por el mismo sitio».'],
+    [278,1054,'Una nota clavada en la pared: «La compuerta pide las dos losas a la vez. Una para ti y otra para tu doble».'],
+    [244,1099,'Un aviso del obrador: «Mientras el molde graba, un golpe de aguja corta la grabación. El doble se queda quieto donde lo cortaste, aunque sea en el aire».'],
+    [139,1128,'Una lista de tareas, con letra apretada: «Dos manos, dos moldes. Uno para pisar el aire y otro para pisar la losa».']],
+  carteles:[['→ El Taller de Escayola',279,1009.4],['← El Taller de Vaciado',206,1128.4]],
+  // ninguna criatura junto a un farol, a Escayola, donde se aterriza o en las salas de moldes
+  enem:[['f',279,1036],['j',206,1099]],
+  puertas:[{r:[250,993,2,1],abierta:()=>!!(beaten.linternista&&dest.f.c17_concha),col:'#3a2a24',dib:'losa',
+      aviso:['El Obrador de los Dobles','La trampilla de la concha se abre. Abajo huele a escayola mojada y a cera tibia.']},
+    {r:[258,1100,3,1],abierta:()=>!!beaten.ceroplasta,col:'#2a2420',dib:'losa'},
+    {r:[246,1125,1,4],abierta:()=>!!beaten.ceroplasta,col:'#3a2c22',dib:'compuerta',
+      aviso:['El atajo','En El Taller de Vaciado se abre la compuerta del este: una escalera sube a la Galería de Ilustres.']}],
+  vecino:{id:'escayola',name:'Escayola, la moldeadora',tx:292,ty:1009,voz:{g:'f',e:'mayor'},
+    spec:{e:'cera',cera:'#efeae0',ropa:'#7a7a82',ropa2:'#4c4c54',acc:'mazo',extra:'delantal',ojo:'#f4e8c8',esc:.98},
+    bark:['(Se sacude polvo blanco de las manos. Vuelve a salir.)','La escayola guarda lo que toca. Por eso hay que tener cuidado con lo que le das.','Un doble no respira. Pero desde la calle no se nota.'],
+    lineas(){
+      if(hecha('c17_caras'))return{casa:['Las he dejado en sus casas, en la mesa, no en la ventana.','Que sepan que se apagaron. Que las lloren, que ya iba siendo hora.'],
+        romper:['Tres moldes rotos. Ya nadie podrá vaciar esas caras.','Me duele la mano de romper. Me dolía más tenerlas.'],
+        dobles:['He vaciado tres dobles nuevos, bien hechos, y los he puesto en sus ventanas.','Un engaño más. Pero en esas casas hay niños. No sé si hago bien.'],
+        guardar:['Las guardo. Alguien vendrá a preguntar algún día.','Y entonces se las daré, y le diré la verdad.']}[misSt('c17_caras').v]||['…'];
+      if(beaten.ceroplasta&&c17Caras()>=3)return['La Ceroplasta ya no vacía. Y tú traes las tres caras.','Siéntate, que te digo de quién son.'];
+      if(dest.f.es_hablo)return['Busca tres caras: tres moldes con su nombre a lápiz por dentro.',
+        'Una se cayó por la Escalera de Vitrinas, a un nicho del este. Otra quedó colgada encima del foso de la Galería de Ilustres. La tercera quedó colgada en lo alto del almacén, entre los bustos: desde el suelo no llega nadie.',
+        'Golpea un molde y te graba. Lo que hagas, tu doble lo repite. Otro golpe de aguja corta la grabación, y el doble se queda donde lo cortaste, aunque sea en el aire.',
+        'Los dobles pesan: pisan las losas. Y se pueden pisar. Pero se funden: no te entretengas.',
+        'La Ceroplasta está en El Taller de Vaciado, al fondo de Las Dos Manos. Es blanda: si no la recueces en el horno, tus golpes se le quedan en abolladuras.'];
+      dest.f.es_hablo=1;
+      return['(Una vela ancha de cera muy blanca, con un mazo de madera al cinto y el delantal tieso de escayola.)','¿Bajas por la concha? Por ahí bajaban los pedidos. Uno cada vez que se apagaba alguien.',
+        'Yo hacía los moldes. Me decían que eran para la Galería de Ilustres: caras de gente importante, para que no se olvidaran.',
+        'Les sacaba la cara mientras dormían. La Ceroplasta vaciaba la cera en mis moldes y salía un doble.',
+        'Cuando una se apagaba, su doble aparecía en su ventana. Desde la calle seguía ahí. Nadie la echaba de menos.',
+        'Se me cayeron tres caras cuando bajé corriendo. Tráemelas.']}},
+  mision:MB('c17_caras','escayola',{t:'Las caras que faltan',cond:()=>!!dest.f.es_hablo,
+    res:'Escayola hacía los moldes de las caras con que la Ceroplasta vaciaba los dobles de las apagadas. Se le cayeron tres.',
+    of:['Una en un nicho de la Escalera de Vitrinas, otra sobre el foso de la Galería de Ilustres y otra en lo alto del almacén de bustos.','Un doble cortado en el aire es un peldaño.'],
+    pasos:[{txt:'Recoge las tres caras de escayola',ok:()=>c17Caras()>=3},
+      {txt:'Vence a la Ceroplasta, en El Taller de Vaciado',ok:()=>!!beaten.ceroplasta},
+      {txt:'Vuelve con Escayola, a su taller',ok:()=>zone==='El Taller de Escayola'}],
+    cie:['Lumbre Chica. El tío Cerillo. Alhucema. Las tres, en sus ventanas, de cera.','Sus casas no saben nada. ¿Qué hacemos con las caras?'],
+    q:'Escayola tiene las tres caras. ¿Qué le dices?',
+    fin:[['Llévalas a sus casas y que sepan la verdad','casa',{faro:1,cera:1},270,1],
+      ['Rómpelas','romper',{ceniza:2},270],
+      ['Vacía dobles nuevos para sus ventanas','dobles',{cera:2},270,1],
+      ['Guárdalas hasta que alguien pregunte','guardar',{faro:2},270]]}),
+  etapa:{n:'Capítulo XVII',t:'El Obrador de los Dobles',ep:'«Nadie las echó de menos: seguían en la ventana.»',au:'Escayola',
+    r:'Debajo del teatro, los pedidos acababan en un obrador de cera. Allí la Ceroplasta vaciaba dobles de las apagadas con la cara que les sacaban dormidas, y los ponía en sus ventanas. Desde la calle seguían ahí. Nadie las echaba de menos.'},
+  abierto:()=>!!beaten.linternista,
+  hecho:()=>!!beaten.ceroplasta,
+  antes:()=>!beaten.nevisca,
+  objetivo(){
+    if(!dest.f.c17_concha)return['En la orilla este de El Escenario, ponte sobre la concha del apuntador y pulsa ↓',251,992];
+    if(!dest.f.cap_c17)return['Baja por la trampilla de la concha del apuntador',251,1001];
+    if(!dest.f.c17_g1)return['En La Ventanilla, golpea el molde y ve a la losa: tu doble lo repetirá y la compuerta se abrirá',263,1009];
+    if(!dest.f.es_hablo)return['Al este de La Ventanilla, alguien trabaja entre moldes de escayola',292,1009];
+    if(!beaten.ceroplasta&&(dest.f.c17_g4||['La Antesala del Vaciado','El Taller de Vaciado'].includes(zone)))return['Al este de Las Dos Manos, en El Taller de Vaciado, la Ceroplasta vacía dobles',207,1128];
+    if(['Las Dos Manos','La Bajada del Almacén'].includes(zone))return['Las Dos Manos: un doble para pisar el aire sobre el foso y otro para pisar la losa',171,1128];
+    if(dest.f.c17_g3)return['Baja por La Bajada del Almacén hasta Las Dos Manos',141,1128];
+    if(['El Almacén de Bustos'].includes(zone)||(zone==='La Galería de Ilustres'&&p.x/T<221))return['Deja un doble en la losa de los bustos y corre a la compuerta del oeste',152,1099];
+    if(zone==='La Galería de Ilustres')return['Cruza el foso de la Galería: corta la grabación en el aire y pisa a tu doble',220,1099];
+    if(dest.f.c17_g2)return['Baja por El Pozo de Cera hasta La Galería de Ilustres',251,1099];
+    return['Baja por La Escalera de Vitrinas a La Sala de Posado y abre su compuerta',254,1054]},
+  entra:1
+});
+ECHO.ceroplasta=[207,1128];
+NPC_BARK.escayola=NPC_BARK.escayola||[];
+
+/* ---------- la Ceroplasta: jefa mediana del capítulo XVII ----------
+   Una vela ancha y baja de cera rosada, con mandil de cuero lleno de espátulas, la mecha recortada a ras y una lupa
+   de joyero en un ojo. Es blanda: los golpes se le quedan en abolladuras que se alisa con el pulgar (sólo le duele un
+   tercio). Al fondo de su taller hay un molde y la losa del horno de recocer: si un doble tuyo pisa la losa, el horno
+   se enciende, ella se vidria y cada golpe le hace daño entero y la agrieta.
+   Mecánicas propias (ningún otro jefe las usa):
+   · el raspado: no soporta el horno encendido; va a por tu doble y lo raspa de la losa.
+   · los alfileres: un abanico de alfileres largos; los que se clavan en la pared son repisas finas un rato, los que
+     se clavan en el suelo pinchan un momento.
+   · el compás: marca tu sitio y cierra un compás gigante desde los lados a la altura del pecho (se salta o se sale).
+   · ¡quieta!: la pose. Durante un segundo, si te mueves, saltas o atacas, te salpica cera.
+   · segunda mitad, el alfiletero: llueven alfileres del techo en hileras, con huecos.
+   Animaciones propias: la lupa que destella, la abolladura que se alisa, el vidriado que brilla y se agrieta, el
+   compás que se abre y se cierra, los alfileres que vibran clavados y el raspado con la espátula. */
+const CQX0=209*T,CQX1=246*T,CQFL=1129*T,CQTE=1116*T;
+const cqDf=()=>c17Df();
+const CQ_ALF=[];               // alfileres: volando, clavados en pared (repisa) o en suelo (pinchan)
+function cqVidriada(b){return(b.cpVid||0)>.6}
+function cqHorno(){return CQ_L.on}
+// los alfileres en vuelo y clavados
+function cqAlfiler(x,y,vx,vy,o){CQ_ALF.push(Object.assign({x,y,vx,vy,st:'vuela',t:0},o||{}))}
+function cqTickAlf(dt,J){const dif=cqDf();
+  for(const A of CQ_ALF){A.t+=dt;
+    if(A.st==='vuela'){if(A.g)A.vy+=A.g*dt;const n=4;for(let s=0;s<n&&A.st==='vuela';s++){A.x+=A.vx*dt/n;A.y+=A.vy*dt/n;
+        const tx=Math.floor(A.x/T),ty=Math.floor(A.y/T);
+        if(solid(get(tx,ty))){
+          if(Math.abs(A.vx)>Math.abs(A.vy)&&!solid(get(tx-Math.sign(A.vx),ty))){A.st='pared';A.k=[4.5,4,3.5][dif];A.x=A.vx>0?tx*T:(tx+1)*T;A.d=Math.sign(A.vx);sfx(1200,.05,'square',.02,900)}
+          else if(A.vy>0){A.st='suelo';A.k=[1.2,1.35,1.5][dif];A.y=ty*T;sfx(1000,.05,'square',.02,700)}
+          else A.fin=1}}
+      const c={x:A.x-5,y:A.y-5,w:10,h:10};for(const l of J)if(ov(l,c)){c17Danar(l,A.x,'alfiler');A.fin=1}
+      if(A.t>3||A.x<CQX0-T||A.x>CQX1+T)A.fin=1}
+    else if(A.st==='pared'){A.k-=dt;if(A.k<=0)A.fin=1}
+    else if(A.st==='suelo'){A.k-=dt;const c={x:A.x-4,y:A.y-20,w:8,h:20};for(const l of J)if(ov(l,c))c17Danar(l,A.x,'alfiler');if(A.k<=0)A.fin=1}}
+  for(let i=CQ_ALF.length-1;i>=0;i--)if(CQ_ALF[i].fin)CQ_ALF.splice(i,1);
+  // las repisas de alfiler: se pisan por arriba (salen 1,4 casillas de la pared)
+  for(const l of J){const fy=l.y+l.h,cx=l.x+l.w/2;
+    if(l._alf){const A=l._alf;if(A.fin||A.st!=='pared'||l.vy<-60){l._alf=null}else{const x0=A.d>0?A.x-1.4*T:A.x,x1=x0+1.4*T;if(cx<x0-4||cx>x1+4)l._alf=null;else{l.y=A.y-l.h;l.vy=0;l.onG=true}}l._alfPb=l.y+l.h;continue}
+    if(l.vy>=0)for(const A of CQ_ALF){if(A.st!=='pared')continue;const x0=A.d>0?A.x-1.4*T:A.x,x1=x0+1.4*T;const pb=l._alfPb==null?fy:l._alfPb;
+      if(cx>x0-3&&cx<x1+3&&fy>=A.y-2&&fy<=A.y+14&&pb<=A.y+6){l._alf=A;l.y=A.y-l.h;l.vy=0;l.onG=true;break}}
+    l._alfPb=l.y+l.h}}
+capJefe('ceroplasta',{
+  nombre:'la Ceroplasta',voz:{g:'f',e:'mayor'},
+  arena:{gx:208,gy:1119,gh:10,x0:209,x1:245,y0:1116,y1:1129,name:'La Ceroplasta, la que daba cara a las apagadas'},
+  intro:['(Una vela ancha y baja, de cera rosada, alisa con el pulgar la cara de un doble. Lleva una lupa de joyero en un ojo.)',
+    'Quieta ahí. Déjame verte bien. Tienes una cara muy fácil.','Una vela se apaga y nadie tiene por qué enterarse. Yo pongo otra igual en su ventana.',
+    'A ti también te haré un doble. Te quedará precioso.'],
+  corto:['(Se ajusta la lupa. Saca un puñado de alfileres del mandil.)','Quieta ahí.'],
+  crear(A){const b={x:227*T-20,y:CQFL-52,w:40,h:52,max:37,face:-1,st:'anda',k:1.4,mx:227*T,ult:'',ultSt:'',ventanas:1,
+      cpVid:0,cpHornoT:0,cpGrietas:[],cpAbol:[],hpPrev:null,cal:null,pose:0,poseQ:null,lluvia:null,paso:0,muerto:0};return b},
+  ia(b,dt){const f2=b.hp<=b.max/2,J=c17Jug(),sp=c17Spd(),dif=cqDf();b.ventanas=1;
+    // empotrada en una columna (tercera fase): ni ataca ni se mueve, y los golpes le duelen enteros, como vidriada
+    if(b.cpEmp>0){b.hpPrev=b.hp;b.mx=b.x+20;b.st='anda';b.k=Math.max(b.k,.6);b.cal=null;b.alfO=null;b.lluvia=null;cqTickAlf(dt,J);return}
+    if(!b.guia){b.guia=1;if(typeof gtip==='function'&&typeof guideOn==='function'&&guideOn())gtip('boss_ceroplasta','Es blanda: sólo le duele un tercio. Golpea el molde del fondo y deja un doble en la losa: el horno la vidria y le duele entero.')}
+    if(f2&&!b.f2){b.f2=1;say('La Ceroplasta','¡Basta de posar! A ver cómo te quedas con alfileres.',2.4);shake=Math.max(shake,6);snd('toll',36)}
+    // el horno: con un doble en la losa, se vidria; sin él, se reblandece
+    const horno=cqHorno();b.cpVid=Math.max(0,Math.min(1,b.cpVid+(horno?dt*1.6:-dt*1.1)));if(horno)b.cpHornoT+=dt;else b.cpHornoT=0;
+    // lo que le hacen los golpes: blanda, sólo un tercio (y la abolladura se le alisa); vidriada, entero (y se agrieta)
+    if(b.hpPrev==null)b.hpPrev=b.hp;
+    if(b.hp<b.hpPrev&&b.hp>0){const per=b.hpPrev-b.hp;
+      if(!cqVidriada(b)){b.hp=Math.min(b.max,b.hp+per*2/3);b.cpAbol.push({x:(Math.random()-.5)*24,y:-12-Math.random()*30,t:1.2});sfx(160,.15,'sine',.04,110);
+        if(!dest.f.c17_blanda){dest.f.c17_blanda=1;say('Blanda','Tus golpes se le quedan en abolladuras. Recuécela: un doble en la losa del horno.',3.2)}}
+      else{b.cpGrietas.push({x:(Math.random()-.5)*28,y:-10-Math.random()*36,a:Math.random()*TAU});if(b.cpGrietas.length>9)b.cpGrietas.shift();snd('hit',true)}}
+    b.hpPrev=b.hp;
+    for(const a of b.cpAbol)a.t-=dt;b.cpAbol=b.cpAbol.filter(a=>a.t>0);
+    if(!cqVidriada(b)&&b.cpGrietas.length&&Math.random()<dt*.8)b.cpGrietas.shift();
+    const blanco=J.length?J.reduce((a,l)=>Math.abs(l.x+l.w/2-b.mx)<Math.abs(a.x+a.w/2-b.mx)?l:a,J[0]):p;
+    const v=[2.2,2.6,3][dif]*(f2?1.15:1)*sp*T;
+    if(b.st==='anda'){b.k-=dt;
+      // se pone a unas tres casillas de la llama más cercana
+      const bx=blanco.x+blanco.w/2,want=bx+(b.mx<bx?-3:3)*T,d=Math.max(CQX0+1.5*T,Math.min(CQX1-1.5*T,want))-b.mx;
+      if(Math.abs(d)>6){b.mx+=Math.sign(d)*Math.min(Math.abs(d),v*dt);b.paso+=v*dt/T}
+      b.face=bx<b.mx?-1:1;
+      if(horno&&b.cpHornoT>[3.7,3.1,2.7][dif]&&CQ_L.on){b.st='rasp_va';b.cpRasp=DB_DOBLES.find(D=>dbSolido(D)&&dbPisa(CQ_L,D.x,D.w,D.y+D.h))||null;
+        say('La Ceroplasta','¡Ese horno! ¿Quién me ha puesto ese doble ahí?',1.8);sfx(300,.3,'sawtooth',.03,200)}
+      else if(b.k<=0)cqElegir(b,f2,blanco)}
+    else if(b.st==='rasp_va'){const D=b.cpRasp;if(!D||!dbSolido(D)){b.st='anda';b.k=.8/sp}else{
+        const tx=D.x+D.w/2-b.face*1.2*T,d=tx-b.mx;b.face=Math.sign(D.x+D.w/2-b.mx)||1;b.mx+=Math.sign(d)*Math.min(Math.abs(d),[5,6,7][dif]*sp*T*dt);b.paso+=dt*6;
+        for(const l of J)if(ov(l,{x:b.mx-20,y:CQFL-52,w:40,h:52}))c17Danar(l,b.mx,'raspado');
+        if(Math.abs(d)<8){b.st='rasp';b.k=[.95,.8,.7][dif]/sp}}}
+    else if(b.st==='rasp'){b.k-=dt;if(b.k<=0){const D=b.cpRasp;if(D&&dbSolido(D)){dbFunde(D);burst(D.x+D.w/2,D.y+D.h/2,'#f0dcc0',16,200);snd('boom')}b.cpRasp=null;b.st='anda';b.k=[1.4,1.2,1][dif]/sp}}
+    else if(b.st==='alf_av'){b.k-=dt;if(b.k<=0){const O=b.alfO,ox=O.x,oy=O.y,tt=[.78,.7,.62][dif]/sp,g=1500;
+        for(const x of O.xs){const dy=CQFL-2-oy;cqAlfiler(ox,oy,(x-ox)/tt,(dy-.5*g*tt*tt)/tt,{g,lob:1,tx:x})}
+        cqAlfiler(ox,CQFL-40,b.face*[620,680,740][dif]*sp,0)
+        snd('whoosh');b.alfO=null;b.st='anda';b.k=[1.35,1.25,1.1][dif]/sp}}
+    else if(b.st==='cal_av'){b.k-=dt;if(b.k<=0){b.st='cal';b.k=.34;sfx(1400,.06,'square',.03,1800)}}
+    else if(b.st==='cal'){b.k-=dt;const u=1-Math.max(0,b.k)/.34,C=b.cal,abre=(4.2-3.9*u*u)*T;
+      for(const l of J){const cx=l.x+l.w/2,top=l.y,bot=l.y+l.h;if(Math.abs(cx-C.x)<4.2*T&&Math.abs(cx-C.x)>abre-12&&bot>CQFL-28&&top<CQFL-6)c17Danar(l,C.x,'compas')}
+      if(b.k<=0){snd('hit');b.cal=null;b.st='anda';b.k=[1.3,1.1,.95][dif]/sp}}
+    else if(b.st==='pose_av'){b.k-=dt;if(b.k<=0){b.st='pose';b.k=1;b.poseQ=new Set();sfx(900,.4,'sine',.03,880)}}
+    else if(b.st==='pose'){b.k-=dt;
+      for(const l of J){if(b.poseQ.has(l))continue;if(Math.abs(l.vx||0)>40||l.vy<-60||l.atk>0||(l.dash>0)){b.poseQ.add(l);
+          const ox=b.mx+b.face*10,oy=CQFL-44,tx=l.x+l.w/2,ty=l.y+l.h/2;C17_GOTAS.push({x:ox,y:oy,vx:(tx-ox)/.3,vy:(ty-oy)/.3-.5*900*.3,g:900,t:0,jefe:1});sfx(400,.12,'triangle',.04,200)}}
+      if(b.k<=0){b.st='anda';b.k=[1.2,1,.85][dif]/sp;b.poseQ=null}}
+    else if(b.st==='lluvia_av'){b.k-=dt;if(b.k<=0){const L=b.lluvia;for(const x of L.cols)cqAlfiler(x,CQTE+T*.6,0,[900,1000,1100][dif]*sp,{caer:1});snd('whoosh');b.lluvia=null;b.st='anda';b.k=[1.5,1.3,1.1][dif]/sp}}
+    b.x=b.mx-20;b.y=CQFL-52;
+    cqTickAlf(dt,J);
+    },
+  muere(b,dt){b.muerto+=dt;b.st='muere';b.cal=null;b.lluvia=null;CQ_ALF.length=0;b.x=b.mx-20;b.y=CQFL-52+Math.min(16,b.muerto*18)},
+  limpiar(b){b.cal=null;b.lluvia=null;CQ_ALF.length=0;for(const l of c17Jug())l._alf=null},
+  fin(b){this.limpiar(b);if(typeof ambarSoltar==='function')ambarSoltar(227*T,CQFL-3*T,50);
+    startTalk('La Ceroplasta',['(Se sienta en el suelo del taller, blanda, con la lupa en la mano. Alrededor, dobles a medio vaciar.)',
+      '… Me pagaban por cara. Una cara, un doble, un pedido menos en el tubo.','Nadie me dijo nunca quién los pedía. Llegaban con el sello de tres colores y ya.',
+      'Pero los dobles no los subía yo. Venían a buscarlos de más abajo, por la noche, en carretillas que no hacían ruido.'],
+      ()=>{flash=.5;say('Capítulo XVII','Se abre la compuerta del este del taller: una escalera sube a la Galería de Ilustres. Escayola querrá saberlo',5);saveGame()})},
+  dibujar(b){cqDibujar(b)},
+  encima(b){}
+});
+function cqElegir(b,f2,blanco){const dif=cqDf(),sp=c17Spd();
+  const op=[['alfileres',.34],['compas',.3],['pose',.2]];if(f2)op.push(['alfiletero',.28]);
+  const ok=op.filter(([k])=>k!==b.ultSt);let tot=0;for(const[,w]of ok)tot+=w;
+  let r=Math.random()*tot,el=ok[0][0];for(const[k,w]of ok){if(r<w){el=k;break}r-=w}
+  b.ultSt=el;
+  if(el==='alfileres'){b.st='alf_av';b.k=[.8,.68,.56][dif]/sp;sfx(1300,.2,'triangle',.02,1600);
+    // apunta con la lupa al empezar: los alfileres caen en abanico donde estabas (se ve la marca en el suelo) y uno va recto,
+    // a la altura de la cabeza, a clavarse en la pared: de pie pasa por encima; si saltas, te da
+    b.face=blanco.x+blanco.w/2<b.mx?-1:1;{const tx=blanco.x+blanco.w/2,n=f2?7:5,xs=[];for(let i=0;i<n;i++)xs.push(Math.max(CQX0+.5*T,Math.min(CQX1-.5*T,tx+(i-(n-1)/2)*1.5*T)));
+      b.alfO={x:b.mx+b.face*12,y:CQFL-46,xs,k0:b.k}}}
+  else if(el==='compas'){b.st='cal_av';b.k=[.9,.8,.7][dif];b.cal={x:blanco.x+blanco.w/2};sfx(600,.3,'square',.02,500)}
+  else if(el==='pose'){b.st='pose_av';b.k=[.75,.62,.55][dif]/sp;say('La Ceroplasta','¡Quieta!',1.3)}
+  else if(el==='alfiletero'){b.st='lluvia_av';b.k=[.95,.8,.7][dif]/sp;
+    // hileras de alfileres cada casilla y media, con dos huecos de tres casillas
+    const cols=[];const h1=211+Math.random()*12,h2=228+Math.random()*12;for(let x=210.5;x<245;x+=1.5)if(Math.abs(x-h1)>1.6&&Math.abs(x-h2)>1.6)cols.push(x*T);
+    b.lluvia={cols};sfx(1500,.3,'triangle',.02,1900)}}
+{const f0=clampCam;clampCam=function(){f0.apply(this,arguments);if(boss&&boss.alive&&boss.kind==='ceroplasta')cam.y=Math.min(H*T-VH,CQFL-VH+3*T)}}
+function cqDibHorno(){const X=244*T,Y=CQFL-3.2*T,on=cqHorno();ctx.save();
+  // el horno de recocer, en la pared del este, sobre la losa
+  ctx.fillStyle='#4a2a1c';ctx.fillRect(X-2.6*T,Y-.6*T,2.6*T,2.2*T);ctx.strokeStyle='#2a160c';ctx.lineWidth=2;for(let j=0;j<3;j++)for(let i=0;i<4;i++)ctx.strokeRect(X-2.6*T+i*.65*T+(j%2)*10,Y-.6*T+j*.7*T,.65*T,.7*T);
+  ctx.fillStyle=on?'#ffb050':'#1a0c06';ctx.beginPath();ctx.arc(X-1.3*T,Y+.9*T,.75*T,Math.PI,0);ctx.fill();
+  if(on){ctx.globalCompositeOperation='lighter';const g=ctx.createRadialGradient(X-1.3*T,Y+.6*T,4,X-1.3*T,Y+.6*T,9*T);g.addColorStop(0,'rgba(255,170,80,.35)');g.addColorStop(1,'rgba(255,120,40,0)');ctx.fillStyle=g;ctx.fillRect(X-12*T,Y-6*T,13*T,10*T);
+    for(let i=0;i<3;i++){ctx.strokeStyle='rgba(255,200,140,.25)';ctx.lineWidth=2;ctx.beginPath();const yy=Y-((time*40+i*20)%60);ctx.moveTo(X-2.2*T,yy);ctx.quadraticCurveTo(X-1.3*T,yy-8,X-.4*T,yy);ctx.stroke()}}
+  ctx.restore()}
+function cqDibAlf(){const b=boss;
+  // la marca: crucecitas de cera en el suelo donde caerán, y el hilo recto a la altura de la cabeza
+  if(b&&b.alive&&b.kind==='ceroplasta'&&b.st==='alf_av'&&b.alfO){const O=b.alfO,u=1-Math.max(0,b.k)/O.k0;ctx.save();ctx.strokeStyle='rgba(255,226,180,'+(.25+.6*u)+')';ctx.lineWidth=2;
+    for(const x of O.xs){const r=5+3*u;ctx.beginPath();ctx.moveTo(x-r,CQFL-2-r*.5);ctx.lineTo(x+r,CQFL-2+r*.5);ctx.moveTo(x+r,CQFL-2-r*.5);ctx.lineTo(x-r,CQFL-2+r*.5);ctx.stroke()}
+    ctx.strokeStyle='rgba(255,236,200,'+(.1+.3*u)+')';ctx.lineWidth=1;ctx.setLineDash([5,7]);ctx.lineDashOffset=-time*40;ctx.beginPath();ctx.moveTo(O.x,CQFL-40);ctx.lineTo(b.face>0?CQX1:CQX0,CQFL-40);ctx.stroke();ctx.restore()}
+  for(const A of CQ_ALF){ctx.save();ctx.strokeStyle='#c8c4bc';ctx.lineWidth=2;ctx.lineCap='round';
+    if(A.st==='vuela'){const s=Math.hypot(A.vx,A.vy)||1,ux=A.vx/s,uy=A.vy/s;ctx.beginPath();ctx.moveTo(A.x-ux*22,A.y-uy*22);ctx.lineTo(A.x,A.y);ctx.stroke();ctx.fillStyle='#e8a040';ctx.beginPath();ctx.arc(A.x-ux*22,A.y-uy*22,3,0,TAU);ctx.fill()}
+    else if(A.st==='pared'){const vib=A.t<.3?Math.sin(A.t*90)*2:0,x0=A.x,x1=A.x-A.d*1.4*T;ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(x0,A.y);ctx.lineTo(x1,A.y+vib);ctx.stroke();ctx.fillStyle='#e8a040';ctx.beginPath();ctx.arc(x1,A.y+vib,3.5,0,TAU);ctx.fill();
+      if(A.k<1&&Math.sin(time*20)>0){ctx.globalAlpha=.5;ctx.stroke()}}
+    else if(A.st==='suelo'){ctx.beginPath();ctx.moveTo(A.x,A.y);ctx.lineTo(A.x,A.y-20);ctx.stroke();ctx.fillStyle='#e8a040';ctx.beginPath();ctx.arc(A.x,A.y-20,3,0,TAU);ctx.fill()}
+    ctx.restore()}}
+function cqDibujar(b){ctx.save();cqDibHorno();
+  // el compás: marca, se abre y se cierra
+  if(b.cal){const C=b.cal,Y=CQFL-18;let abre=4.2*T;if(b.st==='cal'){const u=1-Math.max(0,b.k)/.34;abre=(4.2-3.9*u*u)*T}
+    if(b.st==='cal_av'){ctx.strokeStyle=`rgba(255,220,160,${.4+.3*Math.sin(time*20)})`;ctx.lineWidth=1.5;for(const s of[-1,1]){ctx.beginPath();ctx.moveTo(C.x+s*4.2*T,Y-14);ctx.lineTo(C.x+s*4.2*T,Y+14);ctx.stroke()}
+      ctx.setLineDash([4,5]);ctx.beginPath();ctx.moveTo(C.x-4.2*T,Y);ctx.lineTo(C.x+4.2*T,Y);ctx.stroke();ctx.setLineDash([])}
+    const py=CQTE+T;ctx.strokeStyle='#9a8a6a';ctx.lineWidth=5;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(C.x-abre,Y);ctx.lineTo(C.x,py);ctx.lineTo(C.x+abre,Y);ctx.stroke();
+    ctx.fillStyle='#c8b080';ctx.beginPath();ctx.arc(C.x,py,6,0,TAU);ctx.fill();ctx.fillStyle='#e8dcc0';for(const s of[-1,1]){ctx.beginPath();ctx.moveTo(C.x+s*abre,Y-6);ctx.lineTo(C.x+s*(abre-10),Y);ctx.lineTo(C.x+s*abre,Y+6);ctx.fill()}}
+  // el alfiletero: la sombra de cada hilera en el suelo antes de caer
+  if(b.lluvia){ctx.fillStyle=`rgba(40,20,10,${.35+.2*Math.sin(time*18)})`;for(const x of b.lluvia.cols)ctx.fillRect(x-3,CQFL-3,6,3)}
+  cqDibAlf();
+  for(const g of C17_GOTAS)if(g.jefe){ctx.fillStyle='#ffb050';ctx.beginPath();ctx.arc(g.x,g.y,5,0,TAU);ctx.fill()}
+  // la Ceroplasta
+  ctx.save();ctx.translate(b.mx,CQFL);if(b.muerto){ctx.scale(1+Math.min(.25,b.muerto*.2),1-Math.min(.3,b.muerto*.25))}
+  const bal=Math.sin(b.paso*2.6)*1.5,f=b.face;ctx.scale(f,1);
+  const vid=b.cpVid||0;
+  ctx.fillStyle='#e4b8a8';ctx.beginPath();ctx.moveTo(-20,0);ctx.lineTo(-19,-40+bal);ctx.quadraticCurveTo(0,-52+bal,19,-40+bal);ctx.lineTo(20,0);ctx.closePath();ctx.fill();
+  if(vid>0){ctx.fillStyle=`rgba(255,250,240,${.35*vid})`;ctx.beginPath();ctx.moveTo(-14,-6);ctx.lineTo(-13,-38+bal);ctx.lineTo(-9,-40+bal);ctx.lineTo(-10,-6);ctx.closePath();ctx.fill();
+    ctx.strokeStyle=`rgba(255,236,200,${.5*vid})`;ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(-19,-40+bal);ctx.quadraticCurveTo(0,-52+bal,19,-40+bal);ctx.stroke()}
+  for(const a of b.cpAbol){ctx.fillStyle=`rgba(140,80,70,${.5*Math.min(1,a.t)})`;ctx.beginPath();ctx.ellipse(a.x,a.y+bal,5*Math.min(1,a.t),3*Math.min(1,a.t),0,0,TAU);ctx.fill()}
+  ctx.strokeStyle='#5a2a20';ctx.lineWidth=1.2;for(const g of b.cpGrietas){ctx.beginPath();ctx.moveTo(g.x,g.y+bal);ctx.lineTo(g.x+Math.cos(g.a)*7,g.y+bal+Math.sin(g.a)*7);ctx.lineTo(g.x+Math.cos(g.a+.6)*12,g.y+bal+Math.sin(g.a+.6)*12);ctx.stroke()}
+  // el mandil con espátulas, la mecha recortada y la lupa
+  ctx.fillStyle='#6a4428';ctx.fillRect(-15,-28+bal,30,28);ctx.fillStyle='#8a5c38';ctx.fillRect(-15,-28+bal,30,3);
+  ctx.fillStyle='#c8c4bc';for(const x of[-9,-3,3])ctx.fillRect(x,-36+bal,2.5,12);ctx.fillStyle='#7a5030';for(const x of[-9,-3,3])ctx.fillRect(x-.5,-26+bal,3.5,5);
+  ctx.strokeStyle='#2a1a10';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(0,-49+bal);ctx.lineTo(0,-53+bal);ctx.stroke();
+  ctx.fillStyle='#7ab0ff';ctx.globalAlpha=.7;ctx.beginPath();ctx.ellipse(0,-56+bal,2.5,4,0,0,TAU);ctx.fill();ctx.globalAlpha=1;
+  ctx.fillStyle='#3a2018';ctx.fillRect(-2,-42+bal,3,3);ctx.strokeStyle='#c8a050';ctx.lineWidth=2;ctx.beginPath();ctx.arc(9,-41+bal,5,0,TAU);ctx.stroke();
+  const glint=(b.st==='pose_av'||b.st==='cal_av'||b.st==='alf_av')&&Math.sin(time*24)>0;ctx.fillStyle=glint?'#fffbe0':'rgba(200,230,255,.5)';ctx.beginPath();ctx.arc(9,-41+bal,3.5,0,TAU);ctx.fill();
+  // los brazos: alfileres en la mano, el compás en alto, la espátula al raspar
+  ctx.strokeStyle='#d4a898';ctx.lineWidth=5;ctx.lineCap='round';ctx.beginPath();
+  if(b.st==='alf_av'){ctx.moveTo(14,-30+bal);ctx.lineTo(24,-44+bal);ctx.stroke();ctx.strokeStyle='#c8c4bc';ctx.lineWidth=1.5;for(let i=-2;i<=2;i++){ctx.beginPath();ctx.moveTo(24,-44+bal);ctx.lineTo(30+i*2,-58+bal);ctx.stroke()}}
+  else if(b.st==='pose_av'||b.st==='pose'){ctx.moveTo(14,-30+bal);ctx.lineTo(20,-52+bal);ctx.stroke();ctx.fillStyle='#fff4d0';ctx.font='bold 14px sans-serif';ctx.textAlign='center';if(b.st==='pose'){ctx.scale(f,1);ctx.fillText('!',f*20,-60+bal)}}
+  else if(b.st==='rasp'||b.st==='rasp_va'){const s=b.st==='rasp'?Math.sin(time*26)*6:0;ctx.moveTo(14,-24+bal);ctx.lineTo(28,-20+bal+s);ctx.stroke();ctx.fillStyle='#c8c4bc';ctx.fillRect(28,-26+bal+s,12,10)}
+  else{ctx.moveTo(14,-28+bal);ctx.lineTo(19,-14+bal);ctx.stroke()}
+  ctx.restore();ctx.restore()}
+// fuera del combate se ve el horno (frío) en la pared del taller
+{const f0=drawEnemies;drawEnemies=function(){const r=f0.apply(this,arguments);try{if(!(boss&&boss.kind==='ceroplasta')&&c17Vis(CQX0,CQTE,CQX1-CQX0,CQFL-CQTE))cqDibHorno()}catch(e){}return r}}
 /* ---------- Historia de Pavesa · Capítulo I: Las Ruinas del Faro ----------
    Pavesa despierta dentro de la linterna caída del Faro Mayor, la de la facción que mandaba. Alguien le dijo su nombre
    muy bajito al encenderla y se fue. En la Estafeta del Faro, Hollín, el mensajero, ordena cartas que nadie va a leer:

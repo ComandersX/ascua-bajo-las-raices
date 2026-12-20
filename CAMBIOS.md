@@ -15,6 +15,11 @@ Las versiones para descargar están en [Releases](https://github.com/ComandersX/
 
 Cambios que ya se pueden probar en la web y que entrarán en la próxima versión para Windows y móvil.
 
+**Arreglado (sitios sin salida en los caminos largos)**
+- Pavesa, capítulo I: quien bajaba por el tubo del correo hasta el pasillo del Palomar no podía volver a subir; si no quería pelear todavía, se quedaba encerrado con el Sin Destino. Ahora el tubo tiene peldaños en la columna de la izquierda, para subir con el salto sencillo. Pegado a la pared de la derecha se sigue bajando de una vez.
+- Capítulo XIII: la repisa de arriba del pozo del Ramal de Socorro quedaba justo debajo de la roca, y con un salto sencillo no se salía del agujero. Ahora el agujero es tan ancho como el pozo.
+- Revisados con un simulador del salto de verdad (casilla a casilla, con caídas, repisas y techos) los tres caminos largos: el Recuento, el Ramal de Socorro y la Sala de Clasificación. Se llega a cada jefe y desde ningún sitio al que se pueda llegar te quedas sin vuelta al farol.
+
 **Nuevo (Pavesa, capítulo I: la Sala de Clasificación, un camino más largo hasta el Sin Destino)**
 - Hollín ha echado la reja del pasillo del Palomar Hundido hasta que venzas al Sin Destino. Del farol del Muelle de Cera al Palomar ya no hay 27 casillas en línea recta, sino unas 115, por la vieja sala de reparto de la Estafeta, tallada en la roca de encima del muelle.
 - Se usa la mecánica del capítulo, las cartas. Una chimenea al final del muelle sube a la Sala de Clasificación: por un buzón del techo baja una carta certificada que flota entre dos alturas, y un golpe la manda derecha hacia donde miras. Cada pared tiene un casillero arriba y otro abajo, con la placa de una facción. Bien entregada, se abre la trampilla del oeste; mal entregada, el casillero devuelve un abanico de sobres que quema.

@@ -4265,7 +4265,8 @@ function drawTermo(){
    hacia los lados lanza lejos, hacia arriba eleva y hacia abajo en el aire clava contra el suelo. El Remate hace
    ×2,5, ×4 o ×6 de daño según el nivel (al guardián le deja además una quemadura) y gasta el combo.
    Cuanto más largo el combo, algo más lejos salen volando los enemigos (poco: si salen muy lejos, el siguiente
-   golpe no llega). */
+   golpe no llega).
+   Antes pedía 4, 8 y 12 golpes; se bajó a 3, 6 y 9 porque los combos costaban demasiados golpes. */
 const COMBO_VENTANA=2.2,COMBO_FALLO=.5,COMBO_REMATE=3.5,COMBO_NIV=[3,6,9],REMATE_X=[0,2.5,4,6],REMATE_N=['','I','II','III'];
 const cbFx=[];
 function cbDe(q){return q.cb||(q.cb={n:0,t:0,sw:0,ok:0,max:0,niv:0,fin:null,golpe:0})}
@@ -14178,19 +14179,21 @@ try{speechSynthesis.onvoiceschanged=()=>{vozLista=null}}catch(e){}
 /* ---------- voces grabadas ----------
    Cada frase del juego viene grabada con Kokoro en voces/<voz>/<clave>.mp3 (voces/extraer.mjs y voces/generar.py).
    Dora para las mujeres; Alex para los hombres y Santa para los mayores; criaturas y altares, Santa más grave.
+   Las tres llamas son niñas y cada una tiene su voz (nina_ascua, nina_pavesa, nina_tea): Dora con el tono subido al
+   grabar. Sólo llevan sus frases; si falta una, la dice Dora.
    La edad mueve el tono (y con él, un poco el ritmo). Si una frase no está grabada, o se juega desde una página
    suelta sin la carpeta de voces, se usa la mejor voz del equipo, como antes. */
 const VG={base:(window.ascuaApp&&window.ascuaApp.voces)||(/\/(secuela|precuela)\/[^/]*$/.test(location.pathname)?'../':'')+'voces/',el:null,n:0,ult:null};
 function vozCallar(){VG.n++;if(VG.el){try{VG.el.pause()}catch(e){}VG.el=null}try{speechSynthesis.cancel()}catch(e){}}
-function vgVoz(P){return P.g==='f'?'ef_dora':P.g==='c'||P.g==='n'||P.e==='mayor'?'em_santa':'em_alex'}
+function vgVoz(P){return P.v||(P.g==='f'?'ef_dora':P.g==='c'||P.g==='n'||P.e==='mayor'?'em_santa':'em_alex')}
 // el tono de cada personaje se da cambiando la velocidad de reproducción, así que se queda cerca de 1: más lejos, la
 // voz correría o se arrastraría (desde la 1.17.1 la lectura ya va pausada de origen)
-function vgTono(P,h){return({f:1,m:1,c:.92,n:.97}[P.g]||1)*({niña:1.06,joven:1.02,adulta:1,mayor:.97}[P.e]||1)*(1+((h%7)-3)*.005)}
+function vgTono(P,h){if(P.v)return 1;return({f:1,m:1,c:.92,n:.97}[P.g]||1)*({niña:1.06,joven:1.02,adulta:1,mayor:.97}[P.e]||1)*(1+((h%7)-3)*.005)}
 function vgHablar(txt,P,h,alt){
   const id=++VG.n,voz=vgVoz(P),tono=vgTono(P,h),a=new Audio();
   a.preservesPitch=false;a.mozPreservesPitch=false;a.webkitPreservesPitch=false;
   a.defaultPlaybackRate=tono;a.playbackRate=tono;a.volume=Math.max(0,Math.min(1,(A.vol||.6)*1.15));
-  a.onerror=()=>{if(id!==VG.n)return;VG.el=null;alt()};
+  a.onerror=()=>{if(id!==VG.n)return;VG.el=null;if(P.v){vgHablar(txt,{g:'f',e:'niña'},h,alt);return}alt()};
   a.onended=()=>{if(VG.el===a)VG.el=null};
   a.onplaying=()=>{if(id===VG.n)VG.ult={voz,tono,clave:vozClave(txt)}};
   a.src=VG.base+voz+'/'+vozClave(txt)+'.mp3';VG.el=a;
@@ -14211,9 +14214,9 @@ const hablaOk=()=>vozModo===1&&!A.muted;
 const VOZ_PERFIL={vela:{g:'f',e:'adulta'},'vela, la pequeña':{g:'f',e:'niña'},hollín:{g:'m',e:'joven'},mirta:{g:'f',e:'mayor'},tomasa:{g:'f',e:'mayor'},
   brasero:{g:'m',e:'adulta'},campanero:{g:'m',e:'mayor'},'madre cirio':{g:'f',e:'mayor'},lúmina:{g:'f',e:'joven'},'raíz sedienta':{g:'c',e:'mayor'},'raíz joven':{g:'c',e:'joven'},
   nevisca:{g:'f',e:'adulta'},tizón:{g:'m',e:'adulta'},ceniza:{g:'f',e:'adulta'},yesca:{g:'f',e:'joven'},carámbano:{g:'m',e:'mayor'},'savia quieta':{g:'c',e:'mayor'},
-  pábilo:{g:'m',e:'joven'},pavesa:{g:'f',e:'adulta'},raigón:{g:'m',e:'mayor'},escoria:{g:'f',e:'adulta'},lacre:{g:'m',e:'adulta'},tizna:{g:'f',e:'joven'},
+  pábilo:{g:'m',e:'joven'},pavesa:{g:'f',e:'niña',v:'nina_pavesa'},raigón:{g:'m',e:'mayor'},escoria:{g:'f',e:'adulta'},lacre:{g:'m',e:'adulta'},tizna:{g:'f',e:'joven'},
   candil:{g:'f',e:'adulta'},brizna:{g:'f',e:'niña'},'cárabo de escarcha':{g:'c',e:'mayor'},ventisca:{g:'f',e:'adulta'},'la marcha':{g:'m',e:'adulta'},
-  inscripción:{g:'n',e:'adulta'},'altar de las eras':{g:'n',e:'mayor'},ascua:{g:'f',e:'joven'}};
+  inscripción:{g:'n',e:'adulta'},'altar de las eras':{g:'n',e:'mayor'},ascua:{g:'f',e:'niña',v:'nina_ascua'},tea:{g:'f',e:'niña',v:'nina_tea'}};
 function vozPerfil(name){const n=String(name||'').toLowerCase().replace(/^(el|la|los|las)\s+/,'').trim();
   if(VOZ_PERFIL[n])return VOZ_PERFIL[n];const c=n.split(',')[0].trim();if(n.includes('pequeña')&&VOZ_PERFIL[c+', la pequeña'])return VOZ_PERFIL[c+', la pequeña'];
   if(VOZ_PERFIL[c])return VOZ_PERFIL[c];return{g:/,\s*la\s/.test(n)||/a$/.test(c)?'f':'m',e:'adulta'}}
@@ -14683,7 +14686,7 @@ if(typeof listaLogros==='function'){const f0=listaLogros;listaLogros=function(){
 {const f0=drawOcultos;drawOcultos=function(){const r=f0.apply(this,arguments);try{encDibujarMundo()}catch(er){}return r}}
 /* versión del juego: abajo a la derecha en el título y en los menús de pausa.
    La pone construir.py al construir, leyéndola de escritorio/package.json (la misma que se publica) */
-const ASCUA_V="1.19.0";
+const ASCUA_V="1.20.0";
 function drawVersion(){
   if(!(state==='title'||state==='setup'||(paused&&state==='play')||mapOpen))return;
   ctx.save();ctx.font='12px "Alegreya Sans",sans-serif';ctx.textAlign='right';ctx.textBaseline='alphabetic';

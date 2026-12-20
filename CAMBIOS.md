@@ -15,6 +15,10 @@ Las versiones para descargar están en [Releases](https://github.com/ComandersX/
 
 Cambios que ya se pueden probar en la web y que entrarán en la próxima versión para Windows y móvil.
 
+## 1.20.0 · El Teatro de Sombras — 19-12-2026
+
+> Si tienes la 1.19.0, el botón Actualizar descarga el instalador completo, porque las voces nuevas sólo viajan en él.
+
 **Añadido (la historia crece por capítulos)**
 - **Capítulo XVI: El Teatro de Sombras.** Al vencer a la Vaciadora se abre la rejilla del suelo de La Boca del Horno, y de abajo llega un aplauso lento. Los pedidos de las Listas bajaban por un tubo con un sello de lacre de tres colores, y nadie sabía quién los hacía. Al final del tubo hay un teatro. En su pantalla se proyectaban tres figuras sentadas, el Consejo, y los de abajo obedecían a esas sombras. Detrás de la pantalla no había nadie: sólo una linterna y tres placas de cristal pintadas.
   - **El mapa crece hacia abajo** (de 936 a 1000 filas). Las mazmorras, que van debajo de todo, bajan con él.
@@ -105,12 +109,16 @@ Cambios que ya se pueden probar en la web y que entrarán en la próxima versió
     - En la segunda mitad ataca más deprisa y salen pulgones de su raíz.
     - **Tercera fase, el esqueje:** suelta un esqueje que echa raíz lejos de ti y crece. Mientras crece da latigazos en corro, avisando con un anillo. Tres golpes lo cortan, y como comparte savia con el Patrón, le duele a él. Si madura, a todas las ramas cortadas les vuelve a brotar.
 
+**Cambiado**
+- **Las tres llamas hablan con voz de niña, y cada una con la suya.** Ascua, tranquila; Pavesa, más aguda y habladora; Tea, más grave y pausada. Se oyen en lo que dicen mientras juegas y en sus charlas del Rellano.
+
 **Cambiado (combos más cortos)**
 - **Los combos piden menos golpes.** El Remate ya se puede soltar con 3, 6 y 9 golpes seguidos (antes eran 4, 8 y 12). El Cuaderno de la llama y la ayuda de teclas lo dicen así.
 
 **Arreglado**
 - **La historia se elige al entrar, junto a la llama.** En la pantalla «¿Con qué llama juegas?» hay ahora tres pestañas: *La víspera*, *Bajo las raíces* y *La marcha de las brasas*. Con ← → eliges la llama y con ↑ ↓ la historia (o tocándolas). Al jugar, entras en esa historia con esa llama, directa a su menú. La pestaña de la historia en la que estás lleva un punto.
 - **En la app de Android no salía la opción «Trilogía»** y no había forma de cambiar de historia: el juego no siempre se daba cuenta de que estaba dentro de la app. Ahora también la reconoce por su dirección. *Hace falta una APK nueva para tenerlo en el móvil.*
+- **En la web faltaban las voces de los diálogos nuevos desde la 1.18** (unas 2.400 frases por voz): se oía la voz del sistema. Ya están todas.
 
 ## 1.19.0 · Catorce capítulos — 19-12-2026
 

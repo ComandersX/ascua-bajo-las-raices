@@ -406,7 +406,7 @@ const DIFF=[
 let diff=1;try{const v=+localStorage.getItem('ascua-diff');if(v>=0&&v<=3&&localStorage.getItem('ascua-diff')!==null)diff=Math.min(v,DIFF.length-1)}catch(e){}
 const D=()=>DIFF[diff];
 function changeDiff(d){diff=(diff+d+DIFF.length)%DIFF.length;try{localStorage.setItem('ascua-diff',diff)}catch(e){}snd('blip',420+diff*120);
-  for(const e of enemies)if(!e.sum)e.hp=Math.min(e.hp,Math.max(1,(e.t==='f'?2:3)+D().ehp))}
+  for(const e of enemies)if(!e.sum)e.hp=Math.min(e.hp,Math.max(1,(e.t==='f'?2:3)+D().ehp+(e.nv!=null&&typeof vidaNivel==='function'?vidaNivel(e.nv)-1:0)+(e.rango||0)*2))}
 function diffRow(y){const t=`◀   Dificultad: ${D().n}   ▶`;centerText(t,y,19,'#e0a868','"Alegreya Sans",sans-serif');centerText(D().d,y+22,14,'rgba(205,214,226,.6)','"Alegreya Sans",sans-serif')}
 
 /* ---------- guardado ---------- */
@@ -3384,20 +3384,26 @@ function drawForja(){
 /* --- enemigos: rango según la zona, sitio bueno y lejos de los faroles --- */
 const SUELO_T={c:1,s:1,j:1};
 const libre=(x,y)=>!solid(get(x,y)),pisable=(x,y)=>libre(x,y)&&solid(get(x,y+1));
+// lo que sube la vida con el avance: 0,15 por cada cuarto de nivel (0,6 por nivel; en el capítulo XVI, algo más de 2)
+const vidaNivel=n=>Math.round(Math.floor((n||0)*4)*.15*100)/100;
 function enemigoAjustar(e,a){
   const [t,tx,ty]=a;
   // rango: más curtidos y feroces cuanto más avanzada está la zona
   const z=zoneAt(tx,ty),zi=z?ZONES.indexOf(z):0,f=ZONES.length>1?Math.min(1,zi/(ZONES.length-1)):0,h=hr(tx*7.31+ty*13.17);
   // fuera de Brasa tranquila hay curtidas ya desde la primera zona (casi un tercio) y feroces desde el principio
   const r2=diff>0?.08+.16*f:.04+.16*f,r1=diff>0?.30+.30*f:.16+.32*f;
-  e.rango=h<r2?2:h<r1?1:0;e.hp+=e.rango*2;e.hp0=e.hp;
+  e.rango=h<r2?2:h<r1?1:0;e.hp+=e.rango*2;
+  // vida según lo avanzado (desde la 1.20.1): al empezar, una menos que antes; luego sube poco a poco con el
+  // avance (las zonas van de 0 a 1 y los capítulos lo cambian por el suyo, en capitulos.js)
+  if(z){e.nv=f;e.hp=Math.max(1,Math.round((e.hp-1+vidaNivel(f))*100)/100)}e.hp0=e.hp;
   // en el suelo: que pise algo
   if(SUELO_T[t]&&!pisable(tx,ty)){for(let d=1;d<=5;d++){const c=[tx-d,tx+d].find(x=>pisable(x,ty));if(c!=null){e.x+=(c-tx)*T;break}}}
   // lejos de los faroles: el farol es un sitio seguro
   const cx=e.x+e.w/2,cy=e.y+e.h/2;
-  for(const L of LANT){if(Math.abs(cx-L.x)<7*T&&Math.abs(cy-L.y)<4*T){
+  // (el corro del farol mide 9 casillas a cada lado: seguras_faroles.js)
+  for(const L of LANT){if(Math.abs(cx-L.x)<10*T&&Math.abs(cy-L.y)<6*T){
     const dir=Math.sign(cx-L.x)||1;let ok=false;
-    for(let d=0;d<=14&&!ok;d++){const nx=Math.floor((L.x+dir*(7+d)*T)/T),nt=Math.floor((e.x+e.w/2)/T);
+    for(let d=0;d<=16&&!ok;d++){const nx=Math.floor((L.x+dir*(10+d)*T)/T),nt=Math.floor((e.x+e.w/2)/T);
       if(SUELO_T[t]?pisable(nx,ty):libre(nx,ty)){const dx=(nx-nt)*T;e.x+=dx;if(e.hx!=null)e.hx+=dx;ok=true}}
     if(!ok){e.dead=true;e._dm=1;e.lejos=1}break}}
 }
@@ -4076,7 +4082,9 @@ function capitulo(C){
   // las criaturas de la región: rango según lo avanzado del capítulo
   {const f0=mkEnemy;mkEnemy=function(a){const e=f0.apply(this,arguments);
     if(C.nivel!=null&&C.zonas.some(z=>a[1]>=z[1]&&a[1]<z[1]+z[3]&&a[2]>=z[2]&&a[2]<z[2]+z[4])){const h=hr(a[1]*7.31+a[2]*13.17),f=C.nivel,r=h<.06+.2*f?2:h<.2+.35*f?1:0;
-      e.hp+=(r-(e.rango||0))*2;e.rango=r;e.hp0=e.hp}
+      e.hp+=(r-(e.rango||0))*2;e.rango=r;
+      // y la vida, con el nivel del capítulo en vez del de la zona (ambar.js)
+      e.hp=Math.max(1,Math.round((e.hp+(e.nv!=null?vidaNivel(f)-vidaNivel(e.nv):vidaNivel(f)-1))*100)/100);e.nv=f;e.hp0=e.hp}
     return e}}
 }
 // puertas: se abren cuando toca (también al cargar una partida), con su aviso la primera vez
@@ -13723,6 +13731,51 @@ function drawSeguras(){
       for(const x of[z.x0,z.x1])for(let i=0;i<3;i++){const k=(time*.35+i/3+x*.001)%1,y=fy-k*90;ctx.fillStyle=`rgba(255,210,140,${.28*(1-k)})`;ctx.fillRect(x-1.5+Math.sin(time*2+i)*3,y,3,3)}
       ctx.restore()})}
 }
+/* ---------- los faroles también son sitio seguro, y los bichos no se amontonan (desde la 1.20.1) ----------
+   Cada farol tiene su corro, como los vecinos (seguras.js): ahí no nace ningún bicho, los que llegan se dan la vuelta
+   en el borde y lo que disparan se apaga al cruzarlo. Las criaturas que nacerían cerca se apartan antes (ambar.js).
+   Y entre ellos se hacen sitio: los que vuelan se apartan unos de otros en vez de apilarse sobre la llama, y los que
+   andan no se meten unos dentro de otros (los que se encuentran de frente se dan la vuelta). */
+const FAR_ANCHO=9*T,FAR_ARRIBA=6*T,FAR_ABAJO=2*T;
+{const f0=zonasSeguras;zonasSeguras=function(){const Z=f0.apply(this,arguments);
+  for(const L of LANT)Z.push({x0:L.x-FAR_ANCHO,x1:L.x+FAR_ANCHO,y0:L.y-FAR_ARRIBA,y1:L.y+FAR_ABAJO,cx:L.x,farol:1});
+  return Z}}
+// mover un bicho sin atravesar paredes: con su propio moveEnt y dejándolo como estaba
+function repEmpuja(e,dx,dy,fly){const vx=e.vx,vy=e.vy,hw=e.hitWall,g=e.onG;e.vx=dx*60;e.vy=fly?dy*60:0;
+  try{moveEnt(e,1/60,false,fly)}catch(er){}e.vx=vx;e.vy=vy;e.hitWall=hw;e.onG=g}
+const REP_SUELO={c:1,j:1,s:1};
+function repartoTick(){
+  if(state!=='play')return;const V=[];
+  for(const e of enemies)if(!e.dead&&!e.prueba&&e.x+e.w>cam.x-160&&e.x<cam.x+VW+160&&e.y+e.h>cam.y-160&&e.y<cam.y+VH+160)V.push(e);
+  for(let i=0;i<V.length;i++)for(let j=i+1;j<V.length;j++){const a=V[i],b=V[j],fa=!REP_SUELO[a.t],fb=!REP_SUELO[b.t];if(fa!==fb)continue;
+    const ax=a.x+a.w/2,ay=a.y+a.h/2,bx=b.x+b.w/2,by=b.y+b.h/2,dx=bx-ax,dy=by-ay;
+    if(fa){const min=(a.w+b.w)*.55,d=Math.hypot(dx,dy);if(d>=min)continue;
+      const ux=d>.01?dx/d:Math.cos(a.ph||i),uy=d>.01?dy/d:Math.sin(a.ph||i),m=Math.min(3,(min-d)/2+.5);
+      repEmpuja(a,-ux*m,-uy*m,true);repEmpuja(b,ux*m,uy*m,true)}
+    else{if(Math.abs(dy)>(a.h+b.h)/2-4)continue;const min=(a.w+b.w)/2,ov=min-Math.abs(dx);if(ov<=0)continue;
+      const s=Math.sign(dx)||1,m=Math.min(3,ov/2+.5);repEmpuja(a,-s*m,0,false);repEmpuja(b,s*m,0,false);
+      // los que patrullan y se encuentran de frente, media vuelta
+      if(a.t==='c'&&a.kb<=0&&a.dir===s)a.dir=-s;if(b.t==='c'&&b.kb<=0&&b.dir===-s)b.dir=s}}}
+{const f0=updateEnemies;updateEnemies=function(dt){const r=f0.apply(this,arguments);try{repartoTick()}catch(e){}return r}}
+/* el reparto al colocarlos: en una franja de 24 casillas (12 a cada lado) y en la misma altura no caben más de dos, y
+   entre dos siempre quedan 5 casillas. El que sobra se corre por el suelo a un sitio con menos gente (y fuera del corro
+   de los faroles); si no hay ninguno, no sale. Siempre sale igual, así que al descansar vuelven a los mismos sitios.
+   Las mazmorras, las pruebas y los menores van a su aire. */
+let repPuestos=[];
+function repCabe(x,y,yo){let n=0;for(const q of repPuestos){if(q===yo||Math.abs(q.y-y)>=4)continue;const d=Math.abs(q.x-x);if(d<5)return false;if(d<12)n++}
+  return n<2&&!LANT.some(L=>Math.abs(x*T-L.x)<FAR_ANCHO+T&&y*T>L.y-FAR_ARRIBA&&y*T<L.y+FAR_ABAJO+T)}
+{const f0=mkEnemy;mkEnemy=function(a,i){const e=f0.apply(this,arguments);
+  try{if(i===0)repPuestos=[];
+    if(typeof i==='number'&&!e.dead&&!e.mz&&!e.prueba&&!e.menor&&!e.sum){
+      const x=(e.x+e.w/2)/T,y=(e.y+e.h)/T,suelo=SUELO_T[e.t];let dx=null;
+      if(repCabe(x,y))dx=0;
+      else for(const k of[6,-6,9,-9,12,-12,15,-15]){const tx=Math.floor(x+k),ty=Math.floor(y-.5);
+        // sin atravesar paredes ni saltar huecos por el camino
+        let ok=true;for(let c=Math.floor(x);c!==tx;c+=Math.sign(k))if(suelo?!pisable(c,ty):!libre(c,ty)){ok=false;break}
+        if(ok&&(suelo?pisable(tx,ty):libre(tx,ty)&&libre(tx,ty-1))&&repCabe(x+k,y)){dx=k;break}}
+      if(dx==null){e.dead=true;e._dm=1;e.lejos=1}
+      else{if(dx){e.x+=dx*T;if(e.hx!=null)e.hx+=dx*T}repPuestos.push({x:x+dx,y})}}}catch(er){}
+  return e}}
 /* ---------- técnicas: combos de varias teclas, con niveles y ramas en la tienda del farol ----------
    Además del golpe de siempre, cada llama puede encadenar técnicas: secuencias cortas de teclas que acaban en el golpe.
      · Tres pabilos (golpe, golpe, golpe): el tercer tajo seguido barre por delante.

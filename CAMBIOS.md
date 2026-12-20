@@ -15,6 +15,11 @@ Las versiones para descargar están en [Releases](https://github.com/ComandersX/
 
 Cambios que ya se pueden probar en la web y que entrarán en la próxima versión para Windows y móvil.
 
+**Cambiado (criaturas)**
+- **Las criaturas empiezan con menos vida y van subiendo poco a poco.** Al principio tienen una ascua menos que antes en cada modo. Luego ganan un poco más por cada zona y cada capítulo que avanzas: en los últimos capítulos, algo más de dos.
+- **Ya no se amontonan.** Al colocarlas, entre dos siempre quedan cinco casillas, y en un trozo de 24 no caben más de dos a la misma altura: la que sobra se corre a un sitio más vacío o no sale. Mientras pelean, se apartan unas de otras en vez de meterse unas dentro de otras, y las que patrullan se dan la vuelta al encontrarse.
+- **Los faroles son sitio seguro.** Alrededor de cada farol hay un corro de nueve casillas a cada lado, como el de los vecinos: no nace ninguna criatura dentro, las que llegan se dan la vuelta en el borde y lo que disparan se apaga al cruzarlo.
+
 ## 1.20.0 · El Teatro de Sombras — 19-12-2026
 
 > Si tienes la 1.19.0, el botón Actualizar descarga el instalador completo, porque las voces nuevas sólo viajan en él.

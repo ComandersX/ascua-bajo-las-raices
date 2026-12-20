@@ -15,6 +15,36 @@ Las versiones para descargar están en [Releases](https://github.com/ComandersX/
 
 Cambios que ya se pueden probar en la web y que entrarán en la próxima versión para Windows y móvil.
 
+**Añadido (las secuelas propias de Pavesa y Tea)**
+- **Cada llama tiene ya su propia secuela.** Antes, Pavesa y Tea empezaban la secuela en el mismo sitio que Ascua, y no tenía sentido: son historias de después de la suya. Ahora cada una tiene su mapa, su comienzo, sus vecinos, su jefa y su fin. La secuela de Ascua no cambia.
+  - **El mapa de la secuela crece hacia abajo** (de 110 a 172 filas). Las mazmorras, que van debajo de todo, bajan con él. Los escondites siguen en su sitio.
+- **Pavesa · Después: La luz que cojea.** Pavesa sigue la pista de su madre hasta el norte helado, donde un faro de escarcha sigue en pie sin nadie que lo encienda. Allí la espera Centella.
+  - **Algo nuevo: el hielo que se derrite.** Témpanos, repisas, muros y columnas de hielo se derriten si la llama se apoya en ellos un rato, y se vuelven a helar cuando se aparta.
+    - Los témpanos y las repisas se pisan; los muros se derriten para pasar; los peldaños del faro hay que subirlos antes de que se derritan bajo los pies.
+    - Encima del hielo no se guarda el sitio seguro.
+  - **Criatura nueva, los escarchos:** salen de sus nidos y soplan sobre el hielo derretido para volverlo a helar. Si no hay nada que helar, van a por la llama. Un golpe los mata.
+  - **Camino:** La Orilla de Escarcha, Los Témpanos (sobre un mar quieto que apaga), El Muelle, El Acantilado, La Cueva del Hielo Azul, El Faro de Escarcha, La Cámara de la Lente y La Linterna Helada.
+  - **Salmuera, la del muelle,** guarda cartas que nunca salieron. Su encargo, «Cartas sin barca», pide tres cartas de La Cueva del Hielo Azul.
+  - **Jefa nueva, la Carambanera:** una lámpara de carámbanos colgada de tres columnas de hielo.
+    - Deja caer carámbanos (una sombra avisa) que se quedan clavados como estacas; tintinea y de cada columna salen esquirlas a los lados; sopla un aliento helado hacia abajo.
+    - Si derrites una columna, se ladea y su corazón baja al suelo: ahí duele de verdad. Si te quedas mucho apoyada, te apunta un carámbano.
+    - **Tercera fase:** se descuelga y anda sobre cuatro patas de hielo. Derrite la punta de una pata y se desploma.
+  - **Final:** Centella espera en la linterna, y cuenta cómo salió del carbón por un río helado.
+- **Tea · Después: El pozo de las vetas.** Tea baja por fin por el pozo por donde se llevaron a Pira y a Sarmiento la noche del registro. Abajo, el carbón está anegado: alguien bombea agua dentro para que nadie suba.
+  - **Algo nuevo: las esclusas.** El agua apaga: tocarla duele. Dos pozas unidas por un caño, con una llave a cada lado: un golpe en la llave manda el agua de una poza a la otra. Lo que se vacía aquí se llena allí.
+    - Las balsas suben y bajan con el agua, y quien va encima sube con ellas.
+    - Hay que pensar el orden: vaciar la hondonada para cruzarla, llenar el aljibe para subir, bajar una poza para llegar a su fondo… y no quedarse al otro lado sin agua para volver.
+    - Sobre las balsas y en el fondo de las pozas no se guarda el sitio seguro.
+  - **Criatura nueva, los tapones:** bichitos de barro que se meten en las llaves y las atascan. Hasta que no los matas, la llave no gira. Si no, muerden. Un golpe los mata.
+  - **Camino:** La Boca del Pozo, El Pozo de las Vetas, La Galería Anegada, El Aljibe, El Lavadero, Las Balsas, El Túnel de Achique, La Sala de Bombas y El Fondo.
+  - **Galga, la del lavadero,** lavaba carbón y ahora lava cartillas con nombres. Su encargo, «Cartillas mojadas», pide tres cartillas de Las Balsas (una arriba y una en el fondo de cada poza).
+  - **Jefa nueva, la Anegadora:** una bomba de achique del Consejo que no achica: llena.
+    - Bombea y la sala se inunda (antes se ceba: los pistones arrancan y la boca rezuma, para dar tiempo a salir del suelo). Hay dos islotes y, en las paredes, dos repisas con llaves de desagüe: un golpe y el agua se va un rato.
+    - Su boca de sorber sólo queda al aire con la sala seca: ahí duele de verdad.
+    - Escupe pegotes de agua en arco (un corro avisa de dónde caen); deja caer un brazo de pistón (su sombra avisa) y, si hay agua, levanta una ola que se salta; en la segunda mitad sorbe y tira de las llamas hacia su boca, y manda tapones a atascar los desagües.
+    - **Tercera fase, «reventón»:** el depósito se raja. El agua sube y baja sola como una marea (avisa con burbujas y una raya en las paredes), y por la raja sale un chorro que barre el suelo como un aspersor. En los islotes y las repisas no alcanza.
+  - **Final:** en el Fondo esperan Sarmiento, con los pies hechos raíz sujetando la grieta por donde escapó media mina, y Pira, con un fuego chiquito que no se apaga nunca.
+
 **Añadido (las vísperas propias de Pavesa y Tea)**
 - **Cada llama tiene ya su propia víspera.** Antes, Pavesa y Tea empezaban la precuela en el mismo campanario que Ascua, y no tenía sentido: son historias de antes de la suya. Ahora cada una tiene su mapa, su comienzo, sus vecinos, su jefa y su final. La víspera de Ascua no cambia.
   - **El mapa de la precuela crece hacia abajo** (de 80 a 138 filas). Las mazmorras, que van debajo de todo, bajan con él. Los escondites siguen en su sitio.

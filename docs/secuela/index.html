@@ -145,7 +145,7 @@ footer{color:#5d6a7c;font-size:14px;margin-top:18px}
 <script>
 {
 const cv=document.getElementById('c'),ctx=cv.getContext('2d',{alpha:false});
-const VW=960,VH=540,T=32,W=180,H=152,OCU_H0=110,MAZ_Y0=110;
+const VW=960,VH=540,T=32,W=180,H=214,OCU_H0=110,MAZ_Y0=172;
 const MOVIL=matchMedia('(pointer:coarse)').matches;
 if(MOVIL)document.body.classList.add('movil');
 let RS=1,hiRes=true;try{if(localStorage.getItem('ascua-nitidez')==='0')hiRes=false}catch(e){}
@@ -15944,6 +15944,818 @@ ampliar({
       {t:'Dejarla dormir donde está, con su historia',v:'dejar',fac:{cera:2},ambar:60},
       {t:'Subirla con la Marcha, que alumbre el camino',v:'marcha',fac:{ceniza:2},ambar:60}]}
 });
+/* ---------- Pavesa · Después: La luz que cojea ----------
+   La secuela de Pavesa, con su mapa propio (sólo se llega jugando con Pavesa; Ascua sigue con la secuela de siempre).
+   Después de su historia bajo las raíces, una noche Pavesa ve una luz en el norte, más allá de la nieve de la Marcha.
+   Gira, y cojea: tres destellos y un hueco, como el reloj del Faro Mayor cuando se le soltaba un diente. Sólo un faro
+   giraba así: el de su madre. Nueve noches después llega a la Orilla de Escarcha, donde el mar se ha quedado quieto.
+   La mecánica propia: el deshielo. El calor de la llama derrite el hielo que toca: témpanos sobre el mar negro,
+   repisas del acantilado, muros de la cueva y peldaños del faro. Se derriten bajo los pies (no hay que pararse) o
+   apoyándose en ellos, y al rato, sin nadie cerca, se vuelven a helar.
+   Los escarchos: polillas de escarcha que vuelan hasta el hielo derretido y lo vuelven a helar de un soplo (se ven
+   venir: se paran y giran antes de soplar). Muerden. Un golpe las mata.
+   En el muelle vive Salmuera, que saca del hielo lo que el mar se queda. Arriba, en la Cámara de la Lente, cuelga la
+   Carambanera, una araña de cristal del Consejo que ha helado la lente. Al vencerla, Centella espera en la Linterna
+   Helada, y allí acaba la historia.
+   Región: x 2–88, filas 114–162 (debajo del mapa de la secuela; H pasa de 110 a 172, con los escondites donde estaban). */
+const PSR={x0:2,x1:88,y0:114,y1:162};
+const psEs=()=>hiloCh==='pavesa';
+const PS_L0=LANT.length;   // el primer farol de la región (la orilla): donde empieza Pavesa
+const psLlamas=()=>typeof llamasVivas==='function'?llamasVivas():[p];
+const psAqui=q=>q&&q.x/T<PSR.x1+2&&q.y/T>PSR.y0-2&&q.y/T<PSR.y1+2;
+function psGolpea(q,caja){if(!(q.atk>.04))return false;const o=p;p=q;try{return ov(atkBox(),caja)}catch(e){return false}finally{p=o}}
+function psDanar(l,sx){if(!l||l.inv>0)return false;golpeJ=l;return hurt(sx)}
+function psCelda(x,y,v){if(get(x,y)===v)return;set(x,y,v);for(const dx of[-1,0,1])for(const dy of[-1,0,1]){const k=Math.floor((x+dx*2)/CH)+','+Math.floor((y+dy*2)/CH);chunks.delete(k);if(chunkLights.delete)chunkLights.delete(k)}mapDirty=true}
+OBJ_MIS.carta=['Carta helada','#c8e4ff'];
+// la carta: un sobre lacrado, metido en un trozo de hielo
+{const f0=dibObjMis;dibObjMis=function(k,x,y,t){if(k!=='carta')return f0.apply(this,arguments);
+  ctx.save();ctx.globalCompositeOperation='lighter';glow(x,y,22,'#c8e4ff',.4+.15*Math.sin(t*4));ctx.restore();
+  ctx.save();ctx.translate(x,y+Math.sin(t*2.5)*3);ctx.rotate(Math.sin(t*1.4)*.12);
+  ctx.fillStyle='rgba(200,230,255,.45)';ctx.strokeStyle='rgba(240,250,255,.8)';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(-10,-8);ctx.lineTo(9,-9);ctx.lineTo(11,7);ctx.lineTo(-9,9);ctx.closePath();ctx.fill();ctx.stroke();
+  ctx.fillStyle='#efe4cc';ctx.strokeStyle='#2a2014';ctx.lineWidth=1.1;ctx.fillRect(-7,-5,14,10);ctx.strokeRect(-7,-5,14,10);
+  ctx.beginPath();ctx.moveTo(-7,-5);ctx.lineTo(0,1);ctx.lineTo(7,-5);ctx.stroke();ctx.fillStyle='#c84a2a';ctx.beginPath();ctx.arc(0,1,2.2,0,TAU);ctx.fill();ctx.restore()}}
+
+/* ---------- el deshielo ----------
+   Cada grupo de hielo es un trozo que se derrite entero: sus casillas son roca mientras está helado (st 'hielo') y
+   aire cuando se derrite (st 'agua'). k: el calor que lleva (se derrite al llegar a tm); t: el rato derretido (se
+   vuelve a helar al llegar a tr, si no hay ninguna llama cerca). */
+const PS_HIELO=[];
+// los muros y las columnas son macizos; los témpanos, repisas y peldaños se pueden atravesar de abajo arriba
+function psGrupo(tipo,c,tm,tr){const G={tipo,c,tm,tr,tr0:tr,v:tipo==='muro'||tipo==='columna'?1:3,k:0,st:'hielo',t:0};PS_HIELO.push(G);return G}
+const psFila=(x0,x1,y)=>{const c=[];for(let x=x0;x<=x1;x++)c.push([x,y]);return c};
+const psCol=(x,y0,y1)=>{const c=[];for(let y=y0;y<=y1;y++)c.push([x,y]);return c};
+// los témpanos, sobre el mar quieto
+for(const x of[24,29,34,39,44,49])psGrupo('tempano',psFila(x,x+2,158),1,5);
+// las repisas del acantilado
+for(const[x,y]of[[82,155],[79,152],[82,149],[80,146],[83,143]])psGrupo('repisa',psFila(x,x+1,y),1.1,5);
+// los muros de la cueva
+for(const x of[64,50,36])psGrupo('muro',psCol(x,134,141),1.5,9);
+// los peldaños del faro
+for(const[x,y]of[[10,139],[14,136],[10,133],[14,130]])psGrupo('peldano',psFila(x,x+2,y),1.1,5);
+// las tres columnas de la Cámara de la Lente: de ellas cuelga la Carambanera
+const PS_COLS=[31,38,45].map(x=>psGrupo('columna',psCol(x,117,127),2.1,8));
+let psEstacas=[];   // los carámbanos clavados en el suelo de la cámara (grupos de una casilla, que se rompen solos)
+const psCaja=(x,y)=>({x:x*T,y:y*T,w:T,h:T});
+const psToca=(q,G)=>{const b={x:q.x-3,y:q.y-2,w:q.w+6,h:q.h+4};return G.c.some(([x,y])=>ov(b,psCaja(x,y)))};
+const psDentro=(q,G)=>G.c.some(([x,y])=>ov({x:q.x+1,y:q.y+1,w:q.w-2,h:q.h-2},psCaja(x,y)));
+const psCerca=(q,G,m)=>{const b={x:q.x-m,y:q.y-m,w:q.w+2*m,h:q.h+2*m};return G.c.some(([x,y])=>ov(b,psCaja(x,y)))};
+function psDerrite(G){G.st='agua';G.t=0;G.k=0;for(const[x,y]of G.c){psCelda(x,y,0);if(Math.random()<.6)burst((x+.5)*T,(y+.5)*T,'#cfe8ff',4,90,40)}sfx(500,.12,'sine',.03,220)}
+function psHiela(G){if(psLlamas().some(q=>psDentro(q,G)))return false;G.st='hielo';G.t=0;G.k=0;for(const[x,y]of G.c)psCelda(x,y,G.v||1);sfx(1400,.08,'triangle',.025,900);return true}
+const psHielosTodos=()=>PS_HIELO.concat(psEstacas);
+function psDeshielo(dt){const L=psLlamas();
+  for(const G of psHielosTodos()){
+    if(G.st==='hielo'){const toca=L.some(q=>psToca(q,G));
+      if(toca){G.k+=dt;if(G.k>.15&&Math.random()<dt*14){const[x,y]=G.c[(Math.random()*G.c.length)|0];burst((x+.5)*T,(y+.9)*T,'#9fd0ff',1,40,30)}
+        if(!dest.f.ps_desh&&G.tipo!=='columna'){dest.f.ps_desh=1;say('El hielo se derrite','Con tu calor. Si te paras encima, se hunde. Si te apoyas, se abre',5)}}
+      else G.k=Math.max(0,G.k-dt*.6);
+      if(G.k>=G.tm)psDerrite(G)}
+    else if(G.tr!==Infinity){G.t+=dt;if(G.t>=G.tr&&!L.some(q=>psCerca(q,G,T*.9)))psHiela(G)}}
+  // las estacas se rompen solas al rato
+  for(const E of psEstacas){E.vida-=dt;if(E.vida<=0&&E.st==='hielo'){psDerrite(E);E.fin=1}else if(E.st==='agua')E.fin=1}
+  psEstacas=psEstacas.filter(E=>!E.fin)}
+// sobre hielo no se guarda el sitio seguro (si se derrite, volverías al agua)
+const psSobreHielo=q=>{const fy=Math.floor((q.y+q.h+2)/T);return psHielosTodos().some(G=>G.st==='hielo'&&G.c.some(([x,y])=>y===fy&&x>=Math.floor(q.x/T)-1&&x<=Math.floor((q.x+q.w)/T)+1))};
+{const f0=step;step=function(dt){const S=psLlamas().map(q=>[q,q.safe]);const r=f0.apply(this,arguments);
+  try{if(state==='play'&&!paused&&psEs()&&psLlamas().some(psAqui)){
+    for(const[q,s]of S)if(q.safe!==s&&psSobreHielo(q))q.safe=s;
+    psDeshielo(dt);psEscarchos(dt)}
+    if(psFinPend&&state==='play'&&!talk){psFinPend=0;psFinal()}}catch(e){console.error(e)}
+  return r}}
+
+/* ---------- los escarchos ---------- */
+const PS_NIDOS=[[41,151],[70,137],[44,137],[14,125]];
+let psEsc=[],psNidoT=PS_NIDOS.map(()=>3);
+function psEscarchos(dt){const L=psLlamas();
+  PS_NIDOS.forEach((n,i)=>{const cerca=L.some(q=>Math.hypot(q.x/T-n[0],q.y/T-n[1])<18);
+    if(!cerca||(boss&&boss.alive))return;psNidoT[i]-=dt;const max=f3M([1,1,2]);
+    if(psNidoT[i]<=0&&psEsc.filter(e=>e.n===i).length<max){psNidoT[i]=f3M([8,7,6]);psEsc.push({n:i,x:(n[0]+.5)*T,y:(n[1]+.5)*T,vx:0,vy:0,st:'vuela',t:0,ph:Math.random()*6})}});
+  for(const e of psEsc){e.t+=dt;e.ph+=dt*9;
+    // ¿algo derretido cerca? va a helarlo
+    let obj=null,dmin=T*14;for(const G of PS_HIELO){if(G.st!=='agua'||G.tr===Infinity)continue;const[cx,cy]=G.c[(G.c.length/2)|0],d=Math.hypot((cx+.5)*T-e.x,(cy+.5)*T-e.y);if(d<dmin){dmin=d;obj=G}}
+    if(e.st==='sopla'){e.vx*=.8;e.vy*=.8;if(e.t>=f3M([1,.85,.7])){if(e.obj&&e.obj.st==='agua'&&psHiela(e.obj))burst(e.x,e.y,'#e8f6ff',14,160,40);e.st='vuela';e.t=0;e.obj=null}}
+    else if(obj){const[cx,cy]=obj.c[(obj.c.length/2)|0],tx=(cx+.5)*T,ty=(cy+.5)*T,d=Math.hypot(tx-e.x,ty-e.y);
+      if(d<14){e.st='sopla';e.t=0;e.obj=obj;sfx(1800,.15,'sine',.02,600)}
+      else{e.vx+=((tx-e.x)/d*110-e.vx)*Math.min(1,dt*3);e.vy+=((ty-e.y)/d*110-e.vy)*Math.min(1,dt*3)}}
+    else{const q=masCerca(e.x,e.y),N=PS_NIDOS[e.n],lejos=N&&Math.hypot(q.x/T-N[0],q.y/T-N[1])>12;
+      // sin nada que helar, va a por la llama más cercana (si se aleja mucho de su nido, vuelve a él)
+      const tx=lejos?(N[0]+.5)*T:q.x+q.w/2,ty=lejos?(N[1]+.5)*T:q.y+q.h/2-T*.6,d=Math.hypot(tx-e.x,ty-e.y)||1;
+      e.vx+=((tx-e.x)/d*f3M([45,55,65])-e.vx)*Math.min(1,dt*2);e.vy+=((ty-e.y)/d*f3M([45,55,65])+Math.sin(e.ph)*30-e.vy)*Math.min(1,dt*2)}
+    e.x+=e.vx*dt;e.y+=e.vy*dt;
+    const box={x:e.x-9,y:e.y-8,w:18,h:16};
+    for(const q of L){if(psGolpea(q,box)){e.dead=1;burst(e.x,e.y,'#e8f6ff',16,200,60);sfx(1200,.1,'square',.03,500);break}
+      if(ov(box,{x:q.x+3,y:q.y+3,w:q.w-6,h:q.h-4})&&psDanar(q,e.x))e.vx*=-1.5}}
+  psEsc=psEsc.filter(e=>!e.dead&&e.t<60)}
+function psDibEscarcho(e){ctx.save();ctx.translate(e.x,e.y);const a=Math.sin(e.ph)*.8;
+  if(e.st==='sopla'){ctx.save();ctx.globalCompositeOperation='lighter';glow(0,0,26,'#bfe6ff',.5);ctx.restore();ctx.rotate(e.t*14)}
+  ctx.fillStyle='rgba(230,245,255,.85)';for(const s of[-1,1]){ctx.save();ctx.scale(s,1);ctx.rotate(-a*.5);ctx.beginPath();ctx.moveTo(1,0);ctx.quadraticCurveTo(10,-12,14,-2);ctx.quadraticCurveTo(10,6,1,2);ctx.fill();ctx.restore()}
+  ctx.strokeStyle='rgba(255,255,255,.9)';ctx.lineWidth=1;for(let i=0;i<6;i++){const g=i*TAU/6;ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(Math.cos(g)*5,Math.sin(g)*5);ctx.stroke()}
+  ctx.fillStyle='#6ab8ff';ctx.beginPath();ctx.arc(-2,-1,1.2,0,TAU);ctx.arc(2,-1,1.2,0,TAU);ctx.fill();ctx.restore()}
+
+/* ---------- dibujo de la región ---------- */
+function psDibHielo(G){const p01=Math.min(1,G.k/G.tm),tb=p01>.5?Math.sin(time*50)*p01*1.5:0;
+  const hh=G.v===3?T*.5:T;
+  for(const[x,y]of G.c){const X=x*T+tb,Y=y*T;
+    if(G.st==='hielo'){const g=ctx.createLinearGradient(X,Y,X+T,Y+hh);g.addColorStop(0,'rgba(225,245,255,.96)');g.addColorStop(1,'rgba(120,175,225,.94)');
+      ctx.fillStyle=g;ctx.fillRect(X,Y,T,hh);ctx.strokeStyle='rgba(255,255,255,.55)';ctx.lineWidth=1;ctx.strokeRect(X+.5,Y+.5,T-1,hh-1);
+      if(G.v===3){ctx.fillStyle='rgba(200,230,255,.7)';for(let i=0;i<3;i++){const cx=X+6+i*10+((x*5)%4);ctx.beginPath();ctx.moveTo(cx-3,Y+hh);ctx.lineTo(cx+3,Y+hh);ctx.lineTo(cx,Y+hh+6+((x+i)%3)*3);ctx.fill()}}
+      ctx.fillStyle='rgba(255,255,255,.35)';ctx.fillRect(X+3,Y+3,T*.35,3);
+      if(p01>.05){ctx.strokeStyle=`rgba(30,70,120,${.3+p01*.6})`;ctx.lineWidth=1.2;ctx.beginPath();const s=(x*7+y*13)%5;
+        ctx.moveTo(X+6+s,Y+2);ctx.lineTo(X+T*.5,Y+hh*.45);ctx.lineTo(X+T-5,Y+hh*.7-s);if(p01>.5){ctx.moveTo(X+T*.5,Y+hh*.45);ctx.lineTo(X+8,Y+hh-3)}ctx.stroke();
+        ctx.fillStyle='rgba(160,210,255,.8)';ctx.fillRect(X+T*.3+s*2,Y+hh-1,2,2+p01*5)}}
+    else if(G.tr!==Infinity){const f=Math.max(0,(G.t-G.tr+1.2)/1.2);ctx.strokeStyle=`rgba(200,230,255,${.12+f*.5})`;ctx.setLineDash([3,4]);ctx.lineWidth=1;ctx.strokeRect(X+2,Y+2,T-4,hh-4);ctx.setLineDash([])}}}
+function psDibMar(){const y0=158.35*T,y1=162*T,x0=24*T,x1=54*T;ctx.save();const g=ctx.createLinearGradient(0,y0,0,y1);g.addColorStop(0,'rgba(20,40,70,.92)');g.addColorStop(1,'rgba(3,8,16,.98)');
+  ctx.fillStyle=g;ctx.fillRect(x0,y0,x1-x0,y1-y0);ctx.strokeStyle='rgba(170,210,255,.35)';ctx.lineWidth=1.2;ctx.beginPath();
+  for(let x=x0;x<=x1;x+=8){const y=y0+Math.sin(time*1.6+x*.05)*1.5;x===x0?ctx.moveTo(x,y):ctx.lineTo(x,y)}ctx.stroke();ctx.restore()}
+function psDibNido(n){const X=(n[0]+.5)*T,Y=(n[1]+.5)*T;ctx.save();ctx.globalCompositeOperation='lighter';glow(X,Y,18,'#a8d8ff',.18+.08*Math.sin(time*2));ctx.restore();
+  ctx.strokeStyle='rgba(220,240,255,.4)';ctx.lineWidth=1;for(let i=0;i<5;i++){const g=i*TAU/5+time*.3;ctx.beginPath();ctx.moveTo(X,Y);ctx.lineTo(X+Math.cos(g)*9,Y+Math.sin(g)*9);ctx.stroke()}}
+function psDibujar(){const vis=(x,y,m)=>x>cam.x-m&&x<cam.x+VW+m&&y>cam.y-m&&y<cam.y+VH+m;
+  if(vis(39*T,159*T,600))psDibMar();
+  for(const G of psHielosTodos()){const[x,y]=G.c[0];if(vis(x*T,y*T,420))psDibHielo(G)}
+  for(const n of PS_NIDOS)if(vis(n[0]*T,n[1]*T,60))psDibNido(n);
+  for(const e of psEsc)if(vis(e.x,e.y,40))psDibEscarcho(e)}
+{const f0=drawEnemies;drawEnemies=function(){try{if(psEs()&&cam.y/T>PSR.y0-20&&cam.x/T<PSR.x1+4)psDibujar()}catch(e){}return f0.apply(this,arguments)}}
+function psLimpiar(){for(const G of PS_HIELO){G.st='hielo';G.k=0;G.t=0;G.tr=G.tr0;G.usada=0}psEstacas=[];psEsc=[];psNidoT=PS_NIDOS.map(()=>3)}
+
+/* ---------- el capítulo ---------- */
+capitulo({
+  id:'ps1',nivel:1.2,
+  tallar(){
+    // La Orilla de Escarcha (donde llega Pavesa), Los Témpanos sobre el mar quieto y El Muelle
+    rect(4,150,20,8,0);rect(24,148,30,10,0);rect(24,158,30,3,0);for(let x=24;x<=53;x++)set(x,161,2);rect(54,150,32,8,0);
+    // El Acantilado, que sube del muelle a la cueva
+    rect(78,134,8,16,0);set(78,142,1);
+    // La Cueva del Hielo Azul
+    rect(22,134,56,8,0);
+    // El Faro de Escarcha: la torre por dentro, con su rellano de piedra arriba
+    rect(8,116,14,26,0);for(let x=18;x<=21;x++)set(x,128,1);
+    // La Cámara de la Lente (la de la Carambanera) y La Linterna Helada, tras su puerta
+    rect(22,124,1,4,0);rect(23,117,30,11,0);rect(53,119,10,9,0);
+    // el hielo de todo esto, helado al empezar
+    for(const G of PS_HIELO)for(const[x,y]of G.c)set(x,y,G.v)},
+  zonas:[['La Orilla de Escarcha',4,149,20,9,'psorilla'],['Los Témpanos',24,147,30,14,'pstempanos'],['El Muelle',54,149,32,9,'psmuelle'],
+    ['El Acantilado',78,134,8,16,'psacant'],['La Cueva del Hielo Azul',22,133,56,9,'pscueva'],['El Faro de Escarcha',8,115,14,27,'psfaro'],
+    ['La Cámara de la Lente',22,116,31,12,'pscamara'],['La Linterna Helada',53,118,10,10,'pslinterna']],
+  temas:{
+    psorilla:{pal:{skyT:'#24324c',skyB:'#070a12',far:'#1e2a40',mid:'#141c2c',near:'#0b111c',fog:'#a8c4e8',ray:'#eef6ff',dark:'#03050a',moss:'#e6f0ff',rim:'#3a4c6a',acc:'#ffe0a8'},
+      musica:{root:50,sc:'aeo',bpm:56,ch:[[0,2,4],[5,7,9],[3,5,7],[4,6,8]],mel:'bell',den:.13,bass:'drone',pad:.06,echo:1},base:'nieve',fam:'hielo'},
+    pstempanos:{pal:{skyT:'#1c2c48',skyB:'#05080f',far:'#18253c',mid:'#101a2a',near:'#0a1019',fog:'#90b4e0',ray:'#e4f2ff',dark:'#020408',moss:'#d8ecff',rim:'#30466a',acc:'#c8e4ff'},base:'nieve',fam:'hielo'},
+    psmuelle:{pal:{skyT:'#2a2e40',skyB:'#08090f',far:'#232838',mid:'#181b28',near:'#0f111a',fog:'#c8c8d8',ray:'#fff4e4',dark:'#040408',moss:'#e0e4f0',rim:'#464a60',acc:'#ffc880'},
+      musica:{root:48,sc:'dor',bpm:62,ch:[[0,2,4],[3,5,7],[5,7,9],[0,2,4,6]],mel:'pluck',den:.18,bass:'walk',pad:.05},base:'cierzo',fam:'hielo'},
+    psacant:{pal:{skyT:'#20304a',skyB:'#060910',far:'#1a283e',mid:'#121c2c',near:'#0a111b',fog:'#a0c0e8',ray:'#eaf4ff',dark:'#030509',moss:'#e0f0ff',rim:'#344a6c',acc:'#d8ecff'},base:'cierzo',fam:'hielo'},
+    pscueva:{pal:{skyT:'#123050',skyB:'#030810',far:'#0f2844',mid:'#0a1c32',near:'#061220',fog:'#60b0f0',ray:'#d8f0ff',dark:'#01040a',moss:'#a8dcff',rim:'#1e4a78',acc:'#80d0ff'},
+      musica:{root:45,sc:'phr',bpm:58,ch:[[0,2,4],[1,3,5],[6,8,10],[0,2,4]],mel:'bell',den:.11,bass:'drone',pad:.07,echo:1},base:'nieve',fam:'hielo'},
+    psfaro:{pal:{skyT:'#2c3048',skyB:'#08090f',far:'#262a40',mid:'#1a1d2e',near:'#11131e',fog:'#d0d4f0',ray:'#fff6e0',dark:'#040509',moss:'#e8ecff',rim:'#4a4e6e',acc:'#ffd890'},
+      musica:{root:52,sc:'mix',bpm:66,ch:[[0,2,4],[6,8,10],[4,6,8],[0,2,4]],mel:'bell',den:.16,bass:'pulse',pad:.05},base:'nieve',fam:'piedra'},
+    pscamara:{pal:{skyT:'#283450',skyB:'#070a12',far:'#222c44',mid:'#171e30',near:'#0e131f',fog:'#b8d0f8',ray:'#f4f8ff',dark:'#03050a',moss:'#e8f2ff',rim:'#3e5070',acc:'#e0f0ff'},base:'nieve',fam:'piedra'},
+    pslinterna:{pal:{skyT:'#3a3428',skyB:'#0e0b08',far:'#332e24',mid:'#241f18',near:'#17140f',fog:'#ffe0b0',ray:'#fff8e8',dark:'#060504',moss:'#ffe8c0',rim:'#6a5a40',acc:'#ffc860'},base:'refugio',fam:'cera'}},
+  lant:[[8,157],[57,157],[57,141],[20,127]],
+  tabs:[[15,157,'Una barca de corteza, varada en el hielo, con la proa hacia el norte. En el banco, rayadas con algo caliente, muchas rayitas en fila. Las últimas están más juntas, como si quien contaba tuviera prisa.'],
+    [70,157,'Un poste del muelle con marcas de altura. La más alta dice «el mar, cuando se movía». La más baja, reciente: «el hielo, este invierno». Entre las dos hay mucho poste.'],
+    [27,141,'En la pared de hielo, por dentro, se ven caras. No son caras: son velas, de pie, heladas mientras andaban hacia el norte. Ninguna mira atrás.'],
+    [12,141,'Al pie del faro, un letrero de madera: «Faro de Escarcha. Lo encendió quien salió de abajo, para que salieran los demás». Debajo, más pequeño: «Si se para, empujadlo».']],
+  carteles:[['→ Los Témpanos',23,156.4],['↑ La cueva',84,156.4],['← El faro',30,140.4]],
+  enem:[['f',60,154],['c',58,141],['f',30,138],['c',70,141]],
+  vecino:{id:'salmuera',name:'Salmuera, la del muelle',tx:63,ty:157,voz:{g:'f',e:'mayor'},
+    spec:{e:'cera',cera:'#d8dce8',ropa:'#2e3a52',ropa2:'#151b28',acc:'farol',ojo:'#9ac8f0',esc:.92},
+    bark:['(Pica el hielo con un gancho, despacio, como quien llama a una puerta.)','El mar se lo queda todo. Luego lo devuelve, si esperas.','Frío no tengo. Ya no me acuerdo de cómo era.'],
+    lineas(){
+      if(dest.f.ps_fin)return['(Salmuera mira al norte. El faro gira, y cojea.)','Ya decía yo que esa luz tenía dueña.'];
+      if(beaten.carambanera)return['Ha vuelto a girar. Desde aquí se ve: tres y un hueco, tres y un hueco.','Sube, niña. Quien la encendió te está esperando arriba.'];
+      if(dest.f.ps_sal)return['La cueva está arriba del acantilado. Las repisas son de hielo: si te paras, te hundes. Tú no te pares.',
+        'Los muros de dentro se abren si te apoyas en ellos. Las polillas blancas los cierran otra vez. Mátalas antes, o pasa deprisa.',
+        'Y al final de la cueva está el faro. La que lo encendió subió por ahí hace mucho. No ha bajado.'];
+      dest.f.ps_sal=1;return['(Una vela vieja, de cera gris, con un farolillo sin vela colgado del cuello. Te mira la llama un buen rato.)',
+        'Llama de faro. Hacía años que no veía una.','Soy Salmuera. Saco del hielo lo que el mar se quedó antes de helarse. Barcas, remos, gente.',
+        '¿Esa luz? Lleva años girando, cada noche. Hasta hace poco. Ahora gira a ratos, y luego se queda quieta, como si algo la apretara.',
+        'La encendió una mujer que salió de debajo del hielo, con otros. Del carbón, decían. Tenía una lente envuelta en un trapo y unos ojos como los tuyos.']}},
+  mision:MB('ps_cartas','salmuera',{t:'Cartas sin barca',cond:()=>psEs()&&!!dest.f.ps_sal,
+    res:'Salmuera ha visto cartas heladas en la Cueva del Hielo Azul.',
+    of:['En la cueva hay cartas metidas en el hielo. Alguien las escribía y las dejaba ahí, porque no había barca que las llevara.','Tráeme tres. A lo mejor alguna es tuya.'],
+    pasos:[{buscar:'La Cueva del Hielo Azul',n:3,o:'carta',txt:'Recoge cartas heladas en la Cueva del Hielo Azul'},
+      {txt:'Vuelve con Salmuera, en el muelle',ok:()=>zone==='El Muelle'}],
+    cie:['(Salmuera calienta el hielo con las manos y lo deja caer. Mira los sobres.) No pone a quién. Sólo pone «Para cuando gire».','Una cada invierno. Esta es de hace poco: la letra tiembla.','Quédatelas tú. Yo ya sé lo que dicen las cartas que no llegan: lo mismo que las que llegan, pero más bajito.'],
+    q:'Salmuera te da algo por las cartas. ¿Qué eliges?',
+    fin:[['Un gancho de picar hielo, bien afilado','gancho',{ceniza:2},50],
+      ['Un farolillo de muelle sin vela','farolillo',{faro:2},50],
+      ['Que te cuente cómo salieron los del hielo','cuento',{faro:1,ceniza:1},50]]}),
+  etapa:{n:'Pavesa · Después',t:'La luz que cojea',ep:'«Una luz quieta no enseña caminos.»',au:'Salmuera, la del muelle',
+    r:'Al norte de la nieve de la Marcha el mar se quedó quieto de frío. En su orilla alguien encendió un faro de hielo para que los que salían de abajo encontraran el camino. Giraba con una cojera que sólo una llama en el mundo podía reconocer.'},
+  puertas:[{r:[53,119,1,9],abierta:()=>!!beaten.carambanera,col:'#c8e4ff',aviso:['La linterna se abre','Al este de la cámara. La luz cojea al otro lado']}],
+  abierto:psEs,
+  hecho:()=>!!dest.f.ps_fin,
+  objetivo:()=>psObjetivo(),
+  entra:1});
+ECHO.carambanera=[38,127];
+// las cosas de la región se reponen con el mapa (este envoltorio va por fuera del del capítulo)
+{const f0=buildMap;buildMap=function(){psLimpiar();return f0.apply(this,arguments)}}
+function psObjetivo(){
+  if(!dest.f.ps_sal)return['Ve al muelle, al este, cruzando los témpanos: no te pares encima',63,157];
+  if(!beaten.carambanera){if(zone==='La Cámara de la Lente')return['Algo cuelga de las tres columnas. Apóyate en una para derretirla',38,127];
+    if(zone==='El Faro de Escarcha')return['Sube por los peldaños de hielo hasta el rellano de piedra',20,127];
+    if(zone==='La Cueva del Hielo Azul')return['Cruza la cueva hacia el oeste: apóyate en los muros de hielo para abrirlos',14,141];
+    return['Sube por el acantilado, al este del muelle: las repisas son de hielo',82,154]}
+  if(!dest.f.ps_fin)return['Entra en la Linterna Helada, al este de la cámara',58,127];
+  return null}
+
+/* ---------- Centella, en la Linterna Helada ---------- */
+NPCS.push({id:'centellahielo',name:'Centella, la farera',tx:58,ty:127,x:58*T+T/2,y:128*T});
+VEC.centellahielo={e:'cera',cera:'#f4e6c8',ropa:'#3a4660',ropa2:'#1a2030',acc:'farol',ojo:'#ffd25a',esc:1.02};
+NPC_BARK.centellahielo=['(Apenas brilla. Tiene las manos en la lente.)'];
+VOZ_PERFIL.centella=VOZ_PERFIL.centella||{g:'f',e:'adulta'};
+{const f0=npcLines;npcLines=function(id){if(id!=='centellahielo')return f0.apply(this,arguments);
+  if(dest.f.ps_fin)return['(Centella da cuerda a la lente, despacio. Tres y un hueco.)','Así. Que se note que es nuestra.'];
+  if(!beaten.carambanera)return['…'];
+  psFinPend=1;return['(Una vela alta, gastada hasta la mitad, con la llama tan baja que casi no se ve. Está sentada junto a la lente, con las dos manos encima, como si le diera calor a un pájaro.)',
+    '…¿Pavesa?','Tienes la llama de tu padre y la prisa mía. Ven. No, no llores, que se hiela.']}}
+let psFinPend=0;
+function psFinal(){if(dest.f.ps_fin)return;dest.f.ps_fin=1;saveGame();
+  const S=['Centella te cuenta, despacio, lo que no pudo contarte nunca.',
+    'Que la noche de la Marcha se la llevaron por el pozo de las vetas, al carbón, con muchos otros. Que allí abajo no había luz, y que ella había escondido la lente del Faro Mayor envuelta en el delantal.',
+    'Que un jardinero de la Raíz y una hornera de la Ceniza abrieron una grieta por donde corría agua helada, y se quedaron atrás sujetándola para que los demás salieran. Que nunca supo sus nombres.',
+    'Que el río subterráneo salía aquí, al mar quieto. Y que encendió un faro de hielo con la lente, para que los que vinieran detrás supieran hacia dónde andar.',
+    'Que lo hizo girar con la cojera del reloj viejo. «Para que, si alguna vez lo veías, supieras que era yo.»',
+    'Luego te pone las manos en la lente. Está fría. Con tu calor, el hielo de dentro se derrite y la luz vuelve a salir, entera.',
+    'Desde la Linterna Helada se ve el mar quieto, y muy lejos, al sur, la nieve. La luz pasa por encima de todo: tres destellos y un hueco. Tres y un hueco.',
+    '«Una luz quieta no enseña caminos», dice tu madre. «Esta se mueve. Que la vean.»'];
+  S.fin=1;dest.finalT='La luz que cojea';dest.finalS='Pavesa, después   ·   La Carambanera rota';
+  startStory(S,()=>{state='win';saveGame()})}
+
+hilo('pavesa',{id:'pavesa2',inicio:{farol:PS_L0},etapas:['cap_ps1'],vecinos:['salmuera','centellahielo'],
+  prologo:['Me llamo Pavesa. Ya no soy la que despertó en una linterna sin acordarse de nada.',
+    'Después de todo lo de abajo, una noche vi una luz en el norte, más allá de la nieve de la Marcha. Giraba. Y cojeaba: tres destellos y un hueco, como el reloj del Faro cuando se le soltaba un diente.',
+    'Sólo un faro en el mundo giraba así. El de mi madre.',
+    'He andado nueve noches hacia esa luz. La Orilla de Escarcha está al final de todo: aquí el mar se ha quedado quieto de frío.',
+    'Mi calor derrite el hielo. Despacio, pero lo derrite. Por primera vez, eso de no poder estarme quieta va a servir de algo.'],
+  despertar:['La Orilla de Escarcha','El hielo se derrite si te paras encima. Al este, el muelle'],
+  objetivo:()=>psObjetivo(),
+  hecho:()=>!!dest.f.ps_fin});
+
+/* ---------- La Carambanera: la jefa de la secuela de Pavesa ----------
+   Una araña de cristal de los salones del Consejo, hecha de carámbanos, que cuelga del techo de la Cámara de la Lente
+   atada a tres columnas de hielo. En el centro, donde iría la vela, late un corazón de escarcha. Ha helado la lente.
+   Mecánicas propias (ningún otro jefe las usa):
+   · colgada no se le llega. Hay que derretir una de sus columnas apoyándose en ella (el deshielo): al soltarse, la
+     araña se ladea hacia ese lado y el corazón baja hasta el suelo un rato: ahí sí duele. La columna se vuelve a
+     helar al rato (antes, si llega un escarcho);
+   · los carámbanos: suelta carámbanos (su sombra avisa) que se clavan en el suelo y se quedan como estacas de
+     hielo: estorban, se pueden pisar y se derriten si te apoyas. Si nota a alguien apoyado en una columna, le
+     suelta uno encima: hay que apartarse y volver;
+   · la campanada: tintinea (las columnas se ponen azules) y de cada columna salen esquirlas a los lados: hay que
+     despegarse a tiempo, también de la columna que estabas derritiendo. El tintineo rompe las estacas del suelo;
+   · el aliento: se pone encima de ti y sopla una columna de escarcha hasta el suelo (avisa con un cono pálido);
+   · en la segunda mitad, llama a los escarchos para que vuelvan a helar sus columnas, y suelta más carámbanos;
+   · tercera fase, «la araña»: se cae, rompe las columnas y anda sobre cuatro patas de carámbano. Corre hacia ti,
+     pisa fuerte y tintinea. Si derrites una pata (apoyándote en su punta), se desploma hacia ese lado y el corazón
+     queda en el suelo; la pata vuelve a crecer al levantarse.
+   Animaciones propias: el balanceo de la araña colgada, los carámbanos que caen y se clavan, el ladeo al soltarse
+   una columna, el tintineo, el aliento, la caída, el andar de araña y el desplome. */
+const CBA={x0:23,x1:52,suelo:128,techo:117};
+const cbSuelo=()=>CBA.suelo*T;
+let cbCar=[],cbEsq=[];   // carámbanos que caen; esquirlas de la campanada (sólo dibujo)
+// colgada (o en pie en la tercera fase) casi no le llega el golpe
+{const f0=strike;strike=function(e,isBoss){const b=boss,es=isBoss&&b&&b===e&&b.kind==='carambanera',h0=es?b.hp:0,r=f0.apply(this,arguments);
+  if(es&&b.alive&&b.hp<h0){const d=h0-b.hp;let m=.3;if(b.st==='ladeada')m=1;else if(b.st==='desplomada')m=1.1;
+    b.hp=h0-d*m;burst(b.x+b.w/2,b.y+b.h/2,'#e8f6ff',m>.5?10:4,180);if(b.hp<=0)killBoss()}return r}}
+capJefe('carambanera',{
+  nombre:'La Carambanera',voz:{g:'f',e:'mayor'},
+  arena:{gx:22,gy:124,gh:4,x0:23,x1:52,y0:117,y1:128,name:'La Carambanera, la que hiela'},
+  intro:['(Del techo de la cámara cuelga una araña de cristal enorme, de las de los salones del Consejo, toda de carámbanos. Tres columnas de hielo la sujetan. En el centro, donde iría la vela, late un corazón de escarcha.)',
+    'Lo quieto dura. Lo que gira, se gasta.','Esta luz lleva demasiado tiempo moviéndose. Enseñaba caminos que nadie había mandado abrir.','Quédate quieta tú también, chispa. Sólo un momento. Para siempre.'],
+  corto:['(Los carámbanos tintinean sin viento.)','Quieta.'],
+  crear(A){const b={x:0,y:0,w:40,h:40,max:46,face:-1,st:'colgada',k:2,cx:38*T,cy:120*T,f2:0,f3:0,lado:0,ang:0,vang:0,ven:0,col:null,patas:null,alien:null,camp:0,tx:38*T};
+    for(const G of PS_COLS)if(G.st!=='hielo')psHiela(G);cbCar=[];cbEsq=[];cbCaja(b);return b},
+  ia(b,dt){const sp=D().spd||1,ds=dt*sp;b.ventanas=1;b.k-=ds;
+    if(b.hp<=b.max*.55&&!b.f2){b.f2=1;say('La Carambanera','Venid, mis polillas. Que no se derrita nada.',2.5)}
+    if(b.hp<=b.max*.3&&!b.f3&&b.st!=='ladeada'){cbCae(b)}
+    cbCarambanos(b,dt);cbEsquirlas(dt);
+    if(b.f3){cbFase3(b,dt);cbCaja(b);return}
+    const q=masCerca(b.cx,cbSuelo()),qx=q.x+q.w/2;
+    // el balanceo de la araña
+    b.vang+=(-b.ang*6-b.vang*1.5)*dt;b.ang+=b.vang*dt;
+    // ¿se ha soltado una columna? se ladea hacia ella
+    if(b.st!=='ladeada'&&b.st!=='sube'){const G=PS_COLS.find(G=>G.st==='agua'&&!G.usada);
+      if(G){G.usada=1;b.st='ladeada';b.col=G;b.k=f3M([2.6,2.2,1.8]);b.tx=(G.c[0][0]+.5)*T;b.alien=null;b.camp=0;shake=Math.max(shake,6);snd('boom');
+        G.t=Math.max(0,G.tr-f3M([8,7.5,7]));say('¡Se ha soltado!','',1)}}
+    for(const G of PS_COLS)if(G.st==='hielo')G.usada=0;
+    switch(b.st){
+      case'colgada':{b.cx+=Math.sign(qx-b.cx)*Math.min(Math.abs(qx-b.cx),f3M([38,46,54])*ds);b.cy=120*T+Math.sin(time*1.3)*4;
+        // si alguien se apoya en una columna, lo nota: tintinea antes
+        const apoyo=PS_COLS.find(G=>G.st==='hielo'&&G.k>G.tm*.4);if(apoyo&&!b.avisada&&b.k>.5){b.avisada=1;b.k=Math.min(b.k,f3M([.6,.45,.3]));b.pref='caramb'}if(!apoyo)b.avisada=0;
+        if(b.k<=0){let r=Math.random();if(b.pref==='caramb'&&Math.random()<f3M([.6,.75,.9]))r=.3;b.pref=null;
+          if(b.f2&&r<.22){b.st='llama';b.k=.8}
+          else if(r<.5){b.st='caramb';b.k=.4}
+          else if(r<.75){b.st='campana';b.k=f3M([1,.9,.8]);b.camp=1;sfx(1600,.5,'triangle',.03,1300)}
+          else{b.st='aliento';b.k=f3M([.9,.8,.7]);b.alien={x:qx,t:0}}}break}
+      case'caramb':if(b.k<=0){const n=f3M([3,4,5])+(b.f2?1:0);cbSuelta(b,n,qx);b.st='colgada';b.k=f3M([2.2,1.8,1.5])}break;
+      case'campana':b.ang=Math.sin(time*40)*.05;if(b.k<=0){cbCampanada(b);b.camp=0;b.st='colgada';b.k=f3M([2,1.7,1.4])}break;
+      case'aliento':{const A=b.alien;b.cx+=Math.sign(A.x-b.cx)*Math.min(Math.abs(A.x-b.cx),160*ds);
+        if(b.k<=0){A.t+=ds;if(A.t<1.1){const box={x:b.cx-T,y:b.cy,w:2*T,h:cbSuelo()-b.cy};for(const l of llamasVivas())if(ov(box,{x:l.x+3,y:l.y+3,w:l.w-6,h:l.h-4}))f3Dano(b,l,b.cx,'aliento');
+          if(Math.random()<dt*40)burst(b.cx+rnd(-T,T),rnd(b.cy,cbSuelo()),'#e8f6ff',1,60,20)}else{b.alien=null;b.st='colgada';b.k=f3M([2.2,1.9,1.6])}}break}
+      case'llama':if(b.k<=0){const n=psEsc.length<3?2:0;for(let i=0;i<n;i++)psEsc.push({n:-1,x:b.cx+rnd(-40,40),y:b.cy+20,vx:rnd(-80,80),vy:rnd(40,90),st:'vuela',t:0,ph:Math.random()*6});
+        sfx(1900,.3,'sine',.03,700);b.st='colgada';b.k=f3M([2.4,2.1,1.8])}break;
+      case'ladeada':{// el corazón baja junto a la columna suelta
+        b.cx+=(b.tx+(b.tx>CBA.x0*T+15*T?-T:T)-b.cx)*Math.min(1,dt*5);b.cy+=(cbSuelo()-T*1.1-b.cy)*Math.min(1,dt*6);b.ang=(b.tx<b.cx?-1:1)*.35;
+        if(b.k<=0){b.st='sube';b.k=.6}break}
+      case'sube':b.cy+=(120*T-b.cy)*Math.min(1,dt*5);b.ang*=Math.pow(.1,dt);if(b.k<=0){b.st='colgada';b.k=f3M([1.4,1.2,1])}break}
+    b.cx=Math.max((CBA.x0+1.5)*T,Math.min((CBA.x1-.5)*T,b.cx));cbCaja(b)},
+  muere(b,dt){b.st='muerta';b.mt=(b.mt||0)+dt;cbCar=[];if(Math.random()<dt*20)burst(b.cx+rnd(-40,40),b.cy+rnd(-30,30),'#e8f6ff',3,160,60)},
+  fin(b){cbCar=[];cbEsq=[];psEsc=psEsc.filter(e=>e.n>=0);for(const E of psEstacas)if(E.st==='hielo')psDerrite(E);
+    startTalk('La Carambanera',['(El corazón de escarcha se agrieta. La araña entera cae en mil carámbanos pequeños, que tintinean un buen rato por el suelo y luego se callan.)',
+      'Lo que gira… se gasta…','(Al este, detrás de una puerta de hielo, algo hace clic. Luego otro clic. Luego un hueco. Luego otra vez.)'],()=>{flash=.4;saveGame();say('La Cámara de la Lente está libre','La Linterna Helada, al este, se ha abierto',5)})},
+  limpiar(b){cbCar=[];cbEsq=[]},
+  dibujar(b){cbDibujar(b)}});
+// lo que se golpea: el corazón
+function cbCaja(b){let x=b.cx,y=b.cy+T*.6;if(b.f3){y=b.st==='desplomada'?cbSuelo()-T*.7:cbSuelo()-T*2.2;x=b.cx+(b.st==='desplomada'?b.lado*T*.8:0)}
+  b.x=x-20;b.y=y-20;b.w=40;b.h=40}
+// los carámbanos: avisan con su sombra, caen y se clavan
+function cbSuelta(b,n,qx){const xs=[qx];for(let i=1;i<n;i++){let x,ok=false;for(let t=0;t<12&&!ok;t++){x=rnd((CBA.x0+.6)*T,(CBA.x1+.4)*T);ok=xs.every(o=>Math.abs(o-x)>T*1.4)}xs.push(x)}
+  for(const x of xs){const tx=Math.floor(x/T);if(PS_COLS.some(G=>G.st==='hielo'&&G.c[0][0]===tx))continue;cbCar.push({x:(tx+.5)*T,y:CBA.techo*T+T*.6,t:-f3M([1,.9,.8]),vy:0})}sfx(1500,.2,'triangle',.02,1100)}
+function cbCarambanos(b,dt){const fl=cbSuelo();
+  for(const c of cbCar){c.t+=dt;if(c.t<0)continue;c.vy=Math.min(1100,c.vy+2600*dt);c.y+=c.vy*dt;
+    const box={x:c.x-7,y:c.y-26,w:14,h:28};
+    for(const l of llamasVivas())if(ov(box,{x:l.x+3,y:l.y+3,w:l.w-6,h:l.h-4})){f3Dano(b,l,c.x,'caramb');c.fin=1;burst(c.x,c.y,'#e8f6ff',10,180);break}
+    if(!c.fin&&c.y>=fl){c.fin=1;shake=Math.max(shake,2);sfx(900,.08,'square',.03,500);const tx=Math.floor(c.x/T),ty=CBA.suelo-1;
+      // se clava como estaca (si no hay ya algo en esa casilla)
+      if(get(tx,ty)===0&&!llamasVivas().some(l=>ov({x:l.x,y:l.y,w:l.w,h:l.h},psCaja(tx,ty)))&&psEstacas.length<3){const E={tipo:'estaca',c:[[tx,ty]],tm:.5,tr:Infinity,v:1,k:0,st:'hielo',t:0,vida:f3M([4,4.5,5])};psEstacas.push(E);psCelda(tx,ty,1)}
+      else burst(c.x,fl-4,'#e8f6ff',8,160)}}
+  cbCar=cbCar.filter(c=>!c.fin)}
+// la campanada: esquirlas de cada trozo de hielo de la sala
+function cbCampanada(b){shake=Math.max(shake,5);snd('toll',60);
+  // las estacas se rompen con el tintineo (sin esquirlas); las columnas las echan a los lados
+  for(const E of psEstacas)if(E.st==='hielo'){psDerrite(E);const[x,y]=E.c[0];burst((x+.5)*T,(y+.5)*T,'#e8f6ff',10,120)}
+  const hielos=PS_COLS.filter(G=>G.st==='hielo');
+  for(const G of hielos){const xs=G.c.map(c=>c[0]),ys=G.c.map(c=>c[1]),x0=Math.min(...xs)*T,x1=(Math.max(...xs)+1)*T,y0=Math.min(...ys)*T,y1=(Math.max(...ys)+1)*T;
+    const r=G.tipo==='estaca'?T*.9:T*1.25,box={x:x0-r,y:y0,w:x1-x0+2*r,h:y1-y0};
+    for(const l of llamasVivas())if(ov(box,{x:l.x+3,y:l.y+3,w:l.w-6,h:l.h-4}))f3Dano(b,l,(x0+x1)/2,'campana');
+    for(let i=0;i<6;i++){const s=Math.random()<.5?-1:1;cbEsq.push({x:s<0?x0:x1,y:rnd(y0,y1),vx:s*rnd(160,260),t:0})}}
+  if(b.f3&&b.patas)for(const P of b.patas){const box={x:P.x-T*1.3,y:cbSuelo()-T*1.4,w:T*2.6,h:T*1.4};
+    for(const l of llamasVivas())if(ov(box,{x:l.x+3,y:l.y+3,w:l.w-6,h:l.h-4}))f3Dano(b,l,P.x,'campana');
+    for(let i=0;i<4;i++){const s=Math.random()<.5?-1:1;cbEsq.push({x:P.x,y:cbSuelo()-rnd(4,T*1.2),vx:s*rnd(160,260),t:0})}}}
+function cbEsquirlas(dt){for(const e of cbEsq){e.t+=dt;e.x+=e.vx*dt}cbEsq=cbEsq.filter(e=>e.t<.3)}
+// la caída: rompe las columnas y se pone de pie sobre cuatro patas
+function cbCae(b){b.f3=1;b.st='cae';b.k=1.1;b.alien=null;b.camp=0;cbCar=[];shake=Math.max(shake,10);snd('boom');flash=.25;
+  say('La araña','Se ha soltado de las tres columnas a la vez',2.4);
+  for(const G of PS_COLS){if(G.st==='hielo')psDerrite(G);G.tr=Infinity}}
+function cbPatas(b){const d=[-2.6,-1.3,1.3,2.6];if(!b.patas)b.patas=d.map(o=>({o,k:0,rota:0,t:0}));for(const P of b.patas)P.x=b.cx+P.o*T}
+function cbFase3(b,dt){const fl=cbSuelo(),L=llamasVivas(),q=masCerca(b.cx,fl),qx=q.x+q.w/2;cbPatas(b);
+  if(b.st==='cae'){b.cy+=(fl-T*2.4-b.cy)*Math.min(1,dt*8);if(b.k<=0){b.st='anda';b.k=1.2}return}
+  // derretir una pata: apoyarse en su punta
+  if(b.st!=='desplomada'&&b.st!=='levanta')for(const P of b.patas){if(P.rota){P.t-=dt;if(P.t<=0)P.rota=0;continue}
+    const box={x:P.x-9,y:fl-T*1.5,w:18,h:T*1.5};const toca=L.some(l=>ov({x:l.x-3,y:l.y,w:l.w+6,h:l.h},box));
+    if(toca){P.k+=dt;if(Math.random()<dt*14)burst(P.x,fl-rnd(4,T),'#9fd0ff',1,40,30)}else P.k=Math.max(0,P.k-dt*.6);
+    if(P.k>=f3M([1,1.2,1.4])){P.k=0;P.rota=1;P.t=99;b.st='desplomada';b.lado=P.o<0?-1:1;b.k=f3M([2,1.7,1.4]);shake=Math.max(shake,7);snd('boom');burst(P.x,fl-T*.6,'#e8f6ff',18,220);break}}
+  switch(b.st){
+    case'anda':b.cy=fl-T*2.4+Math.sin(time*6)*2;if(Math.abs(qx-b.cx)>T*2)b.cx+=Math.sign(qx-b.cx)*f3M([40,50,60])*dt;
+      // quien se le pega a una pata le hace correr o tintinear antes
+      if(b.patas.some(P=>P.k>.35)&&b.k>.4)b.k=f3M([.4,.3,.2]);
+      if(b.k<=0){const r=Math.random();if(r<.38){b.st='corre';b.k=f3M([1.2,1.35,1.5]);b.dir=Math.sign(qx-b.cx)||1;b.av=.45}
+        else if(r<.7){b.st='pisa';b.k=.6}else{b.st='campana';b.k=f3M([1,.9,.8]);b.camp=1;sfx(1600,.5,'triangle',.03,1300)}}break;
+    case'corre':if(b.av>0){b.av-=dt;break}b.cx+=b.dir*f3M([150,175,200])*dt;
+      for(const P of b.patas){const box={x:P.x-8,y:fl-T*1.2,w:16,h:T*1.2};for(const l of L)if(ov(box,{x:l.x+3,y:l.y+3,w:l.w-6,h:l.h-4}))f3Dano(b,l,P.x,'patas')}
+      if(b.k<=0||b.cx<(CBA.x0+3)*T||b.cx>(CBA.x1-2)*T){b.st='anda';b.k=f3M([1.4,1.2,1])}break;
+    case'pisa':b.cy-=60*dt;if(b.k<=0){b.cy=fl-T*2.4;shake=Math.max(shake,6);snd('boom');cbSuelta(b,f3M([2,3,3]),qx);b.st='anda';b.k=f3M([1.6,1.4,1.2])}break;
+    case'campana':if(b.k<=0){cbCampanada(b);b.camp=0;b.st='anda';b.k=f3M([1.5,1.3,1.1])}break;
+    case'desplomada':b.cy+=(fl-T*1.2-b.cy)*Math.min(1,dt*8);if(b.k<=0){b.st='levanta';b.k=.5}break;
+    case'levanta':b.cy+=(fl-T*2.4-b.cy)*Math.min(1,dt*6);if(b.k<=0){for(const P of b.patas)if(P.rota)P.t=f3M([1.2,1,.8]);b.st='anda';b.k=f3M([1.2,1,.9])}break}
+  b.cx=Math.max((CBA.x0+3)*T,Math.min((CBA.x1-2)*T,b.cx))}
+// dibujo
+function cbCarambano(x,y,l,a){ctx.save();ctx.translate(x,y);ctx.rotate(a||0);const g=ctx.createLinearGradient(0,0,0,l);g.addColorStop(0,'rgba(235,248,255,.95)');g.addColorStop(1,'rgba(140,195,240,.85)');
+  ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(-5,0);ctx.lineTo(5,0);ctx.lineTo(0,l);ctx.closePath();ctx.fill();ctx.strokeStyle='rgba(255,255,255,.6)';ctx.lineWidth=.8;ctx.stroke();ctx.restore()}
+function cbDibujar(b){const fl=cbSuelo();ctx.save();
+  // las sombras de los carámbanos que van a caer
+  for(const c of cbCar){if(c.t<0){const a=Math.min(1,1+c.t);ctx.fillStyle=`rgba(150,200,255,${.2+a*.35})`;ctx.beginPath();ctx.ellipse(c.x,fl-2,8+a*6,3,0,0,TAU);ctx.fill();cbCarambano(c.x,CBA.techo*T+4,14+a*10,0)}
+    else cbCarambano(c.x,c.y-28,28,0)}
+  for(const e of cbEsq){ctx.fillStyle='rgba(230,248,255,.9)';ctx.fillRect(e.x-3,e.y-1,6,2)}
+  // la campanada que viene: el hielo se pone azul
+  if(b.camp){const a=.35+.3*Math.sin(time*30);ctx.save();ctx.globalCompositeOperation='lighter';
+    for(const G of PS_COLS.filter(G=>G.st==='hielo'))for(const[x,y]of G.c){ctx.fillStyle=`rgba(80,150,255,${a*.6})`;ctx.fillRect(x*T-4,y*T,T+8,T)}
+    if(b.patas)for(const P of b.patas)glow(P.x,fl-T*.6,T,'#5aa0ff',a);ctx.restore()}
+  if(b.alien&&b.k>0){ctx.fillStyle='rgba(200,230,255,.14)';ctx.beginPath();ctx.moveTo(b.cx-8,b.cy+20);ctx.lineTo(b.cx+8,b.cy+20);ctx.lineTo(b.cx+T,fl);ctx.lineTo(b.cx-T,fl);ctx.closePath();ctx.fill()}
+  if(b.alien&&b.k<=0){const g=ctx.createLinearGradient(0,b.cy,0,fl);g.addColorStop(0,'rgba(240,250,255,.8)');g.addColorStop(1,'rgba(180,220,255,.5)');ctx.fillStyle=g;ctx.fillRect(b.cx-T,b.cy+20,2*T,fl-b.cy-20)}
+  const mue=b.st==='muerta';if(mue)ctx.globalAlpha=Math.max(0,1-(b.mt||0)/1.6);
+  flashOn(b);
+  if(!b.f3){// las cadenas a las columnas
+    for(const G of PS_COLS){const cx=(G.c[0][0]+.5)*T,suelta=G.st!=='hielo';ctx.strokeStyle=suelta?'rgba(200,230,255,.25)':'rgba(220,240,255,.75)';ctx.lineWidth=2;ctx.setLineDash(suelta?[4,6]:[]);
+      ctx.beginPath();ctx.moveTo(cx,CBA.techo*T+8);ctx.quadraticCurveTo((cx+b.cx)/2,b.cy-30+(suelta?40:0),b.cx,b.cy-14);ctx.stroke();ctx.setLineDash([])}
+    ctx.save();ctx.translate(b.cx,b.cy);ctx.rotate(b.ang);
+    // el aro y los carámbanos colgando
+    ctx.strokeStyle='rgba(230,245,255,.9)';ctx.lineWidth=3;ctx.beginPath();ctx.ellipse(0,-6,58,12,0,0,TAU);ctx.stroke();
+    for(let i=0;i<11;i++){const a=i/10,x=-56+a*112,l=26+Math.sin(i*2.1)*10+(b.camp?Math.sin(time*50+i)*3:0);cbCarambano(x,-2,l,Math.sin(time*2+i)*.04)}
+    ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(0,-22,30,7,0,0,TAU);ctx.stroke();for(let i=0;i<6;i++)cbCarambano(-26+i*10.4,-18,18,0);
+    ctx.restore()}
+  else{// en pie: las cuatro patas
+    if(b.patas)for(const P of b.patas){if(P.rota&&b.st!=='levanta'&&b.st!=='anda'&&b.st!=='corre'&&b.st!=='pisa'&&b.st!=='campana')continue;
+      const jx=b.cx+P.o*T*.35,jy=b.cy+6,kx=b.cx+P.o*T*.8,ky=b.cy-T*.4+(b.st==='corre'?Math.sin(time*30+P.o)*6:0),tip=P.rota?.35:1;
+      ctx.strokeStyle='rgba(225,245,255,.95)';ctx.lineWidth=7;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(jx,jy);ctx.lineTo(kx,ky);ctx.lineTo(kx+(P.x-kx)*tip,ky+(fl-ky)*tip);ctx.stroke();
+      ctx.strokeStyle='rgba(120,180,235,.8)';ctx.lineWidth=2;ctx.stroke();
+      if(P.k>0){ctx.fillStyle=`rgba(60,120,200,${P.k*.8})`;ctx.fillRect(P.x-4,fl-T*1.2,8,T*1.2*Math.min(1,P.k))}}
+    ctx.save();ctx.translate(b.cx+(b.st==='desplomada'?b.lado*T*.8:0),b.st==='desplomada'?fl-T*1.3:b.cy);ctx.rotate(b.st==='desplomada'?b.lado*.5:0);
+    ctx.strokeStyle='rgba(230,245,255,.9)';ctx.lineWidth=3;ctx.beginPath();ctx.ellipse(0,-4,46,10,0,0,TAU);ctx.stroke();
+    for(let i=0;i<8;i++)cbCarambano(-42+i*12,0,14+Math.sin(i*1.7)*5,0);ctx.restore()}
+  // el corazón de escarcha
+  const hx=b.x+b.w/2,hy=b.y+b.h/2,vul=b.st==='ladeada'||b.st==='desplomada',lat=1+.12*Math.sin(time*(vul?9:4));
+  ctx.save();ctx.globalCompositeOperation='lighter';glow(hx,hy,vul?46:30,vul?'#bfe6ff':'#6aa8e8',vul?.6:.35);ctx.restore();
+  ctx.save();ctx.translate(hx,hy);ctx.scale(lat,lat);ctx.fillStyle=vul?'#f0faff':'#b8dcf8';ctx.strokeStyle='#2a4a70';ctx.lineWidth=1.5;
+  ctx.beginPath();for(let i=0;i<6;i++){const a=i*TAU/6-TAU/4,r=i%2?11:15;ctx.lineTo(Math.cos(a)*r,Math.sin(a)*r)}ctx.closePath();ctx.fill();ctx.stroke();
+  ctx.fillStyle='#2a4a70';ctx.beginPath();ctx.arc(-4,-2,1.8,0,TAU);ctx.arc(4,-2,1.8,0,TAU);ctx.fill();ctx.restore();
+  flashOff();ctx.restore()}
+{const f0=clampCam;clampCam=function(){f0.apply(this,arguments);if(boss&&boss.alive&&boss.kind==='carambanera'){cam.y=(CBA.techo+CBA.suelo+1)*T/2-VH/2+40;cam.x=Math.max(CBA.x0*T-T,Math.min((CBA.x1+1)*T-VW+T,cam.x))}}}
+/* ---------- Tea · Después: El pozo de las vetas ----------
+   La secuela de Tea, con su mapa propio (sólo se llega jugando con Tea; Ascua sigue con la secuela de siempre).
+   Después de su historia bajo las raíces, Tea baja por fin por el pozo de las vetas, por donde los grises se llevaron
+   a Pira y a Sarmiento la noche del registro. El carbón de abajo está anegado: alguien bombea agua dentro para que
+   nadie suba.
+   La mecánica propia: las esclusas (vasos comunicantes). El agua apaga: tocarla duele. Cada esclusa une dos pozas por
+   un caño, con una llave a cada lado: un golpe en la llave manda el agua de una poza a la otra. Lo que se vacía en un
+   sitio se llena en otro, y las balsas suben y bajan con el agua.
+   Los tapones: bichitos de barro que se meten en las llaves y las atascan (hay que matarlos para poder girarlas).
+   Muerden. Un golpe los mata.
+   En el lavadero vive Galga, que lavaba carbón y ahora lava nombres. Abajo, en la Sala de Bombas, la Anegadora bombea
+   el agua. Al vencerla, en el Fondo esperan Sarmiento y Pira, y allí acaba la historia.
+   Región: x 94–176, filas 114–162 (debajo del mapa de la secuela, al lado de la de Pavesa). */
+const TSR={x0:92,x1:178,y0:114,y1:162};
+const tsEs=()=>hiloCh==='tea';
+const TS_L0=LANT.length;   // el primer farol de la región (la boca del pozo): donde empieza Tea
+const tsLlamas=()=>typeof llamasVivas==='function'?llamasVivas():[p];
+const tsAqui=q=>q&&q.x/T>TSR.x0-2&&q.y/T>TSR.y0-2&&q.y/T<TSR.y1+2;
+function tsGolpea(q,caja){if(!(q.atk>.04))return false;const o=p;p=q;try{return ov(atkBox(),caja)}catch(e){return false}finally{p=o}}
+function tsDanar(l,sx){if(!l||l.inv>0)return false;golpeJ=l;return hurt(sx)}
+function tsCelda(x,y,v){if(get(x,y)===v)return;set(x,y,v);for(const dx of[-1,0,1])for(const dy of[-1,0,1]){const k=Math.floor((x+dx*2)/CH)+','+Math.floor((y+dy*2)/CH);chunks.delete(k);if(chunkLights.delete)chunkLights.delete(k)}mapDirty=true}
+OBJ_MIS.cartilla=['Cartilla de mina','#d8c8a0'];
+// la cartilla: una tablilla de madera con un nombre grabado y un agujero para colgarla
+{const f0=dibObjMis;dibObjMis=function(k,x,y,t){if(k!=='cartilla')return f0.apply(this,arguments);
+  ctx.save();ctx.globalCompositeOperation='lighter';glow(x,y,22,'#d8c8a0',.4+.15*Math.sin(t*4));ctx.restore();
+  ctx.save();ctx.translate(x,y+Math.sin(t*2.5)*3);ctx.rotate(Math.sin(t*1.5)*.2);ctx.fillStyle='#b89060';ctx.strokeStyle='#2a1a0c';ctx.lineWidth=1.2;
+  ctx.fillRect(-8,-6,16,12);ctx.strokeRect(-8,-6,16,12);ctx.fillStyle='#4a3018';ctx.fillRect(-5,-1,10,1.3);ctx.fillRect(-5,2,7,1.3);
+  ctx.beginPath();ctx.arc(0,-3.5,1.4,0,TAU);ctx.fillStyle='#1a1008';ctx.fill();ctx.restore()}}
+
+/* ---------- las pozas ----------
+   Una poza es un rectángulo de casillas (x0–x1) que se llena desde abajo (yb, su última fila) hasta arriba (y0).
+   lvl: la fila (con decimales) por donde va la superficie; vacía, lvl = yb+1. */
+const tsPoza=(x0,x1,y0,yb,lleno)=>({x0,x1,y0,yb,lvl:lleno?y0:yb+1,lvl0:lleno?y0:yb+1,w:x1-x0+1});
+const tsVol=P=>(P.yb+1-P.lvl)*P.w,tsCap=P=>(P.yb+1-P.y0)*P.w;
+const TS_A=tsPoza(117,127,140,144,true),TS_B=tsPoza(147,149,122,140,false);   // la galería anegada y el aljibe
+const TS_C=tsPoza(152,158,123,150,true),TS_D=tsPoza(164,170,123,150,false);   // las balsas
+const TS_POZAS=[TS_A,TS_B,TS_C,TS_D];
+/* una esclusa: dos pozas y sus llaves. dir 1: de A a B; -1: de B a A; 0: quieta. Un golpe en una llave le da la vuelta. */
+const TS_ESC=[{A:TS_A,B:TS_B,dir:0,ult:-1,v:f=>f*11,llaves:[[116,139],[146,139]]},{A:TS_C,B:TS_D,dir:0,ult:-1,v:f=>f*30,llaves:[[151,121],[151,150],[163,150]]}];
+function tsEsclusas(dt){
+  for(const E of TS_ESC){if(!E.dir)continue;const de=E.dir>0?E.A:E.B,a=E.dir>0?E.B:E.A;
+    const dv=Math.min(E.v(dt),tsVol(de),tsCap(a)-tsVol(a));
+    if(dv<=1e-4){E.dir=0;sfx(160,.2,'sine',.04,90);continue}
+    de.lvl+=dv/de.w;a.lvl-=dv/a.w;if(Math.random()<dt*10)sfx(80+Math.random()*50,.08,'sine',.02,60)}}
+function tsGira(E,quien){if(E.dir){E.dir=-E.dir;E.ult=E.dir}else{let d=-E.ult;const ok=x=>x>0?tsVol(E.A)>.01&&tsVol(E.B)<tsCap(E.B)-.01:tsVol(E.B)>.01&&tsVol(E.A)<tsCap(E.A)-.01;
+    if(!ok(d))d=-d;if(!ok(d)){say('La llave gira en vacío','No queda agua que mover hacia ese lado',2);return}E.dir=d;E.ult=d}
+  snd('chime');shake=Math.max(shake,2);if(!dest.f.ts_llave){dest.f.ts_llave=1;say('La llave del caño','El agua va de una poza a la otra: lo que se vacía aquí se llena allí',5)}}
+// el agua apaga: quien se mete dentro se quema (de frío) y vuelve a su último sitio seguro
+function tsEnAgua(q){const fx=(q.x+q.w/2)/T,fy=(q.y+q.h)/T;
+  for(const P of tsPozasTodas())if(fx>P.x0&&fx<P.x1+1&&fy>P.lvl+.3&&fy<=P.yb+1.05&&P.lvl<P.yb+1-.05)return true;return false}
+function tsAgua(){for(const q of tsLlamas()){if(!tsAqui(q)||q.down)continue;
+  if(tsEnAgua(q)){const s=q.safe;if(tsDanar(q,q.x+q.w/2)||q.inv>0){if(q.hp>0&&s){q.x=s.x;q.y=s.y;q.vx=q.vy=0;q.kb=0;if(q===p)fade=.8}
+      burst(q.x+q.w/2,q.y+q.h,'#a0c8e8',14,200,80);sfx(200,.25,'noise',.05,80);
+      if(!dest.f.ts_agua){dest.f.ts_agua=1;say('El agua apaga','Ni se te ocurra meterte. Para pasar, muévela',4)}}}}}
+/* las balsas: tres casillas que flotan en su poza (se pueden atravesar de abajo arriba). Van fila a fila: al subir,
+   suben con ellas quienes estén encima */
+const TS_BALSAS=[{P:TS_B,x0:147,w:3,fila:null},{P:TS_C,x0:152,w:4,fila:null},{P:TS_D,x0:164,w:4,fila:null}];
+const tsFilaBalsa=R=>Math.min(R.P.yb,Math.floor(R.P.lvl-.3+.001));
+function tsBalsaPon(R,f){for(let x=R.x0;x<R.x0+R.w;x++)tsCelda(x,f,3);R.fila=f}
+function tsBalsaQuita(R){if(R.fila==null)return;for(let x=R.x0;x<R.x0+R.w;x++)tsCelda(x,R.fila,0)}
+function tsBalsas(){for(const R of TS_BALSAS){const f=tsFilaBalsa(R);if(f===R.fila)continue;
+  const enc=R.fila==null?[]:tsLlamas().filter(q=>q.onG&&Math.abs(q.y+q.h-R.fila*T)<4&&q.x+q.w>R.x0*T&&q.x<(R.x0+R.w)*T);
+  tsBalsaQuita(R);tsBalsaPon(R,f);if(f<(R.fila0??f+1))for(const q of enc){q.y=f*T-q.h;q.vy=0}R.fila0=f}}
+// sobre una balsa o en el fondo de una poza no se guarda el sitio seguro (se puede mover o llenar)
+// (en la Sala de Bombas, sí en las repisas de las llaves, que el agua nunca cubre)
+const tsSitioMalo=q=>{const fx=(q.x+q.w/2)/T,fy=(q.y+q.h)/T;return tsPozasTodas().some(P=>fx>P.x0-.6&&fx<P.x1+1.6&&fy>P.y0-.5&&fy<=P.yb+1.1&&!(P===TS_SALA&&fy<=152.05))};
+
+/* ---------- las llaves y los tapones ---------- */
+const tsLlaves=()=>TS_ESC.flatMap(E=>E.llaves.map(l=>({E,x:l[0],y:l[1]}))).concat(anLlaves());
+const tsCajaLlave=L=>({x:L.x*T+4,y:L.y*T+4,w:T-8,h:T-8});
+let tsTap=[],tsTapT=4;
+const TS_GRIETAS=[[121,139],[161,121],[134,121],[106,139]];
+function tsTapones(dt){const L=tsLlamas();
+  tsTapT-=dt;const cerca=TS_GRIETAS.filter(g=>L.some(q=>Math.hypot(q.x/T-g[0],q.y/T-g[1])<16));
+  if(tsTapT<=0&&cerca.length&&tsTap.length<f3M([2,3,3])&&!(boss&&boss.alive)){tsTapT=f3M([9,8,7]);const g=cerca[(Math.random()*cerca.length)|0];tsTap.push({x:(g[0]+.5)*T,y:(g[1]+1)*T,vx:0,vy:0,st:'anda',t:0,llave:null})}
+  for(const t of tsTap){t.t+=dt;
+    if(t.st==='tapa'){t.x=(t.llave.x+.5)*T;t.y=(t.llave.y+1)*T}
+    else{// va a la llave más cercana (si no, a la llama)
+      let obj=null,dm=T*12;for(const Lv of tsLlaves()){if(tsTap.some(o=>o!==t&&o.llave===Lv))continue;const d=Math.hypot((Lv.x+.5)*T-t.x,(Lv.y+1)*T-t.y);if(d<dm){dm=d;obj=Lv}}
+      const tx=obj?(obj.x+.5)*T:(masCerca(t.x,t.y).x+8);if(obj&&dm<10){t.st='tapa';t.llave=obj;sfx(120,.12,'square',.03,90)}
+      else{t.vx=Math.sign(tx-t.x)*f3M([50,60,70]);const nx=t.x+t.vx*dt;if(!solid(get(Math.floor((nx+Math.sign(t.vx)*6)/T),Math.floor((t.y-4)/T))))t.x=nx;
+        t.vy=Math.min(700,t.vy+1600*dt);const ny=t.y+t.vy*dt;if(solid(get(Math.floor(t.x/T),Math.floor(ny/T)))||get(Math.floor(t.x/T),Math.floor(ny/T))===3){t.y=Math.floor(ny/T)*T;t.vy=0}else t.y=ny;
+        for(const P of tsPozasTodas())if(t.x>P.x0*T&&t.x<(P.x1+1)*T&&t.y>P.lvl*T+8&&t.y<=(P.yb+1)*T+2){t.dead=1;burst(t.x,t.y,'#7a5a3a',8,120)}}}
+    const box={x:t.x-8,y:t.y-12,w:16,h:12};
+    for(const q of L){if(tsGolpea(q,box)){t.dead=1;burst(t.x,t.y-6,'#8a6a44',14,180,60);sfx(140,.1,'square',.03,80);break}
+      if(t.st!=='tapa'&&ov(box,{x:q.x+3,y:q.y+3,w:q.w-6,h:q.h-4}))tsDanar(q,t.x)}}
+  tsTap=tsTap.filter(t=>!t.dead&&t.y<TSR.y1*T+T*4)}
+// un golpe en una llave (si no la tapa un tapón) gira su esclusa
+{const f0=step;step=function(dt){const S=tsLlamas().map(q=>[q,q.safe]);const r=f0.apply(this,arguments);
+  try{if(state==='play'&&!paused&&tsEs()&&tsLlamas().some(tsAqui)){
+    for(const[q,s]of S)if(q.safe!==s&&tsSitioMalo(q))q.safe=s;
+    for(const Lv of tsLlaves()){const tapada=tsTap.some(t=>t.llave===Lv);Lv.E.cd=Math.max(0,(Lv.E.cd||0)-dt);
+      for(const q of tsLlamas())if(!tapada&&!(Lv.E.cd>0)&&!q._tsTajo&&tsGolpea(q,tsCajaLlave(Lv))){Lv.E.cd=.4;q._tsTajo=1;(Lv.E.gira||tsGira)(Lv.E,q);break}}
+    for(const q of tsLlamas())if(!(q.atk>.04))q._tsTajo=0;   // un tajo, un giro
+    tsEsclusas(dt);tsBalsas();tsAgua();tsTapones(dt)}
+    if(tsFinPend&&state==='play'&&!talk){tsFinPend=0;tsFinal()}}catch(e){console.error(e)}
+  return r}}
+
+/* ---------- dibujo de la región ---------- */
+function tsDibPoza(P){const top=P.lvl*T,bot=(P.yb+1)*T;if(bot-top<1)return;const x0=P.x0*T,x1=(P.x1+1)*T;ctx.save();
+  const g=ctx.createLinearGradient(0,top,0,bot);g.addColorStop(0,'rgba(60,90,110,.82)');g.addColorStop(1,'rgba(8,14,20,.95)');ctx.fillStyle=g;ctx.fillRect(x0,top,x1-x0,bot-top);
+  ctx.strokeStyle='rgba(170,210,230,.5)';ctx.lineWidth=1.3;ctx.beginPath();for(let x=x0;x<=x1;x+=6){const y=top+Math.sin(time*2+x*.08)*1.4;x===x0?ctx.moveTo(x,y):ctx.lineTo(x,y)}ctx.stroke();
+  ctx.fillStyle='rgba(20,15,10,.35)';for(let i=0;i<3;i++){const fx=x0+((time*12+i*53)%(x1-x0));ctx.fillRect(fx,top+4+i*3,5,1.5)}ctx.restore()}
+function tsDibBalsa(R){if(R.fila==null)return;const X=R.x0*T,Y=R.fila*T,w=R.w*T,sup=Math.min((R.P.yb+1)*T,R.P.lvl*T);ctx.save();
+  ctx.fillStyle='#3a2a18';for(let i=0;i<R.w;i++){const bx=X+i*T+5;ctx.fillRect(bx,Y+8,T-10,Math.max(4,sup-Y-4));ctx.fillStyle='#4a4a50';ctx.fillRect(bx,Y+14,T-10,2);ctx.fillStyle='#3a2a18'}
+  ctx.fillStyle='#5a3e22';ctx.fillRect(X,Y,w,9);ctx.fillStyle='#3a2612';for(let i=0;i<R.w*2;i++)ctx.fillRect(X+i*T/2,Y,1.5,9);
+  ctx.fillStyle='#7a5a34';ctx.fillRect(X,Y,w,2);ctx.fillStyle='#2a1a0c';ctx.fillRect(X+4,Y+9,w-8,4);ctx.restore()}
+function tsDibLlave(Lv){const X=(Lv.x+.5)*T,Y=(Lv.y+.5)*T,E=Lv.E,tapada=tsTap.some(t=>t.llave===Lv);ctx.save();ctx.translate(X,Y);
+  ctx.fillStyle='#3a3a40';ctx.fillRect(-4,-2,8,T/2+2);ctx.rotate((E.giro=(E.giro||0)+(E.dir?.08*E.dir:0)));
+  ctx.strokeStyle=tapada?'#6a5a4a':'#c89048';ctx.lineWidth=3;ctx.beginPath();ctx.arc(0,0,9,0,TAU);ctx.stroke();
+  for(let i=0;i<4;i++){const a=i*TAU/4;ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(Math.cos(a)*9,Math.sin(a)*9);ctx.stroke()}
+  ctx.fillStyle='#e8b060';ctx.beginPath();ctx.arc(0,0,2.5,0,TAU);ctx.fill();ctx.restore();
+  if(E.dir){ctx.save();ctx.globalCompositeOperation='lighter';glow(X,Y,18,'#88c0e0',.3);ctx.restore()}}
+function tsDibCano(E){// el caño entre las dos pozas (por dentro de la roca: se ve el agua correr si va)
+  const a=E.A,b=E.B,y=Math.max(a.yb,b.yb)+.5;ctx.save();ctx.strokeStyle='rgba(40,40,46,.7)';ctx.lineWidth=6;ctx.beginPath();ctx.moveTo((a.x1+1)*T,(a.yb+.5)*T);ctx.lineTo(b.x0*T,(b.yb+.5)*T);ctx.stroke();
+  if(E.dir){ctx.strokeStyle='rgba(120,180,220,.55)';ctx.lineWidth=2;ctx.setLineDash([6,8]);ctx.lineDashOffset=-time*60*E.dir;ctx.beginPath();ctx.moveTo((a.x1+1)*T,(a.yb+.5)*T);ctx.lineTo(b.x0*T,(b.yb+.5)*T);ctx.stroke();ctx.setLineDash([])}ctx.restore()}
+function tsDibTapon(t){ctx.save();ctx.translate(t.x,t.y);const s=t.st==='tapa'?1.15:1,pa=t.st==='tapa'?0:Math.sin(t.t*18)*2;ctx.scale(s,s);
+  ctx.fillStyle='#6a4a2a';ctx.beginPath();ctx.ellipse(0,-6,8,6,0,0,TAU);ctx.fill();ctx.fillStyle='#8a6a44';ctx.beginPath();ctx.ellipse(-2,-8,4,2.5,0,0,TAU);ctx.fill();
+  ctx.fillStyle='#2a1a0c';ctx.fillRect(-6+pa,-1,3,2);ctx.fillRect(3-pa,-1,3,2);ctx.fillStyle='#ffd070';ctx.beginPath();ctx.arc(-3,-7,1.2,0,TAU);ctx.arc(3,-7,1.2,0,TAU);ctx.fill();ctx.restore()}
+function tsDibujar(){const vis=(x,y,m)=>x>cam.x-m&&x<cam.x+VW+m&&y>cam.y-m&&y<cam.y+VH+m;
+  for(const E of TS_ESC)tsDibCano(E);
+  for(const P of tsPozasTodas())if(vis(P.x0*T,P.y0*T,P.w*T+(P.yb-P.y0)*T))tsDibPoza(P);
+  for(const R of TS_BALSAS)if(vis(R.x0*T,R.P.lvl*T,200))tsDibBalsa(R);
+  for(const Lv of tsLlaves())if(vis(Lv.x*T,Lv.y*T,60))tsDibLlave(Lv);
+  for(const t of tsTap)if(vis(t.x,t.y,40))tsDibTapon(t)}
+{const f0=drawEnemies;drawEnemies=function(){try{if(tsEs()&&cam.y/T>TSR.y0-20&&(cam.x+VW)/T>TSR.x0-6)tsDibujar()}catch(e){}return f0.apply(this,arguments)}}
+function tsLimpiar(){for(const P of TS_POZAS)P.lvl=P.lvl0;for(const E of TS_ESC){E.dir=0;E.ult=-1}for(const R of TS_BALSAS){R.fila=null;R.fila0=null}tsTap=[];anLimpia()}
+
+/* ---------- el capítulo ---------- */
+capitulo({
+  id:'ts1',nivel:1.2,
+  tallar(){
+    // La Boca del Pozo (donde llega Tea) y El Pozo de las Vetas, con repisas para bajar (y volver a subir)
+    rect(94,117,17,7,0);rect(111,117,4,23,0);for(const[x,y]of[[111,127],[114,130],[111,133],[114,136]])plat(x,y,1);   // por el medio se baja de un salto; por los lados se sube
+    // La Galería Anegada, con su hondonada (la poza A, con una piedra en medio para salir) y El Aljibe (la poza B)
+    rect(104,133,43,7,0);rect(117,140,11,5,0);for(let y=142;y<=144;y++)set(122,y,1);for(const x of[117,127])for(let y=143;y<=144;y++)set(x,y,1);rect(147,116,3,25,0);
+    // El Lavadero (encima de la galería) y el paso a Las Balsas
+    rect(120,115,27,7,0);rect(150,115,2,7,0);
+    // Las Balsas: dos pozas hondas con un pilar en medio, abiertas por arriba
+    rect(152,115,19,7,0);rect(152,122,7,29,0);rect(164,122,7,29,0);set(163,150,0);
+    // el túnel del fondo de la poza C, hacia la Sala de Bombas
+    rect(146,147,6,4,0);
+    // La Sala de Bombas (la de la Anegadora), con dos islotes, y El Fondo, tras su puerta
+    rect(116,146,30,10,0);for(let y=153;y<=155;y++){for(let x=121;x<=123;x++)set(x,y,1);for(let x=138;x<=140;x++)set(x,y,1)}
+    for(let x=116;x<=118;x++)set(x,152,1);for(let x=143;x<=145;x++)set(x,152,1);
+    rect(97,148,18,8,0);rect(115,152,1,4,0)},
+  zonas:[['La Boca del Pozo',94,116,17,8,'tsboca'],['El Pozo de las Vetas',111,116,4,24,'tsboca'],['La Galería Anegada',104,132,43,13,'tsgaleria'],
+    ['El Aljibe',147,122,3,19,'tsgaleria'],['El Lavadero',120,114,30,8,'tslavadero'],['Las Balsas',150,114,21,37,'tsbalsas'],
+    ['El Túnel de Achique',146,147,6,4,'tsbalsas'],['La Sala de Bombas',116,145,30,11,'tsbombas'],['El Fondo',97,147,19,9,'tsfondo']],
+  temas:{
+    tsboca:{pal:{skyT:'#2a2420',skyB:'#0a0806',far:'#26201c',mid:'#1a1613',near:'#110e0c',fog:'#c8b8a0',ray:'#fff0dc',dark:'#050403',moss:'#d8c8a8',rim:'#4a3e32',acc:'#ffb060'},
+      musica:{root:47,sc:'phr',bpm:60,ch:[[0,2,4],[1,3,5],[0,2,4],[5,7,9]],mel:'pluck',den:.14,bass:'drone',pad:.06,echo:1},base:'corteza',fam:'piedra'},
+    tsgaleria:{pal:{skyT:'#1e2628',skyB:'#060808',far:'#1a2224',mid:'#121819',near:'#0b1010',fog:'#90b0b8',ray:'#e0f4f8',dark:'#020303',moss:'#a8c8c8',rim:'#2e4044',acc:'#ffc070'},
+      musica:{root:45,sc:'aeo',bpm:58,ch:[[0,2,4],[5,7,9],[3,5,7],[4,6,8]],mel:'bell',den:.12,bass:'drone',pad:.07,echo:1},base:'nieve',fam:'agua'},
+    tslavadero:{pal:{skyT:'#2c2820',skyB:'#0a0907',far:'#28241d',mid:'#1c1914',near:'#12100d',fog:'#e0d0b0',ray:'#fff8e8',dark:'#050403',moss:'#e0d0b0',rim:'#544a38',acc:'#ffc880'},
+      musica:{root:50,sc:'dor',bpm:66,ch:[[0,2,4],[3,5,7],[5,7,9],[0,2,4,6]],mel:'pluck',den:.18,bass:'walk',pad:.05},base:'corteza',fam:'piedra'},
+    tsbalsas:{pal:{skyT:'#1c2430',skyB:'#05070a',far:'#18202a',mid:'#10161e',near:'#0a0e13',fog:'#88a8c8',ray:'#e8f2ff',dark:'#020304',moss:'#a0b8d0',rim:'#2a3a4c',acc:'#e8b060'},base:'nieve',fam:'agua'},
+    tsbombas:{pal:{skyT:'#24201c',skyB:'#080706',far:'#201c18',mid:'#161310',near:'#0e0c0a',fog:'#b0a088',ray:'#f8ecd8',dark:'#040302',moss:'#b8a890',rim:'#463c30',acc:'#e09040'},base:'corteza',fam:'agua'},
+    tsfondo:{pal:{skyT:'#3a2a1c',skyB:'#0e0906',far:'#33251a',mid:'#241a12',near:'#17110c',fog:'#ffd0a0',ray:'#fff4e4',dark:'#060403',moss:'#f0c898',rim:'#6a4a30',acc:'#ff9a50'},base:'refugio',fam:'cera'}},
+  lant:[[97,123],[108,139],[124,121],[149,150]],
+  tabs:[[103,123,'Una polea grande, con la cuerda cortada. En la madera, a cuchillo: «Por aquí bajaron catorce. Subió uno». Debajo, con otra letra: «Mentira. Subieron más. Por otro sitio».'],
+    [131,139,'Una vagoneta volcada, llena de agua quieta. Dentro flota un guante de jardinero, de los de la Raíz, con los dedos gastados de cavar.'],
+    [141,121,'Cuerdas de tender cruzadas de pared a pared. De cada una cuelga una cartilla de madera con un nombre. Muchas, muchas. Alguna está mojada todavía.'],
+    [104,155,'En la pared, alguien ha dibujado con carbón una maceta. Y dentro, una llamita torcida. Debajo, un número: catorce.']],
+  carteles:[['↓ El pozo',112,123.4],['→ El aljibe',140,138.4],['→ Las balsas',148,120.4]],
+  enem:[['c',100,123],['f',135,137],['c',134,121],['f',160,128]],
+  vecino:{id:'galga',name:'Galga, la del lavadero',tx:130,ty:121,voz:{g:'f',e:'mayor'},
+    spec:{e:'cera',cera:'#b8b0a0',ropa:'#3a3028',ropa2:'#1c1712',acc:'cazo',ojo:'#c0a070',esc:.9},
+    bark:['(Frota una cartilla de madera con un cepillo, muy despacio.)','El carbón se lava con agua. Los nombres, con paciencia.','Aquí abajo el agua manda. Pero se deja convencer.'],
+    lineas(){
+      if(dest.f.ts_fin)return['(Galga cuelga una cartilla más en la cuerda. Esta no está mojada.)','Ya decía yo que eras terca. De tu madre.'];
+      if(beaten.anegadora)return['¿Oyes? Ya no bombea. El agua baja sola, por fin.','En el Fondo hay luz. Ve, niña. Ve.'];
+      if(dest.f.ts_gal)return['Las Balsas están al este. Dos pozas, una llena y otra vacía. Con la llave, el agua pasa de una a la otra, y las balsas suben y bajan.',
+        'Abajo del todo, por la poza que se vacía, se llega a la Sala de Bombas. Ahí está la que nos tiene ahogados.',
+        'Y si un tapón se te mete en una llave, mátalo. No se va por las buenas.'];
+      dest.f.ts_gal=1;return['(Una vela vieja, ancha, gris de carbón hasta las cejas. Te mira las manos, luego la llama, luego otra vez las manos.)',
+        'Esas manos son de la Raíz. Y esa llama es de la Ceniza. No hay muchas así.','Soy Galga. Lavaba carbón cuando aquí se sacaba carbón. Ahora lavo cartillas. Cada una es alguien que bajó.',
+        'Hace años, un jardinero y una hornera abrieron una grieta por donde corría agua helada, y por ahí salió media mina. Ellos se quedaron sujetándola.',
+        'Luego los grises pusieron la bomba, para que el agua subiera y nadie más saliera. Y la grieta se quedó abajo, en el Fondo, con ellos.']}},
+  mision:MB('ts_cartillas','galga',{t:'Cartillas mojadas',cond:()=>tsEs()&&!!dest.f.ts_gal,
+    res:'Galga echa de menos tres cartillas que se llevó el agua a Las Balsas.',
+    of:['El agua se llevó tres cartillas a Las Balsas. Andan por ahí, en los rincones que se secan y se mojan.','Tráemelas. Un nombre en el agua se borra. Uno en la cuerda, no.'],
+    pasos:[{buscar:'Las Balsas',n:3,o:'cartilla',txt:'Recoge cartillas en Las Balsas'},
+      {txt:'Vuelve con Galga, en el lavadero',ok:()=>zone==='El Lavadero'}],
+    cie:['(Galga las seca contra el delantal, una por una, y las cuelga.) Esta es de un herrero. Esta, de una niña como tú. Y esta…','(Se queda mirando la tercera mucho rato.) Esta no tiene nombre. Sólo un dibujo: una maceta.','Guárdala tú.'],
+    q:'Galga te da algo por las cartillas. ¿Qué eliges?',
+    fin:[['Un cepillo de lavar carbón, de cerdas duras','cepillo',{ceniza:2},50],
+      ['Una cartilla en blanco, para tu nombre','cartilla',{cera:2},50],
+      ['Que te cuente cómo era la mina antes del agua','cuento',{cera:1,ceniza:1},50]]}),
+  etapa:{n:'Tea · Después',t:'El pozo de las vetas',ep:'«Lo que se vacía aquí, se llena allí.»',au:'Galga, la del lavadero',
+    r:'Por el pozo de las vetas bajaron al carbón los que no cabían en ninguna lista. Alguien les abrió un camino de agua helada, y alguien les puso una bomba para que el agua subiera. Años después bajó una llama de dos fuegos, con las manos de su padre y la terquedad de su madre.'},
+  puertas:[{r:[115,152,1,4],abierta:()=>!!beaten.anegadora,col:'#ffb060',aviso:['El Fondo se abre','Al oeste de la sala. Ahí abajo hay luz']}],
+  abierto:tsEs,
+  hecho:()=>!!dest.f.ts_fin,
+  objetivo:()=>tsObjetivo(),
+  entra:1});
+ECHO.anegadora=[131,155];
+{const f0=misSitios;misSitios=function(zona,n,sem){if(zona==='Las Balsas'&&String(sem).startsWith('ts_cartillas'))return[[161,121],[157,150],[170,150]];return f0.apply(this,arguments)}}
+// las cosas de la región se reponen con el mapa (este envoltorio va por fuera del del capítulo)
+{const f0=buildMap;buildMap=function(){tsLimpiar();const r=f0.apply(this,arguments);tsBalsas();return r}}
+function tsObjetivo(){
+  if(dest.f.ts_fin)return null;
+  if(beaten.anegadora)return['Entra en el Fondo, al oeste de la Sala de Bombas',104,155];
+  const arriba=['La Boca del Pozo','El Pozo de las Vetas','La Galería Anegada','El Aljibe'].includes(zone);
+  if(arriba){if(zone==='La Boca del Pozo'||zone==='El Pozo de las Vetas')return['Baja por el pozo de las vetas',112,139];
+    if(zone==='La Galería Anegada'&&tsVol(TS_A)>1&&p.x/T<128)return['La hondonada está llena: golpea la llave para mandar el agua al aljibe',116,139];
+    return['La balsa del aljibe sube y baja con el agua. Golpea la llave de este lado y sube al lavadero',146,139]}
+  if(!dest.f.ts_gal)return['Habla con Galga, en el lavadero',130,121];
+  if(zone==='La Sala de Bombas')return['Algo bombea agua en medio de la sala. Las llaves de los lados la vacían',131,155];
+  if(zone==='Las Balsas'||zone==='El Túnel de Achique')return['Baja hasta el fondo de la poza que se vacía, y por el túnel, al oeste',150,150];
+  return['Ve a Las Balsas, al este del lavadero',151,121]}
+
+/* ---------- Sarmiento y Pira, en el Fondo ---------- */
+NPCS.push({id:'sarmientofondo',name:'Sarmiento, el de la Raíz',tx:101,ty:155,x:101*T+T/2,y:156*T});
+VEC.sarmientofondo={e:'cera',cera:'#c8b890',ropa:'#3a4a28',ropa2:'#1a2412',acc:'baston',ojo:'#a8c070',esc:1.05};
+NPC_BARK.sarmientofondo=['(Tiene los pies hechos raíz, metidos en la grieta.)'];
+NPCS.push({id:'pirafondo',name:'Pira, la de los hornos',tx:107,ty:155,x:107*T+T/2,y:156*T});
+VEC.pirafondo={e:'cera',cera:'#f0c8a0',ropa:'#7a3a22',ropa2:'#3a1a0e',acc:'cazo',ojo:'#ff9a50',esc:1.02};
+NPC_BARK.pirafondo=['(Atiza un fuego pequeñito, que no se apaga nunca.)'];
+VOZ_PERFIL.sarmiento=VOZ_PERFIL.sarmiento||{g:'m',e:'adulta'};VOZ_PERFIL.pira=VOZ_PERFIL.pira||{g:'f',e:'adulta'};
+{const f0=npcLines;npcLines=function(id){if(id!=='sarmientofondo'&&id!=='pirafondo')return f0.apply(this,arguments);
+  if(dest.f.ts_fin)return id==='pirafondo'?['(Pira te mira y sonríe, como mira el fuego cuando tira bien.)','Terca.']:['(Sarmiento saca un pie de la grieta. Luego el otro. Despacio. Hace años que no anda.)','Mira, Pira. Ya no hace falta sujetarla.'];
+  if(!beaten.anegadora)return['…'];
+  tsFinPend=1;return id==='pirafondo'?['(Una vela ancha, de cera tostada, con un fuego chiquito entre las manos. Levanta la vista.)','…¿Tea?','Mírala, Sarmiento. Ha bajado sola. Pues claro que ha bajado sola.']
+    :['(Una vela alta, flaca, con los pies convertidos en raíces que se meten en una grieta de la pared. Por la grieta sopla un aire helado.)','…¿Tea? ¿Maceta catorce?','Tienes mis manos. Pobrecita. Y la cabeza de tu madre, que es peor.']}}
+let tsFinPend=0;
+function tsFinal(){if(dest.f.ts_fin)return;dest.f.ts_fin=1;saveGame();
+  const S=['En el Fondo hace calor. Pira tiene un fuego chiquito encendido desde hace años, para que la grieta no se hiele del todo.',
+    'Sarmiento te cuenta que la noche del registro los bajaron al carbón con muchos más. Que él olió agua detrás de una pared y la abrió con las manos, como quien abre tierra.',
+    'Que por esa grieta salió media mina hacia el norte, por un río helado. Que una farera con una lente envuelta en el delantal iba la primera.',
+    'Que alguien tenía que sujetar la grieta para que no se cerrara, y que sus raíces sirven para eso. Que alguien tenía que darle calor para que no se helara, y que Pira sirve para eso y para mucho más.',
+    'Luego los grises pusieron la bomba. Y el agua fue subiendo, año tras año, hasta dejarlos aquí abajo, en una burbuja de aire caliente.',
+    'Ahora la bomba está callada. Por la galería se oye el agua bajar, poza a poza, como quien suspira.',
+    'Pira te coge la cara con las dos manos, como hacía junto al horno. «Te dejé en una maceta», dice. «Y mira lo que ha crecido.»',
+    'Subís los tres por el pozo de las vetas, despacio, porque Sarmiento hace años que no anda. Arriba, por primera vez, nadie os apunta en ninguna lista.'];
+  S.fin=1;dest.finalT='El pozo de las vetas';dest.finalS='Tea, después   ·   La Anegadora callada';
+  startStory(S,()=>{state='win';saveGame()})}
+
+hilo('tea',{id:'tea2',inicio:{farol:TS_L0},etapas:['cap_ts1'],vecinos:['galga','sarmientofondo','pirafondo'],
+  prologo:['Me llamo Tea. Me plantaron en una maceta con la etiqueta del revés, y desperté sola. Eso ya lo sabéis.',
+    'Lo que no sabíais es que, después de todo lo de abajo, he vuelto a ese sitio del que todos hablan bajito: el pozo de las vetas.',
+    'Por aquí bajaron a mamá y a papá la noche del registro. Al carbón. Todos me dicen que de ahí no sube nadie.',
+    'Pero yo huelo agua. Mucha. Y donde hay agua que se mueve, alguien la está moviendo.',
+    'Papá decía que la tierra se deja convencer si la escuchas. A lo mejor el agua también.'],
+  despertar:['La Boca del Pozo','Baja por el pozo de las vetas, al este. El agua apaga: no la toques'],
+  objetivo:()=>tsObjetivo(),
+  hecho:()=>!!dest.f.ts_fin});
+
+/* ---------- La Anegadora: la jefa de la secuela de Tea ----------
+   Una bomba de achique del Consejo, de hierro y madera hinchada, con dos brazos de pistón y una boca de sorber abajo.
+   No achica: bombea agua dentro, para que nadie suba.
+   Mecánicas propias (ningún otro jefe las usa):
+   · la sala es una poza: la Anegadora bombea agua y el nivel sube. Hay dos islotes de piedra, y dos llaves de desagüe
+     en los lados: un golpe en una llave abre el desagüe un rato y el agua baja;
+   · su boca de sorber sólo queda al aire con la sala seca: ahí duele de verdad. Con agua, sólo le llega un tercio;
+   · los chorros: escupe pegotes de agua en arco (un corro en el suelo avisa de dónde caen);
+   · el pistón: levanta un brazo sobre un lado y lo deja caer (su sombra avisa). Si hay agua, del golpe sale una ola
+     por la superficie hacia los dos lados (se salta);
+   · en la segunda mitad sorbe: con agua en la sala, tira de las llamas hacia su boca (un remolino lo avisa), y manda
+     tapones a atascar las llaves de desagüe;
+   · tercera fase, «reventón»: el depósito se raja. El agua sube y baja sola, como una marea, y por la raja sale un
+     chorro que barre el suelo de lado a lado, como un aspersor (una raya discontinua avisa de dónde empieza). Sólo
+     apunta hacia abajo: en los islotes y las repisas no alcanza. La boca queda al aire cuando baja la marea.
+   Animaciones propias: los pistones que bombean, el depósito que se hincha, los pegotes en arco, el brazo que cae, el
+   remolino, el depósito rajado y el aspersor. */
+const ANA={x0:116,x1:145,suelo:156,techo:146,cx:131};
+const anSuelo=()=>ANA.suelo*T;
+const TS_SALA=tsPoza(116,145,151,155,false);
+const tsPozasTodas=()=>TS_POZAS.concat([TS_SALA]);
+// las llaves de desagüe de la sala (no mueven el agua a otra poza: la sacan)
+const AN_DES={A:TS_SALA,dir:0,t:0,llaves:[[117,151],[144,151]],gira(E){E.t=f3M([3.4,3,2.6]);snd('chime');sfx(120,.6,'noise',.04,60);if(!dest.f.ts_des){dest.f.ts_des=1;say('El desagüe se abre','Por un rato el agua se va por los lados. Luego se cierra solo',3)}}};
+const anLlaves=()=>boss&&boss.alive&&boss.kind==='anegadora'?AN_DES.llaves.map(l=>({E:AN_DES,x:l[0],y:l[1]})):[];
+function anLimpia(){TS_SALA.lvl=TS_SALA.lvl0;AN_DES.t=0;anPeg=[];anOlas=[]}
+let anPeg=[],anOlas=[];
+{const f0=strike;strike=function(e,isBoss){const b=boss,es=isBoss&&b&&b===e&&b.kind==='anegadora',h0=es?b.hp:0,r=f0.apply(this,arguments);
+  if(es&&b.alive&&b.hp<h0){const d=h0-b.hp,seca=TS_SALA.lvl>=ANA.suelo-.3;const m=seca?1:.3;
+    b.hp=h0-d*m;burst(b.x+b.w/2,b.y+b.h/2,seca?'#e8c080':'#a0c8e8',seca?10:4,180);if(b.hp<=0)killBoss()}return r}}
+capJefe('anegadora',{
+  nombre:'La Anegadora',voz:{g:'f',e:'mayor'},
+  arena:{gx:146,gy:147,gh:4,x0:116,x1:145,y0:146,y1:156,name:'La Anegadora, la que bombea'},
+  intro:['(En medio de la sala hay una bomba enorme de hierro y madera hinchada, con dos brazos de pistón. Abajo tiene una boca redonda, que sorbe. Huele a agua vieja.)',
+    'Arriba no hay sitio. Arriba hay listas, y en las listas no cabéis.','Yo sólo subo el agua. Despacito. Hasta que nadie tenga ganas de subir.','¿Tú también bajas? Pues quédate. El agua no apunta a nadie: los tapa a todos igual.'],
+  corto:['(Los pistones suben y bajan, ploc, ploc.)','Quédate.'],
+  crear(A){const b={x:0,y:0,w:60,h:40,max:46,face:-1,st:'bombea',k:2.5,ceba:f3M([1.6,1.4,1.2]),f2:0,f3:0,brazo:null,sorbe:0,marea:0,jets:null,pis:0};TS_SALA.lvl=TS_SALA.yb+1;AN_DES.t=0;anPeg=[];anOlas=[];anCaja(b);return b},
+  ia(b,dt){const sp=D().spd||1,ds=dt*sp;b.ventanas=1;b.k-=ds;b.pis+=dt*(b.st==='bombea'?9:3);
+    if(b.hp<=b.max*.55&&!b.f2){b.f2=1;say('La Anegadora','Tapones, mis tapones. A las llaves.',2.5);anTapones(2)}
+    if(b.hp<=b.max*.3&&!b.f3){b.f3=1;b.st='raja';b.k=1.2;b.brazo=null;b.sorbe=0;shake=Math.max(shake,10);snd('boom');flash=.25;say('¡Se raja!','El agua sube y baja sola',2.4)}
+    const S=TS_SALA,L=llamasVivas(),q=masCerca(ANA.cx*T,anSuelo()),qx=q.x+q.w/2;
+    // el agua: el desagüe la saca; en la tercera fase, marea
+    if(AN_DES.t>0){AN_DES.t-=dt;S.lvl=Math.min(S.yb+1,S.lvl+f3M([1.7,1.5,1.3])*dt)}
+    // la marea de la tercera fase: sube (a ritmo fijo) hasta media sala, se queda y baja; con el desagüe abierto, no sube
+    if(b.f3&&b.st!=='raja'){b.marea+=dt;const per=f3M([8,7.5,7]),ph=(b.marea%per)/per,alto=f3M([152.6,152.3,152]),sube=ph<.4&&AN_DES.t<=0;
+      if(sube)S.lvl=Math.max(alto,S.lvl-f3M([1.1,1.25,1.4])*dt);else S.lvl=Math.min(S.yb+1,S.lvl+2.3*dt);
+      // la marea avisa: burbujas por todo el suelo y una raya en las paredes hasta donde va a llegar
+      b.avisoM=ph>1-f3M([1.5,1.3,1.1])/per?alto:0;if(b.avisoM){if(Math.random()<dt*40)burst((ANA.x0+Math.random()*(ANA.x1-ANA.x0+1))*T,anSuelo()-3,'#a0c8e8',1,70,-50);if(!b.avisoSn){b.avisoSn=1;sfx(60,.9,'sine',.05,40)}}else b.avisoSn=0}
+    anPegotes(b,dt);anOlasTick(b,dt);
+    // sorber (segunda mitad): tira de las llamas hacia su boca
+    if(b.sorbe>0){b.sorbe-=dt;if(S.lvl<ANA.suelo-.3)for(const l of L){const d=ANA.cx*T-(l.x+l.w/2);if(Math.abs(d)>T*.6)l.x+=Math.sign(d)*f3M([70,85,100])*dt;
+      if(Math.abs(d)<T*1.3&&Math.abs(l.y+l.h-anSuelo())<T)f3Dano(b,l,ANA.cx*T,'sorbe')}}
+    if(b.f3){anFase3(b,dt);anCaja(b);return}
+    switch(b.st){
+      // antes de bombear con la sala seca, se ceba: los pistones arrancan y la boca rezuma (un segundo largo para salir del suelo)
+      case'bombea':if(b.ceba>0&&S.lvl>=S.yb+1-.05){b.ceba-=dt;b.k+=ds;b.pis+=dt*6;if(Math.random()<dt*14)burst(ANA.cx*T+rnd(-26,26),anSuelo()-4,'#a0c8e8',2,90,-40);if(Math.random()<dt*5)sfx(70+Math.random()*30,.15,'sine',.04,50)}
+        else if(b.k>0){b.ceba=0;if(AN_DES.t<=0)S.lvl=Math.max(f3M([153.5,153.3,153.1]),S.lvl-f3M([.9,1.05,1.2])*dt);if(Math.random()<dt*8)burst(ANA.cx*T+rnd(-30,30),anSuelo()-T*.3,'#a0c8e8',2,80,-60)}
+        else{b.st='piensa';b.k=f3M([.8,.6,.4])}break;
+      case'piensa':if(b.k<=0){const r=Math.random(),agua=S.lvl<ANA.suelo-.3;
+        if(b.f2&&agua&&r<.25){b.st='sorbe';b.k=.9;sfx(90,.9,'sawtooth',.03,40)}
+        else if(r<.5){b.st='chorro';b.k=.5}
+        else if(r<.78){b.st='piston';b.k=f3M([.8,.7,.6]);
+          // con la sala seca, el brazo va a por la llama; con agua, cae al agua junto a ella y lo que hay que saltar es la ola
+          const bx=agua?qx+(qx<ANA.cx*T?1:-1)*T*2.6:qx;b.brazo={x:Math.max((ANA.x0+2)*T,Math.min((ANA.x1-1)*T,bx)),lado:qx<ANA.cx*T?-1:1}}
+        else{b.st='bombea';b.k=f3M([2.4,2.6,2.8]);b.ceba=f3M([1.6,1.4,1.2])}}break;
+      case'chorro':if(b.k<=0){const n=f3M([2,2,3])+(b.f2?1:0);anEscupe(b,n,qx);b.st='piensa';b.k=f3M([1.8,1.5,1.2])}break;
+      case'piston':if(b.k<=0){anGolpe(b);b.brazo=null;b.st='piensa';b.k=f3M([1.6,1.4,1.2])}break;
+      case'sorbe':if(b.k<=0){b.sorbe=f3M([2,2.3,2.6]);b.st='piensa';b.k=f3M([2.4,2.2,2])}break}
+    // si la sala lleva mucho rato seca, bombea antes
+    if(S.lvl>=S.yb+1-.01&&b.st==='piensa'&&b.k>.3&&Math.random()<dt*.5){b.st='bombea';b.k=f3M([2.2,2.4,2.6]);b.ceba=f3M([1.6,1.4,1.2])}
+    anCaja(b)},
+  muere(b,dt){b.st='muerta';b.mt=(b.mt||0)+dt;anPeg=[];anOlas=[];b.jets=null;b.sorbe=0;TS_SALA.lvl=Math.min(TS_SALA.yb+1,TS_SALA.lvl+2*dt);if(Math.random()<dt*20)burst(ANA.cx*T+rnd(-40,40),anSuelo()-rnd(10,80),'#a0c8e8',3,160,60)},
+  fin(b){anPeg=[];anOlas=[];TS_SALA.lvl=TS_SALA.yb+1;tsTap=[];
+    startTalk('La Anegadora',['(Los pistones dan un último ploc. Luego nada. El agua de la sala se va por los desagües, gorgoteando, y no vuelve.)',
+      'Arriba… no hay sitio…','(Al oeste, detrás de una puerta, se ve una luz pequeñita. De fuego.)'],()=>{flash=.4;saveGame();say('La Sala de Bombas está callada','El Fondo, al oeste, se ha abierto',5)})},
+  limpiar(b){anPeg=[];anOlas=[];TS_SALA.lvl=TS_SALA.yb+1;AN_DES.t=0},
+  dibujar(b){anDibujar(b)}});
+// lo que se golpea: la boca de sorber (abajo, en medio)
+function anCaja(b){b.x=ANA.cx*T-28;b.y=anSuelo()-T*1.3;b.w=56;b.h=T*1.3}
+// salen de las grietas de la pared, encima de las repisas de las llaves
+function anTapones(n){for(let i=0;i<n;i++){const s=i%2?1:-1;tsTap.push({x:(s<0?116.5:145.5)*T,y:150*T,vx:0,vy:0,st:'anda',t:0,llave:null});burst((s<0?116.5:145.5)*T,150*T,'#7a5a3a',10,140)}}
+// los pegotes de agua: en arco, avisan con un corro
+function anEscupe(b,n,qx){for(let i=0;i<n;i++){const tx=i===0?qx:Math.max((ANA.x0+.6)*T,Math.min((ANA.x1+.4)*T,qx+rnd(-4,4)*T));
+  const x0=ANA.cx*T+rnd(-20,20),y0=anSuelo()-T*3.6,dur=f3M([1.1,1,.9])+i*.12;anPeg.push({x0,y0,tx,t:0,dur})}sfx(220,.2,'sine',.04,120)}
+function anPegotes(b,dt){const fl=Math.min(anSuelo(),TS_SALA.lvl*T);
+  for(const g of anPeg){g.t+=dt;const u=Math.min(1,g.t/g.dur);g.x=g.x0+(g.tx-g.x0)*u;g.y=g.y0+(fl-g.y0)*u-Math.sin(u*Math.PI)*T*3;
+    if(u>=1){g.fin=1;burst(g.tx,fl-4,'#a0c8e8',12,180,80);for(const l of llamasVivas())if(Math.abs(l.x+l.w/2-g.tx)<T*.8&&Math.abs(l.y+l.h-fl)<T*1.2)f3Dano(b,l,g.tx,'chorro')}}
+  anPeg=anPeg.filter(g=>!g.fin)}
+// el pistón: golpe en una franja; con agua, olas a los dos lados
+function anGolpe(b){const x=b.brazo.x,fl=anSuelo();shake=Math.max(shake,7);snd('boom');burst(x,Math.min(fl,TS_SALA.lvl*T),'#a0c8e8',18,220,80);
+  for(const l of llamasVivas())if(Math.abs(l.x+l.w/2-x)<T*1.4&&l.y+l.h>fl-T*3.2)f3Dano(b,l,x,'piston');
+  if(TS_SALA.lvl<ANA.suelo-.3)for(const d of[-1,1])anOlas.push({x,d,t:0})}
+function anOlasTick(b,dt){const sup=TS_SALA.lvl*T;
+  for(const o of anOlas){o.t+=dt;o.x+=o.d*f3M([210,240,270])*dt;
+    for(const l of llamasVivas())if(Math.abs(l.x+l.w/2-o.x)<12&&l.y+l.h>sup-T*.9&&(l.x+l.w/2-o.x)*o.d>-12)f3Dano(b,l,o.x,'ola');
+    if(o.x<ANA.x0*T||o.x>(ANA.x1+1)*T||TS_SALA.lvl>=ANA.suelo-.2)o.fin=1}
+  anOlas=anOlas.filter(o=>!o.fin)}
+// tercera fase: un chorro sale por la raja del depósito y barre el suelo de lado a lado, como un aspersor
+// (sólo apunta hacia abajo: en los islotes y en las repisas no alcanza)
+const AN_A0=.35,AN_A1=Math.PI-.35,AN_CY=()=>anSuelo()-T*2.4;
+function anFase3(b,dt){if(b.st==='raja'){if(b.k<=0){b.st='marea';b.k=f3M([1.6,1.3,1])}return}
+  if(!b.jets&&b.k<=0){const q=masCerca(ANA.cx*T,anSuelo()),izq=q.x+q.w/2<ANA.cx*T;b.jets={a:izq?AN_A1:AN_A0,t:0,dir:izq?-1:1};sfx(300,.4,'sawtooth',.03,120)}
+  if(b.jets){const J=b.jets;J.t+=dt;const aviso=f3M([.9,.75,.6]);
+    if(J.t>aviso){J.a+=J.dir*f3M([.9,1.05,1.2])*dt;if(J.a>AN_A1){J.a=AN_A1;J.dir=-1}if(J.a<AN_A0){J.a=AN_A0;J.dir=1}
+      const cx=ANA.cx*T,cy=AN_CY(),ex=Math.cos(J.a),ey=Math.sin(J.a);
+      if(Math.random()<dt*30)burst(cx+ex*(anSuelo()-cy)/ey,anSuelo()-4,'#a0c8e8',3,140,90);
+      for(const l of llamasVivas()){const px=l.x+l.w/2-cx,py=l.y+l.h/2-cy,proy=px*ex+py*ey,perp=Math.abs(px*ey-py*ex);if(proy>0&&perp<11)f3Dano(b,l,l.x+l.w/2,'chorros')}}
+    if(J.t>aviso+f3M([4.4,4.8,5.2])){b.jets=null;b.k=f3M([1.8,1.5,1.2])}}
+  // y de vez en cuando un pegote
+  b.pk=(b.pk||0)-dt;if(b.pk<=0){b.pk=f3M([3,2.6,2.2]);const q=masCerca(ANA.cx*T,anSuelo());anEscupe(b,1,q.x+q.w/2)}}
+// dibujo
+function anDibujar(b){const fl=anSuelo(),cx=ANA.cx*T,S=TS_SALA;ctx.save();
+  // corros de los pegotes y sombra del brazo
+  for(const g of anPeg){const u=Math.min(1,g.t/g.dur);ctx.strokeStyle=`rgba(160,200,230,${.3+u*.5})`;ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(g.tx,Math.min(fl,S.lvl*T)-2,T*.8*(1.2-u*.4),5,0,0,TAU);ctx.stroke();
+    ctx.fillStyle='rgba(130,180,215,.9)';ctx.beginPath();ctx.arc(g.x,g.y,7,0,TAU);ctx.fill()}
+  if(b.brazo){const a=1-Math.max(0,b.k)/f3M([.8,.7,.6]);ctx.fillStyle=`rgba(0,0,0,${.2+a*.35})`;ctx.fillRect(b.brazo.x-T*1.4,fl-6,T*2.8,6)}
+  for(const o of anOlas){ctx.fillStyle='rgba(170,210,235,.85)';ctx.beginPath();ctx.moveTo(o.x-14*o.d,S.lvl*T);ctx.quadraticCurveTo(o.x,S.lvl*T-T*.9,o.x+6*o.d,S.lvl*T);ctx.fill()}
+  if(b.sorbe>0&&S.lvl<ANA.suelo-.3){ctx.strokeStyle='rgba(170,210,235,.5)';ctx.lineWidth=1.5;for(let i=0;i<4;i++){const r=(time*60+i*24)%96;ctx.beginPath();ctx.ellipse(cx,S.lvl*T+4,96-r,8*(1-r/96),0,0,TAU);ctx.stroke()}}
+  if(b.jets){const J=b.jets,ccy=fl-T*2.4,aviso=J.t<f3M([.9,.75,.6]),L=(fl-ccy)/Math.sin(J.a);
+    ctx.strokeStyle=aviso?'rgba(220,240,255,.3)':'rgba(170,215,240,.85)';ctx.lineWidth=aviso?2:8;if(aviso)ctx.setLineDash([8,6]);ctx.beginPath();ctx.moveTo(cx,ccy);ctx.lineTo(cx+Math.cos(J.a)*L,ccy+Math.sin(J.a)*L);ctx.stroke();ctx.setLineDash([]);
+    if(!aviso){ctx.strokeStyle='rgba(230,245,255,.6)';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(cx,ccy);ctx.lineTo(cx+Math.cos(J.a)*L,ccy+Math.sin(J.a)*L);ctx.stroke()}}
+  if(b.avisoM){ctx.strokeStyle=`rgba(170,215,240,${.35+.25*Math.sin(time*12)})`;ctx.lineWidth=2;ctx.setLineDash([10,8]);ctx.beginPath();ctx.moveTo(ANA.x0*T,b.avisoM*T);ctx.lineTo((ANA.x0+3)*T,b.avisoM*T);ctx.moveTo((ANA.x1-2)*T,b.avisoM*T);ctx.lineTo((ANA.x1+1)*T,b.avisoM*T);ctx.stroke();ctx.setLineDash([])}
+  const mue=b.st==='muerta';if(mue)ctx.globalAlpha=Math.max(0,1-(b.mt||0)/1.6);
+  flashOn(b);
+  // el depósito (madera hinchada con aros de hierro), los pistones y la boca
+  const hin=1+.05*Math.sin(b.pis),Y=fl-T*1.2;ctx.save();ctx.translate(cx,Y);
+  ctx.fillStyle='#5a4028';ctx.beginPath();ctx.ellipse(0,-T*1.6,T*1.5*hin,T*1.7,0,0,TAU);ctx.fill();ctx.strokeStyle='#2a1c10';ctx.lineWidth=2;ctx.stroke();
+  ctx.strokeStyle='#4a4a52';ctx.lineWidth=4;for(const y of[-T*2.6,-T*1.6,-T*.6]){ctx.beginPath();ctx.ellipse(0,y,T*1.45*hin*Math.cos(Math.asin(Math.min(1,Math.abs(y+T*1.6)/(T*1.7)))),5,0,0,TAU);ctx.stroke()}
+  if(b.f3){ctx.strokeStyle='#a0c8e8';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-T*.9,-T*2.9);ctx.lineTo(-T*.2,-T*2.3);ctx.lineTo(T*.3,-T*2.6);ctx.lineTo(T*1,-T*2.1);ctx.stroke();ctx.beginPath();ctx.moveTo(-T*.4,-T*1.2);ctx.lineTo(T*.2,-T*1.5);ctx.lineTo(T*.6,-T*1);ctx.stroke()}
+  for(const s of[-1,1]){const pz=Math.sin(b.pis+(s>0?Math.PI:0))*8;const bx=s*T*1.7;ctx.fillStyle='#3a3a42';ctx.fillRect(bx-5,-T*3.4+pz,10,T*1.6);ctx.fillStyle='#6a6a72';ctx.fillRect(bx-9,-T*3.5+pz,18,6);
+    if(b.brazo&&(b.brazo.lado===s)){const a=1-Math.max(0,b.k)/f3M([.8,.7,.6]);ctx.strokeStyle='#5a5a62';ctx.lineWidth=8;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(bx,-T*3);ctx.lineTo(b.brazo.x-cx,-T*3-a*T*1.5);ctx.stroke()}}
+  ctx.restore();
+  const seca=S.lvl>=ANA.suelo-.3;ctx.save();ctx.globalCompositeOperation='lighter';glow(cx,fl-T*.6,seca?40:22,seca?'#ffb060':'#406080',seca?.5:.25);ctx.restore();
+  ctx.fillStyle=seca?'#1a0e06':'#0a0c10';ctx.beginPath();ctx.ellipse(cx,fl-T*.55,24,T*.5,0,0,TAU);ctx.fill();ctx.strokeStyle=seca?'#e09040':'#3a4a5a';ctx.lineWidth=3;ctx.stroke();
+  flashOff();ctx.restore()}
+{const f0=clampCam;clampCam=function(){f0.apply(this,arguments);if(boss&&boss.alive&&boss.kind==='anegadora'){cam.y=(ANA.techo+ANA.suelo+1)*T/2-VH/2+40;cam.x=Math.max(ANA.x0*T-T,Math.min((ANA.x1+1)*T-VW+T,cam.x))}}}
+
+/* ---------- los escondites de la secuela de Ascua no cambian ----------
+   capSecretos siembra los escondites de la ampliación con los faroles y las puertas de los capítulos que hay; las
+   regiones de Pavesa y Tea los cambiarían. Así que primero se siembra todo lo de antes como si no existieran, y luego
+   sus dos regiones aparte. */
+{const f0=capSecretos;capSecretos=function(){
+  const mias=(typeof CAPS!=='undefined'?CAPS:[]).filter(C=>C.id==='ps1'||C.id==='ts1');if(!mias.length)return f0.apply(this,arguments);
+  const enZ=(l,z)=>z.some(q=>{const x=l.x/T,y=l.y/T;return x>=q[1]&&x<=q[1]+q[3]&&y>=q[2]&&y<=q[2]+q[4]});
+  const C0=CAPS.slice(),L0=LANT.slice(),misL=L0.filter(l=>mias.some(C=>enZ(l,C.zonas||[]))),A0=AMP;
+  const pon=(c,l)=>{CAPS.length=0;CAPS.push(...c);LANT.length=0;LANT.push(...l)};
+  try{pon(C0.filter(C=>!mias.includes(C)),L0.filter(l=>!misL.includes(l)));f0.apply(this,arguments);
+    AMP=null;pon(mias,L0);f0.apply(this,arguments)}
+  finally{AMP=A0;pon(C0,L0)}}}
 /* ---------- bucle ---------- */
 newGame();state='title';syncAudioUI();
 window._t={get,ZONES,ENEM,dest:()=>dest,quedan,coop:()=>coop,P1,P2,unirJ2,dejarJ2,golpear:q=>{golpeJ=q;return hurt(q.x+q.w/2+10)},hablar:(n,l,e)=>startTalk(n,l,e),pregunta,hit2:()=>hit2,down2:()=>down2,killBoss:()=>{if(boss&&boss.alive){boss.hp=0;killBoss()}},loadGame,newGame,setState:v=>state=v,getState:()=>state,talk:()=>talk,story:()=>story,msg:()=>msg,zone:()=>zone,interact:()=>0,openCron,openWard,toggleMap,openOpts,titleItems,pauseItems,aTitulo,TABS,NPCS,LANT,CHESTS,ECHO,ARENA,setPaused:v=>paused=v,optOpen:()=>optOpen,objective:typeof objective==='function'?objective:null};

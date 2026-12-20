@@ -50,6 +50,14 @@ Cambios que ya se pueden probar en la web y que entrarán en la próxima versió
 - **El consejo «tu cuaderno» ya no sale a todas horas.** Sólo aparece unos segundos cuando el cuaderno recibe algo nuevo.
 
 **Nuevo**
+- **Sets legendarios en el armario.** Cinco sets enteros de cuatro piezas (capa, llama, adorno y estela), cada uno con su forma:
+  - **Dragón de Brasa:** alas de membrana que aletean, escamas, yelmo de cuernos y una llama que escupe ascuas.
+  - **Nigromante de la Cera Fría:** sudario hecho jirones con runas verdes, calavera de ojos encendidos, fuego fatuo y almas errantes.
+  - **Fénix de Pavesa:** alas de plumas, penacho, llama de tres plumas y plumas de fuego al correr.
+  - **Tormenta:** nubarrones a la espalda, relámpagos en la capa, corona de nubes y chispazos.
+  - **Vacío Estelar:** un desgarrón lleno de estrellas detrás, corona de constelaciones y una llama con su órbita.
+  Con las cuatro piezas de un set puestas, la llama lleva además su aura. Son las únicas prendas que caen al azar, y muy rara vez: 0,2 % por criatura, 0,5 % si es de rango, 4 % por guardián (6 % la primera vez). Tras 700 criaturas sin suerte, la siguiente suelta una pieza. Cuando cae, sale un haz de luz del color del set. Las pueden llevar las tres llamas.
+- **Los guardianes menores también tienen música de combate** mientras estás cerca de uno. Así ya suena música en todos los jefes de todas las historias: los de siempre, los de capítulo (también los de Pavesa y de Tea), los de las mazmorras y los menores.
 - **La tienda se ve.** Junto a cada farol, en su lado firme, hay ahora un puesto de verdad: mostrador de tablas, toldo de rayas, tarros de cera, un candil y la tablilla con la gema de ámbar. Así se sabe desde lejos que allí se compra. Si el farol no tiene sitio para el puesto, la tablilla cuelga del farol. El letrero «↓ tienda» sube por encima del toldo para no tapar «↑ descansar».
 - **Música propia en cada zona y en cada combate.** Las zonas de los capítulos nuevos tenían su armonía, pero tomaban prestada la melodía de una zona antigua: ahora cada una tiene la suya (instrumento, ritmo, frase de pregunta y respuesta, línea grave y, a veces, percusión), siempre la misma para esa zona. Los 24 guardianes de capítulo, que peleaban en silencio, tienen ahora su tema de combate, con su motivo, tambores y coro o campana, y en la segunda fase sube y se espesa como los demás. Las músicas de siempre no cambian.
 - **El cuaderno en el mando.** En los mandos de PlayStation el cuaderno se abre con el panel táctil (en los otros, con Compartir o Captura). También se puede cambiar en Opciones › Mando.

@@ -105,6 +105,9 @@ Cambios que ya se pueden probar en la web y que entrarán en la próxima versió
     - En la segunda mitad ataca más deprisa y salen pulgones de su raíz.
     - **Tercera fase, el esqueje:** suelta un esqueje que echa raíz lejos de ti y crece. Mientras crece da latigazos en corro, avisando con un anillo. Tres golpes lo cortan, y como comparte savia con el Patrón, le duele a él. Si madura, a todas las ramas cortadas les vuelve a brotar.
 
+**Cambiado (combos más cortos)**
+- **Los combos piden menos golpes.** El Remate ya se puede soltar con 3, 6 y 9 golpes seguidos (antes eran 4, 8 y 12). El Cuaderno de la llama y la ayuda de teclas lo dicen así.
+
 **Arreglado**
 - **La historia se elige al entrar, junto a la llama.** En la pantalla «¿Con qué llama juegas?» hay ahora tres pestañas: *La víspera*, *Bajo las raíces* y *La marcha de las brasas*. Con ← → eliges la llama y con ↑ ↓ la historia (o tocándolas). Al jugar, entras en esa historia con esa llama, directa a su menú. La pestaña de la historia en la que estás lleva un punto.
 - **En la app de Android no salía la opción «Trilogía»** y no había forma de cambiar de historia: el juego no siempre se daba cuenta de que estaba dentro de la app. Ahora también la reconoce por su dirección. *Hace falta una APK nueva para tenerlo en el móvil.*

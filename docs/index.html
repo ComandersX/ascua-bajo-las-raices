@@ -4260,13 +4260,13 @@ function drawTermo(){
    Cada golpe que acierta suma uno al combo. El combo se rompe si pasan más de COMBO_VENTANA segundos sin acertar
    o si te hieren. Un tajo al aire no lo rompe: sólo le quita COMBO_FALLO segundos a la ventana (parar un proyectil
    cuenta como acierto). Al subir de nivel la ventana se alarga a COMBO_REMATE segundos, para que dé tiempo a
-   rematar con calma. Los jugadores decían que 1,2 s era muy poco y que no daba tiempo a los remates. Con 4, 8 y 12 golpes seguidos sube
+   rematar con calma. Los jugadores decían que 1,2 s era muy poco y que no daba tiempo a los remates. Con 3, 6 y 9 golpes seguidos sube
    de nivel, y desde el nivel 1 el botón especial (el de la Chispa) suelta un Remate en vez de la chispa:
    hacia los lados lanza lejos, hacia arriba eleva y hacia abajo en el aire clava contra el suelo. El Remate hace
    ×2,5, ×4 o ×6 de daño según el nivel (al guardián le deja además una quemadura) y gasta el combo.
    Cuanto más largo el combo, algo más lejos salen volando los enemigos (poco: si salen muy lejos, el siguiente
    golpe no llega). */
-const COMBO_VENTANA=2.2,COMBO_FALLO=.5,COMBO_REMATE=3.5,COMBO_NIV=[4,8,12],REMATE_X=[0,2.5,4,6],REMATE_N=['','I','II','III'];
+const COMBO_VENTANA=2.2,COMBO_FALLO=.5,COMBO_REMATE=3.5,COMBO_NIV=[3,6,9],REMATE_X=[0,2.5,4,6],REMATE_N=['','I','II','III'];
 const cbFx=[];
 function cbDe(q){return q.cb||(q.cb={n:0,t:0,sw:0,ok:0,max:0,niv:0,fin:null,golpe:0})}
 function cbNivel(n){return n>=COMBO_NIV[2]?3:n>=COMBO_NIV[1]?2:n>=COMBO_NIV[0]?1:0}
@@ -5261,13 +5261,13 @@ const CDN_BASE=[
    const cura={_cur:on?Math.min(1,cdnSg(t,.5,.7)):1-cdnSg(t,2.2,2.5),heal:on?u*.9:0,_ok:t>=2.2&&t<2.9?.7-(t-2.2):0,_try:0};
    cdnAro(x,CDN_G-24,cdnSg(t,2.2,2.7),'#ffe6b0',60);if(hecho&&t<3.2)cdnTxt('+1',x,CDN_G-70-cdnSg(t,2.2,3)*20,16,'#ffd59a');cdnLlama(x,CDN_G,{cura});return P}},
  {id:'combos',sec:'luchar',n:'Combos y remate',k:['a','f'],dur:4.4,tiene:()=>true,
-  como:'Encadena golpes sin fallar ni recibir daño. Con 4, 8 y 12 seguidos, la Chispa ({f}) suelta un Remate.',cuando:'Cuando ves «Remate listo»: remata antes de que se apague el contador.',
+  como:'Encadena golpes sin fallar ni recibir daño. Con 3, 6 y 9 seguidos, la Chispa ({f}) suelta un Remate.',cuando:'Cuando ves «Remate listo»: remata antes de que se apague el contador.',
   mas:['El Remate hace ×2,5, ×4 o ×6 de daño','Con {l} {r} lanza lejos, {u} eleva, {d} en el aire clava'],menos:['Si te hieren o tardas, el combo se rompe','Rematar gasta el combo'],
-  v(t){cdnFondo();cdnSuelo(0,400);const P={},x=150,H=[.3,.6,.9,1.2],n=H.filter(h=>t>=h).length,rem=t>=1.8;
+  v(t){cdnFondo();cdnSuelo(0,400);const P={},x=150,H=[.3,.6,.9],n=H.filter(h=>t>=h).length,rem=t>=1.8;
    let bx=200+(n&&!rem?Math.sin(time*30)*1:0),by=CDN_G;if(rem){const u=cdnSg(t,1.8,2.6);bx=200+u*240;by=CDN_G-cdnArco(u,0,1,70)}
    cdnBicho(bx,by,-1,{g:H.some(h=>cdnEn(t,h,h+.08))||cdnEn(t,1.8,1.95),a:rem?1-cdnSg(t,2.4,2.6):1});
    for(const h of H){if(cdnEn(t,h-.02,h+.12))P.a=1;cdnTajo(x+6,CDN_G-22,0,(t-h)/.14)}cdnTajo(x+6,CDN_G-22,0,(t-1.8)/.22,{s:1.5,c0:'#ff7a2a',c1:'#fff0a0'});
-   if(n&&!rem)cdnTxt(n+(n>1?' golpes':' golpe'),x+50,CDN_G-82,15,'#ffd27a');if(t>=1.2&&!rem)cdnTxt('Remate I listo',x+50,CDN_G-100,13,'#ffb45a');
+   if(n&&!rem)cdnTxt(n+(n>1?' golpes':' golpe'),x+50,CDN_G-82,15,'#ffd27a');if(t>=.9&&!rem)cdnTxt('Remate I listo',x+50,CDN_G-100,13,'#ffb45a');
    if(cdnEn(t,1.75,1.95)){P.f=1;cdnPop(x,CDN_G-70,'f','¡remata!')}if(rem&&t<3)cdnTxt('×2,5',bx-30,by-40,18,'#ff9a5a');cdnLlama(x,CDN_G,{atk:P.a||P.f});return P}},
  {id:'parada',sec:'luchar',n:'Parada (Temple)',k:['a'],dur:3,tiene:()=>typeof nivelTemple==='function'&&nivelTemple()>0,
   como:'Con la mejora Temple de la tienda, golpea con {a} los proyectiles justo cuando llegan: se rompen.',cuando:'Contra guardianes que disparan: cada parada les gasta aguante.',
@@ -5821,7 +5821,7 @@ function cdnVigilar(){if(state!=='play')return;
 const CDN_CX=40,CDN_CK=[318,428],CDN_CY=104,CDN_CF=22;
 function cdnAtajos(){const pj2=typeof KM2==='object';const L=[
   [['u','+','a'],'Golpe hacia arriba'],[['d','+','a'],'En el aire: golpe abajo, rebotas'],[['d','+','s'],'En el aire: zambullida'],
-  [['f'],'Con combo: Remate (4, 8 y 12 golpes)'],[['u','/','d','+','k'],'Apuntar la definitiva (o con el ratón)'],[['h'],'Mantener: curarte, quieta en el suelo'],
+  [['f'],'Con combo: Remate (3, 6 y 9 golpes)'],[['u','/','d','+','k'],'Apuntar la definitiva (o con el ratón)'],[['h'],'Mantener: curarte, quieta en el suelo'],
   [['u'],'En un farol: descansar · tienda · crisol (← →)'],[['u'],'En una grieta encendida: Cera Perdida'],[['p','›','s'],'En la pausa: armario (inventario en Tu llama)'],
   [['c'],'Cuaderno: cómo se hace cada cosa'],[['#Ratón'],'Clic izq. golpe · clic der. chispa'],
   pj2?[['#J·L·I·K','#U','#O'],'2.ª llama: moverse, saltar, golpe']:null];

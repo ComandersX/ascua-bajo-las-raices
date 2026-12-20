@@ -15,6 +15,12 @@ Las versiones para descargar están en [Releases](https://github.com/ComandersX/
 
 Cambios que ya se pueden probar en la web y que entrarán en la próxima versión para Windows y móvil.
 
+**Cambiado (el camino hasta los guardianes)**
+- **El farol pegado a la sala de un guardián no prende hasta vencerlo.** Casi todos los guardianes tenían un farol a menos de veinte casillas de su puerta (la Docena, a dos), así que al caer se despertaba en la misma puerta. Ahora ese farol tiene la mecha fría: no se puede descansar en él hasta vencer a su guardián. Si caes, vuelves desde el farol anterior y haces otra vez todo el camino hasta la sala.
+  - Pasa con 23 guardianes de la historia principal, 2 de la víspera y 4 de la secuela.
+  - En cuanto vences al guardián, la mecha se calienta y el farol ya se puede usar.
+  - El primer farol de cada parte y los que son los únicos de su región siguen como estaban. Si ya habías descansado en uno de esos faroles, tu partida no cambia.
+
 **Añadido (ganas de volver)**
 - **Lo que te falta poco.** En la pausa, y al volver a una partida, el juego te recuerda las dos metas que tienes más a mano: una mejora de la tienda que ya casi pagas, una prenda a la que le queda poco, los cofres o escondites que te faltan, un encargo de la semana a medias…
 - **La grieta del día.** En el menú de las grietas de cera perdida hay una más: la del día, igual para todo el mundo (las salas y las reglas salen de la fecha).

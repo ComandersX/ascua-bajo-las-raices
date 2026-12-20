@@ -16108,6 +16108,57 @@ function egTituloDibujar(){if(typeof wardOpen!=='undefined'&&wardOpen)return;con
   const h=20+L.length*18;ctx.fillStyle='rgba(8,8,12,.62)';ctx.beginPath();ctx.roundRect(x,22,w,h,10);ctx.fill();
   ctx.strokeStyle='rgba(255,196,120,.25)';ctx.lineWidth=1;ctx.stroke();ctx.textAlign='left';
   L.forEach(([t,c,tit],i)=>{if(!t)return;ctx.font=(tit?'15px ':'13px ')+A;ctx.fillStyle=c;ctx.fillText(t,x+14,22+24+i*18)})}
+/* ---------- el farol del guardián no prende hasta vencerlo ----------
+   La autora notaba que llegar a los jefes era demasiado fácil. Medido casilla a casilla, casi todos tenían un farol
+   a menos de veinte casillas de la puerta de su sala (la Docena, a dos): al caer se despertaba en la misma puerta.
+   Ahora el farol que está pegado a la sala de un guardián (a 24 casillas o menos de su puerta, contando el camino)
+   tiene la mecha fría: no se puede descansar en él hasta vencer a ese guardián. Si caes, vuelves desde el farol
+   anterior y el camino hasta la sala hay que hacerlo otra vez, entero.
+   Nunca se apaga el primer farol de la parte, ni uno que sea el único de su región: si desde él no se llega por el
+   mapa a ningún otro farol, se queda como estaba. Si ya descansabas en él de antes, tu partida no cambia. */
+const GF_R=24;
+let GF=null;   // índice de farol -> clave del guardián
+function gfCalcular(){GF={};if(typeof ARENA==='undefined'||!LANT||!LANT.length)return;
+  const N=W*H,lt=new Int32Array(N).fill(-1),pasa=i=>map[i]!==1;
+  const casilla=L=>(Math.floor(L.y/T)-1)*W+Math.floor(L.x/T);
+  LANT.forEach((L,i)=>{const c=casilla(L);for(const d of[0,-W])if(c+d>=0&&c+d<N)lt[c+d]=i});
+  const bfs=(ini,tope,para)=>{const dist=new Map(),q=[];for(const i of ini){dist.set(i,0);q.push(i)}
+    for(let h=0;h<q.length;h++){const i=q[h],d=dist.get(i);if(para(i,d))return true;if(d>=tope)continue;const x=i%W;
+      for(const j of[x>0?i-1:-1,x<W-1?i+1:-1,i-W,i+W])if(j>=0&&j<N&&!dist.has(j)&&pasa(j)){dist.set(j,d+1);q.push(j)}}return false};
+  for(const k in ARENA){const A=ARENA[k];if(!A||A.gx==null||A.gy==null)continue;
+    const ini=[];for(let y=A.gy;y<A.gy+(A.gh||3);y++)if(y>=0&&y<H)ini.push(y*W+A.gx);
+    const cerca=new Set();bfs(ini,GF_R,i=>{if(lt[i]>=0)cerca.add(lt[i]);return false});
+    for(const li of cerca){if(li===0||GF[li])continue;
+      // ¿se llega desde él a otro farol que no esté también junto a la sala?
+      const otro=bfs([casilla(LANT[li])],400,i=>lt[i]>=0&&lt[i]!==li&&!cerca.has(lt[i]));
+      if(otro)GF[li]=k}}}
+const gfFrio=i=>{if(!GF)gfCalcular();const k=GF&&GF[i];return k&&!beaten[k]&&i!==curL?k:null};
+const gfNombre=k=>{const n=(typeof BOSSN!=='undefined'&&BOSSN[k])||(ARENA[k]&&ARENA[k].name)||'su guardián';return String(n).split(',')[0]};
+let gfVistos=null;
+setTimeout(()=>{
+  {const f0=rest;rest=function(i){const k=gfFrio(i);if(k){snd('blip',180);
+      if(!(msg&&msg.title==='El farol no prende'))say('El farol no prende',`Algo grande respira al otro lado y la mecha está fría. Prenderá cuando venzas a ${gfNombre(k)}.`,3.5);return}
+    return f0.apply(this,arguments)}}
+  {const f0=drawLanterns;drawLanterns=function(){const n0=prompts.length,r=f0.apply(this,arguments);if(state!=='play'&&state!=='talk')return r;
+    for(let i=0;i<LANT.length;i++){if(!gfFrio(i))continue;const l=LANT[i];
+      for(let j=n0;j<prompts.length;j++)if(prompts[j][2]==='↑  descansar'&&Math.abs(prompts[j][0]-l.x)<2&&Math.abs(prompts[j][1]-(l.y-92))<2)prompts[j][2]='mecha fría';
+      emis.push(()=>{ctx.save();ctx.globalCompositeOperation='source-over';ctx.fillStyle='rgba(14,12,12,.92)';ctx.fillRect(l.x-9,l.y-67,18,19);
+        // una brasa mortecina y un hilo de humo
+        ctx.globalCompositeOperation='lighter';glow(l.x,l.y-52,10,'#c0401a',.35+.15*Math.sin(time*2+i));ctx.globalCompositeOperation='source-over';
+        ctx.strokeStyle='rgba(150,140,130,.35)';ctx.lineWidth=1.5;ctx.beginPath();const t=time*1.3+i;ctx.moveTo(l.x,l.y-68);
+        for(let s=1;s<=6;s++)ctx.lineTo(l.x+Math.sin(t+s*.9)*3*s/3,l.y-68-s*5);ctx.stroke();
+        ctx.strokeStyle='#1e1610';ctx.lineWidth=2;ctx.strokeRect(l.x-9,l.y-67,18,19);ctx.restore()})}
+    return r}}
+  // al vencer al guardián, su farol prende solo
+  {const f0=step;step=function(dt){const r=f0.apply(this,arguments);
+    if(state==='play'&&GF){if(!gfVistos)gfVistos=Object.assign({},beaten);
+      for(const k in beaten)if(beaten[k]&&!gfVistos[k]){gfVistos[k]=1;const L=Object.keys(GF).filter(i=>GF[i]===k);
+        if(L.length)setTimeout(()=>{for(const i of L){const l=LANT[i];if(l)burst(l.x,l.y-50,'#ffcf7a',30,160,-60)}
+          say('El farol prende','La mecha del farol junto a su sala ya está caliente. Puedes descansar en él.',4)},2500)}}
+    return r}}
+  {const f0=newGame;newGame=function(){GF=null;gfVistos=null;return f0.apply(this,arguments)}}
+  {const f0=loadGame;loadGame=function(){GF=null;gfVistos=null;return f0.apply(this,arguments)}}
+},0);
 /* ---------- el guardián dormido, durante el dibujo ----------
    (va al final de comun para envolver a todos los demás dibujos) Mientras se dibuja un fotograma, el guardián dormido
    que está a la vista hace de guardián, para que todas las capas de su dibujo (luces, halo, brillos) salgan. No hay

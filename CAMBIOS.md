@@ -15,6 +15,10 @@ Las versiones para descargar están en [Releases](https://github.com/ComandersX/
 
 Cambios que ya se pueden probar en la web y que entrarán en la próxima versión para Windows y móvil.
 
+**Cambiado (dos faroles que se libraban de la regla del guardián)**
+- El farol de La Antesala del Vaciado (la Ceroplasta) y el del rellano del Faro de Escarcha (la Carambanera, en la secuela de Pavesa) ya no prenden hasta vencer a su guardián. Se libraban porque, al medir los caminos, las compuertas de los dobles y el hielo contaban como pared, y parecían faroles aislados.
+- Al caer, ahora se vuelve al farol del Almacén de Bustos, y hay que repetir Las Dos Manos con los dobles (de 10 a 88 casillas hasta la puerta). O se vuelve a la Cueva del Hielo Azul, y hay que derretir otra vez los muros y los peldaños del faro (de 2 a 58).
+
 **Nuevo (capítulo V: el Recuento, un camino más largo hasta la Docena)**
 - La Bajada de los Cabos tiene la losa echada y el túnel de La Hornada está tapiado: para llegar a la Sala de la Docena hay que dar la vuelta por el Recuento, dos galerías nuevas al oeste de Las Perchas donde se contaban las velas antes de bajarlas. Del último farol que prende a la puerta de la sala hay ahora unas 116 casillas (antes, 38).
 - Se cruza con la mecánica del capítulo, la de los iguales. Arriba, en la Fila, hay doce velas iguales y una que no es de aquí: a ratos, su llama late de dos colores. Abajo, en la Gota, todas gotean igual, pero la de verdad gotea hacia arriba, y sólo cuando la llama le da la espalda. Golpear a la verdadera abre la rejilla del suelo. Golpear a una igual la agrieta, la cerería «hace otra» (sale una criatura, como mucho dos a la vez) y la verdadera se cambia de sitio. Un tajo sólo cuenta la vela más cercana al filo.

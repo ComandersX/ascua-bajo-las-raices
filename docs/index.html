@@ -16119,7 +16119,12 @@ function egTituloDibujar(){if(typeof wardOpen!=='undefined'&&wardOpen)return;con
 const GF_R=24;
 let GF=null;   // índice de farol -> clave del guardián
 function gfCalcular(){GF={};if(typeof ARENA==='undefined'||!LANT||!LANT.length)return;
-  const N=W*H,lt=new Int32Array(N).fill(-1),pasa=i=>map[i]!==1;
+  // las paredes que se abren jugando (compuertas de los dobles, hielo que se derrite) cuentan como abiertas: si no, un
+  // farol detrás de ellas parecería aislado y se libraría de la regla (pasaba con la Ceroplasta y con la Carambanera)
+  const abre=new Set();
+  if(typeof DB_COMP!=='undefined')for(const G of DB_COMP)for(let j=0;j<G.h;j++)abre.add((G.y+j)*W+G.x);
+  if(typeof PS_HIELO!=='undefined')for(const G of PS_HIELO)for(const[x,y]of G.c)abre.add(y*W+x);
+  const N=W*H,lt=new Int32Array(N).fill(-1),pasa=i=>map[i]!==1||abre.has(i);
   const casilla=L=>(Math.floor(L.y/T)-1)*W+Math.floor(L.x/T);
   LANT.forEach((L,i)=>{const c=casilla(L);for(const d of[0,-W])if(c+d>=0&&c+d<N)lt[c+d]=i});
   const bfs=(ini,tope,para)=>{const dist=new Map(),q=[];for(const i of ini){dist.set(i,0);q.push(i)}

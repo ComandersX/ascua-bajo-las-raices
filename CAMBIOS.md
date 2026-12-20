@@ -15,6 +15,17 @@ Las versiones para descargar están en [Releases](https://github.com/ComandersX/
 
 Cambios que ya se pueden probar en la web y que entrarán en la próxima versión para Windows y móvil.
 
+**Cambiado (los vecinos)**
+- **Cada vecino tiene su propio aspecto.** Antes casi todos eran el mismo muñeco de cera con otro color. Ahora los más de cincuenta vecinos de las tres partes se distinguen de un vistazo:
+  - **La ropa de su oficio:** vestido, abrigo, mono de trabajo, chaleco, hábito, capa o jersey de rayas.
+  - **Algo en la cabeza:** pañuelo, boina, chistera, moño, trenzas, rizos, capucha, casco de minero, gorro de lana, cofia, visera, velo, sombrero de paja o de agua, orejeras, brotes…
+  - **Su cara:** cejas y boca propias, y marcas de lo que hacen: pecas, manchas de tinta, hollín, barro, arrugas, óxido, polvo de escayola, escarcha, una cicatriz o grietas que brillan por dentro.
+  - **La herramienta de su oficio:** escoba, tenazas, ovillo, reloj de arena, tijeras, laya, pala, pico, regadera, pincel, componedor de letras, pértiga de farolero, gancho para el hielo…
+  - **Detalles que cuentan su historia:** Mecha Gris arde con dos llamas, una azul y otra naranja; Humillo sólo echa humo; Rebaba está torcida y su llama también; Herrumbre lleva la mecha doblada; Galipote está hundido en un charco de brea; Pábilo Largo se enrolla su propia mecha al cuello; a Sarmiento se le han hecho raíces los pies.
+- **Y su propio carácter.** Cada uno hace algo mientras espera, según su oficio y su manera de ser: barre, cuenta, hojea, cava, sopla ceniza, tirita, se ata las botas, se mira el reloj, tararea (fatal)…
+  - **Cuando te acercas, cada cual reacciona a su manera:** unos saludan con la mano, otros dan un saltito, otros se tapan la cara, te hacen una reverencia o te piden silencio. Y hay quien ni levanta la vista.
+  - **Mientras te hablan, se les mueve la boca** y gesticulan a su modo: con las manos, a saltitos, mirando al suelo de vergüenza o con los brazos cruzados.
+
 **Añadido (las secuelas propias de Pavesa y Tea)**
 - **Cada llama tiene ya su propia secuela.** Antes, Pavesa y Tea empezaban la secuela en el mismo sitio que Ascua, y no tenía sentido: son historias de después de la suya. Ahora cada una tiene su mapa, su comienzo, sus vecinos, su jefa y su fin. La secuela de Ascua no cambia.
   - **El mapa de la secuela crece hacia abajo** (de 110 a 172 filas). Las mazmorras, que van debajo de todo, bajan con él. Los escondites siguen en su sitio.

@@ -15,6 +15,35 @@ Las versiones para descargar están en [Releases](https://github.com/ComandersX/
 
 Cambios que ya se pueden probar en la web y que entrarán en la próxima versión para Windows y móvil.
 
+**Añadido (las vísperas propias de Pavesa y Tea)**
+- **Cada llama tiene ya su propia víspera.** Antes, Pavesa y Tea empezaban la precuela en el mismo campanario que Ascua, y no tenía sentido: son historias de antes de la suya. Ahora cada una tiene su mapa, su comienzo, sus vecinos, su jefa y su final. La víspera de Ascua no cambia.
+  - **El mapa de la precuela crece hacia abajo** (de 80 a 138 filas). Las mazmorras, que van debajo de todo, bajan con él. Los escondites siguen en su sitio.
+- **Pavesa · La víspera: La última noche del Faro.** La noche antes de la Marcha de las Brasas, el Faro Mayor sigue en pie y Centella, su madre, tiene que tenerlo girando hasta el alba. Pero el reloj que mueve la lente se ha parado, y en la puerta esperan tres velas grises del Consejo.
+  - **Algo nuevo: las agujas del reloj.** La escalera del Faro es un hueco lleno de ruedas dentadas, cada una con una aguja larga y una repisa en cada punta.
+    - Un golpe en el eje gira la aguja un cuarto de vuelta, y quien va en una repisa gira con ella. De punta a punta no se llega saltando: sólo girando.
+    - Tumbada, la aguja hace de puente sobre el foso de la galería.
+  - **Criatura nueva, los engranillos:** ruedecitas con patas que saltan al eje de una rueda y la muerden, y cada mordisco la gira hacia atrás. Antes de morder se ponen rojos. Un golpe los mata.
+  - **Camino:** La Cocina del Faro, El Cuarto de Centella, La Escalera de Caracol, El Taller de Áncora, La Galería de la Lente, El Pasillo del Reloj, La Cámara del Reloj y La Linterna.
+  - **Áncora, la relojera,** vive en su taller. Su encargo, «Dientes sueltos», pide tres dientes de La Galería de la Lente.
+  - **Jefa nueva, Plomada, del Consejo:** se ha sentado en el contrapeso del reloj para que no ande.
+    - Deja caer el contrapeso (una sombra avisa de dónde) y a veces rebota y cae dos veces; lo sube, lo tensa y lo balancea como un péndulo de pared a pared; sacude la cadena y suelta perdigones.
+    - Mientras el contrapeso está abajo, tres golpes en una de las dos llaves de cuerda le dan un tirón: se marea y le duele más.
+    - **Tercera fase, «martinete»:** el suelo se vuelve cintas que te llevan hacia el golpe, y las llaves les dan la vuelta.
+  - **Final:** Centella espera en la linterna. Allí acaba la noche, y allí despierta Pavesa en «Bajo las raíces», años después.
+- **Tea · La víspera: La noche del registro.** La noche antes de la Marcha, el Consejo llega al Vivero de la Raíz con sus listas para apuntar a todos los pabilos. Tea acaba de prender y es de dos fuegos, de los que el Consejo dice que se tuercen. Pira, su madre, le ata el saco de simiente (pabilos que aún no han prendido) y la manda abajo, al Semillero Hondo, donde las listas no llegan.
+  - **Algo nuevo: el saco a cuestas.** Con ↑ se coge y con ↓ se deja.
+    - Con el saco se anda más despacio y se salta menos: no se vuelve a subir por donde se bajó.
+    - El saco pesa: las tablas podridas se rompen bajo él (solo o a cuestas) y la losa del pozo baja con él y sube sin él.
+    - Al descansar en un farol, el saco vuelve contigo.
+  - **Criatura nueva, los ratones de lista:** roban el saco del suelo y corren a su madriguera. Un golpe se lo hace soltar. Si no, muerden.
+  - **Camino:** Los Hornos de Pira, El Vivero, Los Bancales (con un foso de espinas), El Pozo de la Losa, La Bodega de Bulbos, El Huerto Viejo y El Semillero Hondo. Junto al pozo hay una escalera de estantes para volver a subir sin el saco.
+  - **Turba, la del registro,** vive en El Vivero. Su encargo, «Etiquetas del revés», pide tres etiquetas de macetas de Los Bancales.
+  - **Jefe nuevo, el Espantalistas:** un espantapájaros con una pluma de apuntar, en medio del huerto.
+    - Barre con los brazos como un molino mientras avanza, clava la pluma en el suelo (salen ondas a los lados) y escupe paja que se pega al suelo y frena.
+    - **El cebo:** si dejas el saco en el suelo, va a por él y se agacha a apuntarlo, con la cara a ras de suelo. Ahí le duele más, y tres golpes seguidos le hacen soltar la pluma. Después tarda un rato en volver a picar.
+    - **Tercera fase, «deshecho»:** se deshace en cuatro haces de paja que vuelven a la cabeza. Sólo la cabeza duele, y no si lleva dos haces pegados. Un golpe aparta un haz, y con tres se rehace de golpe.
+  - **Final:** en El Semillero Hondo, Turba planta a Tea en la maceta catorce, con la etiqueta del revés: «No apuntar en el registro». Allí despierta Tea en «Bajo las raíces», años después.
+
 **Añadido (capítulo XVII de la principal)**
 - **Capítulo XVII: El Obrador de los Dobles.** Al vencer a la Linternista, en la orilla este de El Escenario queda a la vista la concha del apuntador. Por ahí bajaban los pedidos, uno cada vez que se apagaba alguien. Abajo hay un obrador de cera. Escayola sacaba la cara a las apagadas mientras dormían, y la Ceroplasta vaciaba con esos moldes un doble de cera que ponía en su ventana. Desde la calle seguían ahí. Nadie las echaba de menos.
   - **El mapa crece hacia abajo** (de 1084 a 1144 filas). Las mazmorras, que van debajo de todo, bajan con él.

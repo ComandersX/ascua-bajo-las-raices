@@ -145,7 +145,7 @@ footer{color:#5d6a7c;font-size:14px;margin-top:18px}
 <script>
 {
 const cv=document.getElementById('c'),ctx=cv.getContext('2d',{alpha:false});
-const VW=960,VH=540,T=32,W=150,H=122,OCU_H0=80,MAZ_Y0=80;
+const VW=960,VH=540,T=32,W=150,H=180,OCU_H0=80,MAZ_Y0=138;
 const MOVIL=matchMedia('(pointer:coarse)').matches;
 if(MOVIL)document.body.classList.add('movil');
 let RS=1,hiRes=true;try{if(localStorage.getItem('ascua-nitidez')==='0')hiRes=false}catch(e){}
@@ -16098,6 +16098,940 @@ ampliar({
       {t:'«Que la Marcha se lleve sus nombres»',v:'nombres',fac:{ceniza:2},ambar:60},
       {t:'«Déjalo estar. No es asunto nuestro»',v:'nada',ambar:30}]}
 });
+/* ---------- La víspera de Pavesa: La última noche del Faro ----------
+   La precuela de Pavesa, con su mapa propio (sólo se llega jugando con Pavesa; Ascua sigue con la víspera de Pábilo).
+   Es la noche antes de la Marcha de las Brasas. El Faro Mayor todavía está en pie, arriba, y Centella, la farera, tiene
+   que tenerlo girando toda la noche para que la Marcha vea el camino por la nieve. Pero el reloj que hace girar la
+   lente se ha parado, y abajo, en la puerta, esperan tres velas grises del Consejo.
+   La mecánica propia: las agujas del reloj. La escalera de caracol del Faro es un hueco lleno de ruedas dentadas con
+   una aguja larga, y en cada punta de la aguja una repisa. Un golpe en el eje hace girar la aguja un cuarto de vuelta,
+   siempre hacia el mismo lado, y quien esté en una repisa gira con ella. De punta a punta hay seis filas: no se llega
+   saltando, sólo girando. Así se sube, y así se cruza el foso de la galería (la aguja tumbada hace de puente).
+   Los engranillos: ruedecitas con patas que saltan hasta el eje de una rueda y la muerden: cada mordisco la hace
+   girar hacia atrás. Antes de morder, el engranillo se pone rojo. Un golpe los mata.
+   En su taller vive Áncora, la relojera. Arriba, en la Cámara del Reloj, Plomada, del Consejo, se ha sentado encima
+   del contrapeso para que el reloj no ande. Al vencerla, Centella espera en la linterna, y allí acaba la noche
+   (y empieza la historia de Pavesa en «Bajo las raíces»: despierta dentro de esa misma linterna, años después).
+   Región: x 2–78, filas 84–134 (debajo del mapa de la víspera; H pasa de 80 a 138). */
+const PQR={x0:2,x1:78,y0:84,y1:134};
+const pqEs=()=>hiloCh==='pavesa';
+const PQ_L0=LANT.length;   // el primer farol de la región (la cocina): donde empieza Pavesa
+const pqLlamas=()=>typeof llamasVivas==='function'?llamasVivas():[p];
+const pqAqui=q=>q&&q.x/T<PQR.x1+2&&q.y/T>PQR.y0-2&&q.y/T<PQR.y1+2;
+function pqDanar(l,sx){if(!l||l.inv>0)return false;golpeJ=l;return hurt(sx)}
+function pqGolpea(q,caja){if(!(q.atk>.04))return false;const o=p;p=q;try{return ov(atkBox(),caja)}catch(e){return false}finally{p=o}}
+OBJ_MIS.diente=['Diente de rueda','#d8c080'];
+// el diente suelto: un trozo de corona dentada de latón
+{const f0=dibObjMis;dibObjMis=function(k,x,y,t){if(k!=='diente')return f0.apply(this,arguments);
+  ctx.save();ctx.globalCompositeOperation='lighter';glow(x,y,22,'#d8c080',.4+.15*Math.sin(t*4));ctx.restore();
+  ctx.save();ctx.translate(x,y+Math.sin(t*2.5)*3);ctx.rotate(Math.sin(t*1.7)*.3);ctx.fillStyle='#d8c080';ctx.strokeStyle='#1a1208';ctx.lineWidth=1.2;ctx.beginPath();
+  ctx.moveTo(-8,6);ctx.lineTo(-8,0);ctx.lineTo(-5,0);ctx.lineTo(-4,-6);ctx.lineTo(-1,-6);ctx.lineTo(0,0);ctx.lineTo(2,0);ctx.lineTo(3,-6);ctx.lineTo(6,-6);ctx.lineTo(7,0);ctx.lineTo(8,0);ctx.lineTo(8,6);ctx.closePath();ctx.fill();ctx.stroke();
+  ctx.restore()}}
+// cambiar una casilla en pleno juego (y que se vuelva a dibujar su trozo de mapa)
+function pqCelda(x,y,v){if(get(x,y)===v)return;set(x,y,v);for(const dx of[-1,0,1])for(const dy of[-1,0,1]){const k=Math.floor((x+dx*2)/CH)+','+Math.floor((y+dy*2)/CH);chunks.delete(k);if(chunkLights.delete)chunkLights.delete(k)}mapDirty=true}
+
+/* ---------- las ruedas del reloj ----------
+   Cada rueda: el eje (cx, cy, en casillas), el diente en que está (i, de 0 a 7: 0 a la derecha, 2 abajo, 4 a la
+   izquierda, 6 arriba) de una de las puntas (la otra está enfrente) y hacia dónde gira con un golpe (dir: 1, como las
+   agujas; -1, al revés). Cada golpe, un cuarto de vuelta. Las puntas están a tres casillas del eje; cada repisa, de
+   tres casillas de ancho, se pisa desde arriba y se atraviesa desde abajo. Las ruedas del hueco están a nueve filas
+   unas de otras: desde la punta de arriba de una se salta a la de abajo de la siguiente, y a nada más. */
+const PQ_R=3;
+const PQ_RUEDAS=[
+  {cx:31,cy:125,i0:2,dir:1,paso:2},{cx:35,cy:116,i0:2,dir:-1,paso:2},{cx:31,cy:107,i0:2,dir:1,paso:2},{cx:35,cy:98,i0:2,dir:-1,paso:2},
+  {cx:16,cy:92,i0:2,dir:1,paso:2}];   // la de la Galería de la Lente, de pie en medio del foso
+const pqPunta=(R,idx)=>{const a=idx*Math.PI/4;return[R.cx+PQ_R*Math.cos(a),R.cy+PQ_R*Math.sin(a)]};
+const pqCasilla=(R,idx)=>{const[x,y]=pqPunta(R,idx);return[Math.round(x),Math.round(y)]};
+function pqPonRepisas(R){R.celdas=[];for(let k=0;k<2;k++){const[x,y]=pqCasilla(R,(R.i+4*k)%8);
+  for(let dx=-1;dx<=1;dx++){if(get(x+dx,y)===0){R.celdas.push([x+dx,y]);pqCelda(x+dx,y,3)}}}}
+function pqQuitaRepisas(R){for(const[x,y]of R.celdas||[])if(get(x,y)===3)pqCelda(x,y,0);R.celdas=[]}
+// ¿en qué brazo está de pie esta llama? (o -1)
+function pqBrazoDe(R,q){if(!q.onG)return-1;const fx=(q.x+q.w/2)/T,fy=(q.y+q.h)/T;
+  for(let k=0;k<2;k++){const[x,y]=pqCasilla(R,(R.i+4*k)%8);const m=1.5+q.w/2/T;if(Math.abs(fy-y)<.2&&fx>x+.5-m&&fx<x+.5+m)return k}return-1}
+function pqGira(R,d,por){if(R.anim>0)return false;
+  R.jin=[];for(const q of pqLlamas()){const k=pqBrazoDe(R,q);if(k>=0)R.jin.push([q,k])}
+  pqQuitaRepisas(R);R.de=R.i;R.i=(R.i+d*R.paso+8)%8;R.d=d*R.paso;R.anim=.28;R.t=0;
+  sfx(d===R.dir?520:300,.08,'square',.04,d===R.dir?380:200);sfx(160,.12,'sawtooth',.03,120);shake=Math.max(shake,2);
+  if(por==='golpe'&&!dest.f.pq_rueda){dest.f.pq_rueda=1;say('La aguja gira','Quien está en una repisa gira con ella. Fíjate en la flecha del eje',4)}
+  return true}
+function pqRuedas(dt){
+  for(const R of PQ_RUEDAS){R.fl=Math.max(0,(R.fl||0)-dt);
+    if(R.anim>0){R.t+=dt;const u=Math.min(1,R.t/.28),e=u<.5?2*u*u:1-2*(1-u)*(1-u);
+      for(const[q,k]of R.jin){const a=((R.de+4*k)+R.d*e)*Math.PI/4,px=R.cx+PQ_R*Math.cos(a),py=R.cy+PQ_R*Math.sin(a);
+        q.x=(px+.5)*T-q.w/2;q.y=py*T-q.h;q.vx=0;q.vy=0}
+      if(u>=1){R.anim=0;pqPonRepisas(R);
+        for(const[q,k]of R.jin){const[x,y]=pqCasilla(R,(R.i+4*k)%8);q.x=(x+.5)*T-q.w/2;q.y=y*T-q.h;q.vy=0;q.onG=true}R.jin=[]}}
+    // un golpe en el eje la gira un diente
+    const caja={x:(R.cx-.5)*T,y:(R.cy-.5)*T,w:2*T,h:2*T};
+    for(const q of pqLlamas())if(q.atk>.04&&!q.hitSet.has(R)&&pqGolpea(q,caja)){q.hitSet.add(R);R.fl=.25;pqGira(R,R.dir,'golpe');burst((R.cx+.5)*T,(R.cy+.5)*T,'#ffe0a0',8,120)}}}
+
+/* ---------- los engranillos ----------
+   Salen de las grietas del hueco de la escalera (y de la galería), saltan hasta el eje de la rueda más cercana a la
+   llama y la muerden. Saltando, hacen daño al tocarte; mordiendo, no. Un golpe los mata. */
+const PQ_GRIETAS=[[27,129],[39,121],[27,111],[39,103],[24,93]];
+let pqEng=[],pqEngT=4;
+function pqEngranillos(dt){const L=pqLlamas(),q0=L.find(pqAqui);
+  const hay=q0&&(zone==='La Escalera de Caracol'||zone==='La Galería de la Lente');
+  pqEngT-=dt;
+  if(hay&&pqEngT<=0&&pqEng.length<f3M([1,2,2])){pqEngT=f3M([9,7.5,6]);
+    // la grieta más cercana a la llama (pero no pegada a ella)
+    const G=PQ_GRIETAS.map(g=>[g,Math.hypot(g[0]-q0.x/T,g[1]-q0.y/T)]).filter(a=>a[1]>4&&a[1]<16).sort((a,b)=>a[1]-b[1])[0];
+    if(G){const[gx,gy]=G[0];pqEng.push({x:(gx+.5)*T,y:gy*T+T-10,vx:0,vy:0,st:'espera',k:.8,R:null,muerde:0});burst((gx+.5)*T,gy*T+T-10,'#a89070',8,90,-40)}}
+  if(!hay)pqEngT=Math.max(pqEngT,2);
+  for(const e of pqEng){e.k-=dt;
+    if(e.st==='espera'){if(e.k<=0){const q=masCerca(e.x,e.y);
+        e.R=PQ_RUEDAS.filter(R=>R.anim===0||R.anim===undefined||true).sort((a,b)=>Math.hypot((a.cx+.5)*T-q.x,(a.cy+.5)*T-q.y)-Math.hypot((b.cx+.5)*T-q.x,(b.cy+.5)*T-q.y))[0];
+        const tx=(e.R.cx+.5)*T,ty=(e.R.cy+.5)*T,dur=f3M([1.1,.95,.85]);e.vx=(tx-e.x)/dur;e.vy=(ty-e.y-.5*700*dur*dur)/dur;e.st='salta';e.k=dur;snd('jump')}}
+    else if(e.st==='salta'){e.vy+=700*dt;e.x+=e.vx*dt;e.y+=e.vy*dt;
+      if(e.k<=0){e.st='muerde';e.muerde=f3M([3,2.6,2.2]);e.x=(e.R.cx+.5)*T;e.y=(e.R.cy+.5)*T}
+      for(const l of L)if(!(l.inv>0)&&Math.abs(l.x+l.w/2-e.x)<16&&Math.abs(l.y+l.h/2-e.y)<20)pqDanar(l,e.x)}
+    else if(e.st==='muerde'){e.x=(e.R.cx+.5)*T+Math.sin(time*30)*1.5;e.muerde-=dt;
+      if(e.muerde<=0){if(pqGira(e.R,-e.R.dir,'muerde')){burst(e.x,e.y,'#c84030',10,120);
+          if(!dest.f.pq_muerde){dest.f.pq_muerde=1;say('¡Un engranillo!','Muerde el eje y la rueda gira hacia atrás. Mátalo de un golpe',4)}}
+        e.muerde=f3M([3,2.6,2.2])}}
+    for(const l of L)if(l.atk>.04&&!l.hitSet.has(e)&&pqGolpea(l,{x:e.x-13,y:e.y-13,w:26,h:26})){l.hitSet.add(e);e.muerto=1;burst(e.x,e.y,'#d8c080',16,170);snd('kill');
+      if(typeof cbAcierto==='function')try{cbAcierto(l)}catch(x){}}}
+  pqEng=pqEng.filter(e=>!e.muerto&&e.y<PQR.y1*T+200)}
+
+function pqPaso(dt){pqRuedas(dt);pqEngranillos(dt)}
+{const f0=step;step=function(dt){const r=f0.apply(this,arguments);try{if(state==='play'&&!paused&&pqLlamas().some(pqAqui))pqPaso(dt)}catch(e){console.error(e)}return r}}
+function pqLimpiar(){for(const R of PQ_RUEDAS){R.i=R.i0;R.anim=0;R.jin=[];R.celdas=[]}pqEng=[]}
+{const f0=respawn;respawn=function(){const r=f0.apply(this,arguments);pqEng=[];return r}}
+
+/* ---------- dibujo de las ruedas y los engranillos ---------- */
+function pqDibRueda(R){const cx=(R.cx+.5)*T,cy=(R.cy+.5)*T;let giro=R.i*Math.PI/4;
+  if(R.anim>0){const u=Math.min(1,R.t/.28),e=u<.5?2*u*u:1-2*(1-u)*(1-u);giro=(R.de+R.d*e)*Math.PI/4}
+  ctx.save();
+  // la corona dentada, de latón, detrás
+  ctx.translate(cx,cy);ctx.rotate(giro);ctx.fillStyle='#6a5428';ctx.beginPath();
+  for(let k=0;k<16;k++){const a=k/16*TAU,r=k%2?40:48;ctx.lineTo(Math.cos(a)*r,Math.sin(a)*r)}ctx.closePath();ctx.fill();
+  ctx.fillStyle='#14100a';ctx.beginPath();ctx.arc(0,0,30,0,TAU);ctx.fill();
+  // la aguja, de punta a punta
+  ctx.strokeStyle='#a88a48';ctx.lineWidth=7;for(let k=0;k<2;k++){const a=k*Math.PI;ctx.beginPath();ctx.moveTo(Math.cos(a)*14,Math.sin(a)*14);ctx.lineTo(Math.cos(a)*(PQ_R*T-6),Math.sin(a)*(PQ_R*T-6));ctx.stroke()}
+  ctx.restore();
+  // las repisas (siempre horizontales, en cada punta de la aguja)
+  for(let k=0;k<2;k++){const a=giro+k*Math.PI,px=cx+PQ_R*T*Math.cos(a),py=cy-T/2+PQ_R*T*Math.sin(a)+T/2;
+    ctx.fillStyle='#c8a860';ctx.fillRect(px-1.5*T,py-T/2,3*T,7);ctx.fillStyle='#7a6230';ctx.fillRect(px-1.5*T,py-T/2+7,3*T,4);
+    ctx.fillStyle='#e8d090';ctx.fillRect(px-1.5*T,py-T/2,3*T,2)}
+  // el eje: se ilumina cuando se golpea; una flecha dice hacia dónde gira
+  ctx.fillStyle=R.fl>0?'#fff0b0':'#d8b860';ctx.beginPath();ctx.arc(cx,cy,13,0,TAU);ctx.fill();ctx.fillStyle='#3a2c14';ctx.beginPath();ctx.arc(cx,cy,5,0,TAU);ctx.fill();
+  ctx.strokeStyle='rgba(255,230,160,.55)';ctx.lineWidth=2;ctx.beginPath();const a0=time*.4%1*TAU;
+  if(R.dir>0){ctx.arc(cx,cy,20,-2.2,-.6);ctx.stroke();ctx.beginPath();ctx.moveTo(cx+20*Math.cos(-.6)-5,cy+20*Math.sin(-.6)-4);ctx.lineTo(cx+20*Math.cos(-.6),cy+20*Math.sin(-.6));ctx.lineTo(cx+20*Math.cos(-.6)-6,cy+20*Math.sin(-.6)+4)}
+  else{ctx.arc(cx,cy,20,-2.5,-.9,false);ctx.stroke();ctx.beginPath();ctx.moveTo(cx+20*Math.cos(-2.5)+6,cy+20*Math.sin(-2.5)-4);ctx.lineTo(cx+20*Math.cos(-2.5),cy+20*Math.sin(-2.5));ctx.lineTo(cx+20*Math.cos(-2.5)+5,cy+20*Math.sin(-2.5)+5)}
+  ctx.stroke();ctx.restore()}
+function pqDibEng(e){ctx.save();ctx.translate(e.x,e.y);
+  const mal=e.st==='muerde'&&e.muerde<.7;
+  if(mal){ctx.globalCompositeOperation='lighter';glow(0,0,26,'#ff4030',.4+.3*Math.sin(time*25));ctx.globalCompositeOperation='source-over'}
+  ctx.rotate(time*(e.st==='salta'?14:4));ctx.fillStyle=mal?'#d05030':'#b09868';ctx.beginPath();
+  for(let k=0;k<12;k++){const a=k/12*TAU,r=k%2?8:11;ctx.lineTo(Math.cos(a)*r,Math.sin(a)*r)}ctx.closePath();ctx.fill();
+  ctx.fillStyle='#2a2010';ctx.beginPath();ctx.arc(0,0,3,0,TAU);ctx.fill();ctx.rotate(-time*(e.st==='salta'?14:4));
+  // dos patitas y dos ojos
+  ctx.strokeStyle='#5a4a30';ctx.lineWidth=2;const pa=Math.sin(time*20)*3;ctx.beginPath();ctx.moveTo(-4,8);ctx.lineTo(-6+pa,14);ctx.moveTo(4,8);ctx.lineTo(6-pa,14);ctx.stroke();
+  ctx.fillStyle='#fff6d0';ctx.fillRect(-4,-3,2,2);ctx.fillRect(2,-3,2,2);ctx.restore()}
+function pqGrieta(x,y){const X=(x+.5)*T,Y=(y+1)*T;ctx.save();ctx.strokeStyle='#0a0806';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(X-8,Y-2);ctx.lineTo(X-2,Y-14);ctx.lineTo(X+3,Y-8);ctx.lineTo(X+8,Y-20);ctx.stroke();ctx.restore()}
+function pqDibujar(){const vis=(x,y,m)=>x>cam.x-m&&x<cam.x+VW+m&&y>cam.y-m&&y<cam.y+VH+m;
+  for(const R of PQ_RUEDAS)if(vis((R.cx+.5)*T,(R.cy+.5)*T,160))pqDibRueda(R);
+  for(const g of PQ_GRIETAS)if(vis(g[0]*T,g[1]*T,60))pqGrieta(g[0],g[1]);
+  for(const e of pqEng)if(vis(e.x,e.y,40))pqDibEng(e)}
+{const f0=drawEnemies;drawEnemies=function(){try{if(cam.y/T>PQR.y0-20&&cam.x/T<PQR.x1+6)pqDibujar()}catch(e){}return f0.apply(this,arguments)}}
+
+/* ---------- el capítulo ---------- */
+capitulo({
+  id:'pq1',nivel:.5,
+  tallar(){
+    // La Cocina del Faro: donde empieza la noche
+    rect(4,124,22,6,0);for(let x=3;x<=41;x++)set(x,130,1);
+    // El Cuarto de Centella, encima de la cocina
+    rect(8,117,18,5,0);
+    // La Escalera de Caracol: el hueco de las ruedas
+    rect(26,90,15,40,0);
+    // dos rellanos fijos arriba (a la galería y al pasillo del reloj) y la repisa del taller
+    rect(26,94,3,1,1);rect(37,94,4,1,1);plat(38,114,3);
+    // El Taller de Áncora, a media altura
+    rect(41,109,16,5,0);for(let x=41;x<=57;x++)set(x,114,1);
+    // La Galería de la Lente, a la izquierda de arriba: un foso con pinchos y la rueda torcida en medio
+    rect(9,87,17,7,0);for(let x=3;x<=25;x++)set(x,94,x>=11&&x<=21?0:1);rect(11,94,11,3,0);for(let x=11;x<=21;x++)set(x,97,2);
+    // La Linterna: la sala de la lente grande (se abre al vencer a Plomada)
+    rect(3,85,5,9,0);rect(8,89,1,5,0);
+    // el pasillo del reloj y La Cámara del Reloj
+    rect(41,90,6,4,0);for(let x=41;x<=46;x++)set(x,94,1);
+    rect(47,86,30,14,0);for(let x=46;x<=77;x++)set(x,100,1)},
+  puertas:[{r:[8,89,1,5],abierta:()=>!!beaten.plomada,col:'#ffd25a',aviso:['La linterna se abre','Tu madre te espera arriba, junto a la lente']}],
+  zonas:[['La Cocina del Faro',3,123,23,8,'pqcocina'],['El Cuarto de Centella',8,116,18,6,'pqcuarto'],['La Escalera de Caracol',26,88,15,42,'pqescalera'],
+    ['El Taller de Áncora',41,107,17,8,'pqtaller'],['La Galería de la Lente',9,85,17,13,'pqgaleria'],['La Linterna',3,84,6,11,'pqlinterna'],
+    ['El Pasillo del Reloj',41,88,6,7,'pqgaleria'],['La Cámara del Reloj',47,84,30,17,'pqcamara']],
+  temas:{
+    pqcocina:{pal:{skyT:'#3a2c22',skyB:'#0e0a08',far:'#342820',mid:'#241c16',near:'#16110d',fog:'#f0d0a8',ray:'#fff0d8',dark:'#060403',moss:'#e8c898',rim:'#6a5038',acc:'#ffc870'},
+      musica:{root:53,sc:'ion',bpm:66,ch:[[0,2,4],[3,5,7],[4,6,8],[0,2,4]],mel:'box',den:.18,bass:'drone',pad:.06},base:'refugio',fam:'piedra'},
+    pqcuarto:{pal:{skyT:'#3c2e2a',skyB:'#0e0a0a',far:'#362a26',mid:'#261e1b',near:'#171211',fog:'#f2d8c0',ray:'#fff4e8',dark:'#060404',moss:'#ecd0b8',rim:'#6c5246',acc:'#ffd0a0'},base:'refugio',fam:'piedra'},
+    pqescalera:{pal:{skyT:'#2a2c34',skyB:'#0a0a0e',far:'#26282f',mid:'#1a1b21',near:'#111216',fog:'#d8d0b8',ray:'#fff8e0',dark:'#040405',moss:'#d0c098',rim:'#4e4c48',acc:'#ffd870'},
+      musica:{root:50,sc:'dor',bpm:84,ch:[[0,2,4],[4,6,8],[3,5,7],[1,3,5]],mel:'pluck',den:.2,bass:'drone',pad:.05,echo:1},base:'bronce',fam:'piedra'},
+    pqtaller:{pal:{skyT:'#30281c',skyB:'#0c0a07',far:'#2c2419',mid:'#1e1912',near:'#14100b',fog:'#e8d8b0',ray:'#fff8e0',dark:'#050403',moss:'#dccaa0',rim:'#5e4e34',acc:'#ffe090'},base:'archivo',fam:'piedra'},
+    pqgaleria:{pal:{skyT:'#24344a',skyB:'#080e18',far:'#22303f',mid:'#17202c',near:'#0e141c',fog:'#b0c8e0',ray:'#fff6d8',dark:'#03060a',moss:'#d8e0f0',rim:'#44566c',acc:'#ffe08a'},
+      musica:{root:57,sc:'lyd',bpm:60,ch:[[0,2,4],[1,3,5],[4,6,8],[0,2,4]],mel:'bell',den:.13,bass:'drone',pad:.08,echo:1},base:'atalaya',fam:'piedra'},
+    pqlinterna:{pal:{skyT:'#3a3420',skyB:'#100e06',far:'#34301e',mid:'#242014',near:'#16140c',fog:'#fff0b8',ray:'#fffbe8',dark:'#060502',moss:'#fff0c0',rim:'#6a5e30',acc:'#ffe070'},base:'atalaya',fam:'piedra'},
+    pqcamara:{pal:{skyT:'#26262a',skyB:'#09090b',far:'#232326',mid:'#18181b',near:'#101012',fog:'#c8c4b8',ray:'#f8f4e8',dark:'#030303',moss:'#b8b0a0',rim:'#48464a',acc:'#e8d8a8'},base:'bronce',fam:'piedra'}},
+  lant:[[7,129],[46,113],[42,93]],
+  tabs:[[20,129,'Una pizarra junto al fogón, con la letra apretada de Centella: «Pavesa: la leche, en el cazo. El reloj, cada tres horas. Y NO subas a la lente sola». Debajo, con otra letra, enorme y torcida: «VALE».'],
+    [12,121,'Una cama pequeña y otra grande, juntas. En la grande, un mapa a medio doblar: el camino de la Marcha por la nieve, con una cruz en cada recodo donde la luz del Faro tiene que llegar.'],
+    [22,121,'Un cajón con cartas atadas con cinta dorada. La de arriba lleva el sello del Consejo: «La farera bajará a declarar al amanecer». Alguien la ha doblado tantas veces que se rompe.'],
+    [54,113,'Planos del reloj, clavados con alfileres. Uno tiene una nota de Áncora: «Si el contrapeso no baja, la lente no gira. Si la lente no gira, la luz no avisa. Así de tonto es todo».'],
+    [10,93,'Por el cristal se ve la nieve, muy abajo, y una fila de puntitos de luz que sube despacio por la ladera: los faroles de la Marcha, que salen mañana. Hoy sólo ensayan.']],
+  carteles:[['↑ La escalera del reloj',24,128.4],['→ El taller',40,112.4],['→ El reloj',40,92.4],['← La lente',25.5,92.4]],
+  enem:[['c',18,121],['f',33,113],['f',36,98],['f',17,89],['c',23,93]],
+  vecino:{id:'ancora',name:'Áncora, la relojera',tx:51,ty:113,voz:{g:'f',e:'mayor'},
+    spec:{e:'cera',cera:'#d8ccb0',ropa:'#4a3c2a',ropa2:'#22190f',acc:'baston',ojo:'#c0a050',esc:.86},
+    bark:['(Escucha un reloj de bolsillo con los ojos cerrados.) Tic. Tac. Tic… tac. Este cojea.','Un reloj parado no miente: dice la hora bien dos veces al día.','Los engranillos son como las prisas: pequeñitos, y se lo comen todo.'],
+    lineas(){
+      if(dest.f.pq_fin)return['Ya anda. Ya gira. Mira la luz, cómo barre la nieve.','Tu madre te ha guardado bien. Yo no he visto nada, ¿eh? Nada de nada.'];
+      if(beaten.plomada)return['¡Anda! ¡Tic, tac! ¡El reloj anda! ¿Has bajado tú sola a esa bola de plomo?','Sube a la linterna, corre. Tu madre está arriba y no tiene cara de esperar mucho.'];
+      if(dest.f.pq_anc)return['Las agujas se giran golpeando el eje. Un golpe, un cuarto de vuelta. Siempre hacia el mismo lado: fíjate en la flecha.','Si te subes a una repisa, giras con ella. De punta a punta no se llega saltando: hay que girar. Así se sube, de rueda en rueda.',
+        'Y arriba, a la derecha, está la Cámara del Reloj. Algo pesado se ha sentado en el contrapeso. Yo no subo: tengo una edad.'];
+      dest.f.pq_anc=1;return['¿Pavesa? ¿Qué haces levantada? …Ah. El reloj. Claro. Se ha parado de golpe, clac, y tu madre te manda a ti.',
+        'Soy Áncora. Bueno, ya lo sabes: te he cambiado los pañales de cera. Ahora soy la relojera, y el reloj no me hace caso.',
+        'El reloj de la lente lo mueve un contrapeso, arriba, en su cámara. Mientras baja, la lente gira. Si se para, la luz se queda quieta mirando a la pared.',
+        'Una luz quieta no enseña caminos, chispa. Y mañana trescientos y pico faroles van a subir por la nieve mirando al Faro.',
+        'Sube por las ruedas y mira qué pasa en la Cámara del Reloj. Y no te fíes de nadie que pese mucho.']}},
+  mision:MB('pq_dientes','ancora',{t:'Dientes sueltos',cond:()=>pqEs()&&!!dest.f.pq_anc,
+    res:'Áncora necesita dientes de rueda para arreglar la rueda torcida de la Galería de la Lente.',
+    of:['La rueda de la galería está torcida y ha soltado dientes por el suelo. Sin dientes, un día se parará en mal sitio.','Tráeme tres. Están en la Galería de la Lente, a los dos lados del foso.'],
+    pasos:[{buscar:'La Galería de la Lente',n:3,o:'diente',txt:'Recoge dientes de rueda en la Galería de la Lente'},
+      {txt:'Vuelve con Áncora, en su taller',ok:()=>zone==='El Taller de Áncora'}],
+    cie:['Tres dientes. Mira qué limpios: ni una muesca.','Esta noche los pongo. Y oye: gracias. A ti no te cuesta subir, pero a mí cada peldaño me cuenta un año.'],
+    q:'Áncora te da algo por los dientes. ¿Qué eliges?',
+    fin:[['Un reloj de bolsillo que cojea','reloj',{faro:2},50],
+      ['Una llave de dar cuerda pequeñita','llave',{cera:2},50],
+      ['Que te cuente cómo era el Faro cuando era nuevo','cuento',{faro:1,cera:1},50]]}),
+  etapa:{n:'Pavesa · La víspera',t:'La última noche del Faro',ep:'«Una luz quieta no enseña caminos.»',au:'Áncora, la relojera',
+    r:'La noche antes de la Marcha de las Brasas, el Faro Mayor tenía que girar sin parar para que trescientos y pico faroles encontraran el camino por la nieve. El Consejo decidió que esa noche la luz se quedaría quieta. Nadie contaba con una chispa que no sabía estarse quieta.'},
+  abierto:pqEs,
+  hecho:()=>!!dest.f.pq_fin,
+  objetivo:()=>pqObjetivo(),
+  entra:1});
+ECHO.plomada=[62,99];
+// las repisas de las ruedas se ponen con el mapa ya tallado (este envoltorio va por fuera del del capítulo)
+{const f0=buildMap;buildMap=function(){pqLimpiar();const r=f0.apply(this,arguments);for(const R of PQ_RUEDAS)pqPonRepisas(R);return r}}
+function pqObjetivo(){
+  if(!dest.f.pq_anc)return['Sube por las ruedas de la escalera hasta el taller de Áncora',51,113];
+  if(!beaten.plomada)return['Sube hasta arriba y entra en la Cámara del Reloj, a la derecha',62,99];
+  if(!dest.f.pq_fin)return['Cruza la Galería de la Lente y sube a la linterna con tu madre',6,93];
+  return null}
+
+/* ---------- Centella, en la linterna (al vencer a Plomada) ---------- */
+NPCS.push({id:'centellafaro',name:'Centella, la farera',tx:5,ty:93,x:5*T+T/2,y:94*T});
+VEC.centellafaro={e:'cera',cera:'#f4e8d0',ropa:'#3a4a6a',ropa2:'#1a2234',acc:'farol',ojo:'#ffd25a',esc:1};
+NPC_BARK.centellafaro=['(Mira la nieve por el cristal. No parpadea.)'];
+VOZ_PERFIL.centella=VOZ_PERFIL.centella||{g:'f',e:'adulta'};
+{const f0=npcLines;npcLines=function(id){if(id!=='centellafaro')return f0.apply(this,arguments);
+  if(!beaten.plomada)return['(Está de espaldas, girando la lente a mano, con los brazos temblando.) Ahora no, chispa. Ahora no.'];
+  if(!dest.f.pq_fin){pqFinPend=1;
+    return['¡Pavesa! (Se agacha y te mira la mecha, de un lado y del otro, como buscando una quemadura.) ¿Has sido tú? ¿El reloj?',
+      '…Claro que has sido tú. Nadie más en este faro se habría subido a una bola de plomo con capucha.',
+      '(Abajo, en la escalera, suenan pasos. Muchos. Y una voz gris que dice tu apellido.)',
+      'Escúchame bien, que no tenemos tiempo. Te voy a guardar en la linterna grande. Ahí dentro no te encuentra nadie, y la luz te cuida.']}
+  return['(La linterna está cerrada. Dentro, muy pequeña, duerme una llama violeta.)']}}
+// el final empieza cuando se cierra la charla con Centella
+let pqFinPend=0;
+{const f0=step;step=function(dt){const r=f0.apply(this,arguments);if(pqFinPend&&state==='play'&&!talk){pqFinPend=0;pqFinal()}return r}}
+function pqFinal(){if(dest.f.pq_fin)return;dest.f.pq_fin=1;saveGame();
+  const S=['El reloj vuelve a andar: tic, tac. La lente gira otra vez, y allá abajo, en la nieve, los faroles de la Marcha se paran un momento, miran arriba y siguen subiendo.',
+    'Centella abre la linterna grande, la del Faro Mayor, la que se ve desde todas partes. Dentro huele a aceite caliente y a cristal.',
+    'Te mete dentro con cuidado, como quien guarda una carta. Te sopla la mecha hasta dejarla en un hilo. Y antes de cerrar, muy bajito, como quien cuenta un secreto, dice tu nombre: «Pavesa».',
+    'Lo último que ves es a tu madre bajando la escalera de caracol hacia los grises, con la lámpara en alto, despacio, para que la oigan llegar.',
+    'Lo último que oyes es el reloj. Tic. Tac.',
+    'Muchos años después, cuando el Faro esté bajo tierra y tumbado de lado, despertarás dentro de esa misma linterna sin acordarte de nada. Sólo de una voz que dijo tu nombre muy bajito. Pero esa es otra historia: la de bajo las raíces.'];
+  S.fin=1;dest.finalT='La última noche del Faro';dest.finalS='La víspera de Pavesa   ·   Plomada vencida';
+  startStory(S,()=>{state='win';saveGame()})}
+
+hilo('pavesa',{id:'pavesa0',inicio:{farol:PQ_L0},etapas:['cap_pq1'],vecinos:['ancora','centellafaro'],
+  prologo:['Esta noche no se duerme en el Faro. Lo ha dicho mamá. Mamá es Centella, la farera, y cuando ella dice algo, el Faro entero se lo cree.',
+    'Mañana sale la Marcha de las Brasas: trescientos y pico faroles subiendo por la nieve. Y el Faro tiene que alumbrarles el camino toda la noche. Girando. Sin parar.',
+    'Pero el reloj de la lente se ha parado. Clac. Así, de golpe. Y abajo, en la puerta, hay tres velas grises del Consejo preguntando por mamá con voz de quien no pregunta.',
+    'Mamá ha subido a la linterna a girar la lente a mano. A mí me ha dicho: «Pavesa, sube por la escalera, busca a Áncora y que el reloj ande. Y no hables con nadie de gris».',
+    'Lo de subir, fácil. Lo de no hablar me va a costar muchísimo.'],
+  despertar:['La Cocina del Faro','La escalera del reloj sube desde aquí'],
+  objetivo:()=>pqObjetivo(),
+  hecho:()=>!!dest.f.pq_fin});
+
+/* ---------- Plomada, del Consejo: la jefa de la víspera de Pavesa ----------
+   Una vela gruesa y gris, de plomo, con capucha, sentada encima del contrapeso del reloj: mientras ella pese allí,
+   el contrapeso no baja y la lente no gira. El contrapeso cuelga de una cadena que corre por un riel del techo.
+   Mecánicas propias (ningún otro jefe las usa):
+   · la caída: lleva el contrapeso encima de ti (su sombra en el suelo crece y la cadena tiembla) y lo suelta de golpe.
+     Abajo se queda un rato: Plomada está al alcance;
+   · las llaves de cuerda: en las dos paredes hay una llave del reloj. Con el contrapeso abajo, tres golpes en una
+     llave dan cuerda de un tirón: el contrapeso sube de golpe y a Plomada la tira al suelo, mareada un momento (le duele
+     un poco más);
+   · el péndulo: aparta el contrapeso hacia una pared y lo suelta en un balanceo bajo, de lado a lado (se salta);
+   · los plomillos: se sacude la capucha y caen bolitas de plomo caliente (su sitio se ve antes en el suelo) que ruedan
+     todas hacia el mismo lado, lejos del contrapeso, una detrás de otra, y se enfrían;
+   · en la segunda mitad suelta el contrapeso dos veces seguidas y el péndulo da una pasada más;
+   · tercera fase, el reloj desbocado: la cadena se suelta del riel y el contrapeso se vuelve un martinete en el
+     centro, que golpea sin parar; el suelo de cada mitad corre como una cinta hacia el martinete. Un golpe a la llave
+     de esa mitad le da la vuelta a su cinta un rato. Plomada sólo se alcanza cuando el martinete está abajo.
+   Animaciones propias: la cadena que tiembla y se tensa, el contrapeso que se balancea, la llave que gira con sus
+   tres muescas, Plomada mareada dando vueltas sobre sí misma con la capucha caída, y las cintas que corren. */
+const PLA={x0:47,x1:76,suelo:100,techo:86,cx:62};
+const plSuelo=()=>PLA.suelo*T;
+const PL_LLAVES=[{x:48.3,lado:-1},{x:75.7,lado:1}];
+// el contrapeso: 3 casillas de ancho y 2 de alto; (wx, wy) es el centro de su cara de arriba
+const PL_CW=3*T,PL_CH=2*T,plArriba=()=>(PLA.techo+2)*T,plAbajo=()=>plSuelo()-PL_CH;
+{const f0=strike;strike=function(e,isBoss){const b=boss,m=isBoss&&b&&b===e&&b.kind==='plomada'&&b.st==='mareada',h0=m?b.hp:0,r=f0.apply(this,arguments);
+  if(m&&b.alive&&b.hp<h0){b.hp-=(h0-b.hp)*.25;if(b.hp<=0)killBoss()}return r}}
+capJefe('plomada',{
+  nombre:'Plomada, del Consejo',voz:{g:'f',e:'mayor'},
+  arena:{gx:46,gy:90,gh:4,x0:47,x1:76,y0:86,y1:100,name:'Plomada, la que pesa'},
+  intro:['(Encima del contrapeso del reloj, sentada como en un trono, hay una vela gruesa y gris, de plomo, con una capucha.)',
+    'Shh. Los relojes hacen mucho ruido, niña. Y las luces que giran, más todavía.',
+    'El Consejo ha decidido que esta noche el Faro se queda quieto. Una luz quieta no enseña caminos, y así nadie se va a ninguna parte.',
+    'Vete a la cama. O quédate, y pesa conmigo.'],
+  corto:['(La cadena cruje. Plomada se acomoda la capucha.)','Shh. Otra vez tú.'],
+  crear(A){const b={x:0,y:0,w:30,h:44,max:30,face:-1,st:'arriba',k:1.6,wx:PLA.cx*T,wy:plAbajo()-3*T,tx:PLA.cx*T,f2:0,f3:0,muerto:0,hidden:true,
+      llaves:[0,0],llT:[0,0],efe:[],pend:null,mare:0,doble:0,cint:[0,0],cintR:[0,0],mart:null};plCaja(b);return b},
+  ia(b,dt){
+    const sp=D().spd||1,ds=dt*sp;b.ventanas=1;b.k-=ds;
+    for(let i=0;i<2;i++){b.llT[i]=Math.max(0,b.llT[i]-dt);b.cintR[i]=Math.max(0,b.cintR[i]-dt)}
+    if(b.hp<=b.max/2&&!b.f2){b.f2=1;say('Plomada','Shh… Pesas más de lo que pareces.',2.5);shake=Math.max(shake,8)}
+    // la tercera fase empieza en cuanto baja del 30 %, aunque esté mareada (se levanta de golpe)
+    if(b.hp<=b.max*.3&&!b.f3){if(b.st==='mareada'||b.st==='sube')b.mare=0;plEntraF3(b)}
+    plEfectos(b,dt);plLlaves(b);plMacizo(b);
+    const L=llamasVivas(),q=masCerca(b.wx,plSuelo());
+    if(b.f3){plMartinete(b,dt);plCaja(b);return}
+    switch(b.st){
+      case'arriba':{b.wy+=(plArriba()-b.wy)*Math.min(1,dt*5);b.tx=Math.max((PLA.x0+2)*T,Math.min((PLA.x1-1)*T,q.x+q.w/2));
+        b.wx+=Math.sign(b.tx-b.wx)*Math.min(Math.abs(b.tx-b.wx),f3M([95,115,135])*ds);
+        if(b.k<=0){const r=Math.random(),calor=b.efe.some(e=>e.k==='plomo');
+          // mientras queden plomillos rodando, sólo suelta el contrapeso (nunca dos cosas que haya que saltar a la vez)
+          if(b.doble>0||r<.55||calor){b.st='avisa';b.k=f3M([.8,.68,.58]);snd('step')}
+          else if(r<.8){b.st='tensa';b.k=.85;b.pend={lado:b.wx<PLA.cx*T?1:-1}}
+          else{b.st='sacude';b.k=.6}}
+        break}
+      case'avisa':b.wx+=Math.sin(time*60)*1.2;if(b.k<=0){b.st='cae';b.vy=0}break;
+      case'cae':b.vy+=2600*dt;b.wy+=b.vy*dt;
+        if(b.wy>=plAbajo()){b.wy=plAbajo();shake=Math.max(shake,10);snd('boom');burst(b.wx,plSuelo()-4,'#9a9488',22,220,-60);
+          for(const l of L){const cx=l.x+l.w/2;if(Math.abs(cx-b.wx)<PL_CW/2+6&&l.y+l.h>plSuelo()-PL_CH-4)f3Dano(b,l,b.wx,'contrapeso')}
+          if(b.doble>0){b.doble--;b.st='rebota';b.k=.35}
+          else{b.st='abajo';b.k=f3M([3,2.6,2.3]);b.llaves=[0,0];
+            if(!dest.f.pq_llave){dest.f.pq_llave=1;say('El contrapeso está abajo','Pega a Plomada, o da cuerda: tres golpes a una llave de la pared',4)}}}
+        break;
+      case'rebota':// sube un poco, busca otra vez y vuelve a caer
+        b.wy+=(plArriba()-b.wy)*Math.min(1,dt*7);b.tx=Math.max((PLA.x0+2)*T,Math.min((PLA.x1-1)*T,q.x+q.w/2));b.wx+=Math.sign(b.tx-b.wx)*Math.min(Math.abs(b.tx-b.wx),200*ds);
+        if(b.k<=0){b.st='avisa';b.k=f3M([.7,.6,.5])}break;
+      case'abajo':if(b.k<=0){b.st='recoge';b.k=.8}break;
+      case'recoge':b.wy+=(plArriba()-b.wy)*Math.min(1,dt*4);if(b.k<=0){b.st='arriba';b.k=f3M([2.2,1.9,1.6]);if(b.f2&&Math.random()<.45)b.doble=1}break;
+      case'mareada':b.mare-=dt;b.wy+=(plArriba()-b.wy)*Math.min(1,dt*6);if(b.mare<=0){b.st='sube';b.k=1}break;
+      case'sube':// vuelve a subir por la cadena
+        if(b.k<=0){b.st='arriba';b.k=f3M([2,1.7,1.5])}break;
+      case'tensa':{const P=b.pend,X=P.lado>0?(PLA.x0+3)*T:(PLA.x1-2)*T;b.wx+=(X-b.wx)*Math.min(1,dt*5);b.wy+=((PLA.techo+4)*T-b.wy)*Math.min(1,dt*5);
+        if(b.k<=0){b.st='pendulo';P.t=0;P.n=b.f2?3:2;P.dur=f3M([1.5,1.3,1.15])}break}
+      case'pendulo':{const P=b.pend;P.t+=ds;const u=P.t/P.dur,pasada=Math.floor(u),f=u-pasada,dir=(pasada%2?-1:1)*P.lado;
+        // el arco: de una pared a la otra, rozando el suelo en el centro
+        // va casi a ras de suelo de pared a pared (sólo sube un poco en los extremos): hay que saltarlo
+        const a=(f-.5)*2,x0=(PLA.x0+PLA.x1+1)/2*T,amp=((PLA.x1-PLA.x0+1)/2-1.5)*T;b.wx=x0+dir*a*amp;b.wy=plAbajo()-.3*T-Math.pow(a,4)*.5*T;
+        for(const l of L){if(ov(l,{x:b.wx-PL_CW/2+6,y:b.wy+6,w:PL_CW-12,h:PL_CH-10}))f3Dano(b,l,b.wx,'péndulo')}
+        if(pasada>=P.n){b.st='arriba';b.k=f3M([1.8,1.6,1.4]);b.pend=null}break}
+      case'sacude':if(b.k<=0){const n=f3M([2,3,3])+(b.f2?1:0),dir=Math.sign(q.x+q.w/2-b.wx)||1;for(let i=0;i<n;i++){const tx=Math.max((PLA.x0+1)*T,Math.min(PLA.x1*T,q.x+q.w/2+(i-(n-1)/2)*3*T+rnd(-10,10))),dur=.9+i*.07;
+            b.efe.push({k:'plomo',x:b.wx,y:b.wy-30,vx:(tx-b.wx)/dur,vy:(plSuelo()-8-(b.wy-30)-.5*900*dur*dur)/dur,t:-i*.12,tx,suelo:0,dir,vida:f3M([2.2,2.5,2.8])})}
+          snd('hit',true);b.st='arriba';b.k=f3M([2,1.8,1.5])}break}
+    b.hidden=!(b.st==='abajo'||b.st==='mareada'||b.st==='recoge'&&b.wy>plAbajo()-T);plCaja(b)},
+  muere(b,dt){b.muerto+=dt;b.hidden=true;b.efe=[];b.st='muerta';b.wy+=(plArriba()-b.wy)*Math.min(1,dt*3)},
+  fin(b){startTalk('Plomada',['(El contrapeso cuelga vacío y empieza a bajar solo, despacio. Tic. La lente gira. Plomada, en el suelo, se sacude la capucha.)',
+      'Pesas poco, chispa. Pero empujas.','Dile a tu madre que suba la luz todo lo que quiera. Que alumbre a la Marcha entera.',
+      'Ya vienen a por ella igual. El Consejo no tiene prisa: pesa.'],()=>{flash=.4;saveGame();say('El reloj vuelve a andar','Sube a la linterna: tu madre te espera',5)})},
+  limpiar(b){b.efe=[]},
+  dibujar(b){plDibujar(b)}});
+// lo que se golpea: Plomada (encima del contrapeso o, mareada, en el suelo)
+function plCaja(b){
+  if(b.st==='mareada'){b.x=b.mx-15;b.y=plSuelo()-b.h;return}
+  if(b.st==='sube'){const u=Math.max(0,b.k);b.x=b.mx-15;b.y=plSuelo()-b.h-(1-u)*(plSuelo()-b.h-(b.wy-b.h));if(b.k<=0)b.x=b.wx-15;return}
+  b.x=b.wx-15;b.y=b.wy-b.h}
+function plLlaves(b){const L=llamasVivas();
+  for(let i=0;i<2;i++){const K=PL_LLAVES[i],caja={x:(K.x-.9)*T,y:(PLA.suelo-2.6)*T,w:1.8*T,h:2*T};
+    for(const l of L)if(l.atk>.04&&!l.hitSet.has(K)&&pqGolpea(l,caja)){l.hitSet.add(K);b.llT[i]=.3;sfx(600+b.llaves[i]*120,.07,'square',.04,420);
+      if(b.f3){b.cintR[i]=4;snd('chime');continue}
+      if(b.st!=='abajo'){burst(K.x*T,(PLA.suelo-1.6)*T,'#c8b890',6,80);continue}
+      b.llaves[i]++;if(b.llaves[i]>=3){
+        // ¡tirón! el contrapeso sube de golpe y Plomada cae al suelo
+        b.st='mareada';b.mare=f3M([2.4,2.1,1.8]);b.mx=b.wx;b.wy=plAbajo();b.llaves=[0,0];shake=Math.max(shake,8);snd('boom');
+        burst(b.wx,b.wy-20,'#e8e0d0',18,200,-80);say('Plomada','¡Shh…! ¡Ay!',1.2)}}}}
+function plEntraF3(b){b.f3=1;b.st='martinete';b.efe=[];b.mart={st:'sube',k:1.4};b.cint=[1,-1];b.doble=0;b.pend=null;
+  shake=Math.max(shake,12);snd('boom');flash=.3;
+  say('Plomada','«Si no te quedas quieta tú, se queda quieto todo.»',3);
+  setTimeout(()=>{if(boss&&boss.kind==='plomada'&&boss.alive)say('El reloj desbocado','El suelo corre hacia el martinete. Un golpe a la llave de cada lado le da la vuelta a su cinta',5)},1800)}
+function plMartinete(b,dt){const M=b.mart,L=llamasVivas(),sp=D().spd||1;M.k-=dt*sp;
+  // las cintas: cada mitad empuja hacia el centro (o, con la llave, hacia fuera)
+  const v=f3M([60,75,90]);
+  for(const l of L){if(!l.onG||l.y+l.h<plSuelo()-4)continue;const cx=l.x+l.w/2,i=cx<PLA.cx*T?0:1;const d=(i===0?1:-1)*(b.cintR[i]>0?-1:1);
+    l.x+=d*v*dt;if(l.x<(PLA.x0)*T)l.x=PLA.x0*T;if(l.x+l.w>(PLA.x1+1)*T)l.x=(PLA.x1+1)*T-l.w}
+  switch(M.st){
+    case'sube':b.wy+=(plArriba()+T-b.wy)*Math.min(1,dt*5);b.wx+=(PLA.cx*T-b.wx)*Math.min(1,dt*5);if(M.k<=0){M.st='avisa';M.k=f3M([.5,.42,.36])}break;
+    case'avisa':b.wx=PLA.cx*T+Math.sin(time*60)*1.5;if(M.k<=0){M.st='cae';b.vy=0}break;
+    case'cae':b.vy+=3200*dt;b.wy+=b.vy*dt;if(b.wy>=plAbajo()){b.wy=plAbajo();M.st='abajo';M.k=f3M([1,.85,.75]);shake=Math.max(shake,9);snd('boom');
+        burst(b.wx,plSuelo()-4,'#9a9488',18,200,-60);
+        for(const l of L)if(Math.abs(l.x+l.w/2-b.wx)<PL_CW/2+6&&l.y+l.h>plSuelo()-PL_CH-4)f3Dano(b,l,b.wx,'martinete');
+        // cada tres golpes, plomillos
+        M.n=(M.n||0)+1;if(M.n%3===0){const q=masCerca(b.wx,plSuelo());for(let i=0;i<2;i++){const tx=Math.max((PLA.x0+1)*T,Math.min(PLA.x1*T,q.x+q.w/2+(i?2.5:-2.5)*T)),dur=.9;
+          b.efe.push({k:'plomo',x:b.wx,y:b.wy-30,vx:(tx-b.wx)/dur,vy:(plSuelo()-8-(b.wy-30)-.5*900*dur*dur)/dur,t:-i*.15,tx,suelo:0,dir:i?1:-1,vida:2.4})}}}
+      break;
+    case'abajo':if(M.k<=0){M.st='sube';M.k=f3M([1.4,1.2,1.05])}break}
+  b.hidden=M.st!=='abajo'}
+// con el contrapeso en el suelo (o casi), no se puede pasar por dentro: empuja a las llamas hacia el lado más cercano
+function plMacizo(b){if(b.wy<plAbajo()-.6*T||b.st==='pendulo')return;const L=llamasVivas(),x0=b.wx-PL_CW/2,x1=b.wx+PL_CW/2;
+  for(const l of L){if(l.y+l.h<=b.wy+4||l.y>=b.wy+PL_CH)continue;if(l.x+l.w<=x0||l.x>=x1)continue;
+    let izq=l.x+l.w/2<b.wx;if(izq&&x0-l.w<PLA.x0*T)izq=false;else if(!izq&&x1+l.w>(PLA.x1+1)*T)izq=true;
+    l.x=izq?x0-l.w:x1;if(l.vx)l.vx=0}}
+function plEfectos(b,dt){const fl=plSuelo(),L=llamasVivas();
+  for(const e of b.efe){e.t+=dt;if(e.t<0)continue;
+    if(e.k==='plomo'){
+      if(!e.suelo){e.vy+=900*dt;e.x+=e.vx*dt;e.y+=e.vy*dt;if(e.y>=fl-8){e.y=fl-8;e.suelo=1;e.vida0=e.vida;e.vx=(e.dir||1)*f3M([50,60,70])}}
+      // todas ruedan hacia el mismo lado, lejos del contrapeso; en la pared se paran
+      else{e.vida-=dt;e.x+=e.vx*dt;e.vx*=Math.pow(.7,dt);if(e.x<PLA.x0*T+8){e.x=PLA.x0*T+8;e.vx=0}if(e.x>(PLA.x1+1)*T-8){e.x=(PLA.x1+1)*T-8;e.vx=0}if(e.vida<=0)e.fin=1}
+      // en el aire sólo hacen daño al llegar abajo (donde se veía su sitio); en el suelo, mientras queman
+      const cal=e.suelo?e.vida>.6:e.y>fl-T;
+      if(cal)for(const l of L)if(Math.abs(l.x+l.w/2-e.x)<12&&Math.abs(l.y+l.h-e.y-6)<14)f3Dano(b,l,e.x,'plomillo')}}
+  b.efe=b.efe.filter(e=>!e.fin)}
+function plDibLlave(K,i,b){const X=K.x*T,Y=(PLA.suelo-1.6)*T;ctx.save();ctx.translate(X,Y);
+  // la placa de la pared y el eje
+  ctx.fillStyle='#3a3020';ctx.fillRect(K.lado>0?6:-26,-20,20,40);ctx.fillStyle='#8a7038';ctx.fillRect(K.lado>0?8:-24,-18,16,36);
+  if(b.st==='abajo'&&!b.f3){ctx.globalCompositeOperation='lighter';glow(0,0,34,'#ffd25a',.25+.15*Math.sin(time*6));ctx.globalCompositeOperation='source-over'}
+  ctx.scale(1.6,1.6);
+  const giro=(b.llaves[i]||0)*Math.PI*2/3+(b.llT[i]>0?(1-b.llT[i]/.3)*Math.PI*2/3:0);
+  ctx.fillStyle='#4a3c24';ctx.fillRect(-5*K.lado-3,-6,8,12);
+  ctx.rotate(giro);ctx.fillStyle=b.llT[i]>0?'#fff0b0':'#c8a858';ctx.beginPath();ctx.ellipse(-12,0,11,7,0,0,TAU);ctx.ellipse(12,0,11,7,0,0,TAU);ctx.fill();
+  ctx.fillStyle='#3a2c14';ctx.beginPath();ctx.arc(0,0,4,0,TAU);ctx.fill();ctx.rotate(-giro);
+  // las tres muescas: cuántos golpes lleva
+  for(let j=0;j<3;j++){ctx.fillStyle=j<b.llaves[i]?'#ffd25a':'rgba(255,220,140,.25)';ctx.beginPath();ctx.arc(-9+j*9,-19,3,0,TAU);ctx.fill()}
+  if(b.f3){const d=(i===0?1:-1)*(b.cintR[i]>0?-1:1);ctx.fillStyle=b.cintR[i]>0?'#8af0a0':'#ff8a60';ctx.font='bold 14px sans-serif';ctx.textAlign='center';ctx.fillText(d>0?'→':'←',0,-27)}
+  ctx.restore()}
+function plDibPlomada(x,y,mare,b){ctx.save();ctx.translate(x,y);
+  if(mare){ctx.rotate(Math.sin(time*9)*.35)}
+  flashOn(b);
+  // el cuerpo de plomo, ancho y bajo, con su capucha gris
+  ctx.fillStyle='#a8a8b0';ctx.beginPath();ctx.moveTo(-15,0);ctx.lineTo(-13,-30);ctx.quadraticCurveTo(0,-38,13,-30);ctx.lineTo(15,0);ctx.closePath();ctx.fill();
+  ctx.fillStyle='#c8c8d0';ctx.fillRect(-11,-26,5,24);
+  ctx.fillStyle='#74747e';ctx.beginPath();ctx.moveTo(-17,-24);ctx.quadraticCurveTo(-16,mare?-38:-48,0,mare?-40:-50);ctx.quadraticCurveTo(16,mare?-38:-48,17,-24);ctx.quadraticCurveTo(0,-30,-17,-24);ctx.fill();
+  // la cara, en la sombra de la capucha
+  ctx.fillStyle='#1a1a1e';ctx.beginPath();ctx.ellipse(0,-30,9,6,0,0,TAU);ctx.fill();
+  ctx.fillStyle=mare?'#ffe0a0':'#d8d0c0';if(mare){ctx.font='bold 9px sans-serif';ctx.textAlign='center';ctx.fillText('@ @',0,-27)}else{ctx.fillRect(-5,-31,3,2);ctx.fillRect(2,-31,3,2)}
+  // la llamita, pequeña y gris azulada
+  const fy=mare?-44:-54;ctx.globalCompositeOperation='lighter';glow(0,fy,16,'#a8b8d0',.4);ctx.globalCompositeOperation='source-over';
+  ctx.fillStyle='#c8d4e8';ctx.beginPath();ctx.ellipse(0,fy,3,6+Math.sin(time*8),0,0,TAU);ctx.fill();
+  flashOff();ctx.restore()}
+function plDibujar(b){const fl=plSuelo(),T0=PLA.techo*T;ctx.save();
+  // el riel del techo
+  ctx.fillStyle='#3a3836';ctx.fillRect(PLA.x0*T,T0+4,(PLA.x1-PLA.x0+1)*T,8);
+  // las cintas de la tercera fase
+  if(b.f3){for(let i=0;i<2;i++){const x0=i===0?PLA.x0*T:PLA.cx*T,x1=i===0?PLA.cx*T:(PLA.x1+1)*T,d=(i===0?1:-1)*(b.cintR[i]>0?-1:1);
+      ctx.fillStyle='#2a2420';ctx.fillRect(x0,fl-6,x1-x0,6);ctx.fillStyle=b.cintR[i]>0?'#6ac080':'#c86a40';
+      const off=(time*60*d)%24;for(let x=x0-24+((off%24)+24)%24;x<x1;x+=24)ctx.fillRect(Math.max(x0,x),fl-5,Math.min(10,x1-Math.max(x0,x)),3)}}
+  // la sombra del contrapeso en el suelo (crece al avisar)
+  if(b.st==='avisa'||b.st==='arriba'||(b.mart&&b.mart.st==='avisa')){const k=b.st==='avisa'||(b.mart&&b.mart.st==='avisa')?1:.35;
+    ctx.fillStyle=`rgba(0,0,0,${.25+.3*k})`;ctx.beginPath();ctx.ellipse(b.wx,fl-2,PL_CW/2*(.6+.4*k),5,0,0,TAU);ctx.fill();
+    if(k===1){ctx.strokeStyle='rgba(255,120,80,.5)';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(b.wx,fl-2,PL_CW/2,6,0,0,TAU);ctx.stroke()}}
+  // la cadena (desde el riel, o desde el eje del péndulo)
+  const piv=b.st==='pendulo'?[PLA.cx*T,T0+10]:[b.wx,T0+10];const tiembla=b.st==='avisa'?Math.sin(time*70)*2:0;
+  ctx.strokeStyle='#8a8478';ctx.lineWidth=3;const n=Math.max(2,Math.floor(Math.hypot(b.wx-piv[0],b.wy-piv[1])/10));
+  for(let j=0;j<n;j++){const u=j/n,x=piv[0]+(b.wx-piv[0])*u+tiembla*(j%2?1:-1),y=piv[1]+(b.wy-piv[1])*u;ctx.beginPath();ctx.ellipse(x,y,j%2?2:4,5,0,0,TAU);ctx.stroke()}
+  // el contrapeso: un bloque de hierro con remaches y una argolla
+  const wx=b.wx,wy=b.wy;ctx.fillStyle='#7a7a84';ctx.fillRect(wx-PL_CW/2,wy,PL_CW,PL_CH);ctx.fillStyle='#a2a2ac';ctx.fillRect(wx-PL_CW/2,wy,PL_CW,8);
+  ctx.strokeStyle='#d8d4c8';ctx.lineWidth=1.5;ctx.strokeRect(wx-PL_CW/2+.5,wy+.5,PL_CW-1,PL_CH-1);ctx.fillStyle='#45454c';ctx.fillRect(wx-PL_CW/2,wy+PL_CH-8,PL_CW,8);ctx.fillStyle='#d0ccc0';for(const dx of[-38,38])for(const dy of[16,44])ctx.fillRect(wx+dx-2,wy+dy-2,4,4);
+  ctx.strokeStyle='#9a948a';ctx.lineWidth=3;ctx.beginPath();ctx.arc(wx,wy-4,6,Math.PI,0);ctx.stroke();
+  // Plomada: encima del contrapeso, o en el suelo mareada, o subiendo por la cadena
+  if(b.st!=='muerta'||b.muerto<1.2){
+    if(b.st==='mareada')plDibPlomada(b.mx,fl,1,b);
+    else if(b.st==='sube')plDibPlomada(b.x+15,b.y+b.h,0,b);
+    else if(b.st!=='muerta')plDibPlomada(wx,wy,0,b);
+    else plDibPlomada(wx,fl,1,b)}
+  // las llaves de cuerda
+  PL_LLAVES.forEach((K,i)=>plDibLlave(K,i,b));
+  // los plomillos: bolitas que brillan mientras queman
+  for(const e of b.efe){if(e.t<0){if(e.tx){ctx.fillStyle='rgba(255,140,60,.25)';ctx.beginPath();ctx.ellipse(e.tx,fl-2,10,3,0,0,TAU);ctx.fill()}continue}
+    const cal=!e.suelo||e.vida>.6;if(cal){ctx.globalCompositeOperation='lighter';glow(e.x,e.y,14,'#ff9040',.5);ctx.globalCompositeOperation='source-over'}
+    ctx.fillStyle=cal?'#ffb070':'#7a7a80';ctx.beginPath();ctx.arc(e.x,e.y,6,0,TAU);ctx.fill()}
+  ctx.restore()}
+{const f0=clampCam;clampCam=function(){f0.apply(this,arguments);if(boss&&boss.alive&&boss.kind==='plomada'){cam.y=Math.min(H*T-VH,(PLA.suelo+1)*T-VH+70)}}}
+/* ---------- La víspera de Tea: La noche del registro ----------
+   La precuela de Tea, con su mapa propio (sólo se llega jugando con Tea; Ascua sigue con la víspera de Pábilo).
+   Es la noche antes de la Marcha de las Brasas, en el Vivero de la Raíz. Tea es un pabilo recién prendido: hija de
+   Sarmiento, jardinero de la Raíz, y de Pira, de la Ceniza, la de los hornos. Un injerto de dos fuegos, de esos que el
+   Consejo dice que se tuercen. Esa noche el Consejo ha venido con sus listas a apuntar todos los pabilos del Vivero.
+   Pira le ata a Tea el saco de simiente (los pabilos que aún no han prendido, dormidos en su tierra) y la manda
+   abajo, al Semillero Hondo, donde las listas no llegan.
+   La mecánica propia: el saco de simiente. Con ↑ se coge y con ↓ se deja. Pesa: con él a cuestas Tea salta poco y va más
+   despacio, pero su peso rompe las tablas podridas y hunde la losa del montacargas (y sin peso, la losa sube).
+   Si lo dejas en el suelo, los ratones de lista vienen a llevárselo a su madriguera: un golpe y lo sueltan.
+   En el Vivero está Turba, la del registro (la misma que, años después, contará a Tea quién la plantó). Abajo, en el
+   Huerto Viejo, espera el Espantalistas, un espantapájaros relleno de listas que quiere apuntar el saco. Al vencerlo,
+   Turba planta a Tea en la maceta catorce del Semillero Hondo, con la etiqueta del revés: «No apuntar en el registro».
+   Ahí empieza la historia de Tea en «Bajo las raíces»: despierta en esa misma maceta, años después.
+   Región: x 82–148, filas 84–134 (debajo del mapa de la víspera, al lado de la de Pavesa). */
+const TQR={x0:82,x1:148,y0:84,y1:134};
+const tqEs=()=>hiloCh==='tea';
+const TQ_L0=LANT.length;   // el primer farol de la región (los hornos): donde empieza Tea
+const tqLlamas=()=>typeof llamasVivas==='function'?llamasVivas():[p];
+const tqAqui=q=>q&&q.x/T>TQR.x0-2&&q.y/T>TQR.y0-2&&q.y/T<TQR.y1+2;
+function tqGolpea(q,caja){if(!(q.atk>.04))return false;const o=p;p=q;try{return ov(atkBox(),caja)}catch(e){return false}finally{p=o}}
+function tqDanar(l,sx){if(!l||l.inv>0)return false;golpeJ=l;return hurt(sx)}
+function tqCelda(x,y,v){if(get(x,y)===v)return;set(x,y,v);for(const dx of[-1,0,1])for(const dy of[-1,0,1]){const k=Math.floor((x+dx*2)/CH)+','+Math.floor((y+dy*2)/CH);chunks.delete(k);if(chunkLights.delete)chunkLights.delete(k)}mapDirty=true}
+OBJ_MIS.etiqueta=['Etiqueta de maceta','#e8dcc0'];
+{const f0=dibObjMis;dibObjMis=function(k,x,y,t){if(k!=='etiqueta')return f0.apply(this,arguments);
+  ctx.save();ctx.globalCompositeOperation='lighter';glow(x,y,22,'#e8dcc0',.4+.15*Math.sin(t*4));ctx.restore();
+  ctx.save();ctx.translate(x,y+Math.sin(t*2.5)*3);ctx.rotate(-.25+Math.sin(t*1.3)*.15);ctx.fillStyle='#e8dcc0';ctx.strokeStyle='#1a1208';ctx.lineWidth=1.2;
+  ctx.beginPath();ctx.moveTo(-7,-4);ctx.lineTo(5,-4);ctx.lineTo(8,0);ctx.lineTo(5,4);ctx.lineTo(-7,4);ctx.closePath();ctx.fill();ctx.stroke();
+  ctx.fillStyle='#6a5030';ctx.fillRect(-5,-1,8,1.4);ctx.beginPath();ctx.arc(4.5,0,1.2,0,TAU);ctx.fillStyle='#1a1208';ctx.fill();ctx.restore()}}
+
+/* ---------- el saco de simiente ----------
+   st: 'suelo' (en el suelo, se cae si no hay nada debajo), 'llevado' (a la espalda de una llama: S.l),
+   'robado' (en la boca de un ratón: S.r). (x, y): el centro de abajo del saco, en píxeles. */
+const TQ_SACO0=[97,94];
+const TQS={st:'suelo',x:TQ_SACO0[0]*T+T/2,y:TQ_SACO0[1]*T,vy:0,l:null,r:null};
+const tqLleva=q=>TQS.st==='llevado'&&TQS.l===q;
+function tqSacoA(x,y){TQS.st='suelo';TQS.x=x;TQS.y=y;TQS.vy=0;TQS.l=null;TQS.r=null}
+function tqSacoInicio(){tqSacoA(TQ_SACO0[0]*T+T/2,TQ_SACO0[1]*T)}
+// si se pierde (madriguera, pinchos), vuelve junto al último farol de la región en que descansaste
+function tqSacoVuelve(aviso){const F=LANT[curL];let x=TQ_SACO0[0]*T+T/2,y=TQ_SACO0[1]*T;
+  if(F&&F.x/T>TQR.x0&&F.y/T>TQR.y0){x=F.x+T*1.2;y=F.y+4;for(let k=0;k<6&&!solid(get(Math.floor(x/T),Math.floor(y/T)));k++)y+=T;y=Math.floor(y/T)*T}
+  tqSacoA(x,y);if(aviso)say(...aviso)}
+const tqCerca=(q,x,y)=>Math.abs(q.x+q.w/2-x)<38&&Math.abs(q.y+q.h-y)<22;
+// ↑ coge el saco del suelo (si no hay al lado un vecino, un farol o una tablilla, que van antes); ↓, en el suelo, lo deja a los pies
+{const f0=step;step=function(dt){
+  try{if(state==='play'&&!paused&&!talk&&hit.u&&p.onG&&tqAqui(p)&&!tqLleva(p)){
+    const ocupado=NPCS.some(n=>n.near)||LANT.some(l=>l.near)||TABS.some(t=>t.near);
+    if(!ocupado){
+      if(TQS.st==='suelo'&&tqCerca(p,TQS.x,TQS.y)){TQS.st='llevado';TQS.l=p;delete hit.u;sfx(180,.12,'triangle',.05,140);
+        if(!dest.f.tq_saco){dest.f.tq_saco=1;say('El saco de simiente','Pesa: saltas poco y vas despacio. ↓ para dejarlo en el suelo',5)}}
+}}
+    if(state==='play'&&!paused&&!talk&&hit.d&&p.onG&&tqLleva(p)){tqSacoA(p.x+p.w/2+p.face*10,p.y+p.h);delete hit.d;sfx(140,.1,'triangle',.05,110)}}catch(e){console.error(e)}
+  const x0=p.x;const r=f0.apply(this,arguments);
+  try{if(state==='play'&&!paused&&tqAqui(p))tqPaso(dt,x0)}catch(e){console.error(e)}
+  return r}}
+function tqPaso(dt,x0){
+  // el peso: con el saco a cuestas, el salto se queda corto y se anda más despacio
+  for(const q of tqLlamas())if(tqLleva(q)&&q.vy<0)q.vy+=900*dt;
+  if(tqLleva(p)){const dx=p.x-x0;if(Math.abs(dx)<T)p.x-=dx*.15}
+  if(TQS.st==='llevado'&&(!TQS.l||TQS.l.hp<=0)){const l=TQS.l||p;tqSacoA(l.x+l.w/2,l.y+l.h)}
+  if(TQS.st==='suelo'){// se cae si no tiene suelo debajo
+    const tx=Math.floor(TQS.x/T),ty=Math.floor(TQS.y/T),t=get(tx,ty);
+    if(!(t===1||t===3)||TQS.vy>0){TQS.vy=Math.min(900,TQS.vy+1800*dt);const ny=TQS.y+TQS.vy*dt,nt=get(tx,Math.floor(ny/T));
+      if((nt===1||nt===3)&&Math.floor(ny/T)>Math.floor(TQS.y/T)){TQS.y=Math.floor(ny/T)*T;TQS.vy=0}else TQS.y=ny}
+    if(get(tx,Math.floor(TQS.y/T))===2||TQS.y>TQR.y1*T+T*2)tqSacoVuelve(['El saco se ha caído','Turba siempre tiene otro: está junto al farol',3])}
+  tqPodridas(dt);tqLosa(dt);tqRatones(dt);tqPajas(dt)}
+{const f0=respawn;respawn=function(){const r=f0.apply(this,arguments);try{if(tqEs()&&tqAqui(p)){if(TQS.st!=='llevado')tqSacoVuelve(null);else{TQS.st='suelo';tqSacoVuelve(null)}tqRat=[]}}catch(e){}return r}}
+
+/* ---------- las tablas podridas: ceden bajo el peso del saco (a cuestas o solo) ---------- */
+const TQ_PODRIDAS=[{c:[[127,94],[128,94],[129,94]]},{c:[[108,122],[109,122],[110,122],[111,122]]}];
+function tqPodridas(dt){
+  for(const G of TQ_PODRIDAS){if(G.rota)continue;
+    const sobre=(x,y)=>G.c.some(([cx,cy])=>cy===Math.round(y/T)&&x>cx*T-6&&x<(cx+1)*T+6);
+    const peso=(TQS.st==='suelo'&&TQS.vy===0&&sobre(TQS.x,TQS.y))||tqLlamas().some(q=>tqLleva(q)&&q.onG&&sobre(q.x+q.w/2,q.y+q.h));
+    const pisada=tqLlamas().some(q=>q.onG&&sobre(q.x+q.w/2,q.y+q.h));
+    if(pisada&&!peso&&!dest.f.tq_tabla){dest.f.tq_tabla=1;say('Tablas podridas','Crujen, pero aguantan. Con algo pesado encima no aguantarían',4)}
+    if(peso){G.k=(G.k||0)+dt;if(G.k>.08&&Math.random()<.3)sfx(90+Math.random()*40,.05,'square',.03,60);
+      if(G.k>.45){G.rota=1;for(const[cx,cy]of G.c){tqCelda(cx,cy,0);burst((cx+.5)*T,(cy+.5)*T,'#7a5a34',10,160,60)}shake=Math.max(shake,5);snd('boom')}}
+    else G.k=Math.max(0,(G.k||0)-dt)}}
+function tqDibPodridas(){for(const G of TQ_PODRIDAS){if(G.rota)continue;const tb=(G.k||0)>.08?Math.sin(time*60)*1.5:0;
+  for(const[cx,cy]of G.c){const X=cx*T+tb,Y=cy*T;ctx.fillStyle='#5a4028';ctx.fillRect(X,Y,T,T*.55);ctx.fillStyle='#3a2816';ctx.fillRect(X,Y+T*.55,T,3);
+    ctx.strokeStyle='#2a1a0c';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(X+5,Y+3);ctx.lineTo(X+12,Y+10);ctx.lineTo(X+9,Y+16);ctx.moveTo(X+22,Y+2);ctx.lineTo(X+19,Y+9);ctx.stroke();
+    ctx.fillStyle='#6e5034';ctx.fillRect(X,Y,T,2)}}}
+
+/* ---------- la losa del montacargas: con peso baja, sin peso sube ----------
+   Una losa de tres casillas en un pozo (x 143–145). Arriba es suelo de los Bancales (fila 101); abajo descansa
+   en el suelo de la Bodega (fila 121). Baja si en ella está el saco (solo o a cuestas); si no, sube. Al lado del pozo
+   hay una escalera de estantes de una casilla (x 146), a tres filas uno de otro: sin saco se sube; con él, no. */
+const TQL={x0:143,w:3,arriba:101,abajo:121,f:101,mov:0,jin:[]};
+function tqLosaPon(fila){for(let x=TQL.x0;x<TQL.x0+TQL.w;x++)tqCelda(x,fila,1)}
+function tqLosaQuita(fila){for(let x=TQL.x0;x<TQL.x0+TQL.w;x++)tqCelda(x,fila,0)}
+const tqEnLosa=(x,y)=>x>TQL.x0*T-4&&x<(TQL.x0+TQL.w)*T+4&&Math.abs(y-TQL.f*T)<8;
+// parada, es suelo de verdad (casillas); en marcha, lleva pegado a quien iba encima (y el saco)
+function tqLosa(dt){
+  const carga=(TQS.st==='suelo'&&tqEnLosa(TQS.x,TQS.y))||tqLlamas().some(q=>tqLleva(q)&&tqEnLosa(q.x+q.w/2,q.y+q.h));
+  const objetivo=carga?TQL.abajo:TQL.arriba;
+  if(!TQL.mov){if(TQL.f===objetivo)return;
+    TQL.jin=tqLlamas().filter(q=>q.onG&&tqEnLosa(q.x+q.w/2,q.y+q.h));tqLosaQuita(TQL.f);TQL.mov=1;
+    if(!dest.f.tq_losa&&carga){dest.f.tq_losa=1;say('La losa se hunde','Con el saco encima baja; sin él, vuelve a subir',4)}}
+  const vel=carga?3.2:4.2,d=Math.sign(objetivo-TQL.f);TQL.f+=d*Math.min(Math.abs(objetivo-TQL.f),vel*dt);
+  const llega=Math.abs(TQL.f-objetivo)<1e-6;if(llega)TQL.f=objetivo;
+  for(const q of TQL.jin){q.y=TQL.f*T-q.h;q.vy=0;q.onG=true;q.x=Math.max(TQL.x0*T,Math.min((TQL.x0+TQL.w)*T-q.w,q.x))}
+  if(TQS.st==='suelo'&&Math.abs(TQS.x-(TQL.x0+TQL.w/2)*T)<TQL.w*T/2+4)TQS.y=TQL.f*T,TQS.vy=0;
+  if(llega){TQL.mov=0;tqLosaPon(TQL.f);TQL.jin=[];sfx(120,.1,'square',.04,90)}
+  else if(Math.random()<dt*8)sfx(70,.06,'sawtooth',.02,60)}
+function tqDibLosa(){const X=TQL.x0*T,Y=TQL.f*T;ctx.save();
+  // las cadenas que la sujetan y la losa, de barro cocido
+  ctx.strokeStyle='#5a4a3a';ctx.lineWidth=2;for(const dx of[6,TQL.w*T-6]){ctx.beginPath();ctx.moveTo(X+dx,TQL.arriba*T-T*.2);ctx.lineTo(X+dx,Y);ctx.stroke()}
+  ctx.fillStyle='#9a6a44';ctx.fillRect(X,Y,TQL.w*T,T);ctx.fillStyle='#b88458';ctx.fillRect(X,Y,TQL.w*T,4);ctx.fillStyle='#6a4428';ctx.fillRect(X,Y+T-5,TQL.w*T,5);
+  ctx.fillStyle='rgba(40,20,8,.5)';ctx.font='bold 12px serif';ctx.textAlign='center';ctx.fillText('⚖',X+TQL.w*T/2,Y+T*.72);ctx.restore()}
+
+/* ---------- los ratones de lista ----------
+   Salen de sus madrigueras. Si el saco está en el suelo, corren a por él y se lo llevan a la madriguera; un golpe y
+   lo sueltan (y se mueren). Si no hay saco que robar, muerden. */
+const TQ_MADRI=[[119,100],[105,121],[134,121]];
+let tqRat=[],tqRatT=5;
+function tqRatones(dt){const L=tqLlamas(),q0=L.find(tqAqui);
+  const zonaR=zone==='Los Bancales'||zone==='La Bodega de Bulbos';
+  tqRatT-=dt;
+  if(q0&&zonaR&&tqRatT<=0&&tqRat.length<f3M([1,2,2])){tqRatT=f3M([10,8,6.5]);
+    const M=TQ_MADRI.map(m=>[m,Math.hypot(m[0]-q0.x/T,m[1]-q0.y/T)]).filter(a=>a[1]>5&&a[1]<22).sort((a,b)=>a[1]-b[1])[0];
+    if(M)tqRat.push({x:(M[0][0]+.5)*T,y:(M[0][1]+1)*T,m:M[0],st:'sale',k:.5,vx:0,face:1});}
+  if(!zonaR)tqRatT=Math.max(tqRatT,2);
+  for(const r of tqRat){r.k-=dt;const sp=f3M([110,130,150]);
+    const tx=Math.floor(r.x/T),ty=Math.floor((r.y+2)/T);if(!solid(get(tx,ty))&&get(tx,ty)!==3)r.y+=Math.min(14,600*dt);
+    if(r.st==='sale'){if(r.k<=0)r.st='busca'}
+    else if(r.st==='busca'){
+      if(TQS.st==='suelo'&&Math.abs(TQS.y-r.y)<T*2.5&&Math.abs(TQS.x-r.x)<T*14){const d=TQS.x-r.x;r.face=Math.sign(d)||1;r.x+=r.face*Math.min(Math.abs(d),sp*dt);
+        if(Math.abs(d)<6&&!TQS.r){TQS.st='robado';TQS.r=r;r.st='huye';snd('step');if(!dest.f.tq_raton){dest.f.tq_raton=1;say('¡Un ratón de lista!','Se lleva el saco a su madriguera. ¡Dale un golpe!',4)}}}
+      else{const q=masCerca(r.x,r.y),d=q.x+q.w/2-r.x;r.face=Math.sign(d)||1;if(Math.abs(q.y+q.h-r.y)<T*2)r.x+=r.face*Math.min(Math.abs(d),sp*.6*dt);
+        if(Math.abs(d)<12&&Math.abs(q.y+q.h-r.y)<14&&!tqLleva(q))tqDanar(q,r.x)}}
+    else if(r.st==='huye'){const mx=(r.m[0]+.5)*T,d=mx-r.x;r.face=Math.sign(d)||1;r.x+=r.face*Math.min(Math.abs(d),sp*1.05*dt);TQS.x=r.x;TQS.y=r.y;
+      if(Math.abs(d)<4&&Math.abs(r.y-(r.m[1]+1)*T)<T){r.fin=1;tqSacoVuelve(['El ratón se ha metido en la madriguera con el saco','Turba siempre tiene otro: está junto al farol',4])}}
+    // que no atraviese paredes
+    if(solid(get(Math.floor((r.x+r.face*8)/T),Math.floor((r.y-6)/T))))r.x-=r.face*sp*dt;
+    for(const l of L)if(l.atk>.04&&!l.hitSet.has(r)&&tqGolpea(l,{x:r.x-12,y:r.y-14,w:24,h:16})){l.hitSet.add(r);r.fin=1;burst(r.x,r.y-6,'#9a8a7a',14,160);snd('kill');
+      if(TQS.st==='robado'&&TQS.r===r){tqSacoA(r.x,Math.floor((r.y+2)/T)*T)}}}
+  tqRat=tqRat.filter(r=>!r.fin)}
+function tqDibRaton(r){ctx.save();ctx.translate(r.x,r.y);ctx.scale(r.face,1);const pa=Math.sin(time*26)*2;
+  ctx.fillStyle='#7a6a5e';ctx.beginPath();ctx.ellipse(0,-6,10,6,0,0,TAU);ctx.fill();ctx.beginPath();ctx.ellipse(9,-8,5,4,.2,0,TAU);ctx.fill();
+  ctx.fillStyle='#c8a8a0';ctx.beginPath();ctx.arc(6,-12,2.6,0,TAU);ctx.fill();ctx.fillStyle='#1a1010';ctx.fillRect(10,-9,1.6,1.6);
+  ctx.strokeStyle='#8a7a6e';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(-10,-6);ctx.quadraticCurveTo(-18,-12,-22,-4);ctx.stroke();
+  ctx.strokeStyle='#5a4a40';ctx.beginPath();ctx.moveTo(-4,-1);ctx.lineTo(-5+pa,1);ctx.moveTo(4,-1);ctx.lineTo(5-pa,1);ctx.stroke();
+  // la lista que lleva siempre en la boca (o el saco)
+  if(!(TQS.st==='robado'&&TQS.r===r)){ctx.fillStyle='#e8e0d0';ctx.fillRect(12,-8,7,4);ctx.fillStyle='#5a5a60';ctx.fillRect(13,-7,5,.8);ctx.fillRect(13,-5.5,4,.8)}
+  ctx.restore()}
+function tqDibMadri(m){const X=(m[0]+.5)*T,Y=(m[1]+1)*T;ctx.save();ctx.fillStyle='#0a0604';ctx.beginPath();ctx.ellipse(X,Y-6,11,8,0,Math.PI,0);ctx.fill();ctx.restore()}
+function tqDibSaco(){let x=TQS.x,y=TQS.y,esc=1,rot=0;
+  if(TQS.st==='llevado'&&TQS.l){const l=TQS.l;x=l.x+l.w/2-l.face*9;y=l.y+l.h-5;esc=.85;rot=-l.face*.2}
+  else if(TQS.st==='robado'){y=TQS.y-4;esc=.8;rot=Math.sin(time*20)*.2}
+  ctx.save();ctx.translate(x,y);ctx.rotate(rot);ctx.scale(esc,esc);
+  ctx.fillStyle='#a88a58';ctx.beginPath();ctx.moveTo(-11,0);ctx.quadraticCurveTo(-13,-16,-6,-20);ctx.lineTo(6,-20);ctx.quadraticCurveTo(13,-16,11,0);ctx.closePath();ctx.fill();
+  ctx.fillStyle='#7a6038';ctx.fillRect(-7,-22,14,3);ctx.fillStyle='#c8a870';ctx.fillRect(-8,-16,3,12);
+  ctx.fillStyle='#e8dcc0';ctx.fillRect(-1,-12,9,6);ctx.fillStyle='#6a5030';ctx.fillRect(0,-10,6,1);ctx.fillRect(0,-8,4,1);
+  // unas mechitas dormidas asomando
+  for(const dx of[-4,0,4]){ctx.fillStyle='#3a2a1a';ctx.fillRect(dx-.6,-26,1.2,4);ctx.fillStyle='rgba(255,170,90,.5)';ctx.beginPath();ctx.arc(dx,-26.5,1.3,0,TAU);ctx.fill()}
+  ctx.restore();
+  if(TQS.st==='suelo'&&tqEs()&&tqLlamas().some(q=>tqCerca(q,TQS.x,TQS.y))&&!tqLleva(p)){ctx.save();ctx.fillStyle='rgba(255,240,200,.85)';ctx.font='bold 11px sans-serif';ctx.textAlign='center';ctx.fillText('↑',TQS.x,TQS.y-34);ctx.restore()}}
+function tqDibujar(){const vis=(x,y,m)=>x>cam.x-m&&x<cam.x+VW+m&&y>cam.y-m&&y<cam.y+VH+m;
+  tqDibPodridas();if(vis(TQL.x0*T,TQL.f*T,200))tqDibLosa();
+  for(const m of TQ_MADRI)if(vis(m[0]*T,m[1]*T,60))tqDibMadri(m);
+  for(const r of tqRat)if(vis(r.x,r.y,40))tqDibRaton(r);
+  tqDibPajasSuelo();
+  if(tqEs()&&vis(TQS.x,TQS.y,60))tqDibSaco()}
+{const f0=drawEnemies;drawEnemies=function(){try{if(cam.y/T>TQR.y0-20&&(cam.x+VW)/T>TQR.x0-6)tqDibujar()}catch(e){}return f0.apply(this,arguments)}}
+function tqLimpiar(){TQ_PODRIDAS.forEach(G=>{G.rota=0;G.k=0});TQL.f=TQL.arriba;TQL.mov=0;TQL.jin=[];tqRat=[];tqPaja=[];tqSacoInicio()}
+
+/* ---------- el capítulo ---------- */
+capitulo({
+  id:'tq1',nivel:.5,
+  tallar(){
+    // Los Hornos de Pira (donde empieza la noche) y El Vivero, con su suelo de tablas al fondo
+    rect(84,87,17,7,0);rect(101,86,30,8,0);for(let x=83;x<=131;x++)set(x,94,1);
+    // el hueco bajo las tablas podridas, con un saliente para volver a subir (sin saco)
+    rect(127,95,3,1,0);
+    // Los Bancales: dos terrazas con un foso de espinas en medio, y el pozo de la losa
+    rect(118,95,29,6,0);for(let x=117;x<=147;x++)set(x,101,x>=135&&x<=137?0:1);rect(135,101,3,3,0);for(let x=135;x<=137;x++)set(x,104,2);
+    plat(128,98,1);plat(129,96,1);
+    // el pozo de la losa, con una escalera de estantes al lado para volver a subir sin saco (con él no se llega)
+    rect(143,102,4,12,0);set(146,101,0);
+    // La Bodega de Bulbos, con su suelo de tablas podridas encima del Huerto Viejo
+    rect(104,114,43,8,0);for(let x=103;x<=147;x++)set(x,122,1);rect(108,123,4,1,0);
+    for(const y of[104,107,110,113,116,119])plat(146,y,1);
+    // El Huerto Viejo (el del Espantalistas) y El Semillero Hondo, tras su puerta
+    rect(96,124,29,9,0);for(let x=83;x<=125;x++)set(x,133,1);
+    rect(84,126,11,7,0);rect(95,129,1,4,0)},
+  zonas:[['Los Hornos de Pira',84,86,17,8,'tqhornos'],['El Vivero',101,85,30,9,'tqvivero'],['Los Bancales',117,95,30,10,'tqbancales'],
+    ['El Pozo de la Losa',143,102,4,12,'tqbancales'],['La Bodega de Bulbos',103,113,44,10,'tqbodega'],['El Huerto Viejo',96,123,29,11,'tqhuerto'],['El Semillero Hondo',84,125,11,9,'tqsemillero']],
+  temas:{
+    tqhornos:{pal:{skyT:'#3e2418',skyB:'#100806',far:'#3a2216',mid:'#28170f',near:'#1a0f09',fog:'#ffc890',ray:'#ffe8c8',dark:'#070302',moss:'#f0b880',rim:'#7a4426',acc:'#ff9a50'},
+      musica:{root:52,sc:'mix',bpm:72,ch:[[0,2,4],[6,8,10],[3,5,7],[0,2,4]],mel:'pluck',den:.17,bass:'drone',pad:.06},base:'refugio',fam:'piedra'},
+    tqvivero:{pal:{skyT:'#24382a',skyB:'#08100a',far:'#22342a',mid:'#17241c',near:'#0e1712',fog:'#c8e8c0',ray:'#f4ffe8',dark:'#030604',moss:'#b8e8a0',rim:'#3e6044',acc:'#ffd878'},
+      musica:{root:55,sc:'ion',bpm:78,ch:[[0,2,4],[3,5,7],[1,3,5],[4,6,8]],mel:'box',den:.2,bass:'walk',pad:.05},base:'jardin',fam:'raiz'},
+    tqbancales:{pal:{skyT:'#2e3020',skyB:'#0c0c06',far:'#2a2c1e',mid:'#1c1e14',near:'#12130c',fog:'#e0e0b0',ray:'#fffff0',dark:'#050503',moss:'#c8d090',rim:'#545632',acc:'#f0d070'},base:'jardin',fam:'raiz'},
+    tqbodega:{pal:{skyT:'#2a2018',skyB:'#0a0705',far:'#271d16',mid:'#1b140f',near:'#120d0a',fog:'#d8c0a0',ray:'#fff0dc',dark:'#040302',moss:'#c8a880',rim:'#4e3a2a',acc:'#e8b060'},
+      musica:{root:48,sc:'phr',bpm:64,ch:[[0,2,4],[1,3,5],[0,2,4],[6,8,10]],mel:'pluck',den:.12,bass:'drone',pad:.07,echo:1},base:'archivo',fam:'raiz'},
+    tqhuerto:{pal:{skyT:'#2c2a24',skyB:'#0a0a08',far:'#28261f',mid:'#1c1a15',near:'#12110d',fog:'#d8d0b8',ray:'#fffaf0',dark:'#040403',moss:'#c0b890',rim:'#4a4636',acc:'#e8e0c0'},base:'jardin',fam:'raiz'},
+    tqsemillero:{pal:{skyT:'#30241c',skyB:'#0c0806',far:'#2c2119',mid:'#1e1711',near:'#140f0b',fog:'#f0d0b0',ray:'#fff4e4',dark:'#050302',moss:'#e8c098',rim:'#5a4030',acc:'#ffb870'},base:'refugio',fam:'raiz'}},
+  lant:[[87,93],[140,100],[114,121]],
+  tabs:[[85,93,'Un horno de macetas todavía caliente. En la puerta, con hollín, alguien ha contado con palitos: catorce. El último palito está más gordo que los demás.'],
+    [104,93,'Un tablón con nombres de pabilos, cada uno con su maceta. Lo han tachado entero con tinta gris, y encima han clavado una hoja nueva: «Registro del Consejo. Todo pabilo apuntado. Todo pabilo, de un solo fuego».'],
+    [124,100,'Una hilera de macetas vacías, con la tierra revuelta y huellas pequeñitas. Alguien se ha llevado los pabilos y ha dejado, en cada maceta, un papelito: «Apuntado».'],
+    [126,121,'Sacos de bulbos, apilados hasta el techo. Uno lleva bordado, torcido, un sarmiento y una llama. Dentro sólo hay tierra.']],
+  carteles:[['→ El Vivero',100,92.4],['↓ La Bodega',142,99.4]],
+  enem:[['c',122,93],['f',131,98],['c',122,121],['f',138,118]],
+  vecino:{id:'turbavivero',name:'Turba, la del registro',tx:112,ty:93,voz:{g:'f',e:'adulta'},
+    spec:{e:'cera',cera:'#d8c8a8',ropa:'#3a4a32',ropa2:'#1a2416',acc:'libro',ojo:'#a8c070',esc:.95},
+    bark:['(Escribe muy deprisa, tapando la hoja con el brazo.)','Lo que se apunta, se queda. Para bien y para mal.','Tinta gris. Huele a polvo de vela vieja.'],
+    lineas(){
+      if(dest.f.tq_fin)return['(Turba, sentada entre las macetas, escribe en una hoja aparte. Ya no tapa lo que escribe.)'];
+      if(beaten.espantalistas)return['Has llegado. Con el saco. Con el saco, Tea.','Ven. Que tenemos poco tiempo y mucha tierra.'];
+      if(dest.f.tq_tur)return['La bodega está debajo de los bancales. La losa del pozo baja si le pones peso encima: el saco es lo que más pesa de aquí.',
+        'Y debajo de la bodega está el Huerto Viejo. Ahí han clavado algo con muchas listas. No lo mires a la cara: no tiene.',
+        'Yo bajo al Semillero Hondo por el camino de los adultos. Nos vemos allí.'];
+      dest.f.tq_tur=1;return['¡Tea! Shh. Ven, ponte detrás de la mesa. Así.',
+        'Soy Turba. Llevo el registro del Vivero desde que tenías… bueno, desde ayer, que es cuando prendiste.',
+        'Los grises han traído su registro y quieren el mío. En el mío pone de quién es cada pabilo. En el suyo sólo pone si sirve.',
+        'Tú no les sirves, chispa: eres de dos fuegos. Por eso tu madre te ha dado el saco. Si los pabilos de dentro no están en ninguna lista, no se los pueden llevar.',
+        'Las tablas del fondo están podridas. Contigo sola aguantan. Con el saco… ya verás.']}},
+  mision:MB('tq_etiquetas','turbavivero',{t:'Etiquetas del revés',cond:()=>tqEs()&&!!dest.f.tq_tur,
+    res:'Turba necesita las etiquetas de las macetas que los grises tiraron por los Bancales.',
+    of:['Los grises han arrancado las etiquetas de las macetas de los Bancales y las han tirado. Si las encuentran ellos, las apuntan.','Tráeme tres. Pero sin el saco: con el saco a cuestas no vuelves a subir.'],
+    pasos:[{buscar:'Los Bancales',n:3,o:'etiqueta',txt:'Recoge etiquetas de maceta en los Bancales'},
+      {txt:'Vuelve con Turba, en el Vivero',ok:()=>zone==='El Vivero'}],
+    cie:['Tres. (Les da la vuelta, una por una, y las guarda dentro del libro.) Del revés no las entiende nadie. Sólo yo.','Algún día alguien buscará su nombre aquí. Y lo encontrará.'],
+    q:'Turba te da algo por las etiquetas. ¿Qué eliges?',
+    fin:[['Una etiqueta en blanco, por si acaso','etiqueta',{cera:2},50],
+      ['Un pellizco de ceniza de los hornos de tu madre','ceniza',{ceniza:2},50],
+      ['Que te lea lo que pone en la tuya','leer',{cera:1,ceniza:1},50]]}),
+  etapa:{n:'Tea · La víspera',t:'La noche del registro',ep:'«Lo que se apunta, se queda.»',au:'Turba, la del registro',
+    r:'La noche antes de la Marcha de las Brasas, el Consejo bajó al Vivero de la Raíz con un registro nuevo: todo pabilo apuntado, todo pabilo de un solo fuego. Los injertos de dos fuegos no cabían en ninguna columna. Uno de ellos acababa de prender, y le cabía un saco a la espalda.'},
+  abierto:tqEs,
+  hecho:()=>!!dest.f.tq_fin,
+  objetivo:()=>tqObjetivo(),
+  entra:1});
+ECHO.espantalistas=[112,132];
+// las cosas de la región se reponen con el mapa (este envoltorio va por fuera del del capítulo)
+{const f0=buildMap;buildMap=function(){tqLimpiar();const r=f0.apply(this,arguments);tqLosaPon(TQL.arriba);return r}}
+function tqObjetivo(){
+  if(!dest.f.tq_saco)return['Coge el saco de simiente (↑)',97,93];
+  if(!dest.f.tq_tur)return['Lleva el saco al Vivero, al este: Turba te espera',112,93];
+  if(!beaten.espantalistas){if(zone==='El Huerto Viejo')return['Algo duerme en medio del huerto. Si dejas el saco en el suelo, irá a por él',112,132];
+    if(zone==='La Bodega de Bulbos')return['Baja al Huerto Viejo: las tablas podridas de la bodega ceden con el saco',110,121];
+    return['Baja con el saco por las tablas del Vivero, los Bancales y la losa del pozo',144,100]}
+  if(!dest.f.tq_fin)return['Entra en el Semillero Hondo, al oeste del Huerto Viejo: Turba te espera',88,132];
+  return null}
+
+/* ---------- Pira, en sus hornos (sólo hasta que el Espantalistas cae: luego ya no está) ---------- */
+NPCS.push({id:'pirahornos',name:'Pira, la de los hornos',tx:91,ty:93,x:91*T+T/2,y:94*T});
+VEC.pirahornos={e:'cera',cera:'#f0c8a0',ropa:'#7a3a22',ropa2:'#3a1a0e',acc:'cazo',ojo:'#ff9a50',esc:1.05};
+NPC_BARK.pirahornos=['(Atiza el horno sin mirarlo. Te mira a ti.)'];
+VOZ_PERFIL.pira=VOZ_PERFIL.pira||{g:'f',e:'adulta'};
+{const f0=npcLines;npcLines=function(id){if(id!=='pirahornos')return f0.apply(this,arguments);
+  if(dest.f.tq_pira)return[TQS.st==='llevado'?'Así. Agachadita, que pesa. Y no corras, que se despiertan.':'El saco, chispa. Del suelo no se va a ir solo. Bueno: sí, si lo ve un ratón.',
+    'Por el Vivero, al este. Turba te espera allí. Y si alguien con papeles te pregunta…','…tú no te llamas de ninguna manera. Eso.'];
+  dest.f.tq_pira=1;return['(Pira cierra la puerta del horno con el pie y se agacha delante de ti. Huele a barro cocido y a fuego dormido.)',
+    'Escucha, Tea. Arriba hay grises apuntando. Tu padre los está entreteniendo con la lista de las raíces, que es larguísima.',
+    'Ese saco lleva los pabilos que aún no han prendido. Trece. Si los apuntan, se los llevan. Si no los encuentran, no existen. Y lo que no existe, crece tranquilo.',
+    'Bájalo al Semillero Hondo. Por el Vivero, por los Bancales y por la bodega. Pesa más que tú, ya lo sé. Tú puedes con más de lo que pesas.',
+    'Y no te fíes de nada que tenga la cara de papel.']}}
+{const f0=step;step=function(dt){const r=f0.apply(this,arguments);
+  if(beaten.espantalistas){const P=NPCS.find(n=>n.id==='pirahornos');if(P&&P.x>0){P.x=-99*T;P.y=-99*T}
+    const Tu=NPCS.find(n=>n.id==='turbavivero');if(Tu&&Tu.tx!==88){Tu.tx=88;Tu.ty=132;Tu.x=88*T+T/2;Tu.y=133*T}}
+  if(tqFinPend&&state==='play'&&!talk){tqFinPend=0;tqFinal()}
+  return r}}
+// el final: hablar con Turba en el Semillero Hondo, con el Espantalistas vencido
+let tqFinPend=0;
+{const f0=npcLines;npcLines=function(id){const r=f0.apply(this,arguments);if(id==='turbavivero'&&beaten.espantalistas&&!dest.f.tq_fin&&tqEs())tqFinPend=1;return r}}
+function tqFinal(){if(dest.f.tq_fin)return;dest.f.tq_fin=1;saveGame();
+  const S=['En el Semillero Hondo hace calor de tierra. Hay una fila de macetas de barro, todas iguales, con un número pintado: del uno al catorce.',
+    'Turba abre el saco y va plantando los pabilos dormidos, uno en cada maceta, con su etiqueta. Uno, dos, tres… trece. Les echa tierra templada hasta la mecha.',
+    'Arriba suenan pasos de muchos, y la voz de tu madre, que no grita nunca, gritando un nombre que no es el tuyo, para que la sigan a ella. Y la de tu padre, contestando con otro.',
+    'Turba te coge con las dos manos. «Maceta catorce», dice. Escribe algo en la etiqueta, la pone del revés y te tapa con tierra templada, despacio, hasta dejarte sólo la mecha fuera.',
+    '«No apuntar en el registro», susurra. «Duerme, terca. Ya te despertará alguien. O te despertarás tú sola, que es más de tu estilo.»',
+    'Esa noche, los grises se llevaron a Pira y a Sarmiento por el pozo de las vetas, hacia el carbón. Tú no lo viste. Dormías.',
+    'Muchos años después despertarás en esta misma maceta, sola, en una fila de pabilos apagados. No te acordarás de nada. Pero esa es otra historia: la de bajo las raíces.'];
+  S.fin=1;dest.finalT='La noche del registro';dest.finalS='La víspera de Tea   ·   El Espantalistas deshecho';
+  startStory(S,()=>{state='win';saveGame()})}
+
+hilo('tea',{id:'tea0',inicio:{farol:TQ_L0},etapas:['cap_tq1'],vecinos:['turbavivero','pirahornos'],
+  prologo:['Me llamo Tea. Prendí ayer. Dicen que eso es muy poco tiempo para tener opiniones. Yo ya tengo varias.',
+    'Mamá es Pira, de la Ceniza: cuida los hornos donde se cuecen las macetas. Papá es Sarmiento, de la Raíz: cuida lo que se planta en ellas. Yo soy un poco de cada. Dicen que eso no se puede. Pues aquí estoy.',
+    'Mañana sale la Marcha. Y esta noche han bajado al Vivero los del Consejo, con sus listas. Quieren apuntar todos los pabilos. Los que no estén en la lista, no salen. Los que estén, tampoco, creo.',
+    'Mamá ha dejado un saco junto al horno. Dentro duermen los pabilos que todavía no han prendido. Pesa como tres yo.',
+    'Me ha mirado como mira el fuego cuando no le gusta cómo tira. Y luego ha sonreído. Eso es que me toca a mí.'],
+  despertar:['Los Hornos de Pira','Habla con tu madre. El saco está junto al horno'],
+  objetivo:()=>tqObjetivo(),
+  hecho:()=>!!dest.f.tq_fin});
+
+/* ---------- la paja pegajosa (del Espantalistas): manchas en el suelo que frenan ---------- */
+let tqPaja=[];
+function tqPajas(dt){for(const m of tqPaja){m.t-=dt}tqPaja=tqPaja.filter(m=>m.t>0);
+  for(const q of tqLlamas()){if(!q.onG)continue;const cx=q.x+q.w/2,fy=q.y+q.h;const m=tqPaja.find(m=>Math.abs(cx-m.x)<m.w/2&&Math.abs(fy-m.y)<6);
+    if(m){q.pegado=.15;if(q.vy<0)q.vy*=.55}}}
+{const f0=step;step=function(dt){const ps=tqLlamas().map(q=>[q,q.x]);const r=f0.apply(this,arguments);
+  try{for(const[q,x0]of ps)if(q.pegado>0){q.pegado-=dt;const dx=q.x-x0;if(Math.abs(dx)<T)q.x-=dx*.55}}catch(e){}return r}}
+function tqDibPajasSuelo(){for(const m of tqPaja){const a=Math.min(1,m.t/.6);ctx.save();ctx.globalAlpha=a;ctx.fillStyle='#c8a850';
+  for(let i=0;i<9;i++){const x=m.x-m.w/2+(i+.5)*m.w/9,h=4+((i*37)%5);ctx.fillRect(x-1,m.y-h,2,h);ctx.save();ctx.translate(x,m.y-2);ctx.rotate((i%3-1)*.6);ctx.fillRect(-5,-1,10,1.6);ctx.restore()}
+  ctx.fillStyle='rgba(200,168,80,.35)';ctx.beginPath();ctx.ellipse(m.x,m.y-1,m.w/2,4,0,0,TAU);ctx.fill();ctx.restore()}}
+
+/* ---------- El Espantalistas: el jefe de la víspera de Tea ----------
+   Un espantapájaros del Consejo clavado en un palo, relleno de listas. Donde tendría la cara, una hoja de registro;
+   en vez de manos, dos plumas de escribir. Salta sobre su palo. Quiere apuntar el saco.
+   Mecánicas propias (ningún otro jefe las usa):
+   · el cebo: si dejas el saco en el suelo, va a por él y se agacha a apuntarlo (tarda): agachado, con la cara a ras
+     de suelo, le duele más (y después tarda un rato en volver a picar); si le das tres golpes, se le cae la pluma y se queda aturdido. Si termina de apuntar,
+     tira el saco lejos («no consta») y sigue. Fuera de esos ratos, el papel le para casi todo el golpe;
+   · el aspa: gira los brazos como un molino y avanza despacio: no se salta, hay que alejarse;
+   · la paja pegajosa: escupe matas de paja que se quedan en el suelo un rato y frenan;
+   · el clavado: salta alto hasta donde estás (su sombra lo avisa) y se clava; del golpe salen dos ondas por el suelo
+     (se saltan) y se queda clavado un momento, tirando para salir: entonces sí le duele;
+   · en la segunda mitad, más paja y el clavado doble;
+   · tercera fase, deshecho: se deshace en cuatro haces (la cabeza, dos brazos y el cuerpo). Sólo la cabeza duele, y
+     sólo si no lleva más de un haz pegado; los otros haces vuelven rodando hacia ella. Un golpe aparta un haz. Si se
+     juntan los tres, se rehace de golpe (con onda) y se vuelve a deshacer.
+   Animaciones propias: los saltos en el palo, los brazos de molino, el agacharse con la pluma escribiendo, el clavarse
+   y tirar del palo, los papeles que se le escapan con cada golpe, y los cuatro haces rodando. */
+const ESA={x0:96,x1:124,suelo:133,techo:124};
+const esSuelo=()=>ESA.suelo*T;
+let esHaces=[];
+// el papel: fuera de sus ratos malos, sólo le llega un tercio del golpe; agachado, un 50 % más
+{const f0=strike;strike=function(e,isBoss){const b=boss,es=isBoss&&b&&b===e&&b.kind==='espantalistas',h0=es?b.hp:0,r=f0.apply(this,arguments);
+  if(es&&b.alive&&b.hp<h0){const d=h0-b.hp;let m=1;
+    if(b.f3)m=b.pegados>=2?0:.6;else if(b.st==='agacha')m=1.25;else if(b.st==='clavada'||b.st==='aturdido')m=1;else m=.35;
+    b.hp=h0-d*m;if(m===0){burst(b.x+b.w/2,b.y+b.h/2,'#e8e0d0',8,140);sfx(900,.04,'square',.03,700)}else for(let i=0;i<3;i++)b.pap.push({x:b.x+b.w/2,y:b.y+b.h*.4,vx:rnd(-120,120),vy:rnd(-220,-80),t:0,r:rnd(0,6)});
+    if(b.st==='agacha'){b.agG=(b.agG||0)+1;if(b.agG>=3){b.st='aturdido';b.k=f3M([1.3,1.1,.95]);b.agG=0;b.ceboCD=f3M([7,8,9]);say('¡Se le cae la pluma!','',1.2)}}
+    if(b.hp<=0)killBoss()}return r}}
+capJefe('espantalistas',{
+  nombre:'El Espantalistas',voz:{g:'m',e:'mayor'},
+  arena:{gx:95,gy:129,gh:4,x0:96,x1:124,y0:124,y1:133,name:'El Espantalistas, el que apunta'},
+  intro:['(Clavado en un palo, en medio del Huerto Viejo, hay un espantapájaros relleno de papeles. Donde tendría la cara, una hoja de registro. En vez de manos, dos plumas de escribir.)',
+    '¿Nombre? ¿Facción? ¿Fuego de quién?','No constas. Lo que no consta, no existe. Y lo que no existe, no hace falta que arda.','Deja el saco. Lo apuntaremos todo.'],
+  corto:['(Las hojas se le mueven sin viento.)','¿Nombre?'],
+  crear(A){const b={x:0,y:0,w:34,h:88,max:34,ceboCD:0,face:-1,st:'anda',k:1.4,cx:110*T,fy:esSuelo(),vy:0,f2:0,f3:0,giro:0,ondas:[],pap:[],agG:0,pegados:0,salto:null,clav:0};esCaja(b);return b},
+  ia(b,dt){const sp=D().spd||1,ds=dt*sp;b.ventanas=1;b.k-=ds;b.giro*=Math.pow(.2,dt);
+    if(b.hp<=b.max*.55&&!b.f2){b.f2=1;say('El Espantalistas','Tachado. Tachado. Tachado.',2.5)}
+    if(b.hp<=b.max*.3&&!b.f3){esDeshace(b)}
+    esOndas(b,dt);esPapeles(b,dt);
+    const L=llamasVivas(),q=masCerca(b.cx,esSuelo()),qx=q.x+q.w/2;
+    if(b.f3){esFase3(b,dt);return}
+    // el saco en el suelo, en el huerto: va a por él (si no está a media cosa)
+    const cebo=TQS.st==='suelo'&&TQS.x>ESA.x0*T&&TQS.x<(ESA.x1+1)*T&&Math.abs(TQS.y-esSuelo())<T*.6;
+    b.ceboCD=Math.max(0,(b.ceboCD||0)-dt);
+    // (después de cada cebo tarda un rato en volver a picar)
+    if(cebo&&b.st==='anda'&&b.ceboCD<=0){b.st='al_saco';b.k=4}
+    switch(b.st){
+      case'anda':{// saltitos sobre el palo hacia ti
+        b.fase=(b.fase||0)+ds*2.2;const d=qx-b.cx;b.face=Math.sign(d)||b.face;if(Math.abs(d)>T*3)b.cx+=b.face*f3M([55,65,75])*ds;
+        b.fy=esSuelo()-Math.abs(Math.sin(b.fase*Math.PI))*T*.5;
+        if(b.k<=0){const r=Math.random();b.fy=esSuelo();
+          if(r<.38){b.st='clavar';b.k=f3M([.6,.5,.42]);b.tx=qx;b.n=b.f2?2:1}
+          else if(r<.68){b.st='aspa';b.k=f3M([3,3.2,3.4]);b.gi=0}
+          else{b.st='escupe';b.k=.55}}
+        break}
+      case'al_saco':{if(!(TQS.st==='suelo')){b.st='anda';b.k=1;break}const d=TQS.x-b.cx;b.face=Math.sign(d)||b.face;b.cx+=b.face*Math.min(Math.abs(d),f3M([100,120,140])*ds);
+        b.fase=(b.fase||0)+ds*3;b.fy=esSuelo()-Math.abs(Math.sin(b.fase*Math.PI))*T*.6;
+        if(Math.abs(d)<T*.8){b.fy=esSuelo();b.st='agacha';b.k=f3M([2,1.7,1.45]);b.agG=0;if(!dest.f.tq_cebo){dest.f.tq_cebo=1;say('¡Se agacha a apuntar el saco!','Ahora le duele mucho más. Tres golpes y suelta la pluma',4)}}
+        if(b.k<=0){b.st='anda';b.k=1}break}
+      case'agacha':if(TQS.st!=='suelo'){b.st='anda';b.k=1.2;break}
+        if(b.k<=0){// «no consta»: tira el saco lejos
+          const lejos=TQS.x<(ESA.x0+ESA.x1)/2*T?(ESA.x1-2)*T:(ESA.x0+2)*T;tqSacoA(lejos,esSuelo());burst(b.cx,esSuelo()-20,'#a88a58',12,160,-60);
+          say('El Espantalistas','No consta.',1.5);b.st='anda';b.k=f3M([1.4,1.2,1]);b.ceboCD=f3M([7,8,9])}break;
+      case'aturdido':if(b.k<=0){b.st='anda';b.k=f3M([1.2,1,.9])}break;
+      case'aspa':{b.gi=Math.min(1,b.gi+dt*1.2);b.giro=b.gi*f3M([7,8,9]);b.ang=(b.ang||0)+b.giro*dt;const d=qx-b.cx;b.face=Math.sign(d)||b.face;
+        // avanza hacia ti, pero sin arrinconarte contra la pared (siempre queda sitio para no tocar las aspas)
+        if(b.gi>.6)b.cx=Math.max((ESA.x0+4.8)*T,Math.min((ESA.x1+1-4.8)*T,b.cx+b.face*f3M([42,52,62])*ds));
+        const sx=b.cx,sy=esSuelo()-T*2.85,R=T*3.1;
+        if(b.gi>.45)for(const l of L){const lx=l.x+l.w/2,ly=l.y+l.h/2;if(Math.hypot(lx-sx,ly-sy)<R)f3Dano(b,l,sx,'aspa')}
+        if(b.k<=0){b.st='anda';b.k=f3M([1.4,1.2,1])}break}
+      case'escupe':if(b.k<=0){const n=f3M([1,2,2])+(b.f2?1:0);
+          for(let i=0;i<n;i++){const tx=Math.max((ESA.x0+1)*T,Math.min(ESA.x1*T,qx+(i-(n-1)/2)*2.6*T+rnd(-12,12))),dur=.75+i*.08;
+            b.ondas.push({k:'mata',x:b.cx,y:esSuelo()-T*2.6,vx:(tx-b.cx)/dur,vy:(esSuelo()-(esSuelo()-T*2.6)-.5*900*dur*dur)/dur,tx,t:-i*.1})}
+          snd('hit',true);b.st='anda';b.k=f3M([1.6,1.4,1.2])}break;
+      case'clavar':// se encoge (su sombra marca dónde caerá) y salta
+        b.tx=Math.max((ESA.x0+1.5)*T,Math.min((ESA.x1-.5)*T,b.tx));if(b.k<=0){b.st='vuela';b.salto={x0:b.cx,t:0,dur:f3M([.75,.68,.6])}}break;
+      case'vuela':{const S=b.salto;S.t+=ds;const u=Math.min(1,S.t/S.dur);b.cx=S.x0+(b.tx-S.x0)*u;b.fy=esSuelo()-Math.sin(u*Math.PI)*T*5;
+        if(u>=1){b.fy=esSuelo();shake=Math.max(shake,9);snd('boom');burst(b.cx,esSuelo()-4,'#a89070',18,200,-60);
+          for(const l of L)if(Math.abs(l.x+l.w/2-b.cx)<T*1.1&&l.y+l.h>esSuelo()-T*3)f3Dano(b,l,b.cx,'clavado');
+          for(const dir of[-1,1])b.ondas.push({k:'onda',x:b.cx,dir,v:f3M([6.5,7.5,8.5])*T,t:0});
+          b.n--;if(b.n>0){b.st='clavar';b.k=f3M([.45,.38,.32]);b.tx=qx}else{b.st='clavada';b.k=f3M([1.8,1.55,1.3]);if(!dest.f.tq_clav){dest.f.tq_clav=1;say('Se ha clavado','Mientras tira del palo para salir, le duele de verdad',3.5)}}}
+        break}
+      case'clavada':if(b.k<=0){b.st='anda';b.k=f3M([1.4,1.2,1])}break}
+    b.cx=Math.max((ESA.x0+.8)*T,Math.min((ESA.x1+.2)*T,b.cx));esCaja(b)},
+  muere(b,dt){b.st='muerto';b.mt=(b.mt||0)+dt;esHaces=[];b.ondas=[];esPapeles(b,dt);if(Math.random()<dt*30)b.pap.push({x:b.cx+rnd(-20,20),y:esSuelo()-rnd(10,80),vx:rnd(-150,150),vy:rnd(-260,-60),t:0,r:rnd(0,6)})},
+  fin(b){esHaces=[];startTalk('El Espantalistas',['(El palo se parte. Las listas se desparraman por todo el Huerto Viejo: nombres y nombres, tachados con tinta gris.)',
+      'No… cons…','(Una hoja cae boca arriba a tus pies. Es una lista de pabilos. La última línea está en blanco.)'],()=>{flash=.4;saveGame();say('El Huerto Viejo está libre','La puerta del Semillero Hondo, al oeste, se ha abierto',5)})},
+  limpiar(b){esHaces=[];tqPaja=[]},
+  dibujar(b){esDibujar(b)}});
+// lo que se golpea: el cuerpo (o, deshecho, la cabeza)
+function esCaja(b){if(b.f3){const H=esHaces.find(h=>h.k==='cabeza');if(H){b.x=H.x-14;b.y=H.y-26;b.w=28;b.h=26}return}
+  b.w=40;b.h=b.st==='agacha'?T*1.5:106;b.x=b.cx-b.w/2;b.y=b.fy-b.h-(b.st==='agacha'?0:T*.35)}
+function esOndas(b,dt){const fl=esSuelo(),L=llamasVivas();
+  for(const o of b.ondas){o.t+=dt;if(o.t<0)continue;
+    if(o.k==='onda'){o.x+=o.dir*o.v*dt;if(o.x<ESA.x0*T||o.x>(ESA.x1+1)*T)o.fin=1;
+      for(const l of L)if(Math.abs(l.x+l.w/2-o.x)<12&&l.y+l.h>fl-T*.7)f3Dano(b,l,o.x,'onda')}
+    else if(o.k==='mata'){o.vy+=900*dt;o.x+=o.vx*dt;o.y+=o.vy*dt;
+      // en el aire sólo hace daño al llegar abajo (donde se veía su sitio)
+      if(o.y>fl-T)for(const l of L)if(Math.abs(l.x+l.w/2-o.x)<12&&Math.abs(l.y+l.h/2-o.y)<16)f3Dano(b,l,o.x,'paja');
+      if(o.y>=fl-2){o.fin=1;tqPaja.push({x:o.x,y:fl,w:T*1.7,t:f3M([5,5.5,6])});burst(o.x,fl-4,'#c8a850',8,90,-40)}}}
+  b.ondas=b.ondas.filter(o=>!o.fin)}
+function esPapeles(b,dt){for(const q of b.pap){q.t+=dt;q.vy+=380*dt;q.vx*=Math.pow(.5,dt);q.x+=q.vx*dt+Math.sin(q.t*6+q.r)*20*dt;q.y+=q.vy*dt;if(q.vy>40)q.vy=40}
+  b.pap=b.pap.filter(q=>q.t<2.2)}
+/* tercera fase: los cuatro haces */
+function esDeshace(b){b.f3=1;b.st='deshecho';b.ondas=[];b.rehace=0;shake=Math.max(shake,10);snd('boom');flash=.3;
+  esHaces=[{k:'cabeza'},{k:'brazo'},{k:'brazo'},{k:'cuerpo'}].map((h,i)=>({...h,x:b.cx,y:esSuelo(),vx:[0,-1,1,0][i]*260+rnd(-40,40),vy:-300-i*40,pegado:0,t:0,salto:1+i*.3}));
+  say('El Espantalistas','«Lo que no consta… se desconsta.»',3);
+  setTimeout(()=>{if(boss&&boss.kind==='espantalistas'&&boss.alive)say('Deshecho','Sólo la cabeza duele, y no si lleva dos haces pegados. Un golpe aparta un haz',5)},1600)}
+function esFase3(b,dt){const L=llamasVivas(),fl=esSuelo(),H=esHaces.find(h=>h.k==='cabeza');if(!H)return;
+  b.esp=(b.esp||f3M([3,2.6,2.2]))-dt;
+  for(const h of esHaces){h.t+=dt;
+    if(h.pegado){h.x=H.x+(h.k==='brazo'?(h.lado||1)*16:0);h.y=H.y+(h.k==='cuerpo'?0:-6);continue}
+    // físicas sencillas: caen y rebotan un poco
+    h.vy+=1100*dt;h.x+=h.vx*dt;h.y+=h.vy*dt;h.vx*=Math.pow(h.y>=fl-1?.08:.7,dt);
+    if(h.y>=fl){h.y=fl;h.vy=0}
+    if(h.x<(ESA.x0+.5)*T){h.x=(ESA.x0+.5)*T;h.vx=Math.abs(h.vx)*.5}if(h.x>(ESA.x1+.5)*T){h.x=(ESA.x1+.5)*T;h.vx=-Math.abs(h.vx)*.5}
+    if(h.k==='cabeza'){// la cabeza salta lejos de ti
+      h.salto-=dt;if(h.salto<=0&&h.y>=fl){const q=masCerca(h.x,fl),d=h.x-(q.x+q.w/2);h.vx=(Math.sign(d)||1)*f3M([210,245,280]);if(Math.abs(d)>T*9)h.vx*=-.4;h.vy=-360;h.salto=f3M([1.2,1.05,.9])}}
+    else if(h.y>=fl){// los otros ruedan hacia la cabeza y se pegan
+      const d=H.x-h.x;h.x+=Math.sign(d)*Math.min(Math.abs(d),f3M([2.5,2.9,3.3])*T*dt);if(Math.abs(d)<16&&Math.abs(H.y-h.y)<20){h.pegado=1;h.lado=Math.sign(-d)||1;sfx(300,.05,'triangle',.04,250)}}
+    // un golpe aparta un haz (y, si es la cabeza, también la empuja un poco)
+    for(const l of L)if(l.atk>.04&&!l.hitSet.has(h)&&tqGolpea(l,{x:h.x-15,y:h.y-28,w:30,h:28})){l.hitSet.add(h);const dir=Math.sign(h.x-(l.x+l.w/2))||1;
+      if(h.k!=='cabeza'){h.pegado=0;h.vx=dir*f3M([380,340,300]);h.vy=-260;burst(h.x,h.y-12,'#c8b890',8,140);sfx(500,.05,'square',.03,320)}}}
+  // los pegados a la cabeza se sueltan si a la cabeza le pegan un golpe fuerte? no: se apartan de uno en uno
+  b.pegados=esHaces.filter(h=>h.pegado).length;
+  if(b.esp<=0){b.esp=f3M([3,2.6,2.2]);const q=masCerca(H.x,fl),tx=q.x+q.w/2,dur=.7;
+    b.ondas.push({k:'mata',x:H.x,y:H.y-20,vx:(tx-H.x)/dur,vy:(fl-(H.y-20)-.5*900*dur*dur)/dur,tx,t:0})}
+  if(b.pegados>=3&&!b.rehace){b.rehace=.8;say('¡Se rehace!','',1)}
+  if(b.rehace>0){b.rehace-=dt;if(b.rehace<=0){b.rehace=0;shake=Math.max(shake,10);snd('boom');burst(H.x,fl-20,'#a89070',22,240,-60);
+      for(const l of L)if(Math.abs(l.x+l.w/2-H.x)<T*1.3&&l.y+l.h>fl-T*3)f3Dano(b,l,H.x,'rehace');
+      for(const dir of[-1,1])b.ondas.push({k:'onda',x:H.x,dir,v:f3M([6.5,7.5,8.5])*T,t:0});
+      esHaces.forEach((h,i)=>{if(h.k!=='cabeza'){h.pegado=0;h.vx=(i%2?1:-1)*rnd(250,380);h.vy=-rnd(260,380)}})}}
+  esCaja(b)}
+/* el dibujo */
+function esDibPapel(x,y,r,a){ctx.save();ctx.translate(x,y);ctx.rotate(r);ctx.globalAlpha=a;ctx.fillStyle='#ece4d2';ctx.fillRect(-5,-7,10,14);ctx.fillStyle='#6a6a72';for(let i=-4;i<5;i+=3)ctx.fillRect(-3,i,6,.9);ctx.restore()}
+function esDibCara(x,y,s,mal){ctx.save();ctx.translate(x,y);ctx.scale(s,s);
+  // la cabeza: un saco con una hoja de registro clavada delante
+  ctx.fillStyle='#b89a68';ctx.beginPath();ctx.ellipse(0,-14,14,15,0,0,TAU);ctx.fill();ctx.fillStyle='#4a3a28';ctx.beginPath();ctx.moveTo(-16,-22);ctx.lineTo(0,-40);ctx.lineTo(16,-22);ctx.closePath();ctx.fill();
+  ctx.fillStyle='#ece4d2';ctx.fillRect(-9,-24,18,20);ctx.fillStyle='#6a6a72';for(let i=-20;i<-6;i+=3)ctx.fillRect(-7,i,13,1);
+  ctx.strokeStyle=mal?'#c83020':'#3a3a42';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-7,-14);ctx.lineTo(7,-14);ctx.stroke();
+  ctx.fillStyle=mal?'#ff5030':'#2a2a30';ctx.fillRect(-6,-19,4,2);ctx.fillRect(2,-19,4,2);ctx.restore()}
+function esDibPluma(x,y,a,esc){ctx.save();ctx.translate(x,y);ctx.rotate(a);ctx.scale(esc,esc);ctx.fillStyle='#e8e0d8';ctx.beginPath();ctx.moveTo(0,0);ctx.quadraticCurveTo(6,-10,2,-26);ctx.quadraticCurveTo(-4,-12,0,0);ctx.fill();
+  ctx.strokeStyle='#2a2a30';ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(1.5,-24);ctx.stroke();ctx.fillStyle='#1a1a20';ctx.fillRect(-1,0,2,4);ctx.restore()}
+function esDibujar(b){const fl=esSuelo();ctx.save();
+  // las ondas, las matas en el aire, los papeles
+  for(const o of b.ondas){if(o.t<0)continue;if(o.k==='onda'){ctx.fillStyle='#c8a870';ctx.beginPath();ctx.moveTo(o.x-10*o.dir,fl);ctx.lineTo(o.x,fl-T*.6);ctx.lineTo(o.x+6*o.dir,fl);ctx.closePath();ctx.fill()}
+    else{ctx.fillStyle='#d8b860';ctx.beginPath();ctx.arc(o.x,o.y,6,0,TAU);ctx.fill();ctx.strokeStyle='#a88a40';ctx.lineWidth=1;for(let i=0;i<4;i++){ctx.beginPath();ctx.moveTo(o.x,o.y);ctx.lineTo(o.x+Math.cos(i*1.6+time*8)*9,o.y+Math.sin(i*1.6+time*8)*9);ctx.stroke()}
+      if(o.tx){ctx.fillStyle='rgba(200,168,80,.3)';ctx.beginPath();ctx.ellipse(o.tx,fl-2,14,3,0,0,TAU);ctx.fill()}}}
+  for(const q of b.pap)esDibPapel(q.x,q.y,q.r+q.t*3,Math.min(1,(2.2-q.t)*2));
+  if(b.f3){for(const h of esHaces){ctx.save();ctx.translate(h.x,h.y);
+      if(h.k==='cabeza'){esDibCara(0,0,1,true);if(b.pegados>=2){ctx.strokeStyle='rgba(236,228,210,.7)';ctx.lineWidth=2;ctx.beginPath();ctx.arc(0,-16,22,0,TAU);ctx.stroke()}}
+      else{ctx.rotate(h.pegado?0:h.x/14);ctx.fillStyle=h.k==='cuerpo'?'#a88a58':'#c8a870';ctx.beginPath();ctx.ellipse(0,-12,h.k==='cuerpo'?16:12,12,0,0,TAU);ctx.fill();
+        ctx.strokeStyle='#7a6038';ctx.lineWidth=2;for(let i=-1;i<=1;i++){ctx.beginPath();ctx.moveTo(-10,-12+i*5);ctx.lineTo(10,-12+i*5);ctx.stroke()}
+        if(h.k==='brazo')esDibPluma(10,-12,1.2,.7);else{ctx.fillStyle='#ece4d2';ctx.fillRect(-6,-18,12,10)}}
+      ctx.restore()}
+    if(b.rehace>0){ctx.strokeStyle=`rgba(255,120,80,${.4+.4*Math.sin(time*30)})`;ctx.lineWidth=2;const H=esHaces.find(h=>h.k==='cabeza');if(H){ctx.beginPath();ctx.ellipse(H.x,fl-2,T*1.3,6,0,0,TAU);ctx.stroke()}}
+    ctx.restore();return}
+  // la sombra del clavado
+  if(b.st==='clavar'||b.st==='vuela'){ctx.fillStyle='rgba(0,0,0,.4)';ctx.beginPath();ctx.ellipse(b.tx,fl-2,T*1.1,5,0,0,TAU);ctx.fill();ctx.strokeStyle='rgba(255,120,80,.55)';ctx.lineWidth=2;ctx.stroke()}
+  const x=b.cx,y=b.fy,mue=b.st==='muerto';if(mue&&b.mt>1.2){ctx.restore();return}
+  ctx.translate(x,y);if(mue)ctx.rotate(Math.min(1.4,b.mt*1.6)*(b.face||1));ctx.scale(1.25,1.25);
+  flashOn(b);
+  const ag=b.st==='agacha',tira=b.st==='clavada',at=b.st==='aturdido';
+  // el palo
+  ctx.fillStyle='#5a4028';ctx.fillRect(-3,-T*1.2,6,T*1.2+(tira?6:0));
+  // el cuerpo de paja con su camisa de registro
+  const cy=ag?-T*.9:-T*1.9+(tira?Math.sin(time*30)*2:0)+(b.st==='clavar'?T*.3:0);
+  ctx.save();ctx.translate(0,cy);if(ag)ctx.rotate(b.face*.9);
+  ctx.fillStyle='#4a4a52';ctx.beginPath();ctx.moveTo(-15,-18);ctx.lineTo(15,-18);ctx.lineTo(12,22);ctx.lineTo(-12,22);ctx.closePath();ctx.fill();
+  ctx.fillStyle='#ece4d2';for(let i=0;i<3;i++)ctx.fillRect(-9+i*6,-12,4,16);
+  ctx.fillStyle='#c8a870';for(let i=0;i<5;i++){ctx.fillRect(-12+i*6,20,2,8+((i*3)%4))}
+  // los brazos (de molino en el aspa) con sus plumas
+  const ang=b.st==='aspa'?(b.ang||0):(ag?.6:0)+Math.sin(time*2)*.08;
+  for(const s of[-1,1]){ctx.save();ctx.translate(0,-12);ctx.rotate(ang+(s<0?Math.PI:0));ctx.fillStyle='#c8a870';ctx.fillRect(0,-4,T*(b.st==='aspa'?2.3:1.2),8);
+    esDibPluma(T*(b.st==='aspa'?2.3:1.2),0,Math.PI/2,ag?1.1:.9);ctx.restore()}
+  // la cabeza
+  esDibCara(ag?b.face*10:0,-20,1,at||b.st==='aspa'||b.st==='vuela');
+  if(at){ctx.fillStyle='#ffe0a0';ctx.font='bold 12px sans-serif';ctx.textAlign='center';ctx.fillText('✶',Math.sin(time*8)*10,-62)}
+  ctx.restore();
+  // escribiendo en el suelo (agachado)
+  if(ag){ctx.strokeStyle='rgba(60,60,70,.7)';ctx.lineWidth=1.5;ctx.beginPath();for(let i=0;i<5;i++){ctx.moveTo(b.face*(12+i*5),-3);ctx.lineTo(b.face*(14+i*5)+Math.sin(time*20+i)*2,-6)}ctx.stroke()}
+  flashOff();ctx.restore()}
+{const f0=clampCam;clampCam=function(){f0.apply(this,arguments);if(boss&&boss.alive&&boss.kind==='espantalistas'){cam.y=Math.min(H*T-VH,(ESA.suelo+1)*T-VH+70)}}}
 /* ---------- bucle ---------- */
 newGame();state='title';syncAudioUI();
 window._t={get,ZONES,ENEM,dest:()=>dest,quedan,coop:()=>coop,P1,P2,unirJ2,dejarJ2,golpear:q=>{golpeJ=q;return hurt(q.x+q.w/2+10)},hablar:(n,l,e)=>startTalk(n,l,e),pregunta,hit2:()=>hit2,down2:()=>down2,killBoss:()=>{if(boss&&boss.alive){boss.hp=0;killBoss()}},loadGame,newGame,setState:v=>state=v,getState:()=>state,talk:()=>talk,story:()=>story,msg:()=>msg,zone:()=>zone,interact:()=>0,openCron,openWard,toggleMap,openOpts,titleItems,pauseItems,aTitulo,TABS,NPCS,LANT,CHESTS,ECHO,ARENA,setPaused:v=>paused=v,optOpen:()=>optOpen,objective:typeof objective==='function'?objective:null};

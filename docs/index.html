@@ -24416,6 +24416,170 @@ function sdDibujar(b){
   if(!b.dormido&&b.alive){ctx.save();ctx.globalCompositeOperation='lighter';glow(sx,sy,46,'#ffd25a',mare?.35:.18);ctx.restore();light(sx,sy,70,.3,'#ffd890')}
   if(mare){for(let k=0;k<3;k++){const a=b.ojo*4+k*TAU/3;ctx.fillStyle='#ffe6a0';ctx.beginPath();ctx.arc(sx+Math.cos(a)*24,sy-24+Math.sin(a)*6,2.5,0,TAU);ctx.fill()}}
   if(b.dormido){ctx.fillStyle='rgba(255,240,200,.6)';ctx.font='14px serif';ctx.fillText('z',sx+18,sy-20-4*Math.sin(time*2))}}
+/* ---------- Pavesa · Capítulo I: la Sala de Clasificación, el camino largo hasta el Sin Destino ----------
+   Mapas más grandes (la autora: «llegar a los jefes es demasiado fácil»). Antes, del farol del Muelle de Cera al Palomar
+   Hundido había 27 casillas en línea recta. Ahora Hollín ha echado la reja del pasillo, y se llega por arriba, por la
+   vieja sala de reparto de la Estafeta, tallada en la roca de encima del muelle, con la mecánica del capítulo, las cartas:
+     · Una chimenea al final del muelle sube a la Sala de Clasificación. Por un buzón del techo baja una carta
+       certificada que flota entre dos alturas; un golpe la manda en línea recta hacia donde miras. En cada pared hay
+       un casillero arriba y otro abajo, cada uno con la placa de una facción. Bien entregada, se abre la trampilla del
+       oeste; mal entregada, el casillero devuelve el correo: un abanico de sobres que quema.
+     · Arriba, Los Casilleros Altos piden dos entregas, la carta va más deprisa, hay cera caliente en el suelo y las
+       placas cambian de sitio después de cada entrega. Al este, la trampilla del tubo del correo.
+     · El tubo baja hasta el pasillo del Palomar, ya del otro lado de la reja.
+   Es lo mismo que pide el Sin Destino, pero sin que nadie te pegue: se aprende antes de la pelea.
+   Unas 120 casillas en vez de 27. Las trampillas, una vez abiertas, se quedan abiertas. Al vencer al Sin Destino la reja
+   se descorre. Una partida vieja que ya estaba en el pasillo o en el Palomar sin haber bajado por el tubo descorre la
+   reja desde dentro. Lo tallado se esconde mientras se colocan escondites, pasadizos y llaves: ninguno se mueve. */
+const RP_CEL=[];
+const RP_P=[
+  {r:[131,Y(29),1,7],v:0,reja:1,ab:()=>!!(beaten.sindestino||dest.f.pv_reja),
+    aviso:['La reja del Palomar','La reja del pasillo se descorre. Ya no hace falta subir por la Sala de Clasificación.']},
+  {r:[101,Y(13),3,1],v:3,ab:()=>!!dest.f.pv_repA},     // la trampilla del oeste: al abrirse queda una repisa
+  {r:[132,Y(12),2,1],v:0,ab:()=>!!dest.f.pv_repB}];    // la trampilla del tubo del correo
+function rpTallar(){const antes=map.slice();
+  rect(101,Y(14),30,8,0);                                  // la Sala de Clasificación (suelo en la fila Y(22))
+  rect(126,Y(22),3,7,0);plat(126,Y(22),3);                 // la chimenea desde el final del muelle (arriba, una repisa: no se cae al perseguir la carta)
+  plat(126,Y(33),3);plat(126,Y(30),3);plat(126,Y(27),3);plat(126,Y(24),3);
+  plat(105,Y(19),3);plat(101,Y(16),3);                     // repisas hasta la trampilla del oeste
+  rect(101,Y(5),33,7,0);rect(101,Y(12),3,1,0);             // Los Casilleros Altos (suelo en Y(12)) y el hueco de la trampilla
+  for(const x of[111,112,113,120,121,122])set(x,Y(12),2);  // cera caliente en el suelo
+  rect(132,Y(13),2,17,0);                                  // el tubo del correo, hasta el pasillo del Palomar
+  for(const D of RP_P){const[x,y,w,h]=D.r;rect(x,y,w,h,1)}
+  RP_CEL.length=0;const ya=new Set();
+  for(let i=0;i<map.length;i++)if(map[i]!==antes[i]){RP_CEL.push(i,antes[i]);ya.add(i)}
+  for(const D of RP_P){const[x,y,w,h]=D.r;for(let j=y;j<y+h;j++)for(let i=x;i<x+w;i++){const n=j*W+i;if(!ya.has(n)){RP_CEL.push(n,antes[n]);ya.add(n)}}}}
+{const f0=buildMap;buildMap=function(){f0.apply(this,arguments);try{rpTallar()}catch(e){console.error(e)}chunks.clear();chunkLights.clear()}}
+const rpTapar=f0=>function(){const L=RP_CEL,ahora=[];for(let j=0;j<L.length;j+=2){ahora.push(map[L[j]]);map[L[j]]=L[j+1]}
+  try{return f0.apply(this,arguments)}finally{for(let j=0;j<L.length;j+=2)map[L[j]]=ahora[j/2]}};
+if(typeof ocultosCrear==='function')ocultosCrear=rpTapar(ocultosCrear);
+if(typeof pasCrear==='function')pasCrear=rpTapar(pasCrear);
+if(typeof capSecretos==='function')capSecretos=rpTapar(capSecretos);
+
+/* ---- las dos salas de reparto ---- */
+const RP_S=[
+  {k:'A',x0:101,x1:130,techo:Y(14),suelo:Y(22),need:1,bar:0,vel:.42,vida:14,flag:'pv_repA',cas0:[0,1,2,3],
+    tit:'La trampilla del oeste',txt:'Clac. En el techo del oeste, la trampilla de la Sala de Clasificación se abre hacia arriba.'},
+  {k:'B',x0:101,x1:133,techo:Y(5),suelo:Y(12),need:2,bar:1,vel:.62,vida:10,flag:'pv_repB',cas0:null,
+    tit:'La trampilla del tubo',txt:'Al este, la trampilla del tubo del correo cae hacia dentro. Abajo se oye aletear.'}];
+const rpBanda=(S,k)=>S.suelo*T-(k?3.7:.8)*T;
+const rpX0=S=>S.x0*T,rpX1=S=>(S.x1+1)*T,rpCx=S=>(S.x0+S.x1+1)/2*T;
+const rpHecha=S=>!!dest.f[S.flag];
+const rpJug=()=>typeof jugadores==='function'?jugadores().filter(q=>q&&!q.down):[p];
+function rpNuevas(){for(const S of RP_S){let c=S.cas0?S.cas0.slice():[0,1,2,3];
+    if(!S.cas0)for(let i=c.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[c[i],c[j]]=[c[j],c[i]]}
+    S.st={cas:c,ent:0,cert:null,cd:1.2,barT:0,dev:[]}}}
+rpNuevas();
+function rpCerca(S,l){const tx=(l.x+l.w/2)/T,ty=(l.y+l.h)/T;return tx>=S.x0-2&&tx<=S.x1+2&&ty>=S.techo-1&&ty<=S.suelo+1}
+function rpSala(S,dt){const s=S.st;s.barT=Math.max(0,s.barT-dt*1.5);
+  for(const d of s.dev){d.t+=dt;d.vy+=260*dt;d.x+=d.vx*dt;d.y+=d.vy*dt;d.a+=dt*8;if(d.t>.25)pegarPunto(d.x,d.y,12,d.x)}
+  s.dev=s.dev.filter(d=>d.t<2.6&&d.y<S.suelo*T-2&&d.x>rpX0(S)&&d.x<rpX1(S));
+  if(rpHecha(S)){s.cert=null;return}
+  const J=rpJug();if(!J.some(l=>rpCerca(S,l))){return}
+  // el buzón del techo suelta una carta certificada
+  if(!s.cert){s.cd-=dt;if(s.cd<=0){s.cert={x:rpCx(S),y:S.techo*T+6,st:'baja',fac:Math.floor(Math.random()*4),t:0,vida:S.vida,fase:Math.random()*TAU};sfx(1300,.06,'triangle',.02,900)}return}
+  const C=s.cert;C.t+=dt;
+  // los golpes: la carta sale en línea recta hacia donde mira la llama
+  if(C.st==='flota')for(const l of J){if(!(l.atk>0)||l.adir==='d')continue;const hs=l.hitSet||(l.hitSet=new Set());if(hs.has(C))continue;
+    let box=null;const o=p;p=l;try{box=atkBox()}catch(e){}finally{p=o}
+    if(box&&ov(box,{x:C.x-15,y:C.y-11,w:30,h:22})){hs.add(C);C.st='vuela';C.vx=(l.face||1)*760;snd('hit',true);burst(C.x,C.y,SD_FAC[C.fac][1],10,160);break}}
+  if(C.st==='baja'||C.st==='flota'){const v=C.st==='baja'?2:3,sn=Math.sin(C.t*.8*(S.vel/.42)+C.fase),w=Math.sign(sn)*Math.pow(Math.abs(sn),.35),
+      hi=rpBanda(S,1),lo=rpBanda(S,0),amp=(S.x1-S.x0+1)/2*T-4*T,
+      tx=rpCx(S)+Math.sin(C.t*S.vel+C.fase)*amp,ty=(hi+lo)/2-w*(lo-hi)/2;
+    C.x+=(tx-C.x)*Math.min(1,dt*v);C.y+=(ty-C.y)*Math.min(1,dt*v);
+    if(C.st==='baja'&&C.t>1.4)C.st='flota';
+    if(C.st==='flota'){C.vida-=dt;if(C.vida<=0){burst(C.x,C.y,'#8a7a60',14,120);flotar(C.x,C.y-24,'Se ha deshecho','#c8b898',13);s.cert=null;s.cd=2}}
+    return}
+  C.x+=C.vx*dt;
+  const lado=C.x<=rpX0(S)+12?-1:C.x>=rpX1(S)-12?1:0;if(!lado)return;
+  const alto=C.y<S.suelo*T-2.2*T?1:0,i=SD_CAS.findIndex(c=>c[0]===lado&&c[1]===alto),X=lado<0?rpX0(S):rpX1(S);s.cert=null;
+  if(s.cas[i]===C.fac){s.ent++;flotar(X-lado*60,C.y-20,'¡Entregada!','#ffe6a0',18);snd('chime');flash=Math.max(flash,.2);burst(X,C.y,SD_FAC[C.fac][1],26,240);
+    if(s.ent>=S.need){dest.f[S.flag]=1;sfx(660,.8,'sine',.06,1320);say(S.tit,S.txt,5);shake=Math.max(shake,4)}
+    else{s.cd=1.6;if(S.bar)sdBaraja(s);flotar(rpCx(S),S.techo*T+40,'Falta '+(S.need-s.ent),'#ffe6a0',15)}}
+  else{flotar(X-lado*70,C.y-20,'No es su casillero','#ffb0a0',15);sfx(160,.3,'sawtooth',.04,90);
+    for(let j=0;j<6;j++)s.dev.push({x:X-lado*14,y:C.y,vx:-lado*rnd(240,380),vy:rnd(-260,40),t:0,a:0});s.cd=3}}
+function rpPaso(dt){
+  for(const S of RP_S)rpSala(S,dt);
+  // la reja y las trampillas
+  for(const D of RP_P){const[x,y,w,h]=D.r;if(!D.ab())continue;
+    if(solid(get(x,y))&&get(x,y)!==D.v){rect(x,y,w,h,D.v);chunks.clear();chunkLights.clear();mapDirty=true;if(typeof veloSucio!=='undefined')veloSucio=true}
+    if(state==='play'&&!talk&&D.aviso&&!dest.f['rpa_'+x+'_'+y]){dest.f['rpa_'+x+'_'+y]=1;say(D.aviso[0],D.aviso[1],5)}}
+  for(const l of rpJug()){const tx=(l.x+l.w/2)/T,ty=(l.y+l.h)/T;
+    // por el tubo del correo se llega de verdad
+    if(tx>=132&&tx<134&&ty>Y(13)&&ty<=Y(29))dest.f.pv_tubo=1;
+    // una partida vieja que ya estaba en el pasillo o en el Palomar sin bajar por el tubo descorre la reja desde dentro
+    if(!dest.f.pv_tubo&&!dest.f.pv_reja&&!beaten.sindestino&&tx>=132&&tx<163&&ty>Y(17)&&ty<=Y(38))dest.f.pv_reja=1}
+  for(const t of RP_TAB){t.near=Math.abs(t.x*T+T/2-(p.x+p.w/2))<34&&Math.abs((t.y+1)*T-(p.y+p.h))<10;
+    if(t.near&&hit.u&&p.onG&&!talk){delete hit.u;snd('page');say(t.tit,t.t,7)}}}
+const RP_TAB=[
+  {x:124,y:Y(21),tit:'Un cartel de la Estafeta, con letra de oficina',t:'«Sala de Clasificación. Cada carta, a su casillero: un golpe y sale derecha hacia donde mires. Los de arriba y los de abajo no son de la misma facción. Bien entregada, se abre la trampilla del oeste. Mal entregada, vuelve con todo el correo.»'},
+  {x:105,y:Y(11),tit:'Otro cartel, más torcido',t:'«Casilleros Altos. Dos entregas abren la trampilla del tubo. Aquí las placas se cambian de sitio después de cada entrega: mira antes de pegar. Y no pises la cera.» Debajo, a lápiz: «¿Quién cambia las placas? — H.»'}];
+function rpDibujar(){if(cam.y>Y(38)*T||cam.y+VH<Y(4)*T||cam.x>136*T||cam.x+VW<98*T)return;
+  for(const S of RP_S){const s=S.st,hecha=rpHecha(S);
+    // el buzón del techo
+    const bx=rpCx(S),by=S.techo*T;ctx.fillStyle='#120d08';ctx.fillRect(bx-22,by,44,8);ctx.strokeStyle='#8a6a3a';ctx.lineWidth=2;ctx.strokeRect(bx-22,by,44,8);
+    // los casilleros de las paredes, con la placa de su facción
+    SD_CAS.forEach(([lado,alto],i)=>{const X=lado<0?rpX0(S):rpX1(S),y=rpBanda(S,alto),f=s.cas[i],gir=s.barT>0?Math.abs(Math.cos(s.barT*Math.PI)):1;
+      ctx.fillStyle='#1a140e';ctx.fillRect(lado<0?X:X-14,y-16,14,32);ctx.strokeStyle='#6a5438';ctx.lineWidth=2;ctx.strokeRect(lado<0?X:X-14,y-16,14,32);
+      const px=X-lado*28;ctx.save();ctx.translate(px,y-30);ctx.scale(gir,1);ctx.fillStyle='#3a2c1e';ctx.beginPath();ctx.roundRect(-14,-10,28,20,4);ctx.fill();
+      ctx.strokeStyle=SD_FAC[f][1];ctx.lineWidth=1.5;ctx.stroke();ctx.restore();if(gir>.3)sdSimbolo(f,px,y-30,1,SD_FAC[f][1]);
+      ctx.save();ctx.globalCompositeOperation='lighter';glow(px,y-30,22,SD_FAC[f][1],hecha?.06:.12);ctx.restore();
+      if(hecha)sdSobre(lado<0?X+7:X-7,y,0,.7,'#e8dcc0','#7a6a50','#a83a2a')});
+    for(const d of s.dev)sdSobre(d.x,d.y,d.a,1.1,'#ffd0b0','#8a3a2a','#ff6a4a');
+    const C=s.cert;if(C){const pu=.5+.5*Math.sin(time*6);ctx.save();ctx.globalCompositeOperation='lighter';glow(C.x,C.y,30,SD_FAC[C.fac][1],.25+.15*pu);ctx.restore();
+      sdSobre(C.x,C.y,C.st==='vuela'?0:Math.sin(C.t*3)*.15,1.9,'#fff6e0','#6a5438',null);sdSimbolo(C.fac,C.x,C.y+1,1.15,SD_FAC[C.fac][1]==='#f2dcae'?'#b08850':SD_FAC[C.fac][1]);
+      if(C.st==='flota'&&C.vida<4&&Math.sin(time*14)>0){ctx.strokeStyle='#ff8a6a';ctx.lineWidth=1.5;ctx.strokeRect(C.x-16,C.y-12,32,24)}}}
+  // la cera caliente del suelo de los Casilleros Altos
+  ctx.save();ctx.globalCompositeOperation='lighter';for(const x of[112,121]){const f=.5+.5*Math.sin(time*2.1+x);glow(x*T+16,Y(12)*T+4,40,'#ffb050',.1+.07*f)}ctx.restore();
+  // la reja (barrotes de hierro) y las trampillas (madera con un sobre de latón)
+  for(const D of RP_P){const[x,y,w,h]=D.r;if(!solid(get(x,y))||get(x,y)===D.v)continue;const X=x*T,Yp=y*T,Wp=w*T,Hp=h*T;ctx.save();
+    if(D.reja){ctx.fillStyle='rgba(10,8,6,.55)';ctx.fillRect(X,Yp,Wp,Hp);ctx.strokeStyle='#5a5048';ctx.lineWidth=4;
+      for(let i=0;i<3;i++){const bx=X+5+i*11;ctx.beginPath();ctx.moveTo(bx,Yp);ctx.lineTo(bx,Yp+Hp);ctx.stroke()}
+      ctx.lineWidth=3;for(let j=1;j<h;j+=2){ctx.beginPath();ctx.moveTo(X,Yp+j*T+T/2);ctx.lineTo(X+Wp,Yp+j*T+T/2);ctx.stroke()}
+      ctx.fillStyle='#8a7a5a';ctx.beginPath();ctx.roundRect(X+6,Yp+Hp*.45,20,14,3);ctx.fill();ctx.fillStyle='#2a2018';ctx.fillRect(X+14,Yp+Hp*.45+4,4,6)}
+    else{ctx.fillStyle='#5a3e24';ctx.fillRect(X+1,Yp,Wp-2,Hp);ctx.strokeStyle='#2a1c10';ctx.lineWidth=2;ctx.strokeRect(X+1,Yp,Wp-2,Hp);
+      for(let i=1;i<w;i++){ctx.beginPath();ctx.moveTo(X+i*T,Yp);ctx.lineTo(X+i*T,Yp+Hp);ctx.stroke()}
+      sdSobre(X+Wp/2,Yp+Hp/2,0,1,'#c8a050','#6a4a20','#a83a2a')}
+    ctx.restore()}
+  for(const tb of RP_TAB){const X=tb.x*T+T/2,Yb=(tb.y+1)*T;ctx.save();ctx.fillStyle='#3a3026';ctx.fillRect(X-1,Yb-20,2,20);
+    ctx.fillStyle='#e8dcc0';ctx.strokeStyle='#5a4630';ctx.lineWidth=1.5;ctx.beginPath();ctx.roundRect(X-14,Yb-38,28,18,2);ctx.fill();ctx.stroke();
+    ctx.fillStyle='rgba(80,60,40,.7)';for(let i=0;i<3;i++)ctx.fillRect(X-9,Yb-34+i*4,18-i*4,1.4);ctx.restore();
+    if(tb.near&&state==='play')prompts.push([X,Yb-62,'↑  leer'])}}
+{const f0=newGame;newGame=function(){const r=f0.apply(this,arguments);try{rpNuevas()}catch(e){}return r}}
+{const f0=loadGame;loadGame=function(){const r=f0.apply(this,arguments);try{rpNuevas()}catch(e){}return r}}
+// al caer, la carta en el aire y el correo devuelto se deshacen (las placas se quedan como estaban)
+{const f0=respawn;respawn=function(){const r=f0.apply(this,arguments);try{for(const S of RP_S){S.st.cert=null;S.st.dev=[];S.st.cd=1.2}}catch(e){}return r}}
+setTimeout(()=>{
+  {const f0=step;step=function(dt){const r=f0.apply(this,arguments);if(state==='play'&&!paused&&!mapOpen)try{rpPaso(dt)}catch(e){console.error(e)}return r}}
+  {const f0=drawEnemies;drawEnemies=function(){try{rpDibujar()}catch(e){console.error(e)}return f0.apply(this,arguments)}}
+  const tema=(k,pal,mus)=>{PAL[k]=pal;PR[k]={};for(const c in pal)PR[k][c]=h2r(pal[c]);
+    if(PR[k].dark&&PR[k].fog){const d=PR[k].dark,fg=PR[k].fog;PR[k].dark=[0,1,2].map(i=>Math.round(d[i]*.72+fg[i]*.28))}
+    THEMES[k]=mus;if(typeof ZSIG!=='undefined')ZSIG[k]=ZSIG.raiz||ZSIG.umbral;if(typeof FAM_Z!=='undefined')FAM_Z[k]='nido'};
+  tema('pvreparto',{skyT:'#42341f',skyB:'#100b06',far:'#3a2c1a',mid:'#271d12',near:'#16100a',fog:'#ecd2a0',ray:'#fff2d0',dark:'#060403',moss:'#f2dcae',rim:'#6e5434',acc:'#ffcf6a'},
+    {root:52,sc:'lyd',bpm:72,ch:[[0,2,4],[1,3,5],[4,6,8],[3,5,7]],mel:'pluck',den:.2,bass:'walk',pad:.05});
+  tema('pvcasilleros',{skyT:'#3a2a24',skyB:'#0d0807',far:'#34241e',mid:'#241814',near:'#150e0b',fog:'#e4b890',ray:'#ffe8d0',dark:'#050302',moss:'#e8c8a0',rim:'#664436',acc:'#ffb860'},
+    {root:47,sc:'aeo',bpm:88,ch:[[0,2,4],[5,7,9],[3,5,7],[4,6,8]],mel:'flute',den:.16,bass:'pulse',pad:.07,echo:1});
+  ZONES.push(['La Sala de Clasificación',100,Y(14),32,9,'pvreparto'],['Los Casilleros Altos',100,Y(5),35,8,'pvcasilleros'],['El Tubo del Correo',131,Y(13),4,17,'pvcasilleros']);
+  ENEM.push(['c',112,Y(21)],['f',117,Y(8)]);
+  // el objetivo: la reja está echada, se sube por la Sala de Clasificación
+  {const f0=pvObjetivo;pvObjetivo=function(){const r=f0.apply(this,arguments);
+    if(Array.isArray(r)&&r[0]&&r[0].startsWith('Baja al Muelle')&&!dest.f.pv_reja&&!beaten.sindestino){
+      const z=p.y/T;
+      if(!dest.f.pv_repA)return z<Y(23)?['Manda la carta de un golpe al casillero de su facción: se abre la trampilla del oeste',115,Y(21)]
+        :['La reja del Palomar está echada: sube por la chimenea del final del muelle, a la Sala de Clasificación',127,Y(28)];
+      if(!dest.f.pv_repB)return z<Y(13)?['Entrega dos cartas en los Casilleros Altos: se abre la trampilla del tubo',117,Y(11)]
+        :['Sube por la trampilla del oeste de la Sala de Clasificación, a los Casilleros Altos',102,Y(15)];
+      return z<Y(13)?['Baja por la trampilla del tubo del correo, al este: da al pasillo del Palomar',132,Y(11)]
+        :['Sube a los Casilleros Altos y baja por el tubo del correo, al Palomar Hundido',127,Y(28)]}
+    return r}}
+  const C=CAPS.find(c=>c.id==='pv1');if(!C||!C.vecino||!C.vecino.lineas)return;
+  {const f0=C.vecino.lineas;C.vecino.lineas=function(){const r=f0.apply(this,arguments);
+    if(Array.isArray(r)&&r[0]&&(r[0].startsWith('Baja por el Muelle')||r[0].startsWith('¡Eh!'))&&!beaten.sindestino&&!dest.f.pv_reja&&!dest.f.pv_repB)
+      return[...r,'Ah, y la reja del pasillo del Palomar la eché yo. Por si acaso. Por si la bandada se aburría y subía.',
+        'Para llegar, sube por la chimenea del final del muelle: da a la vieja Sala de Clasificación. Allí aún bajan cartas por el buzón.',
+        'Mándalas de un golpe a su casillero y se abren las trampillas. Así practicas. Que luego, con la bandada encima, no hay quien piense.'];
+    return r}}
+},0);
 /* ---------- Historia de Tea · Capítulo I: El Vivero de la Raíz ----------
    La Raíz no fundía sus velas: las criaba. En el Vivero plantaba pabilos en macetas de barro y los regaba con sebo
    tibio hasta que prendían solos. Lo torcido se podaba y lo mezclado se arrancaba. Cuando la Raíz se fue, el Vivero

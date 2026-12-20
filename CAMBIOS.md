@@ -15,6 +15,13 @@ Las versiones para descargar están en [Releases](https://github.com/ComandersX/
 
 Cambios que ya se pueden probar en la web y que entrarán en la próxima versión para Windows y móvil.
 
+**Nuevo (Pavesa, capítulo I: la Sala de Clasificación, un camino más largo hasta el Sin Destino)**
+- Hollín ha echado la reja del pasillo del Palomar Hundido hasta que venzas al Sin Destino. Del farol del Muelle de Cera al Palomar ya no hay 27 casillas en línea recta, sino unas 115, por la vieja sala de reparto de la Estafeta, tallada en la roca de encima del muelle.
+- Se usa la mecánica del capítulo, las cartas. Una chimenea al final del muelle sube a la Sala de Clasificación: por un buzón del techo baja una carta certificada que flota entre dos alturas, y un golpe la manda derecha hacia donde miras. Cada pared tiene un casillero arriba y otro abajo, con la placa de una facción. Bien entregada, se abre la trampilla del oeste; mal entregada, el casillero devuelve un abanico de sobres que quema.
+- Arriba, Los Casilleros Altos piden dos entregas: la carta va más deprisa, hay cera caliente en el suelo y las placas cambian de sitio después de cada entrega. Luego, la trampilla del tubo del correo baja hasta el pasillo del Palomar, ya del otro lado de la reja. Es lo mismo que pide el Sin Destino, pero se aprende antes de la pelea.
+- Las trampillas, una vez abiertas, se quedan abiertas. Al vencer al Sin Destino, la reja se descorre. Si una partida guardada ya estaba en el pasillo o en el Palomar, la reja se abre desde dentro. Ningún escondite cambia de sitio.
+- Cada sala tiene su música y su paleta, carteles para leer, la guía al día y frases nuevas de Hollín.
+
 **Nuevo (capítulo XIII: el Ramal de Socorro, un camino más largo hasta el Guardagujas)**
 - La bajada de Las Cocheras a la Placa Giratoria tiene la losa echada hasta vencer al Guardagujas. Para llegar hay que ir por el Ramal de Socorro: por un agujero al final de Las Cocheras se cae a un túnel donde espera una dresina. Del farol de Las Cocheras a la puerta de la Placa hay ahora unas 164 casillas (antes, 32).
 - Se usa la mecánica del capítulo, la vía. El ramal va al oeste hasta El Cambio Ciego, donde la vía sube a un apartadero y la dresina vuelve sola. La aguja empieza con la luz ámbar, que la devuelve por donde vino: hay que golpear la palanca hasta que se ponga verde. Abajo, La Vía de la Carbonilla vuelve al este por encima de un foso de carbonilla ardiendo que sólo se cruza en dresina.

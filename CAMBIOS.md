@@ -15,6 +15,15 @@ Las versiones para descargar están en [Releases](https://github.com/ComandersX/
 
 Cambios que ya se pueden probar en la web y que entrarán en la próxima versión para Windows y móvil.
 
+**Nuevo (capítulo XIII: el Ramal de Socorro, un camino más largo hasta el Guardagujas)**
+- La bajada de Las Cocheras a la Placa Giratoria tiene la losa echada hasta vencer al Guardagujas. Para llegar hay que ir por el Ramal de Socorro: por un agujero al final de Las Cocheras se cae a un túnel donde espera una dresina. Del farol de Las Cocheras a la puerta de la Placa hay ahora unas 164 casillas (antes, 32).
+- Se usa la mecánica del capítulo, la vía. El ramal va al oeste hasta El Cambio Ciego, donde la vía sube a un apartadero y la dresina vuelve sola. La aguja empieza con la luz ámbar, que la devuelve por donde vino: hay que golpear la palanca hasta que se ponga verde. Abajo, La Vía de la Carbonilla vuelve al este por encima de un foso de carbonilla ardiendo que sólo se cruza en dresina.
+- Si caes, la dresina vuelve a su sitio. Una tablilla y Balasto explican el cambio, y la guía dice adónde ir. Cada tramo nuevo tiene su música.
+- Al vencer al Guardagujas, la losa se abre. Una partida que ya estaba en la Placa empuja la losa desde abajo. Escondites, pasadizos y llaves siguen en su sitio; el túnel pasa por debajo del escondite enterrado de Las Cocheras.
+
+**Arreglado**
+- Ir subida en una dresina o en el montacargas contaba como estar en el aire, y al cruzar el Viaducto se podía ganar la prenda «Llama de Polilla» sin saltar.
+
 **Cambiado (dos faroles que se libraban de la regla del guardián)**
 - El farol de La Antesala del Vaciado (la Ceroplasta) y el del rellano del Faro de Escarcha (la Carambanera, en la secuela de Pavesa) ya no prenden hasta vencer a su guardián. Se libraban porque, al medir los caminos, las compuertas de los dobles y el hielo contaban como pared, y parecían faroles aislados.
 - Al caer, ahora se vuelve al farol del Almacén de Bustos, y hay que repetir Las Dos Manos con los dobles (de 10 a 88 casillas hasta la puerta). O se vuelve a la Cueva del Hielo Azul, y hay que derretir otra vez los muros y los peldaños del faro (de 2 a 58).

@@ -13766,7 +13766,8 @@ function logrosTick(dt){
   const nada=!['l','r','u','d','j','a','s','h'].some(k=>down[k]);
   c.quieta=cerca&&nada&&p.onG&&Math.abs(p.vx)<5?(c.quieta||0)+dt:0;c.quietaMax=Math.max(c.quietaMax||0,c.quieta);
   // en el aire, kilómetros, embestidas, saltos de pared
-  c.enAire=p.onG?0:(c.enAire||0)+dt;c.aireMax=Math.max(c.aireMax||0,c.enAire);
+  // subida en una dresina o en el montacargas no cuenta como estar en el aire
+  c.enAire=p.onG||p._vn?0:(c.enAire||0)+dt;c.aireMax=Math.max(c.aireMax||0,c.enAire);
   c.dist=(c.dist||0)+Math.abs(p.vx)*dt/T;
   if(p.dash>0&&rlDash<=0){c.emb=(c.emb||0)+1;if(boss&&boss.alive)boss._emb=(boss._emb||0)+1}rlDash=p.dash;
   if(rlWc>0&&!p.wcoy&&!p.onG&&p.vy<-200){c.pared=(c.pared||0)+1;c.paredMax=Math.max(c.paredMax||0,c.pared)}
@@ -22084,6 +22085,103 @@ function c13Decorado(){
     ctx.fillStyle='#2a2422';ctx.fillRect(X-2,Y-110,4,110);ctx.fillStyle='#1a1614';ctx.fillRect(X-8,Y-120,16,16);ctx.fillStyle='rgba(255,80,40,.25)';ctx.beginPath();ctx.arc(X,Y-112,4,0,TAU);ctx.fill()}
   ctx.restore()}
 {const f0=drawEnemies;drawEnemies=function(){try{c13Decorado()}catch(e){}return f0.apply(this,arguments)}}
+/* ---------- Capítulo XIII: el Ramal de Socorro, el camino largo hasta el Guardagujas ----------
+   Mapas más grandes (la autora: «llegar a los jefes es demasiado fácil»). Antes, del farol de Las Cocheras a la Placa
+   Giratoria se bajaba en línea recta, a 32 casillas. Ahora la bajada tiene la losa echada hasta vencer al Guardagujas, y
+   hay que ir por el Ramal de Socorro, tallado en la roca de debajo de Las Cocheras, con la mecánica del capítulo, la vía:
+     · Por un agujero al final de Las Cocheras se cae al ramal, donde espera una dresina.
+     · El ramal va al oeste (lejos de la Placa) hasta El Cambio Ciego: la vía sube a un apartadero, la dresina vuelve sola,
+       y la aguja decide si sigue abajo o vuelve por donde vino. Empieza echada hacia atrás: hay que golpear su palanca.
+     · Abajo, La Vía de la Carbonilla vuelve al este por encima de un foso de carbonilla ardiendo (sólo se cruza en
+       dresina) hasta la bajada de la Placa.
+   Unas 180 casillas en vez de 32. Si caes, la dresina vuelve a su sitio. Al vencer al Guardagujas la losa se abre.
+   Una partida vieja que ya estaba en la Placa sin haber pasado por el ramal empuja la losa desde abajo. Lo tallado se
+   esconde mientras se colocan escondites, pasadizos y llaves: ninguno cambia de sitio en las partidas guardadas. El
+   túnel de arriba va por debajo del escondite enterrado de Las Cocheras (filas 698–700), sin tocarlo. */
+const SO_CEL=[];
+const SO_P=[{r:[230,697,4,1],ab:()=>!!(beaten.guardagujas||dest.f.c13_losa),
+  aviso:['La losa de la bajada','Desde abajo, la losa de la bajada de la Placa cede. Ya no hace falta dar la vuelta por el Ramal de Socorro.']}];
+function soTallar(){const antes=map.slice();
+  rect(227,697,2,1,0);rect(226,698,3,3,0);               // el agujero al final de Las Cocheras y su pozo
+  rect(164,701,65,4,0);                                   // El Ramal de Socorro (suelo en la fila 705)
+  c13Rampa(164,705,154,708,4);                            // baja al cambio
+  c13Rampa(154,708,142,705,5);rect(138,701,6,4,0);        // el apartadero del cambio de sentido
+  c13Rampa(154,708,164,711,4);                            // y sigue bajando
+  rect(164,707,65,4,0);rect(229,707,1,4,0);               // La Vía de la Carbonilla, hasta la bajada de la Placa
+  rect(168,711,52,1,0);for(let x=168;x<220;x++)set(x,712,2);   // el foso de carbonilla ardiendo
+  plat(226,702,1);plat(226,699,1);                        // repisas a un lado del pozo, para volver a subir (al caer no estorban)
+  plat(139,702,3);                                        // y una en el apartadero
+  for(const D of SO_P){const[x,y,w,h]=D.r;rect(x,y,w,h,1)}
+  SO_CEL.length=0;const ya=new Set();
+  for(let i=0;i<map.length;i++)if(map[i]!==antes[i]){SO_CEL.push(i,antes[i]);ya.add(i)}
+  for(const D of SO_P){const[x,y,w,h]=D.r;for(let j=y;j<y+h;j++)for(let i=x;i<x+w;i++){const n=j*W+i;if(!ya.has(n)){SO_CEL.push(n,antes[n]);ya.add(n)}}}}
+{const f0=buildMap;buildMap=function(){f0.apply(this,arguments);try{soTallar()}catch(e){console.error(e)}chunks.clear();chunkLights.clear()}}
+const soTapar=f0=>function(){const L=SO_CEL,ahora=[];for(let j=0;j<L.length;j+=2){ahora.push(map[L[j]]);map[L[j]]=L[j+1]}
+  try{return f0.apply(this,arguments)}finally{for(let j=0;j<L.length;j+=2)map[L[j]]=ahora[j/2]}};
+if(typeof ocultosCrear==='function')ocultosCrear=soTapar(ocultosCrear);
+if(typeof pasCrear==='function')pasCrear=soTapar(pasCrear);
+if(typeof capSecretos==='function')capSecretos=soTapar(capSecretos);
+
+/* ---- la vía del ramal: tres tramos, una aguja y una dresina ---- */
+vnVia('so1',[[228,705],[164,705],[154,708]],{fin:{t:'so2',en:'ini'}});
+vnVia('so2',[[154,708],[142,705]],{ini:{sw:'agSo',op:[{t:'so3',en:'ini'},{t:'so1',en:'fin'}]}});
+vnVia('so3',[[154,708],[164,711],[228,711]],{ini:{t:'so2',en:'ini'},puente:[168,220,711,712]});
+{const a=vnAguja('agSo',150.6,707.15,[154,708],1);a.op=VN_T.so2.ini.op;}
+const SO_D=vnCoche({k:'dresina',t:'so1',s:3*T});
+function soPoner(){vnSoltar(SO_D);SO_D.t=SO_D.home.t;SO_D.s=SO_D.home.s;SO_D.d=1;SO_D.v=0;vnPonPos(SO_D);SO_D.px=SO_D.sx;SO_D.py=SO_D.sy;VN_SW.agSo.st=1}
+{const f0=newGame;newGame=function(){const r=f0.apply(this,arguments);try{soPoner()}catch(e){}return r}}
+{const f0=loadGame;loadGame=function(){const r=f0.apply(this,arguments);try{soPoner()}catch(e){}return r}}
+// al caer, la dresina vuelve a su sitio (si nadie va en ella); la aguja se queda como la dejaste
+{const f0=respawn;respawn=function(){const r=f0.apply(this,arguments);try{if(!vnRiders(SO_D).length){vnSoltar(SO_D);SO_D.t=SO_D.home.t;SO_D.s=SO_D.home.s;SO_D.d=1;SO_D.v=0;vnPonPos(SO_D);SO_D.px=SO_D.sx;SO_D.py=SO_D.sy}}catch(e){}return r}}
+
+const SO_TAB=[{x:225,y:704,tit:'Un parte de servicio, clavado en la roca',t:'«Ramal de socorro. Al fondo, el cambio sube a un apartadero y la dresina vuelve sola. Luz ámbar: vuelve por donde vino. Luz verde: sigue abajo, hacia la Placa. La palanca se cambia de un golpe.»'}];
+function soPaso(dt){
+  for(const D of SO_P){const[x,y,w,h]=D.r;if(!D.ab())continue;
+    if(solid(get(x,y))){rect(x,y,w,h,0);chunks.clear();chunkLights.clear();mapDirty=true;if(typeof veloSucio!=='undefined')veloSucio=true}
+    if(state==='play'&&!talk&&D.aviso&&!dest.f['soa_'+x+'_'+y]){dest.f['soa_'+x+'_'+y]=1;say(D.aviso[0],D.aviso[1],5)}}
+  const J=typeof jugadores==='function'?jugadores().filter(q=>q&&!q.down):[p];
+  for(const l of J){const tx=(l.x+l.w/2)/T,ty=(l.y+l.h)/T;
+    // por la Vía de la Carbonilla se llega de verdad
+    if(tx>=164&&tx<229&&ty>706&&ty<=712)dest.f.c13_so=1;
+    // una partida vieja que ya estaba abajo sin pasar por el ramal empuja la losa desde abajo
+    if(!dest.f.c13_so&&!dest.f.c13_losa&&!beaten.guardagujas&&tx>=229&&tx<268&&ty>697&&ty<=712)dest.f.c13_losa=1}
+  for(const t of SO_TAB){t.near=Math.abs(t.x*T+T/2-(p.x+p.w/2))<34&&Math.abs((t.y+1)*T-(p.y+p.h))<10;
+    if(t.near&&hit.u&&p.onG&&!talk&&!p._vn){delete hit.u;snd('page');say(t.tit,t.t,7)}}}
+function soDibujar(){if(cam.y>715*T||cam.y+VH<694*T||cam.x>236*T||cam.x+VW<134*T)return;
+  for(const tb of SO_TAB){const X=tb.x*T+T/2,Y=(tb.y+1)*T;ctx.save();ctx.fillStyle='#3a3026';ctx.fillRect(X-1,Y-20,2,20);
+    ctx.fillStyle='#d8ccb0';ctx.strokeStyle='#4a3c2c';ctx.lineWidth=1.5;ctx.beginPath();ctx.roundRect(X-13,Y-38,26,18,2);ctx.fill();ctx.stroke();
+    ctx.fillStyle='rgba(70,56,40,.7)';for(let i=0;i<3;i++)ctx.fillRect(X-8,Y-34+i*4,16-i*3,1.4);ctx.restore();
+    if(tb.near&&state==='play')prompts.push([X,Y-62,'↑  leer'])}
+  // la losa de la bajada, cerrada: piedra con un aro de hierro
+  for(const D of SO_P){const[x,y,w,h]=D.r;if(!solid(get(x,y)))continue;const X=x*T,Yp=y*T,Wp=w*T,Hp=h*T;ctx.save();
+    ctx.fillStyle='#3a3430';ctx.fillRect(X+1,Yp,Wp-2,Hp);ctx.strokeStyle='#15110e';ctx.lineWidth=2;ctx.strokeRect(X+1,Yp,Wp-2,Hp);
+    ctx.beginPath();ctx.moveTo(X+Wp*.35,Yp);ctx.lineTo(X+Wp*.45,Yp+Hp);ctx.stroke();
+    ctx.strokeStyle='#7a6a58';ctx.lineWidth=3;ctx.beginPath();ctx.ellipse(X+Wp/2,Yp+Hp*.45,9,5,0,0,TAU);ctx.stroke();ctx.restore()}
+  // el resplandor del foso de carbonilla
+  if(cam.y+VH>705*T){ctx.save();ctx.globalCompositeOperation='lighter';for(let x=170;x<220;x+=4){const f=.5+.5*Math.sin(time*2.3+x*.7);glow(x*T+16,712*T,46,'#ff5a18',.1+.08*f)}ctx.restore()}}
+setTimeout(()=>{
+  {const f0=step;step=function(dt){const r=f0.apply(this,arguments);if(state==='play'&&!paused&&!mapOpen)try{soPaso(dt)}catch(e){console.error(e)}return r}}
+  {const f0=drawEnemies;drawEnemies=function(){try{soDibujar()}catch(e){console.error(e)}return f0.apply(this,arguments)}}
+  const tema=(k,pal,mus)=>{PAL[k]=pal;PR[k]={};for(const c in pal)PR[k][c]=h2r(pal[c]);
+    if(PR[k].dark&&PR[k].fog){const d=PR[k].dark,fg=PR[k].fog;PR[k].dark=[0,1,2].map(i=>Math.round(d[i]*.72+fg[i]*.28))}
+    THEMES[k]=mus;if(typeof ZSIG!=='undefined')ZSIG[k]=ZSIG.raiz||ZSIG.umbral;if(typeof FAM_Z!=='undefined')FAM_Z[k]='piedra'};
+  tema('socorro',{skyT:'#1a1816',skyB:'#050404',far:'#24201c',mid:'#181512',near:'#0e0c0a',fog:'#9a9086',ray:'#e8e0d6',dark:'#020202',moss:'#7a7066',rim:'#36302a',acc:'#e8c070'},
+    {root:41,sc:'mix',bpm:80,ch:[[0,2,4],[4,6,8],[3,5,7],[0,2,4]],mel:'pluck',den:.1,bass:'walk',pad:.1,choir:.06});
+  tema('carbonilla',{skyT:'#2a140a',skyB:'#080302',far:'#361a0e',mid:'#261208',near:'#170a04',fog:'#e07a3a',ray:'#ffd0a0',dark:'#050201',moss:'#b0582c',rim:'#5c2a12',acc:'#ff9a40'},
+    {root:38,sc:'phr',bpm:104,ch:[[0,2,4],[1,3,5],[4,6,8],[0,2,4]],mel:'saw',den:.12,bass:'pulse',pad:.08,choir:.1});
+  ZONES.push(['El Ramal de Socorro',164,698,66,8,'socorro'],['El Cambio Ciego',136,699,28,13,'socorro'],['La Vía de la Carbonilla',164,706,66,7,'carbonilla']);
+  ENEM.push(['f',196,703],['f',186,709],['f',208,709]);
+  const C=CAPS.find(c=>c.id==='c13');if(!C)return;
+  {const f0=C.objetivo;C.objetivo=function(){const r=f0.apply(this,arguments);
+    if(Array.isArray(r)&&r[0]&&r[0].startsWith('Al este de Las Cocheras')&&!dest.f.c13_so&&!dest.f.c13_losa)
+      return VN_SW.agSo.st&&p.x/T<166&&p.y/T>698?['En El Cambio Ciego, golpea la palanca: con la luz verde la dresina sigue abajo',151,707]:['La bajada a la Placa tiene la losa echada: baja por el agujero al final de Las Cocheras, al Ramal de Socorro',227,700];
+    return r}}
+  if(C.vecino&&C.vecino.lineas){const f0=C.vecino.lineas;C.vecino.lineas=function(){const r=f0.apply(this,arguments);
+    if(Array.isArray(r)&&r[0]&&r[0].startsWith('Tres vagones sellados')&&!beaten.guardagujas&&!dest.f.c13_so&&!dest.f.c13_losa)
+      return[...r,'Y otra cosa: la bajada a la Placa la han tapado con una losa. Queda el Ramal de Socorro, por un agujero al final de Las Cocheras. Abajo hay una dresina.',
+        'Al fondo del ramal hay un cambio ciego. Si la luz está ámbar, la dresina vuelve por donde vino. Golpea la palanca hasta que se ponga verde.'];
+    return r}}
+},0);
 /* ---------- Capítulo XIV: La Calamita ----------
    La Vía Negra no acababa en los hornos. Antes, al final de la vía, el Consejo descargaba las llamas embreadas en un
    muelle y las pasaba, de una en una, por delante de la Calamita: una veta de piedra imán tan grande como una montaña.

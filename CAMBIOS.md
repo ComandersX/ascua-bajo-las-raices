@@ -44,13 +44,15 @@ Cambios que ya se pueden probar en la web y que entrarán en la próxima versió
 - **El mapa crece hacia abajo** (de 1000 a 1084 filas). Las mazmorras, que van debajo de todo, bajan con él.
 
 **Arreglado**
-- Historia de Pavesa, capítulo III: después de vencer a la Yesquera ya se puede volver a subir. Desde la Vía Baja hay dos escalones nuevos hacia el hueco de los Talleres (antes la primera repisa quedaba a 8 casillas del suelo), y en el Pozo de las Mechas las repisas están cada 3 casillas en vez de 4, que se llegaba por un pelo.
+- **Historia de Pavesa, capítulo III: después de vencer a la Yesquera ya se puede volver a subir.** Desde la Vía Baja hay dos escalones nuevos hacia el hueco de los Talleres (antes la primera repisa quedaba a 8 casillas del suelo), y en el Pozo de las Mechas las repisas están cada 3 casillas en vez de 4, que se llegaba por un pelo.
 - **Unos «rayos» cruzaban el Rellano de las Tres en las partidas de Pavesa y de Tea.** Era la cuerda del cabrestante del pozo del capítulo XI, que se seguía dibujando aunque en esas partidas el pozo está tapiado. Ahora sólo se ve con el pozo abierto.
 - **La llama que lleva la IA siempre viene a reavivarte.** Si caes, va a tu lado antes que a cualquier otra cosa, aunque esté en mitad de una escena. Y si en dos segundos y medio no llega (otra plataforma, un hueco, una pared), el hilo de luz la lleva junto a tu rescoldo.
 - **El aviso de las puertas cerradas ya no molesta.** Durante un combate con un guardián no sale. El letrero «↑ abrir» sólo aparece si llevas la llave, y el aviso de que falta la llave sale como mucho una vez cada medio minuto, nunca al golpear hacia arriba.
 - **El consejo «tu cuaderno» ya no sale a todas horas.** Sólo aparece unos segundos cuando el cuaderno recibe algo nuevo.
 
 **Nuevo**
+- **La Yesquera, mucho más llamativa.** Ahora es más grande, un cofre de madera tallada con herrajes de latón y una placa con cara: ojos de brasa que parpadean, cejas que se fruncen y una boca de rejilla con el fuego dentro. Anda sobre un trípode de patas articuladas, el brazo de hierro gira en un hombro de engranaje y la tapa de cúpula se abre con la yesca ardiendo dentro. En la segunda mitad se le abren grietas de fuego, y chamuscada le dan vueltas los ojos y echa humo. Los barriles tienen duelas, aros, un emblema y tiemblan cuando la llama se acerca; los chasquidos y las explosiones sueltan una onda.
+- **La definitiva de Pavesa también envenena.** El Enjambre de Chispas dura 3,5 s más y, mientras está clavado, frena a todas las criaturas de la zona (y al guardián) y las envenena. El daño llega cada medio segundo y sube mientras dura: empieza flojo y acaba mordiendo fuerte. Las criaturas envenenadas brillan en verde. Contra un guardián con la guardia cerrada sólo lo frena.
 - **Sets legendarios en el armario.** Cinco sets enteros de cuatro piezas (capa, llama, adorno y estela), cada uno con su forma:
   - **Dragón de Brasa:** alas de membrana que aletean, escamas, yelmo de cuernos y una llama que escupe ascuas.
   - **Nigromante de la Cera Fría:** sudario hecho jirones con runas verdes, calavera de ojos encendidos, fuego fatuo y almas errantes.

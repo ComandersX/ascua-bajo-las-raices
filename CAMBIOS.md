@@ -15,6 +15,14 @@ Las versiones para descargar están en [Releases](https://github.com/ComandersX/
 
 Cambios que ya se pueden probar en la web y que entrarán en la próxima versión para Windows y móvil.
 
+**Nuevo (mascotas, y el rescate de Chigüira en el capítulo III)**
+- Mascotas: te acompañan, reaccionan a lo que pasa (se duermen si te quedas quieta, se asustan con los guardianes, se alegran cuando te curas) y ayudan de verdad. Se eligen en la pausa, en «Tu llama», fila «Mascota».
+- Pelusa, la polilla de cera (tras el primer guardián): alumbra, trae el ámbar desde lejos y su polvo deja lentas a las criaturas cercanas.
+- Cascabel, el gorrión de cera (tras el cuarto guardián): se lanza en picado contra la criatura más cercana, mejor si vuela, y vuelve a tu hombro.
+- Chigüira, la capibara de sebo: embiste a lo que se acerque por el suelo y, de vez en cuando, para un golpe por ti. Hija de la cera y del sebo; nada la altera.
+- Capítulo III, secreto: al vencer al Fiel se agrieta una losa del Canal de la Colada. Tres golpes la rompen y abajo esperan El Rebosadero (gotas de sebo hirviendo y fosos) y La Balsa de Enfriado, con música propia.
+- Guardiana nueva, la Espumadera: un cucharón agujereado que rueda por un riel del techo. Barre la balsa al ras del agua, gotea sebo hirviendo por sus agujeros antes de caer a plomo y quedarse clavada, y hace un remolino que tira de ti y lanza bolas de espuma. Al vencerla, Chigüira despierta y se va contigo.
+
 **Cambiado (la aguja de Ascua, dibujada de nuevo)**
 - La aguja ya no es una línea blanca: tiene empuñadura de cuero, pomo de cera, guarda de latón, hoja con ojo de aguja y un brillo que la recorre. Ascua la lleva en la mano, también en reposo y corriendo, en vez de colgada a la espalda.
 - El golpe tiene amago, tajo, sobrepaso y vuelta a la guardia, con un pequeño paso adelante. Los golpes seguidos se alternan de arriba abajo y de abajo arriba.

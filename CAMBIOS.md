@@ -15,6 +15,9 @@ Las versiones para descargar están en [Releases](https://github.com/ComandersX/
 
 Cambios que ya se pueden probar en la web y que entrarán en la próxima versión para Windows y móvil.
 
+**Arreglado (la música de los capítulos IX a XVII)**
+- **La música de los capítulos IX a XVII ya suena entera.** Esas zonas pedían para la melodía una flauta y una sierra que el juego no tenía. Daba un error en cada nota, se perdía la melodía y, con ella, las capas de encima. Ahora las dos existen. Y si algún tema pidiera un instrumento que no hay, sonará con otro en vez de romper la música.
+
 **Cambiado (los vecinos)**
 - **Cada vecino tiene su propio aspecto.** Antes casi todos eran el mismo muñeco de cera con otro color. Ahora los más de cincuenta vecinos de las tres partes se distinguen de un vistazo:
   - **La ropa de su oficio:** vestido, abrigo, mono de trabajo, chaleco, hábito, capa o jersey de rayas.

@@ -12002,8 +12002,14 @@ function capasMus(th,s,t,spb){
     if(f2){if(pos===0&&bar%2===0)I.choir(th,[D(ch[0])+24,D(ch[1])+24],t,spb*32,.028);if(pos%2===0)I.hat(th,t,.02);if(pos%2===1)I.ost(th,D(ch[0])-24,t,.05)}
   }
 }
+/* Los capítulos IX a XVII piden para la melodía una flauta y una sierra que la tabla vieja no tenía: saltaba un error
+   en cada nota y, de paso, se perdían las capas de encima. Aquí están las dos; y si algún tema pide un instrumento
+   que no existe, suena con el punteado en vez de romper la música. */
+I.flute=(th,m,t,v)=>IX.flauta(th,m,t,.32,v*.9);
+I.saw=(th,m,t,v)=>{const f=mtof(m);tone('sawtooth',f,t,.012,v*.55,.42,th.dry,th.wet,.5,0,1400);tone('square',f*.5,t,.012,v*.18,.3,th.dry,null,0,0,700)};
 const playStepBase=playStep;
-playStep=function(th,s,t,spb){playStepBase(th,s,t,spb);try{capasMus(th,s,t,spb)}catch(e){}};
+playStep=function(th,s,t,spb){const sp=th.sp;if(sp&&sp.mel&&typeof I[sp.mel]!=='function')I[sp.mel]=I.pluck;
+  playStepBase(th,s,t,spb);try{capasMus(th,s,t,spb)}catch(e){}};
 musicTick=function(){
   const th=A.cur;if(!th)return;const jefe=th.k.startsWith('b_'),f2=jefe&&musFase();
   // al pasar a la segunda fase la música sube medio tono, se acelera y se espesa

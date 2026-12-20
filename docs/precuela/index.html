@@ -15833,6 +15833,251 @@ function velo(x0,y0,x1,y1){
     if(sx-w<x1&&sx+w>x0&&sy-28<y1&&sy+20>y0)return .18}
   return 1}
 {const f0=drawGuide;drawGuide=function(){f0();ctx.globalAlpha=1}}
+/* ---------- ganas de volver ----------
+   La autora pidió que el juego dé ganas de jugarlo una y otra vez. Cinco piezas, sin castigos (nada se pierde por no
+   entrar un día) y sin nada de pago:
+   1. Lo que te falta poco: en la pausa, y al volver a una partida, las dos metas que tienes más a mano (una mejora de
+      la tienda que casi pagas, una prenda a la que le queda poco, los cofres o escondites que te faltan…).
+   2. La grieta del día: en las grietas de cera perdida, una más, igual para todo el mundo ese día (salas y reglas
+      salen de la fecha). No enfría las otras, se puede repetir para mejorar la marca y la primera vez que se supera
+      da un objeto raro; uno de cada cinco días, legendario.
+   3. Encargos de la semana: tres retos que cambian cada lunes, sacados de lo que ya cuenta el juego. Cada uno da
+      ámbar; los tres, un objeto legendario. Pausa › Tu viaje › Encargos de la semana.
+   4. Al irte: la pantalla de inicio recuerda algo que dejaste a medias cerca de tu farol, y un vecino te promete algo.
+      Si vuelves pasadas unas horas, te espera un paquete junto al farol. Si no vuelves, no pasa nada.
+   5. Sorpresas: de vez en cuando una criatura se vuelve chispa dorada y huye; si la alcanzas, suelta ámbar y a veces
+      un objeto. Y algún cofre sale colmado, con ámbar de más. */
+const EG={leer(k,d){try{return JSON.parse(localStorage.getItem(k)||'null')||d}catch(e){return d}},
+  guardar(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+function egHash(s){let h=2166136261;for(const c of String(s))h=Math.imul(h^c.charCodeAt(0),16777619);return h>>>0}
+function egRnd(s){let a=egHash(s);return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const egDos=n=>String(n).padStart(2,'0');
+const egHoy=()=>{const d=new Date();return d.getFullYear()+'-'+egDos(d.getMonth()+1)+'-'+egDos(d.getDate())};
+function egSemana(){const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-(d.getDay()+6)%7);return d.getFullYear()+'-'+egDos(d.getMonth()+1)+'-'+egDos(d.getDate())}
+const egHastaManana=()=>{const d=new Date(),m=new Date(d);m.setHours(24,0,0,0);return(m-d)/1000};
+const egHastaLunes=()=>{const d=new Date(),m=new Date(d);m.setHours(0,0,0,0);m.setDate(m.getDate()+(8-m.getDay())%7||7);return(m-d)/1000};
+function egTiempo(s){s=Math.max(0,Math.ceil(s));const h=Math.floor(s/3600),m=Math.floor(s%3600/60);
+  if(h>=48)return Math.floor(h/24)+' días';if(h>=24)return'1 día'+(h>24?' y '+(h-24)+' h':'');return h?`${h} h${m?' '+m+' min':''}`:`${Math.max(1,m)} min`}
+const egReloj=s=>{s=Math.floor(s);return Math.floor(s/60)+':'+egDos(s%60)};
+const egParte=()=>typeof PARTE_ID==='string'?PARTE_ID:'principal';
+const egJugando=()=>state==='play'&&!paused&&!mapOpen&&!talk&&!(typeof mzMenu!=='undefined'&&mzMenu);
+function egAmbar(n){if(typeof ambar==='number')ambar+=n}
+function egObjeto(temple,r){if(typeof invCrear!=='function')return null;const it=invCrear(temple,r);
+  if(!invMeter(it)){const a=INV_FUNDE[it.r];egAmbar(a);it.fundido=a}return it}
+const egObjTxt=it=>!it?'':it.fundido?`${it.n} (no cabía en la bolsa: fundido en ${it.fundido} de ámbar)`:`${it.n} (${INV_RAR[it.r].n.toLowerCase()})`;
+function egContar(k,n){const c=ropaCnt();c[k]=(c[k]||0)+(n||1);saveWard()}
+
+/* ================= 2. la grieta del día ================= */
+let EGD=EG.leer('ascua-grieta-dia',{});
+function egDia(){const h=egHoy();if(EGD.fecha!==h){EGD={fecha:h,ll:{}};EG.guardar('ascua-grieta-dia',EGD)}
+  const k=egParte()+'/'+chId;return EGD.ll[k]||(EGD.ll[k]={hecha:0,mejor:0,intentos:0})}
+function egDiaInfo(){
+  if(typeof MZ_G==='undefined')return null;let g=-1;for(let i=4;i>=0;i--)if(!mzReq(i)){g=i;break}if(g<0)return null;
+  const f=egHoy(),semilla='grieta|'+f+'|'+egParte()+'|'+g,n=g>=3?3:2,R=egRnd(semilla);
+  const reglas=Object.keys(MZ_REGLAS).sort(()=>R()-.5);R();   // las mismas cuentas que hará mzEntrar con esta semilla
+  return{g,G:MZ_G[g],semilla,n,reglas:reglas.slice(0,n),leg:egRnd('leg|'+f)()<.2}}
+function egDiaEntrar(){const I=egDiaInfo();if(!I)return;const d=mzDe(),rel=d.rel[I.g],G0=MZ_G[I.g],mr=Math.random;
+  egDia().intentos++;EG.guardar('ascua-grieta-dia',EGD);
+  MZ_G[I.g]=Object.assign({},G0,{reglas:[I.n,I.n]});Math.random=egRnd(I.semilla);
+  try{mzEntrar(I.g)}finally{Math.random=mr;MZ_G[I.g]=G0}
+  d.rel[I.g]=rel;mzGuardar();if(!mz)return;mz.G=G0;mz.dia=I;
+  const m=[msg,...msgQ].find(o=>o&&String(o.title).startsWith('La Cera'));
+  if(m){m.title='La grieta del día';m.sub=`Cera ${G0.n} (${G0.r})  ·  `+mz.reglas.map(k=>MZ_REGLAS[k].n).join(' · ')}}
+function egDiaFin(M){const D=egDia(),I=M.dia,t=M.t,primera=!D.hecha;
+  D.mejor=D.mejor?Math.min(D.mejor,t):t;D.hecha=1;EG.guardar('ascua-grieta-dia',EGD);egContar('egMaz');
+  if(primera){egContar('egDias');const a=30+I.g*15;egAmbar(a);const it=egObjeto(I.g+1,I.leg?3:2);
+    if(it&&it.r===3){sfx(523,1.4,'sine',.07,1046);sfx(784,1.6,'triangle',.05,1568);flash=.8}else snd('chime');
+    return['La grieta del día, superada',`Tu marca: ${egReloj(t)}  ·  Te llevas ${egObjTxt(it)} y ${a} de ámbar. Mañana, otra.`]}
+  return['La grieta del día, otra vez',t<=D.mejor?`¡Nueva mejor marca: ${egReloj(t)}!`:`Esta vez ${egReloj(t)}. Tu mejor marca de hoy sigue en ${egReloj(D.mejor)}.`]}
+
+/* ================= 3. encargos de la semana ================= */
+const EG_RETOS=[
+  {k:'total',n:120,t:'Vence a 120 criaturas'},
+  {k:'aire',n:12,t:'Vence a 12 criaturas sin tocar el suelo'},
+  {k:'emb',n:80,t:'Embiste 80 veces'},
+  {k:'dist',n:2000,t:'Recorre 2 kilómetros',u:' m'},
+  {k:'ecos',n:2,t:'Gana 2 revanchas en los ecos de los guardianes'},
+  {k:'golpes',n:500,t:'Acierta 500 golpes'},
+  {k:'egDias',n:3,t:'Supera la grieta del día tres días distintos'},
+  {k:'egMaz',n:3,t:'Supera 3 Ceras Perdidas (la del día también cuenta)'},
+  {k:'egOro',n:2,t:'Atrapa 2 chispas doradas'},
+  {k:'egCofre',n:6,t:'Abre 6 cofres (los de la cera perdida también cuentan)'}];
+let EGS=EG.leer('ascua-semana',{});
+function egSem(){const s=egSemana();if(EGS.sem!==s){const R=egRnd('semana|'+s),L=EG_RETOS.map((r,i)=>i).sort(()=>R()-.5).slice(0,3),base={};
+    for(const i of L)base[EG_RETOS[i].k]=cN(EG_RETOS[i].k);EGS={sem:s,L,base,ok:[0,0,0],premio:0};EG.guardar('ascua-semana',EGS)}return EGS}
+const egRetoV=(S,j)=>{const r=EG_RETOS[S.L[j]];return Math.max(0,Math.min(r.n,Math.floor(cN(r.k)-(S.base[r.k]||0))))};
+function egSemRevisa(){if(typeof redInv==='function'&&redInv())return;const S=egSem();let cambio=false;
+  S.L.forEach((i,j)=>{if(S.ok[j])return;const r=EG_RETOS[i];if(egRetoV(S,j)>=r.n){S.ok[j]=1;cambio=true;egAmbar(50);snd('chime');
+    say('Encargo de la semana cumplido',`${r.t}  ·  +50 de ámbar${S.ok.filter(Boolean).length<3?`  ·  Llevas ${S.ok.filter(Boolean).length} de 3`:''}`,5)}});
+  if(!S.premio&&S.ok.every(Boolean)){S.premio=1;cambio=true;const it=egObjeto(4,3);sfx(523,1.4,'sine',.07,1046);flash=.6;
+    say('Los tres encargos de la semana',`Te llevas ${egObjTxt(it)}. El lunes, tres nuevos.`,6)}
+  if(cambio)EG.guardar('ascua-semana',EGS)}
+let egSemOpen=null;
+function egSemDibujar(){const S=egSem();ctx.fillStyle='#05060a';ctx.fillRect(0,0,VW,VH);
+  centerText('Encargos de la semana',70,36,'#ffdca8',null,'rgba(255,140,40,.5)');
+  centerText(`Cambian cada lunes: quedan ${egTiempo(egHastaLunes())}. Cada uno da 50 de ámbar; los tres juntos, un objeto legendario.`,102,15,'rgba(205,214,226,.7)','"Alegreya Sans",sans-serif');
+  S.L.forEach((i,j)=>{const r=EG_RETOS[i],v=egRetoV(S,j),ok=S.ok[j],y=140+j*86;
+    ctx.fillStyle=ok?'rgba(255,200,110,.12)':'rgba(255,255,255,.04)';ctx.beginPath();ctx.roundRect(150,y,660,70,10);ctx.fill();
+    ctx.strokeStyle=ok?'#ffc46a':'rgba(205,214,226,.18)';ctx.lineWidth=1.4;ctx.stroke();
+    flame(ctx,186,y+54,.8,1,ok?null:['#56606e','#8a93a0','#c8ced6']);
+    ctx.textAlign='left';ctx.font='20px "Alegreya Sans",sans-serif';ctx.fillStyle=ok?'#ffd59a':'#e8e2d6';ctx.fillText(r.t,218,y+28);
+    const w=480,k=v/r.n;ctx.fillStyle='rgba(0,0,0,.45)';ctx.beginPath();ctx.roundRect(218,y+40,w,10,5);ctx.fill();
+    ctx.fillStyle=ok?'#ffc46a':'#c88a4a';ctx.beginPath();ctx.roundRect(218,y+40,Math.max(10,w*k),10,5);ctx.fill();
+    ctx.textAlign='right';ctx.font='15px "Alegreya Sans",sans-serif';ctx.fillStyle=ok?'#ffd59a':'rgba(205,214,226,.75)';
+    ctx.fillText(ok?'Cumplido':`${v}/${r.n}${r.u||''}`,792,y+50)});
+  const n=S.ok.filter(Boolean).length;ctx.textAlign='center';
+  centerText(S.premio?'Los tres cumplidos. El objeto legendario ya es tuyo.':`Cumplidos ${n} de 3`,420,17,S.premio?'#ffc24a':'rgba(224,168,104,.9)','"Alegreya Sans",sans-serif');
+  centerText('Lo que hagas en cualquiera de las tres partes, con cualquier llama, cuenta.',446,14,'rgba(205,214,226,.55)','"Alegreya Sans",sans-serif');
+  centerText('Enter o Esc para volver',VH-26,14,'rgba(205,214,226,.5)','"Alegreya Sans",sans-serif')}
+
+/* ================= 1. lo que te falta poco ================= */
+function egMetas(){const M=[],X=f=>{try{f()}catch(e){}};
+  X(()=>{if(typeof filasTienda!=='function')return;const F=filasTienda().filter(f=>f.tipo==='mejora'&&f.n<f.max).sort((a,b)=>a.coste-b.coste)[0];if(!F)return;
+    if(ambar>=F.coste)M.push({f:1.5,t:`Ya te alcanza para mejorar ${F.nom} en la tienda del farol`});
+    else M.push({f:ambar/F.coste,t:`Te faltan ${F.coste-ambar} de ámbar para mejorar ${F.nom}`})});
+  X(()=>{for(const id in PRENDA_LOGRO){const L=PRENDA_LOGRO[id];if(!L.v||!L.n||L.n<2||ward.own[id]||PRENDA_PJ[id]!==chId||!COSM[id])continue;
+    const v=Math.min(L.n,L.v()|0);if(v>0)M.push({f:v/L.n*.98,t:`${L.t} (${v}/${L.n}${L.u||''}) y ganas «${COSM[id].n}»`})}});
+  X(()=>{const n=chests.filter(c=>c.open).length,t=chests.length;if(t&&n<t&&n)M.push({f:n/t*.9,t:`Te ${t-n===1?'falta 1 cofre':'faltan '+(t-n)+' cofres'} por abrir en esta parte`})});
+  X(()=>{const t=ocultos.length,n=ocultos.filter(o=>o.got).length;if(t&&n<t&&n)M.push({f:n/t*.9,t:`Te ${t-n===1?'queda 1 escondite':'quedan '+(t-n)+' escondites'} por descubrir`})});
+  X(()=>{const t=lagTot(),n=tearsN();if(t&&n<t&&n)M.push({f:n/t*.9,t:`Te ${t-n===1?'queda 1 lágrima':'quedan '+(t-n)+' lágrimas'} escondidas por recoger`})});
+  X(()=>{if(mapInfo&&mapInfo.pct<90&&mapInfo.pct>=40)M.push({f:mapInfo.pct/90*.85,t:`Llevas el ${mapInfo.pct} % del mapa: al 90 % hay logro`})});
+  X(()=>{const S=egSem();S.L.forEach((i,j)=>{if(S.ok[j])return;const r=EG_RETOS[i],v=egRetoV(S,j);if(v>0)M.push({f:v/r.n*.95,t:`Encargo de la semana: ${r.t} (${v}/${r.n}${r.u||''})`})})});
+  X(()=>{const I=egDiaInfo();if(I&&!egDia().hecha&&mzGrietas&&mzGrietas.length)M.push({f:.93,t:`La grieta del día guarda hoy ${I.leg?'un objeto legendario':'un objeto raro'}`})});
+  return M.sort((a,b)=>b.f-a.f)}
+function egMetasDibujar(){const M=egMetas().slice(0,2);if(!M.length)return;
+  centerText('Te falta poco',418,13,'rgba(255,196,120,.75)','"Alegreya Sans",sans-serif');
+  M.forEach((m,i)=>centerText(m.t,438+i*18,14,i?'rgba(205,214,226,.6)':'rgba(240,226,200,.85)','"Alegreya Sans",sans-serif'))}
+
+/* ================= 4. al irte: una pista y una promesa ================= */
+const EG_PK=()=>'ascua-pista-'+egParte()+'-'+chId,EG_VK=()=>'ascua-vuelve-'+egParte()+'-'+chId;
+const EG_HORAS=2;
+const EG_FRASES=['Lo encontré barriendo y pensé en ti.','No preguntes de dónde ha salido. Tú úsalo.','Me sobraba. Bueno, no me sobraba, pero toma.',
+  'Para que no se te apague la llama por ahí abajo.','Lo guardé envuelto para que no se le pegara el hollín.','Hacía tiempo que no venías. Esto te esperaba.'];
+function egPista(){const px=(p.x+p.w/2),py=p.y+p.h,C=[];const zn=(x,y)=>{const z=zoneAt(Math.floor(x/T),Math.floor(y/T));return z?z[0]:null};
+  try{for(const o of ocultos)if(!o.got){const t={rescoldo:'Algo tibio late detrás de una pared',piedra:'Una piedra del cartógrafo espera tras la roca',recuerdo:'Alguien dejó un recuerdo escrito detrás de una grieta'}[o.k]||'Hay un hueco escondido en la roca';C.push({x:o.x,y:o.y,t})}}catch(e){}
+  try{for(const c of chests)if(!c.open)C.push({x:c.x,y:c.y,t:'Te dejaste un cofre sin abrir'})}catch(e){}
+  try{for(const r of relics)if(r.k==='tear'&&!r.got)C.push({x:r.x,y:r.y,t:'Algo brilla, escondido,'})}catch(e){}
+  let b=null,bd=1e9;for(const c of C){const d=Math.hypot(c.x-px,(c.y-py)*1.6);if(d<bd){bd=d;b=c}}if(!b)return null;
+  const z=zn(b.x,b.y);if(!z)return null;const cerca=bd<26*T;
+  return`${b.t} en «${z}»${cerca?', cerca de donde te quedaste':''}.`}
+function egAlIrte(){if(typeof redInv==='function'&&redInv())return;
+  try{const t=egPista();if(t)EG.guardar(EG_PK(),{t,cuando:Date.now()})}catch(e){}
+  try{if(!EG.leer(EG_VK(),null)&&typeof NPCS!=='undefined'&&NPCS.length){const T0=NPCS.filter(n=>talked&&talked[n.id]),L=T0.length?T0:NPCS.slice(0,4),n=L[Math.floor(Math.random()*L.length)];
+    EG.guardar(EG_VK(),{t:Date.now(),id:n.id,nombre:n.name.split(',')[0]})}}catch(e){}}
+let egPaquete=null;
+function egAlVolver(){egPaquete=null;const V=EG.leer(EG_VK(),null);
+  if(V&&Date.now()-V.t>=EG_HORAS*3600e3&&LANT[curL]){const L=LANT[curL];egPaquete={x:L.x+26,y:L.y,v:V,t:0}}
+  setTimeout(()=>{if(state!=='play')return;
+    if(egPaquete)say(`${egPaquete.v.nombre} te ha dejado algo`,'Hay un paquete junto al farol.',4.5);
+    else{const M=egMetas();if(M.length)say('Te falta poco',M[0].t,5)}},2600)}
+function egPaquetePaso(dt){const P=egPaquete;if(!P)return;P.t+=dt;
+  if(Math.abs(P.x-(p.x+p.w/2))<26&&Math.abs(P.y-(p.y+p.h))<34){egPaquete=null;localStorage.removeItem(EG_VK());
+    const a=25+Math.floor(Math.random()*26);egAmbar(a);const it=egObjeto(Math.max(1,(typeof guardN==='function'?guardN():Object.keys(beaten).length)>>1),Math.random()<.3?2:1);
+    burst(P.x,P.y-12,'#ffd27a',30,240,-80);snd('chime');
+    say(`El paquete de ${P.v.nombre}`,`«${EG_FRASES[egHash(P.v.t)%EG_FRASES.length]}»  ·  ${a} de ámbar${it?' y '+egObjTxt(it):''}`,6);try{saveGame()}catch(e){}}}
+function egPaqueteDibujar(){const P=egPaquete;if(!P)return;const y=P.y-10-Math.abs(Math.sin(P.t*2.2))*4;
+  ctx.save();ctx.globalCompositeOperation='lighter';glow(P.x,y,30,'#ffb45a',.35+.1*Math.sin(P.t*3));ctx.restore();
+  ctx.save();ctx.translate(P.x,y);ctx.rotate(Math.sin(P.t*1.3)*.05);
+  ctx.fillStyle='#b08452';ctx.strokeStyle='#3a2414';ctx.lineWidth=1.5;ctx.beginPath();ctx.roundRect(-11,-9,22,18,3);ctx.fill();ctx.stroke();
+  ctx.fillStyle='#d84a3a';ctx.fillRect(-2,-9,4,18);ctx.fillRect(-11,-2,22,4);
+  ctx.beginPath();ctx.ellipse(-5,-11,5,3,-.5,0,TAU);ctx.ellipse(5,-11,5,3,.5,0,TAU);ctx.fill();ctx.restore()}
+
+/* ================= 5. sorpresas: la chispa dorada y el cofre colmado ================= */
+let egOroT=300+Math.random()*420,egOroVisto=false,egCofres=null;
+function egOroPaso(dt){
+  if(!mz&&!(boss&&boss.alive)){egOroT-=dt;
+    if(egOroT<=0&&!enemies.some(e=>e.oro>0)){const px=p.x+p.w/2,L=enemies.filter(e=>!e.dead&&!e.sum&&e.t!=='s'&&!e.oro&&Math.abs(e.x-px)>180&&Math.abs(e.x-px)<620&&Math.abs(e.y-p.y)<300);
+      if(L.length){const e=L[Math.floor(Math.random()*L.length)];e.oro=22;e.hp+=2;egOroT=420+Math.random()*480;sfx(1320,.5,'sine',.05,1760);flotar(e.x+e.w/2,e.y-14,'✦','#ffd84a',22);
+        if(!egOroVisto){egOroVisto=true;say('Una chispa dorada','Una criatura se ha vuelto de oro y quiere escapar. Si la alcanzas a tiempo…',4)}}
+      else egOroT=20}}
+  for(const e of enemies){if(!e.oro)continue;
+    if(e.dead){if(!e.oroPag){e.oroPag=1;const a=20+Math.floor(Math.random()*31);egAmbar(a);egContar('egOro');burst(e.x+e.w/2,e.y,'#ffd84a',40,320,-120);
+        sfx(988,.6,'triangle',.06,1976);flotar(e.x+e.w/2,e.y-20,`+${a} de ámbar`,'#ffd84a',18);
+        if(Math.random()<.3){const it=egObjeto(2,2);if(it)say('La chispa dorada soltaba algo',egObjTxt(it),4)}}continue}
+    e.oro-=dt;if(e.oro<=0){e.oro=0;burst(e.x+e.w/2,e.y+e.h/2,'#ffd84a',22,200,-60);flotar(e.x+e.w/2,e.y-14,'Se escapó…','#e8d8a8',15);continue}
+    // huye de la llama, sin atravesar la roca
+    const dir=Math.sign(e.x+e.w/2-(p.x+p.w/2))||1,dx=dir*125*dt,fx=dir>0?e.x+e.w+dx:e.x+dx,my=e.y+e.h/2;
+    if(!solid(get(Math.floor(fx/T),Math.floor(my/T)))&&!solid(get(Math.floor(fx/T),Math.floor((e.y+2)/T)))){e.x+=dx;if(e.hx!=null)e.hx+=dx;if(e.dir!=null)e.dir=dir}
+    if(Math.random()<dt*30)parts.push({x:e.x+Math.random()*e.w,y:e.y+Math.random()*e.h,vx:(Math.random()-.5)*30,vy:-30-Math.random()*40,life:.7,max:.7,col:'#ffd84a',s:2,g:0,add:1})}}
+function egOroDibujar(){for(const e of enemies){if(!e.oro||e.dead)continue;const cx=e.x+e.w/2,cy=e.y+e.h/2,k=Math.min(1,e.oro/3),pu=.5+.5*Math.sin(time*9);
+  ctx.save();ctx.globalAlpha=.85*k;ctx.globalCompositeOperation='color';ctx.fillStyle='#ffc020';ctx.beginPath();ctx.ellipse(cx,cy,e.w*.7,e.h*.7,0,0,TAU);ctx.fill();ctx.restore();
+  ctx.save();ctx.globalCompositeOperation='lighter';glow(cx,cy,48,'#ffd84a',(.55+.3*pu)*k);glow(cx,cy,18,'#fff2b0',.5*k);
+  ctx.strokeStyle=`rgba(255,226,120,${.7*k})`;ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(cx,cy,e.w*.8+pu*3,e.h*.8+pu*3,0,0,TAU);ctx.stroke();
+  // una estrella que gira encima
+  ctx.translate(cx,e.y-14-Math.abs(Math.sin(time*4))*4);ctx.rotate(time*2);ctx.fillStyle=`rgba(255,236,150,${k})`;ctx.beginPath();
+  for(let i=0;i<8;i++){const a=i*TAU/8,r=i%2?2.5:8;ctx.lineTo(Math.cos(a)*r,Math.sin(a)*r)}ctx.closePath();ctx.fill();ctx.restore()}}
+function egCofresPaso(){const S=(typeof chests!=='undefined'?chests:[]).map(c=>c.open);
+  if(egCofres&&egCofres.length===S.length)S.forEach((o,i)=>{if(o&&!egCofres[i]){egContar('egCofre');
+    if(Math.random()<.15){const c=chests[i],a=30+Math.floor(Math.random()*31);egAmbar(a);setTimeout(()=>{burst(c.x,c.y-20,'#ffd84a',36,300,-120);sfx(880,.5,'triangle',.05,1320);flotar(c.x,c.y-50,`¡Cofre colmado! +${a} de ámbar`,'#ffd84a',17)},500)}}});
+  egCofres=S}
+
+/* ================= enganches ================= */
+setTimeout(()=>{
+  // la grieta del día: una fila más en el menú de las grietas
+  {const f0=mzAbrirMenu;mzAbrirMenu=function(){const r=f0.apply(this,arguments);const I=egDiaInfo();if(mzMenu&&I&&!egDia().hecha&&mzFalta(mzMenu.sel)>0)mzMenu.sel=5;return r}}
+  {const f0=mzMenuPaso;mzMenuPaso=function(){const M=mzMenu;if(!M)return;
+    if(hit.u){M.sel=(M.sel+5)%6;snd('blip',520);delete hit.u}else if(hit.d){M.sel=(M.sel+1)%6;snd('blip',520);delete hit.d}
+    if(M.sel===5){if(hit.p||hit.a){mzMenu=null;snd('page');return}
+      if(hit.j||hit.e){if(egDiaInfo())egDiaEntrar();else{snd('blip',200);say('Aún no','Vence a algún guardián primero',2.5)}}return}
+    return f0.apply(this,arguments)}}
+  {const f0=mzMenuDibujar;mzMenuDibujar=function(){const M=mzMenu,sel=M.sel;if(sel===5)M.sel=-1;
+    ctx.save();ctx.translate(0,-28);try{f0.apply(this,arguments)}catch(e){}finally{ctx.restore();M.sel=sel}
+    const I=egDiaInfo(),D=egDia(),y=402,on=sel===5;
+    ctx.fillStyle='rgba(3,4,8,1)';ctx.fillRect(0,384,VW,VH-384);
+    ctx.fillStyle=on?'rgba(255,214,120,.16)':'rgba(255,214,120,.05)';ctx.beginPath();ctx.roundRect(110,y,740,58,8);ctx.fill();
+    ctx.strokeStyle=on?'#ffd27a':'rgba(255,214,120,.35)';ctx.lineWidth=on?1.8:1;ctx.setLineDash(on?[]:[5,4]);ctx.stroke();ctx.setLineDash([]);
+    ctx.save();ctx.globalCompositeOperation='lighter';glow(142,y+29,28,'#ffd27a',.4+.15*Math.sin(time*3));ctx.restore();flame(ctx,142,y+40,.45,1.2,['#ffd27a','#fff6dc','#ffffff']);
+    ctx.textAlign='left';ctx.font='20px "IM Fell English SC",serif';ctx.fillStyle='#ffd27a';ctx.fillText('La grieta del día',172,y+24);
+    ctx.font='13px "Alegreya Sans",sans-serif';ctx.fillStyle='rgba(205,214,226,.7)';
+    ctx.fillText(I?`Cera ${I.G.n} (${I.G.r})  ·  ${I.reglas.map(k=>MZ_REGLAS[k].n).join(' · ')}  ·  igual para todo el mundo hoy`:'Se abre cuando venzas a tu primer guardián',172,y+43);
+    ctx.textAlign='right';ctx.font='15px "Alegreya Sans",sans-serif';
+    if(!I){ctx.fillStyle='rgba(205,214,226,.45)';ctx.fillText('🔒',836,y+24)}
+    else if(D.hecha){ctx.fillStyle='#ffd27a';ctx.fillText(`Superada · mejor marca ${egReloj(D.mejor)}`,836,y+24)}
+    else{ctx.fillStyle=I.leg?INV_RAR[3].c:INV_RAR[2].c;ctx.fillText(`Hoy guarda: un objeto ${I.leg?'legendario':'raro'}`,836,y+24)}
+    ctx.font='12px "Alegreya Sans",sans-serif';ctx.fillStyle='rgba(205,214,226,.55)';ctx.fillText(`Se renueva en ${egTiempo(egHastaManana())}`,836,y+43);
+    ctx.textAlign='center';ctx.font='14px "Alegreya Sans",sans-serif';ctx.fillStyle='rgba(205,214,226,.6)';
+    if(!on){const G=MZ_G[sel],d=mzDe();if(G)ctx.fillText(`Al entrar, la Cera ${G.n} se enfría ${mzTiempo(G.rec*60)} (tiempo real), salgas como salgas.${d.mala&&sel>=1?`  Mala suerte acumulada: +${Math.min(10,d.mala)} % de legendaria.`:''}`,VW/2,484)}
+    else ctx.fillText(D.hecha?'Ya tienes su premio de hoy: puedes repetirla para mejorar tu marca. No enfría las otras grietas.':'No enfría las otras grietas y se puede repetir. El premio, la primera vez que la superas cada día.',VW/2,484);
+    ctx.fillText(`${kn('j')} entrar   ·   ↑ ↓ elegir   ·   Esc volver`,VW/2,VH-22)}}
+  {const f0=mzSalir;mzSalir=function(motivo){const M=mz;const r=f0.apply(this,arguments);
+    if(M&&motivo==='hecho'){if(M.dia){const[t,s]=egDiaFin(M),m=[msg,...msgQ].find(o=>o&&o.title==='Sales de la cera perdida');if(m){m.title=t;m.sub=s;m.t=6}else say(t,s,6)}else egContar('egMaz')}
+    return r}}
+  {const f0=mzBotin;mzBotin=function(){egContar('egCofre');return f0.apply(this,arguments)}}
+  {const f0=mzHud;mzHud=function(){f0.apply(this,arguments);if(mz&&mz.dia){ctx.save();ctx.textAlign='right';ctx.font='15px "Alegreya Sans",sans-serif';ctx.fillStyle='#ffd27a';
+    ctx.shadowColor='#000';ctx.shadowBlur=6;ctx.fillText(`Grieta del día · ${egReloj(mz.t)}`,VW-20,72+158+mz.reglas.length*16+(mz.reglas.includes('mecha')?30:0));ctx.restore()}}}
+  // encargos de la semana en Pausa › Tu viaje
+  {const f0=pauseItems;pauseItems=function(){const L=f0.apply(this,arguments);if(typeof pauseGrupo!=='undefined'&&pauseGrupo==='viaje'&&!L.some(x=>x[0]==='semana')){
+    const S=egSem(),i=L.findIndex(x=>x[0]==='atras');L.splice(i<0?L.length:i,0,['semana',`Encargos de la semana (${S.ok.filter(Boolean).length}/3)`])}return L}}
+  if(typeof pauseDesc==='function'){const f0=pauseDesc;pauseDesc=function(sid){if(sid==='semana')return'Tres retos que cambian cada lunes: ámbar por cada uno y un objeto legendario por los tres';return f0.apply(this,arguments)}}
+  {const f0=step;step=function(dt){
+    if(egSemOpen){time+=dt;egSemOpen.t+=dt;if(egSemOpen.t>.15&&(hit.p||hit.a||hit.e||hit.j)){egSemOpen=null;snd('page')}return}
+    if(paused&&state==='play'&&(hit.e||hit.j)){const PI=pauseItems(),it=PI[Math.min(pauseSel,PI.length-1)];if(it&&it[0]==='semana'){egSemOpen={t:0};snd('page');return}}
+    const r=f0.apply(this,arguments);
+    if(egJugando()){try{egPaquetePaso(dt)}catch(e){console.error(e)}try{egOroPaso(dt)}catch(e){console.error(e)}try{egCofresPaso()}catch(e){}
+      egSem._t=(egSem._t||0)+dt;if(egSem._t>1){egSem._t=0;try{egSemRevisa()}catch(e){console.error(e)}}}
+    return r}}
+  {const f0=overlays;overlays=function(){const r=f0.apply(this,arguments);try{
+    if(paused&&state==='play'&&!mapOpen&&!(typeof pauseGrupo!=='undefined'&&pauseGrupo)&&!egSemOpen&&!(typeof mz!=='undefined'&&mz))egMetasDibujar();
+    if(egSemOpen)egSemDibujar();
+    if(state==='title'&&!(quitNote&&performance.now()-quitNote.t<6000))egTituloDibujar()}catch(e){console.error(e)}return r}}
+  {const f0=drawEnemies;drawEnemies=function(){const r=f0.apply(this,arguments);try{egOroDibujar()}catch(e){}return r}}
+  {const f0=drawVecinos;drawVecinos=function(){const r=f0.apply(this,arguments);try{egPaqueteDibujar()}catch(e){}return r}}
+  // al irte y al volver
+  {const f0=aTitulo;aTitulo=function(){if(state==='play'&&!(typeof mz!=='undefined'&&mz))egAlIrte();return f0.apply(this,arguments)}}
+  {const f0=loadGame;loadGame=function(){const r=f0.apply(this,arguments);if(r)try{egCofres=null;egAlVolver()}catch(e){console.error(e)}return r}}
+  {const f0=newGame;newGame=function(){egPaquete=null;egCofres=null;return f0.apply(this,arguments)}}
+},0);
+function egTituloDibujar(){if(typeof wardOpen!=='undefined'&&wardOpen)return;const P=EG.leer(EG_PK(),null),V=EG.leer(EG_VK(),null);if(!P&&!V)return;
+  // una tarjeta arriba a la derecha, como la de la llama a la izquierda
+  const A='"Alegreya Sans",sans-serif',w=300,x=VW-w-24,L=[];ctx.font='14px '+A;
+  const partir=(t,col)=>{let l='';for(const pa of t.split(' ')){const n=l?l+' '+pa:pa;if(ctx.measureText(n).width>w-28&&l){L.push([l,col]);l=pa}else l=n}if(l)L.push([l,col])};
+  if(P&&P.t){L.push(['Lo que dejaste a medias','#ffc478',1]);partir(P.t,'rgba(240,226,200,.85)')}
+  if(V){const f=V.t+EG_HORAS*3600e3-Date.now();if(L.length)L.push(['',null]);
+    if(f>0){L.push([V.nombre,'#ffc478',1]);partir(`«Vuelve dentro de un rato, que te guardo algo.» (${egTiempo(f/1000)})`,'rgba(205,214,226,.75)')}
+    else{L.push([V.nombre,'#ffd27a',1]);partir('Te ha dejado algo junto al farol. Entra a buscarlo.','#ffe2a0')}}
+  const h=20+L.length*18;ctx.fillStyle='rgba(8,8,12,.62)';ctx.beginPath();ctx.roundRect(x,22,w,h,10);ctx.fill();
+  ctx.strokeStyle='rgba(255,196,120,.25)';ctx.lineWidth=1;ctx.stroke();ctx.textAlign='left';
+  L.forEach(([t,c,tit],i)=>{if(!t)return;ctx.font=(tit?'15px ':'13px ')+A;ctx.fillStyle=c;ctx.fillText(t,x+14,22+24+i*18)})}
 /* ---------- el guardián dormido, durante el dibujo ----------
    (va al final de comun para envolver a todos los demás dibujos) Mientras se dibuja un fotograma, el guardián dormido
    que está a la vista hace de guardián, para que todas las capas de su dibujo (luces, halo, brillos) salgan. No hay

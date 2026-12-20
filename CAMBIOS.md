@@ -15,6 +15,16 @@ Las versiones para descargar están en [Releases](https://github.com/ComandersX/
 
 Cambios que ya se pueden probar en la web y que entrarán en la próxima versión para Windows y móvil.
 
+**Añadido (ganas de volver)**
+- **Lo que te falta poco.** En la pausa, y al volver a una partida, el juego te recuerda las dos metas que tienes más a mano: una mejora de la tienda que ya casi pagas, una prenda a la que le queda poco, los cofres o escondites que te faltan, un encargo de la semana a medias…
+- **La grieta del día.** En el menú de las grietas de cera perdida hay una más: la del día, igual para todo el mundo (las salas y las reglas salen de la fecha).
+  - No enfría las otras grietas y se puede repetir para mejorar tu marca: un reloj en pantalla cuenta lo que tardas.
+  - La primera vez que la superas cada día te llevas un objeto raro y ámbar. Uno de cada cinco días guarda un objeto legendario, y el menú te avisa antes de entrar.
+- **Encargos de la semana** (Pausa › Tu viaje). Tres retos que cambian cada lunes: embestir, acertar golpes, superar grietas, atrapar chispas doradas… Cada uno da 50 de ámbar, y los tres juntos, un objeto legendario. Cuenta todo lo que hagas en las tres partes y con cualquier llama.
+- **Al irte, algo que te espera.** Al volver al menú, la pantalla de inicio te recuerda algo que dejaste a medias cerca de donde te quedaste (un cofre, un escondite, una lágrima). Y un vecino te promete algo: si vuelves pasadas un par de horas, te espera un paquete junto al farol, con ámbar y un objeto. Si no vuelves, no pasa nada.
+- **Sorpresas.** De vez en cuando, una criatura se vuelve chispa dorada y huye de ti: si la alcanzas antes de que se escape, suelta ámbar y a veces un objeto. Y algún cofre sale colmado, con ámbar de más.
+- Nada de esto castiga por no jugar un día: lo que no recoges hoy vuelve otro día.
+
 **Arreglado (la música de los capítulos IX a XVII)**
 - **La música de los capítulos IX a XVII ya suena entera.** Esas zonas pedían para la melodía una flauta y una sierra que el juego no tenía. Daba un error en cada nota, se perdía la melodía y, con ella, las capas de encima. Ahora las dos existen. Y si algún tema pidiera un instrumento que no hay, sonará con otro en vez de romper la música.
 

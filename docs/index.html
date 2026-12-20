@@ -145,7 +145,7 @@ footer{color:#5d6a7c;font-size:14px;margin-top:18px}
 <script>
 {
 const cv=document.getElementById('c'),ctx=cv.getContext('2d',{alpha:false});
-const VW=960,VH=540,T=32,W=300,H=1042,OCU_H0=185,MAZ_Y0=1000;
+const VW=960,VH=540,T=32,W=300,H=1126,OCU_H0=185,MAZ_Y0=1084;
 const MOVIL=matchMedia('(pointer:coarse)').matches;
 if(MOVIL)document.body.classList.add('movil');
 let RS=1,hiRes=true;try{if(localStorage.getItem('ascua-nitidez')==='0')hiRes=false}catch(e){}
@@ -24393,6 +24393,387 @@ function abaDibujar(b){const fl=ABA.suelo*T,cx=abaCX(b),cy=b.cl*T;ctx.save();
   ctx.restore()}
 // en la Cúpula, la cámara se queda con el suelo abajo, para que se vea el abanico y los globos
 {const f0=clampCam;clampCam=function(){f0.apply(this,arguments);if(boss&&boss.alive&&boss.kind==='abanicador')cam.y=Math.min(H*T-VH,(ABA.suelo+2.2)*T-VH)}}
+/* ---------- Historia de Pavesa · Capítulo V: La Imprenta de Avisos ----------
+   Desde el Taller de Calada, un tubo de avisos baja a la Imprenta: allí el Faro imprimía los avisos que los globos
+   llevaban a los barrios («Viene el frío», «Cerrad las mechas», «Se busca a…»). El Consejo se quedó la imprenta y
+   puso a la Componedora a componer sólo sus palabras.
+   La mecánica propia: las planchas de tipos. En el suelo hay tipos de imprenta grandes, cada uno con su letra; al caer
+   de un salto sobre uno, su letra entra en la plancha. Con la palabra de la plancha compuesta en orden, la plancha la
+   imprime: letras de tinta, macizas, que hacen de puente o de escalera. Una letra que no toca vacía la plancha.
+   Las erratas: letras sueltas con patas que saltan de tipo en tipo y les cambian la letra. El tipo tocado se ve
+   emborronado; matando a la errata, cada tipo que tocó vuelve a su letra.
+   En el taller vive Tilde, la correctora. Al fondo, la Componedora: una mano de hierro que compone con las letras del
+   suelo de su sala; meterle una errata mientras baja a por una letra la atasca.
+   Región: x 2–147, filas 1004–1079 (debajo del capítulo XVI; H pasa a 1084). */
+const PV5R={x0:2,x1:147,y0:1004,y1:1079};
+const pv5Es=()=>hiloCh==='pavesa';
+const pv5Llamas=()=>typeof jugadores==='function'?jugadores().filter(q=>q&&!q.down):[p];
+const pv5Aqui=q=>q&&q.y/T>1002&&q.y/T<1081&&q.x/T<149;
+const pv5Pie=q=>(q.y+q.h)/T;
+function pv5Mancha(cx,cy,rx,ry,s,ymin,ymax,xmin,xmax){
+  for(let y=Math.floor(cy-ry-2);y<=cy+ry+2;y++)for(let x=Math.floor(cx-rx-2);x<=cx+rx+2;x++){
+    if(x<(xmin||PV5R.x0)||x>(xmax||PV5R.x1)||y<(ymin||PV5R.y0+1)||y>(ymax||PV5R.y1))continue;
+    const dx=(x-cx)/rx,dy=(y-cy)/ry,d=dx*dx+dy*dy,n=hr(x*3.71+y*5.29+s)*.3+.15*Math.sin(x*.47+s)*Math.cos(y*.53+s*.7);
+    if(d<.78+n)set(x,y,0)}}
+function pv5Danar(l,sx){if(!l||l.inv>0)return false;golpeJ=l;return hurt(sx)}
+OBJ_MIS.aviso=['Aviso con errata','#e8e0c8'];
+const PV5_FALSAS='BDFJKNQXYZ';
+
+/* ---------- planchas y tipos ----------
+   Una plancha: la palabra, dónde imprime (x0, fila r, hacia dir) y cómo: 'h' en fila (puente) o 'd' en escalera
+   (cada letra dos filas más arriba). Cada letra impresa ocupa lw casillas. Sus tipos están en el suelo, cerca. */
+const PV5_PL=[
+  {w:'AVISO',k:'h',x0:37,r:1016,dir:1,lw:4,fx:41,fy:1013.2,nido:[28,1015]},     // la Sala de las Planchas: el foso de tinta
+  {w:'CHISPA',k:'h',x0:47,r:1040,dir:-1,lw:4,fx:30,fy:1037.2,nido:[56,1039]},   // la Galera Larga: el foso grande
+  {w:'MECHA',k:'d',x0:29,r:1064,dir:1,lw:4,fx:20,fy:1057.5,nido:[18,1066]}    // el Secadero de Pliegos: la escalera
+].map((P,i)=>Object.assign(P,{i,comp:[],imp:-1,hecho:0,celdas:[],cd:0,brillo:0}));
+// tipos: [plancha, x (casilla), fila del suelo, letra]
+const PV5_TIPOS=[];
+{const pon=(pl,xs,f,ls)=>xs.forEach((x,j)=>PV5_TIPOS.push({pl,x,w:1,f,l:ls[j],orig:ls[j],hund:0,toc:0}));
+  pon(0,[21,23,25,27,29,31,33],1016,'OVLASUI');
+  pon(1,[49,51,53,55,57,59,61,63],1040,'PECAHRIS');
+  pon(2,[9,11,13,15,17,19,21,23,25],1067,'HMOCLEATR')}
+function pv5Celdas(P,i){const out=[];
+  for(let j=0;j<P.lw;j++){if(P.k==='h')out.push([P.x0+P.dir*(i*P.lw+j),P.r]);else out.push([P.x0+P.dir*(i*P.lw+j),P.r-2*i])}return out}
+function pv5Pulsa(T5,q){
+  if(T5.pl==='cm'){cmPulsa(T5,q);return}
+  const P=PV5_PL[T5.pl];if(P.hecho||P.imp>=0)return;T5.hund=.25;if(!P.toca){P.toca=1;P.cd=Math.max(P.cd,2.5)}
+  const quiere=P.w[P.comp.length];
+  if(T5.l===quiere){P.comp.push(T5.l);sfx(420+P.comp.length*90,.08,'triangle',.04,900);
+    if(!dest.f.pv5_pl&&q===p){dest.f.pv5_pl=1;say('Una plancha de tipos','Cae de un salto sobre las letras, en orden, para componer «'+P.w+'». Compuesta, la plancha la imprime',6)}
+    if(P.comp.length===P.w.length){P.imp=0;P.t=0;snd('heal')}}
+  else{burst((P.fx+P.w.length*.5)*T,P.fy*T,'#202028',14,140,-40);sfx(140,.2,'square',.04,90);P.comp=[];P.brillo=.5;
+    if(!dest.f.pv5_err&&q===p){dest.f.pv5_err=1;say('Errata','Esa letra no iba ahí: la plancha se vacía. Vuelve a empezar desde la primera',4.5)}}}
+// caer sobre un tipo (no vale ir andando por encima): sólo el paso en que se toca suelo
+function pv5Teclas(dt){
+  for(const T5 of PV5_TIPOS)T5.hund=Math.max(0,T5.hund-dt);
+  for(const T5 of CM_TIPOS)T5.hund=Math.max(0,T5.hund-dt);
+  for(const l of pv5Llamas()){const og=!!l.onG,pie=pv5Pie(l),cx=(l.x+l.w/2)/T;
+    if(og&&!l._p5og&&(l._p5vy||0)>120){
+      const lista=boss&&boss.alive&&boss.kind==='componedora'?CM_TIPOS:PV5_TIPOS;
+      for(const T5 of lista){if(Math.abs(pie-T5.f)>.35)continue;if(cx<T5.x-.15||cx>T5.x+T5.w+.15)continue;pv5Pulsa(T5,l);break}}
+    l._p5og=og;l._p5vy=l.vy}}
+function pv5Imprime(dt){
+  for(const P of PV5_PL){P.brillo=Math.max(0,P.brillo-dt);if(P.imp<0)continue;P.t+=dt;
+    const n=Math.floor(P.t/.14);
+    while(P.imp<=n&&P.imp<P.w.length){const i=P.imp;for(const[x,y]of pv5Celdas(P,i)){if(get(x,y)===0||get(x,y)===2){P.celdas.push([x,y,get(x,y)]);capCelda(x,y,1)}}
+      const c=pv5Celdas(P,i)[Math.floor(P.lw/2)];burst(c[0]*T,c[1]*T,'#1a1a22',16,180,-80);sfx(220+i*40,.07,'square',.04,160);shake=Math.max(shake,2);P.imp++}
+    if(P.imp>=P.w.length){P.imp=-1;P.hecho=1;
+      if(!dest.f['pv5_imp'+P.i]){dest.f['pv5_imp'+P.i]=1;say('«'+P.w+'»',P.k==='d'?'La plancha imprime la palabra en escalera':'La plancha imprime la palabra: tinta maciza, se puede pisar',4)}}}}
+
+/* ---------- las erratas ----------
+   Letras sueltas con dos patitas, negras de tinta. Salen de su cajetín y saltan de tipo en tipo; cada tipo en el que
+   caen se queda con otra letra (se ve emborronado). Muerden si te caen encima. Un golpe las mata, y cada tipo que
+   tocaron vuelve a su letra (si no lo tocó también otra). */
+let pv5Err=[];
+function pv5Erratas(dt){const L=pv5Llamas();
+  for(const P of PV5_PL){if(P.hecho)continue;P.cd-=dt;const[nx,ny]=P.nido;
+    const cerca=L.some(q=>Math.abs((q.x+q.w/2)/T-nx)<24&&Math.abs(pv5Pie(q)-ny)<10);
+    // en la primera plancha, la errata no sale hasta que se ha pisado alguna letra (y sólo una)
+    if(P.i===0&&!P.toca)continue;
+    if(cerca&&P.cd<=0&&pv5Err.filter(e=>e.P===P&&!e.muerta).length<(P.i===0?1:f3M([1,2,2])+1)){P.cd=f3M([8,7,6]);
+      pv5Err.push({P,x:(nx+.5)*T,y:(ny+1)*T,st:'espera',t:rnd(.6,1.2),vx:0,vy:0,toc:new Set(),l:PV5_FALSAS[Math.floor(Math.random()*PV5_FALSAS.length)],muerta:0,ph:Math.random()*6})}}
+  for(const e of pv5Err){if(e.muerta){e.muerta+=dt;e.vy+=900*dt;e.y+=e.vy*dt;continue}e.ph+=dt*10;
+    const tipos=PV5_TIPOS.filter(t=>t.pl===e.P.i);
+    if(e.st==='espera'){e.t-=dt;if(e.t<=0){const k=tipos[Math.floor(Math.random()*tipos.length)];const tx=(k.x+.5)*T,dur=.62;
+        e.st='salta';e.k=k;e.vx=(tx-e.x)/dur;e.vy=-.5*1100*dur;e.tl=dur;sfx(900,.04,'square',.02,1300)}}
+    else{e.tl-=dt;e.x+=e.vx*dt;e.vy+=1100*dt;e.y+=e.vy*dt;const fl=e.k.f*T;
+      if(e.y>=fl&&e.vy>0){e.y=fl;e.x=(e.k.x+.5)*T;e.st='espera';e.t=f3M([1.7,1.4,1.15])+rnd(0,.5);
+        if(e.k.l===e.k.orig&&!e.P.hecho){let n;do{n=PV5_FALSAS[Math.floor(Math.random()*PV5_FALSAS.length)]}while(n===e.k.l);e.k.l=n;e.k.toc=1;e.toc.add(e.k);
+          burst(e.x,fl-4,'#15151c',8,90,-30);sfx(300,.06,'square',.03,200)}}}
+    // muerden al caer encima
+    for(const l of L)if(ov(l,{x:e.x-9,y:e.y-20,w:18,h:20})){pv5Danar(l,e.x)}
+    // un golpe la mata, y sus tipos vuelven a su letra
+    for(const q of L)if(q.atk>.04&&!q.hitSet.has(e)){let k=false;const o=p;p=q;try{k=ov(atkBox(),{x:e.x-13,y:e.y-26,w:26,h:26})}catch(er){}finally{p=o}
+      if(!k)continue;q.hitSet.add(e);e.muerta=.01;e.vy=-200;burst(e.x,e.y-10,'#202028',12,150,-60);snd('kill');
+      for(const t of e.toc)if(!pv5Err.some(o=>o!==e&&!o.muerta&&o.toc.has(t))){t.l=t.orig;t.toc=0;burst((t.x+.5)*T,t.f*T-4,'#f0e8d0',6,80,-40)}
+      if(!dest.f.pv5_ert&&q===p){dest.f.pv5_ert=1;say('Erratas','Les cambian la letra a los tipos. Mátalas y cada tipo vuelve a la suya',4.5)}
+      break}}
+  pv5Err=pv5Err.filter(e=>!(e.muerta>1.2))}
+function pv5Paso(dt){pv5Teclas(dt);pv5Imprime(dt);pv5Erratas(dt)}
+{const f0=step;step=function(dt){const r=f0.apply(this,arguments);try{if(state==='play'&&!paused&&pv5Aqui(p))pv5Paso(dt)}catch(e){console.error(e)}return r}}
+function pv5Limpiar(){for(const P of PV5_PL){P.comp=[];P.imp=-1;P.hecho=0;P.celdas=[];P.cd=0;P.toca=0}for(const t of PV5_TIPOS){t.l=t.orig;t.toc=0}pv5Err=[];cmLimpiaLetras()}
+{const f0=buildMap;buildMap=function(){pv5Limpiar();return f0.apply(this,arguments)}}
+
+// dibujo de un tipo de imprenta (una placa de plomo con su letra; hundida un poco al pisarla)
+function pv5DibTipo(t,x0,w,f,resalta){const X=x0*T,Y=f*T,W=w*T,h=t.hund>0?3:0;
+  ctx.fillStyle='#3a3a42';ctx.fillRect(X+2,Y-7+h,W-4,7-h);ctx.fillStyle=t.toc?'#2a2228':'#6a6a74';ctx.fillRect(X+2,Y-9+h,W-4,3);
+  ctx.font='bold '+(w>1?22:15)+'px serif';ctx.textAlign='center';ctx.fillStyle=t.toc?'#c86a5a':'#e8e0c8';ctx.fillText(t.l,X+W/2,Y-12+h);
+  if(t.toc){ctx.fillStyle='rgba(20,20,28,.55)';ctx.beginPath();ctx.ellipse(X+W/2+3,Y-18,W*.35,6,.3,0,TAU);ctx.fill()}
+  if(resalta){ctx.strokeStyle=`rgba(255,220,140,${.5+.4*Math.sin(time*12)})`;ctx.lineWidth=2;ctx.strokeRect(X+1,Y-34,W-2,34)}}
+function pv5Dibujar(){const vis=(x,y)=>x>cam.x-200&&x<cam.x+VW+200&&y>cam.y-200&&y<cam.y+VH+200;ctx.save();
+  // la tinta de los fosos
+  const ya=Math.max(1004,Math.floor(cam.y/T)-1),yb=Math.min(1079,Math.ceil((cam.y+VH)/T)+1),xa=Math.max(3,Math.floor(cam.x/T)-1),xb=Math.min(147,Math.ceil((cam.x+VW)/T)+1);
+  for(let y=ya;y<=yb;y++)for(let x=xa;x<=xb;x++){if(get(x,y)!==2)continue;const X=x*T,Y=y*T;if(!vis(X,Y))continue;const w=Math.sin(time*1.2+x*.7)*1.5;
+    ctx.fillStyle='#0c0c12';ctx.fillRect(X,Y+6+w,T,T-6-w);ctx.fillStyle='rgba(120,120,160,.35)';ctx.fillRect(X+4,Y+7+w,T-10,2)}
+  for(const t of PV5_TIPOS)if(vis(t.x*T,t.f*T))pv5DibTipo(t,t.x,1,t.f,false);
+  if(!(boss&&boss.alive&&boss.kind==='componedora'))for(const t of CM_TIPOS)if(vis(t.x*T,t.f*T))pv5DibTipo(t,t.x,t.w,t.f,false);
+  for(const P of PV5_PL){const X=P.fx*T,Y=P.fy*T,n=P.w.length,cw=22,an=n*cw+16;
+    if(vis(X,Y)){
+    // el marco de la plancha, con la palabra en molde y lo compuesto encima
+    ctx.fillStyle=P.brillo>0?'#3a1e1e':'#1e1c22';ctx.fillRect(X-8,Y-26,an,34);ctx.strokeStyle='#8a7a5a';ctx.lineWidth=2;ctx.strokeRect(X-8,Y-26,an,34);
+    ctx.font='bold 20px serif';ctx.textAlign='center';
+    for(let i=0;i<n;i++){const x=X+i*cw+cw/2;const ya=P.hecho||i<P.comp.length;ctx.fillStyle=ya?'#f0e8d0':'rgba(200,190,170,.28)';ctx.fillText(P.w[i],x,Y);
+      if(!ya&&i===P.comp.length&&!P.hecho){ctx.fillStyle=`rgba(255,220,140,${.4+.4*Math.sin(time*8)})`;ctx.fillRect(x-8,Y+3,16,2)}}}
+    // lo impreso: letras de tinta macizas
+    if(P.hecho||P.imp>0){const m=P.hecho?n:P.imp;for(let i=0;i<m;i++){const c=pv5Celdas(P,i),xa=Math.min(...c.map(v=>v[0])),y=c[0][1];
+        ctx.fillStyle='#141218';ctx.fillRect(xa*T,y*T,P.lw*T,T);ctx.fillStyle='rgba(90,90,120,.5)';ctx.fillRect(xa*T,y*T,P.lw*T,2);
+        ctx.font='bold 30px serif';ctx.textAlign='center';ctx.fillStyle='#4a4a5e';ctx.fillText(P.w[P.dir<0?n-1-i:i],xa*T+P.lw*T/2,y*T+T-3);ctx.font='bold 20px serif'}}}
+  // las erratas
+  for(const e of pv5Err){if(!vis(e.x,e.y))continue;ctx.globalAlpha=e.muerta?Math.max(0,1-e.muerta):1;const pa=Math.sin(e.ph)*3;
+    ctx.strokeStyle='#15151c';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(e.x-4,e.y-8);ctx.lineTo(e.x-6+pa,e.y);ctx.moveTo(e.x+4,e.y-8);ctx.lineTo(e.x+6-pa,e.y);ctx.stroke();
+    ctx.font='bold 22px serif';ctx.textAlign='center';ctx.fillStyle='#15151c';ctx.fillText(e.l,e.x,e.y-8);ctx.fillStyle='#e85a4a';ctx.fillRect(e.x-5,e.y-26,3,3);ctx.fillRect(e.x+2,e.y-26,3,3);ctx.globalAlpha=1}
+  ctx.restore()}
+{const f0=drawEnemies;drawEnemies=function(){try{if(cam.y/T>920&&cam.x/T<160)pv5Dibujar()}catch(e){}return f0.apply(this,arguments)}}
+
+/* ---------- el capítulo ---------- */
+capitulo({
+  id:'pv5',nivel:2.8,H0:1084,
+  tallar(){
+    // La Trastienda: donde cae el tubo de avisos
+    rect(3,1008,15,8,0);pv5Mancha(10,1009,6,2,1,1005,1015,3,17);
+    // La Sala de las Planchas: los tipos, la plancha de «AVISO» y un foso de tinta bajo un techo bajo
+    rect(18,1006,52,10,0);pv5Mancha(44,1006,24,2,2,1004,1011,18,69);rect(36,1006,22,6,1);
+    rect(37,1016,20,4,0);for(let x=37;x<=56;x++)set(x,1019,2);
+    // El Pozo de las Galeradas: baja a la Galera
+    rect(64,1016,5,24,0);for(let y=1020;y<=1036;y+=4)plat(y%8===4?64:66,y,3);
+    // La Galera Larga: tipos de «CHISPA», un foso grande, y a la izquierda el Cajetín
+    rect(4,1028,96,12,0);pv5Mancha(70,1029,26,2,3,1026,1033,50,99);rect(23,1028,26,8,1);
+    rect(24,1040,24,4,0);for(let x=24;x<=47;x++)set(x,1043,2);
+    // El Taller de Tilde, con la trampilla del atajo (se abre al vencer a la Componedora)
+    rect(100,1030,28,10,0);pv5Mancha(112,1030,12,2,4,1026,1036,100,127);rect(124,1040,4,24,0);plat(124,1040,4);
+    // la bajada del Cajetín al Secadero
+    rect(5,1040,4,10,0);
+    // El Secadero de Pliegos: los tipos de «MECHA», y un rellano alto con la cara tiznada de tinta
+    rect(3,1050,58,17,0);pv5Mancha(30,1051,24,2,5,1048,1054,3,60);rect(50,1057,11,10,1);for(let y=1058;y<=1066;y++)set(49,y,2);
+    // el pasillo y el pozo a la sala de la Componedora
+    rect(61,1052,8,5,0);rect(61,1057,4,15,0);for(let y=1061;y<=1069;y+=4)plat(y%8===5?61:62,y,2);rect(61,1072,9,6,0);
+    // La Sala de la Componedora: el suelo entero es una caja de tipos
+    rect(70,1064,62,14,0)},
+  puertas:[{r:[124,1063,4,1],abierta:()=>!!beaten.componedora,aviso:['Se abre la trampilla','Un pozo sube al Taller de Tilde'],dib:'compuerta'}],
+  zonas:[['La Trastienda',3,1004,15,13,'pv5tras'],['La Sala de las Planchas',18,1004,46,17,'pv5planchas'],['El Pozo de las Galeradas',64,1004,6,24,'pv5pozo'],
+    ['La Galera Larga',4,1026,96,18,'pv5galera'],['El Taller de Tilde',100,1026,28,38,'pv5taller'],['El Secadero de Pliegos',3,1044,58,24,'pv5secadero'],
+    ['La Antesala de la Caja',61,1050,9,28,'pv5pozo'],['La Sala de la Componedora',70,1060,62,19,'pv5sala']],
+  temas:{
+    pv5tras:{pal:{skyT:'#24221e',skyB:'#090807',far:'#22201c',mid:'#181612',near:'#100f0c',fog:'#d8d0b8',ray:'#fff8e8',dark:'#040403',moss:'#b8b098',rim:'#4e4a3e',acc:'#f0e0b0'},base:'archivo',fam:'cera'},
+    pv5planchas:{pal:{skyT:'#22222a',skyB:'#08080b',far:'#202028',mid:'#16161c',near:'#0e0e12',fog:'#d0d0e0',ray:'#f4f4ff',dark:'#030304',moss:'#a8a8c0',rim:'#46465a',acc:'#e8e0c0'},
+      musica:{root:50,sc:'dor',bpm:76,ch:[[0,2,4],[3,5,7],[1,3,5],[4,6,8]],mel:'box',den:.15,bass:'drone',pad:.06},base:'archivo',fam:'cera'},
+    pv5pozo:{pal:{skyT:'#1e1e24',skyB:'#070709',far:'#1c1c22',mid:'#141418',near:'#0c0c10',fog:'#c0c0d0',ray:'#eeeeff',dark:'#030304',moss:'#9898b0',rim:'#3e3e50',acc:'#d8d0b8'},base:'pozo',fam:'cera'},
+    pv5galera:{pal:{skyT:'#26241e',skyB:'#090807',far:'#24221b',mid:'#191712',near:'#11100c',fog:'#e0d8c0',ray:'#fffaf0',dark:'#050404',moss:'#c0b898',rim:'#524c3c',acc:'#f0e4b8'},
+      musica:{root:55,sc:'mix',bpm:70,ch:[[0,2,4],[6,8,10],[3,5,7],[0,2,4]],mel:'pluck',den:.14,bass:'drone',pad:.07,echo:1},base:'archivo',fam:'cera'},
+    pv5taller:{pal:{skyT:'#2c2620',skyB:'#0a0807',far:'#29241e',mid:'#1c1914',near:'#13110d',fog:'#ecdcc0',ray:'#fff8e8',dark:'#060504',moss:'#d0c0a0',rim:'#5a4e3e',acc:'#ffe0a8'},base:'archivo',fam:'cera'},
+    pv5secadero:{pal:{skyT:'#28261f',skyB:'#090807',far:'#26231c',mid:'#1a1813',near:'#12100c',fog:'#e8e0c8',ray:'#fffcf0',dark:'#050404',moss:'#c8c0a0',rim:'#545040',acc:'#f4e8c0'},base:'bronce',fam:'cera'},
+    pv5sala:{pal:{skyT:'#1c1c22',skyB:'#060608',far:'#1a1a20',mid:'#121216',near:'#0b0b0e',fog:'#b8b8d0',ray:'#ececff',dark:'#020203',moss:'#9090a8',rim:'#383848',acc:'#e0d8b8'},base:'bronce',fam:'cera'}},
+  lant:[[12,1015],[62,1015],[120,1039],[14,1066],[66,1077]],
+  tabs:[[16,1015,'Un aviso viejo, amarillo, clavado con una chincheta: «VIENE EL FRÍO. CERRAD LAS MECHAS.» Abajo, la firma del Faro.'],
+    [60,1015,'Un taco de avisos sin repartir, atados con cuerda: «SE BUSCA A…». El nombre está raspado de todos, uno por uno.'],
+    [92,1039,'Una galerada colgada a secar. Las letras de un nombre se han corrido, como si alguien las hubiera borrado con el dedo antes de que secara.'],
+    [40,1066,'Una hoja de pruebas con correcciones al margen, en tinta violeta: «Aquí falta una llama». Y debajo: «Aquí también».'],
+    [130,1077,'Un cajón de tipos vacío. En el fondo, rayado con una punta: «Componía lo que le dictaban. Nadie le dictó nunca un nombre».']],
+  carteles:[['→ Las Planchas',18,1014],['↓ La Galera',63,1014],['← El Cajetín',50,1038],['→ El Taller',99,1038],['→ La Caja',60,1055]],
+  enem:[['c',15,1015],['f',60,1010],['j',80,1039],['f',90,1032],['c',10,1039],['f',30,1054],['j',44,1066],['c',8,1066],['f',63,1064]],
+  vecino:{id:'tilde',name:'Tilde, la correctora',tx:112,ty:1039,voz:{g:'f',e:'mayor'},
+    spec:{e:'cera',cera:'#e0d8c8',ropa:'#3a3a4a',ropa2:'#1e1e28',acc:'libro',ojo:'#8a7ac0',esc:.82},
+    bark:['(Pasa el dedo por una línea, muy despacio, y se para en una letra.) Aquí. Aquí hay una.','Una errata pequeña tumba un aviso entero. «Cerrad» y «cenad» no se parecen en nada a las tres de la madrugada.','La tinta no miente. Miente quien compone.'],
+    lineas(){
+      if(dest.f.pv5_fin)return['Ya no compone nadie. Los tipos se han quedado en su caja, cada uno con su letra. Qué silencio más bonito.',
+        'El aviso de tu madre lo tengo yo. Lo guardé entre las pruebas malas, donde nadie mira.',
+        'Más abajo dicen que hay un mirador de dos alturas. Allí se ve la luz de arriba y la de abajo a la vez.'];
+      if(beaten.componedora){dest.f.pv5_fin=1;return['¿La has atascado? ¿A la Componedora? (Se quita las gafas, las limpia, se las vuelve a poner.)',
+        'Era la mano del Consejo. Componía sus palabras con nuestras letras: «calla», «borra», «nadie». Nunca un nombre.',
+        'Centella vino aquí la última noche. Compuso un aviso a mano, letra a letra, y lo tiró por el tubo antes de que la Componedora la viera.',
+        '(Saca un papel doblado, violeta en los bordes.) «Si me buscáis, no estoy perdida. Voy abajo, con las que bajaron». Con su letra torcida.',
+        'Tenía una errata. Escribió «perdida» con dos erres. (Sonríe.) La dejé así. Era suya.']}
+      if(dest.f.pv5_til)return['Los tipos se pisan cayendo encima, de un salto. Andar por encima no compone nada.',
+        'Si un tipo está emborronado, ha pasado una errata. Mátala y vuelve a su letra.',
+        'La Componedora está abajo, pasando el Secadero. Mientras baja a por una letra, písale otra. No soporta una errata.'];
+      dest.f.pv5_til=1;return['¡Quieta! No te muevas. (Te mira de arriba abajo, como a una página.) Llama. Violeta. Una errata andante.',
+        'Soy Tilde. Corrijo. Bueno, corregía: ahora la Componedora no deja que se imprima nada que no dicte el Consejo.',
+        'Tu color… No. Aquí no. Las paredes tienen tipos, y los tipos tienen oídos.',
+        'Baja y atásquale la mano. Luego hablamos de violetas.']}},
+  mision:MB('pv5_fe','tilde',{t:'Fe de erratas',cond:()=>pv5Es()&&!!dest.f.pv5_til,
+    res:'Tilde corrige los avisos que salieron con errata, para que Calada los cosa en sus globos.',
+    of:['Por la Galera quedan avisos que salieron mal: «cenad» por «cerrad», «nadie» por «madre». Una errata así deja a un barrio a oscuras.','Tráeme tres, los corrijo, y súbeselos a Calada. Ella sabrá qué globos aún vuelan.'],
+    pasos:[{buscar:'La Galera Larga',n:3,o:'aviso',txt:'Recoge avisos con errata en la Galera Larga'},
+      {llevar:'El Taller de Calada',o:'aviso',txt:'Sube los avisos corregidos a Calada, en su taller'},
+      {txt:'Vuelve con Tilde, en su taller',ok:()=>zone==='El Taller de Tilde'}],
+    cie:['¿Los cosió? ¿En globos?','(Se le escapa la risa por la nariz.) Avisos bien escritos volando otra vez. Así da gusto.','Toma, algo de mi mesa.'],
+    q:'Tilde te ofrece algo por los avisos. ¿Qué eliges?',
+    fin:[['Un lápiz rojo de corregir','lapiz',{chispa:2},90],
+      ['Un tipo de plomo con tu inicial','tipo',{luz:2},90],
+      ['Nada: que corrija otro aviso','nada',{chispa:1,luz:1},90]]}),
+  etapa:{n:'Pavesa · Capítulo V',t:'La Imprenta de Avisos',ep:'«Un aviso que llega tarde sigue siendo un aviso.»',au:'Centella, en una galerada',
+    r:'El Faro imprimía avisos para los barrios, y los globos los llevaban. El Consejo se quedó la imprenta y puso una mano de hierro a componer sólo lo que él dictaba. Los nombres de las que bajaban no se volvieron a imprimir.'},
+  abierto:()=>pv5Es()&&!!dest.f.pv4_fin,
+  hecho:()=>!!dest.f.pv5_fin,
+  objetivo:()=>pv5Objetivo(),
+  entra:1});
+function pv5Objetivo(){
+  if(!dest.f.pv4_fin)return null;
+  if(!dest.f.pv5_baja)return['En el Taller de Calada, un tubo de avisos baja a la imprenta: baja por él',56,816];
+  if(!dest.f.pv5_til)return['Compón «AVISO» en la plancha, baja a la Galera y busca a quien corrige',112,1039];
+  if(!beaten.componedora)return['Pasa la Galera y el Secadero de Pliegos y baja a la Componedora',100,1077];
+  if(!dest.f.pv5_fin)return['Vuelve con Tilde, en su taller',112,1039];
+  return null}
+{const H=HILOS.pavesa;if(H){const o0=H.objetivo;H.id='pavesa5';H.etapas=[...(H.etapas||[]),'cap_pv5'];H.vecinos=[...(H.vecinos||[]),'tilde'];
+  H.hecho=()=>!!dest.f.pv5_fin;H.objetivo=function(){const r=o0?o0.apply(this,arguments):null;return r||pv5Objetivo()}}}
+// el tubo de avisos: un tubo de latón que sale del suelo, con su tapa y un rollo de papel asomando
+BAJ_DIB.tubo=function(X,Y){ctx.save();ctx.fillStyle='#8a6a32';ctx.fillRect(X-10,Y-2.4*T,20,2.4*T);ctx.fillStyle='#c09a48';ctx.fillRect(X-10,Y-2.4*T,4,2.4*T);
+  ctx.fillStyle='#6a5022';ctx.fillRect(X-14,Y-2.4*T-6,28,8);ctx.fillStyle='#e8e0c8';ctx.save();ctx.translate(X+4,Y-2.4*T-10);ctx.rotate(.5+.05*Math.sin(time*2));ctx.fillRect(-4,-14,8,16);ctx.restore();
+  ctx.fillStyle='#0a0808';ctx.beginPath();ctx.ellipse(X,Y+2,16,5,0,0,TAU);ctx.fill();ctx.restore()};
+bajada({id:'pv5',x:56,fila:816,a:[8,1016],abierta:()=>pv5Es()&&!!dest.f.pv4_fin,texto:'bajar por el tubo de avisos',dib:BAJ_DIB.tubo,son:'dash',
+  llegar(){dest.f.pv5_baja=1},aviso:['La Imprenta de Avisos','Aquí se imprimía lo que el Faro tenía que decir']});
+bajada({id:'pv5s',x:5,fila:1016,a:[56,816],abierta:()=>pv5Es()&&!!dest.f.pv5_baja,texto:'subir por el tubo',dib:BAJ_DIB.tubo});
+
+/* ---------- la Componedora: jefe mediano del capítulo V de Pavesa ----------
+   Una mano de hierro con pinzas por dedos, colgada de un carro que corre por el techo; lleva al costado un componedor
+   (la regla donde se ponen las letras en fila). El suelo de su sala es una caja de tipos gigante. Mecánicas propias
+   (ningún otro jefe las usa):
+   · compone: elige una palabra (se ve en el cartel del techo), y va a por cada letra: se pone encima del tipo, baja la
+     pinza (el tipo brilla y su sombra crece) y lo pellizca; a quien esté encima le hace daño;
+   · la errata: si mientras baja la pinza una llama cae de un salto sobre OTRO tipo, esa letra se le cuela en el
+     componedor. Con la palabra mal compuesta se atasca: baja al suelo, y su componedor se deja golpear un rato;
+   · lo que imprime: si acaba la palabra bien, la imprime y pasa lo que dice: OLA (una ola de tinta por el suelo),
+     MURO (columnas de tinta que brotan), GOTAS (lluvia de tinta); en la segunda mitad, también BORRA y TINTA;
+   · en la tercera fase ya no compone palabras: compone llamas (ver CM_CAZA). */
+const CMA={x0:70,x1:131,suelo:1078,techo:1064};
+const CM_TIPOS=[];{const ls='SOMALURGNOATLBRAUOIS';for(let i=0;i<20;i++)CM_TIPOS.push({pl:'cm',x:71+i*3,w:3,f:CMA.suelo,l:ls[i],orig:ls[i],hund:0,toc:0})}
+const CM_PAL=[['OLA','MURO','GOTAS'],['OLA','MURO','GOTAS','BORRA','TINTA']];
+function cmLimpiaLetras(){}
+function cmPulsa(T5,q){T5.hund=.25;const b=boss;if(!b||!b.alive||b.kind!=='componedora'||b.caza)return;
+  if(b.st!=='baja'||b.err)return;
+  if(T5===b.obj){sfx(500,.05,'triangle',.03,700);return}
+  if(T5.l===b.pal[b.comp.length]){sfx(500,.05,'triangle',.03,700);return}
+  b.err=T5.l;b.errT=T5;sfx(160,.25,'square',.05,80);burst((T5.x+1.5)*T,T5.f*T-10,'#e85a4a',12,140,-60);
+  if(!dest.f.pv5_cme&&q===p){dest.f.pv5_cme=1;say('¡Errata!','Le has colado una letra en el componedor: se atasca. Pégale ahora',4)}}
+if(typeof F3C!=='undefined'){
+  F3_DICE.componedora=['«Se acabaron las letras. Ahora te compongo a ti.»','La mano se pone encima y cierra las pinzas: apártate de su sombra. Si cierra en vacío se queda trabada en el suelo'];
+  F3C.componedora={entra(b){b.caza={st:'va',k:1,q:null};b.efe=[];b.st='caza';shake=Math.max(shake,10);snd('boom')}}}
+// atascada con la errata, la mano está abierta y floja: cada golpe le duele la mitad más
+{const f0=strike;strike=function(e,isBoss){const b=boss,at=isBoss&&b&&b===e&&b.kind==='componedora'&&b.st==='atasco',h0=at?b.hp:0,r=f0.apply(this,arguments);
+  if(at&&b.alive&&b.hp<h0){b.hp-=(h0-b.hp)*.5;if(b.hp<=0)killBoss()}return r}}
+capJefe('componedora',{
+  nombre:'la Componedora',voz:{g:'f',e:'mayor'},
+  arena:{gx:69,gy:1072,gh:6,x0:70,x1:131,y0:1064,y1:1078,name:'La Componedora, la mano que dictaba'},
+  intro:['(Del techo cuelga una mano de hierro, grande como un armario, con pinzas por dedos. A su costado, una regla larga con hueco para letras.)',
+    'Clic. Clic. Una letra suelta. Violeta. No está en mi caja.','Yo compongo. Lo que se dice, lo digo yo, letra a letra. Lo que no compongo, no ha pasado.',
+    'Quédate quieta, chispa. Que te voy a poner en su sitio.'],
+  corto:['(Las pinzas se abren y se cierran, clic, clic, buscando una letra.)','Clic. Otra vez la errata.'],
+  crear(A){const b={x:100*T,y:(CMA.suelo-2)*T,w:96,h:44,max:34,face:-1,st:'elige',k:1.2,cx:100*T,py:0,pal:'',comp:[],obj:null,err:null,f2:0,muerto:0,hidden:true,efe:[]};cmCaja(b);return b},
+  ia(b,dt){
+    const sp=D().spd||1,ds=dt*sp;b.ventanas=1;b.k-=ds;
+    if(b.hp<=b.max/2&&!b.f2){b.f2=1;say('La Componedora','Clic. Palabras más largas. Para ti.',2.5);shake=Math.max(shake,8)}
+    cmEfectos(b,dt);
+    if(b.caza){cmCaza(b,dt);cmCaja(b);return}
+    const q=masCerca(b.cx,CMA.suelo*T),vel=f3M([170,195,220]);
+    const ir=x=>{b.cx+=Math.sign(x-b.cx)*Math.min(Math.abs(x-b.cx),vel*ds);return Math.abs(x-b.cx)<4};
+    switch(b.st){
+      case'elige':b.py+=(0-b.py)*Math.min(1,dt*4);if(b.k<=0){const L=CM_PAL[b.f2?1:0];let w;do{w=L[Math.floor(Math.random()*L.length)]}while(w===b.ultP&&L.length>1);
+          b.pal=w;b.ultP=w;b.comp=[];b.err=null;b.st='busca';say('La Componedora','«'+w+'»',1.2)}break;
+      case'busca':{const quiere=b.pal[b.comp.length];const c=CM_TIPOS.filter(t=>t.l===quiere);
+        // la del tipo más cerca de la llama: la pinza baja donde estás
+        if(!b.obj)b.obj=c.sort((a,z)=>Math.abs((a.x+1.5)*T-q.x-q.w/2)-Math.abs((z.x+1.5)*T-q.x-q.w/2))[0];
+        if(ir((b.obj.x+1.5)*T)){b.st='baja';b.k=f3M([1.35,1.2,1.1])*(b.f2?.92:1);b.av=b.k;
+          // al bajar sacude el plumín: gotas sobre los tipos de al lado (donde se le cuela la errata) y, más tarde, una suelta
+          const ng=f3M([1,2,2])+(b.f2?1:0),lado=Math.random()<.5?-1:1;for(let i=0;i<ng;i++){
+            // una gota sobre uno de los tipos de al lado (el otro queda siempre libre para colarle la errata); las demás, al azar lejos
+           const x=i===0?(b.obj.x+1.5+lado*3)*T:(()=>{let x;for(let n=0;n<8;n++){x=rnd((CMA.x0+1)*T,CMA.x1*T);if(Math.abs(x-(b.obj.x+1.5-lado*3)*T)>2.5*T)break}return x})();
+            if(x<(CMA.x0+.5)*T||x>(CMA.x1+.5)*T)continue;b.efe.push({k:'gota',x,y:(CMA.techo+1)*T,vy:0,t:-i*.25,av:f3M([.8,.72,.65])})}}break}
+      case'baja':b.py=1-Math.max(0,b.k)/b.av;
+        if(b.err){b.st='atasco';b.k=f3M([2.6,2.4,2.2]);b.comp.push(b.err);snd('hit',true);shake=Math.max(shake,8);
+          say('La Componedora','«'+b.comp.join('')+'…» ¡Clac! ¡Eso no es mío!',1.6);break}
+        if(b.k<=0){// pellizca el tipo: a quien esté encima le hace daño
+          const o=b.obj;for(const l of llamasVivas()){const cx=l.x+l.w/2;if(cx>o.x*T-4&&cx<(o.x+3)*T+4&&l.y+l.h>(CMA.suelo-2.2)*T)f3Dano(b,l,(o.x+1.5)*T,'pinza')}
+          burst((o.x+1.5)*T,CMA.suelo*T-6,'#c8c0a8',12,160,-60);sfx(700,.06,'square',.04,300);shake=Math.max(shake,4);
+          b.comp.push(o.l);b.obj=null;b.st='sube';b.k=.35}break;
+      case'sube':b.py=Math.max(0,b.k/.35);if(b.k<=0){if(b.comp.length>=b.pal.length){b.st='imprime';b.k=.5}else b.st='busca'}break;
+      case'imprime':if(b.k<=0){cmImprime(b,b.pal);b.st='elige';b.k=f3M([2.2,1.9,1.6])}break;
+      case'atasco':b.py=1;if(b.k<=0){b.st='elige';b.k=1;b.err=null;b.obj=null;
+          // se suelta de un tirón: la tinta del componedor sale en dos olas, una a cada lado
+          for(const dir of[-1,1])b.efe.push({k:'ola',x:b.cx,dir,t:-.55,v:f3M([280,320,360])});snd('boom');shake=Math.max(shake,6)}break}
+    b.hidden=b.st!=='atasco';cmCaja(b)},
+  muere(b,dt){b.muerto+=dt;b.hidden=true;b.efe=[];cmLimpiaLetras();for(const l of llamasVivas())l._pz=null},
+  fin(b){cmLimpiaLetras();startTalk('La Componedora',['(Las pinzas se quedan abiertas. Del componedor caen las letras una a una, y ninguna dice nada.)',
+      'Clic… No me cuadra. Esa palabra no la he compuesto yo.','Una vino una noche, violeta como tú. Compuso a mano, sin pedirme las letras. Tiró el aviso por el tubo.',
+      'Yo compuse encima: «nadie». Pero ya había salido. Lo impreso, impreso está.'],()=>{flash=.4;saveGame();say('Se abre la trampilla','Vuelve con Tilde, en su taller',5)})},
+  limpiar(b){b.efe=[];cmLimpiaLetras();for(const l of llamasVivas())l._pz=null},
+  dibujar(b){cmDibujar(b)}});
+// la caja de golpe: el componedor, que sólo se deja tocar atascado (en el suelo)
+function cmCaja(b){b.w=96;b.h=40;b.x=b.cx-48;b.y=b.caza?(b.cy||CMA.techo*T)-20:(CMA.techo+1.5+(CMA.suelo-CMA.techo-3.2)*b.py)*T}
+// lo que imprime cada palabra
+function cmImprime(b,w){const L=llamasVivas(),q=L[Math.floor(Math.random()*L.length)]||p,qx=q.x+q.w/2;snd('boom');shake=Math.max(shake,6);
+  const ola=(dir,ret)=>b.efe.push({k:'ola',x:dir>0?CMA.x0*T:(CMA.x1+1)*T,dir,t:-(ret||0)-.6,v:f3M([300,340,380])});
+  if(w==='OLA'||w==='BORRA')ola(qx<(CMA.x0+CMA.x1)/2*T?1:-1);
+  if(w==='TINTA'){ola(1);ola(-1,f3M([.9,.8,.7]))}
+  if(w==='MURO'||w==='BORRA'){const xs=[Math.floor(qx/T)];for(let i=0;i<2;i++){let x,k=0;do{x=Math.floor(rnd(CMA.x0+2,CMA.x1-2))}while(xs.some(o=>Math.abs(o-x)<5)&&++k<20);xs.push(x)}
+    for(const x of xs)b.efe.push({k:'muro',x,t:0,av:f3M([1,.9,.8])})}
+  if(w==='GOTAS'||w==='TINTA'){const n=f3M([6,7,8]);for(let i=0;i<n;i++){const x=i===0?qx:rnd((CMA.x0+1)*T,CMA.x1*T);b.efe.push({k:'gota',x,y:(CMA.techo+1)*T,vy:0,t:-i*.16,av:f3M([.95,.85,.75])})}}}
+function cmEfectos(b,dt){const fl=CMA.suelo*T,L=llamasVivas();
+  for(const e of b.efe){e.t+=dt;
+    if(e.k==='ola'){if(e.t<0)continue;e.x+=e.dir*e.v*dt;
+      for(const l of L){const cx=l.x+l.w/2;if(Math.abs(cx-e.x)<20&&l.y+l.h>fl-1.3*T)f3Dano(b,l,e.x-e.dir*30,'ola de tinta')}
+      if(e.x<CMA.x0*T-40||e.x>(CMA.x1+1)*T+40)e.fin=1}
+    else if(e.k==='muro'){if(e.t>=e.av&&!e.sale){e.sale=1;sfx(180,.15,'sawtooth',.05,90);shake=Math.max(shake,5)}
+      if(e.sale){for(const l of L){const cx=l.x+l.w/2;if(Math.abs(cx-(e.x+1)*T)<T+4&&l.y<fl)f3Dano(b,l,(e.x+1)*T,'muro de tinta')}if(e.t>e.av+.5)e.fin=1}}
+    else if(e.k==='gota'){if(e.t<e.av)continue;e.vy+=1500*dt;e.y+=e.vy*dt;
+      for(const l of L)if(Math.abs(l.x+l.w/2-e.x)<l.w/2+5&&e.y>l.y&&e.y-20<l.y+l.h){f3Dano(b,l,e.x,'gota de tinta');e.fin=1}
+      if(e.y>=fl-2){e.fin=1;burst(e.x,fl-2,'#15151c',8,120,-50)}}}
+  b.efe=b.efe.filter(e=>!e.fin)}
+/* la tercera fase: compone llamas. Ya no busca letras: la mano se pone encima de una llama, abre las pinzas (su
+   sombra en el suelo crece) y las cierra de golpe. Si te pilla, te mete en el componedor como a una letra: te
+   aprieta y te suelta al rato. Si cierra en vacío, la pinza se clava en el tipo de debajo y se queda trabada: ahí
+   se le pega (y otra llama puede soltar a la que esté atrapada pegándole a la mano). */
+function cmCaza(b,dt){const C=b.caza,fl=CMA.suelo*T,L=llamasVivas();C.k-=dt;
+  if(!C.q||C.q.down)C.q=masCerca(b.cx,fl);const q=C.q;
+  // la llama atrapada va con la mano
+  for(const l of L)if(l._pz){l.x=b.cx-l.w/2;l.y=(b.cy||fl)-10;l.vx=0;l.vy=0;l._pz-=dt;
+    if(l._pz<=0){l._pz=null;l.vy=-200;l.inv=Math.max(l.inv||0,.6)}}
+  if(C.st==='va'){b.py=0;b.cy=(CMA.techo+1.8)*T;b.cx+=Math.sign(q.x+q.w/2-b.cx)*Math.min(Math.abs(q.x+q.w/2-b.cx),f3M([150,170,190])*dt);b.cx=Math.max((CMA.x0+2)*T,Math.min((CMA.x1-1)*T,b.cx));
+    if(C.k<=0&&Math.abs(q.x+q.w/2-b.cx)<1.5*T){C.st='abre';C.k=f3M([1,.9,.8]);C.av=C.k;sfx(400,.3,'triangle',.03,900)}}
+  else if(C.st==='abre'){b.cy=(CMA.techo+1.8)*T;if(C.k<=0){C.st='cierra';C.k=.12}}
+  else if(C.st==='cierra'){b.cy=(CMA.techo+1.8)*T+(fl-(CMA.techo+1.8)*T-12)*(1-Math.max(0,C.k)/.12);
+    if(C.k<=0){b.cy=fl-12;let pilla=null;for(const l of L)if(!l._pz&&Math.abs(l.x+l.w/2-b.cx)<1.6*T&&l.y+l.h>fl-3*T){if(f3Dano(b,l,b.cx,'pinzas')){pilla=l;break}}
+      shake=Math.max(shake,7);snd('hit',true);
+      if(pilla){pilla._pz=f3M([1.1,1.35,1.6]);C.st='lleva';C.k=pilla._pz;say('La Componedora','Clic. Ésta, en su sitio.',1.2)}
+      else{C.st='trabada';C.k=f3M([2.2,1.85,1.55]);burst(b.cx,fl-6,'#c8c0a8',16,180,-60)}}}
+  else if(C.st==='lleva'){b.cy+=((CMA.techo+1.8)*T-b.cy)*Math.min(1,dt*4);if(C.k<=0||!L.some(l=>l._pz)){C.st='va';C.k=f3M([1.4,1.2,1])}}
+  else if(C.st==='trabada'){b.cy=fl-12;if(C.k<=0){C.st='va';C.k=f3M([1.2,1,.85])}}
+  // golpes: trabada, a la pinza; y a la mano, para soltar a quien lleve
+  const caja={x:b.cx-40,y:b.cy-50,w:80,h:52};
+  for(const l of L)if(!l._pz&&f3Atk(l,caja)&&!l.hitSet.has(C)){l.hitSet.add(C);
+    if(C.st==='trabada'){f3Quita(b,2);burst(b.cx,b.cy-20,'#e8e0c8',10,140,-60)}
+    else if(C.st==='lleva'){for(const o of L)if(o._pz){o._pz=null;o.vy=-250;o.inv=Math.max(o.inv||0,.8)}C.st='va';C.k=1;sfx(800,.08,'square',.03,500)}}
+  b.hidden=true}
+function cmDibujar(b){const fl=CMA.suelo*T;ctx.save();
+  // la caja de tipos: el suelo
+  const obj=b.st==='baja'&&b.obj;for(const t of CM_TIPOS)pv5DibTipo(t,t.x,t.w,t.f,t===obj);
+  if(obj){const k=1-Math.max(0,b.k)/b.av;ctx.fillStyle=`rgba(10,10,14,${.2+.4*k})`;ctx.beginPath();ctx.ellipse((obj.x+1.5)*T,fl-2,20+30*k,5,0,0,TAU);ctx.fill()}
+  // el carril y el carro
+  ctx.fillStyle='#3a3a44';ctx.fillRect(CMA.x0*T,(CMA.techo)*T,(CMA.x1-CMA.x0+1)*T,10);const cx=b.cx;ctx.fillStyle='#4a4a56';ctx.fillRect(cx-40,CMA.techo*T,80,22);
+  // el cartel del techo: la palabra que compone
+  if(!b.caza&&b.pal){const X=(CMA.x0+CMA.x1)/2*T,Y=(CMA.techo+1.6)*T,n=b.pal.length,cw=30;ctx.fillStyle='#1e1c22';ctx.fillRect(X-n*cw/2-10,Y-30,n*cw+20,38);ctx.strokeStyle='#8a7a5a';ctx.lineWidth=2;ctx.strokeRect(X-n*cw/2-10,Y-30,n*cw+20,38);
+    ctx.font='bold 26px serif';ctx.textAlign='center';for(let i=0;i<n;i++){const ya=i<b.comp.length,mal=ya&&b.comp[i]!==b.pal[i];ctx.fillStyle=mal?'#e85a4a':ya?'#f0e8d0':'rgba(200,190,170,.3)';ctx.fillText(ya?b.comp[i]:b.pal[i],X-n*cw/2+i*cw+cw/2,Y)}}
+  // la mano: un brazo que baja del carro, la regla del componedor y las pinzas
+  const cae=b.muerto?Math.min(1,b.muerto):0,hy=b.caza?b.cy:(CMA.techo+1.5+(CMA.suelo-CMA.techo-3.2)*b.py)*T+cae*40;
+  ctx.strokeStyle='#5a5a66';ctx.lineWidth=10;ctx.beginPath();ctx.moveTo(cx,CMA.techo*T+20);ctx.lineTo(cx,hy-24);ctx.stroke();
+  ctx.fillStyle=b.st==='atasco'?'#7a5a4a':'#4e4e5a';ctx.fillRect(cx-48,hy-24,96,20);ctx.fillStyle='#2a2a32';ctx.fillRect(cx-44,hy-20,88,12);
+  if(!b.caza){ctx.font='bold 12px serif';ctx.textAlign='center';for(let i=0;i<b.comp.length;i++){ctx.fillStyle=b.comp[i]!==b.pal[i]?'#e85a4a':'#e8e0c8';ctx.fillText(b.comp[i],cx-36+i*14,hy-10)}}
+  if(b.st==='atasco'){ctx.globalCompositeOperation='lighter';glow(cx,hy-14,50,'#ffb080',.25+.15*Math.sin(time*12));ctx.globalCompositeOperation='source-over'}
+  const C=b.caza,ab=C?(C.st==='abre'?Math.min(1,1-C.k/C.av):C.st==='va'?.3:0):b.st==='baja'?.6:.2;
+  ctx.strokeStyle='#6a6a78';ctx.lineWidth=6;for(const s of[-1,1]){ctx.beginPath();ctx.moveTo(cx+s*10,hy-4);ctx.lineTo(cx+s*(14+34*ab),hy+18);ctx.lineTo(cx+s*(6+20*ab),hy+30);ctx.stroke()}
+  if(C&&C.st==='abre'){const k=Math.min(1,1-C.k/C.av);ctx.fillStyle=`rgba(10,10,14,${.2+.45*k})`;ctx.beginPath();ctx.ellipse(cx,fl-2,1.6*T*(.6+.4*k),6,0,0,TAU);ctx.fill()}
+  if(C&&C.st==='trabada'){ctx.globalCompositeOperation='lighter';glow(cx,hy-10,46,'#ffc890',.3+.15*Math.sin(time*12));ctx.globalCompositeOperation='source-over'}
+  // lo que imprime
+  for(const e of b.efe){
+    if(e.k==='ola'){if(e.t<0){const x=e.x+e.dir*10;ctx.fillStyle=`rgba(20,20,28,${.3+.3*Math.sin(time*16)})`;ctx.fillRect(x-10,fl-1.3*T,20,1.3*T);continue}
+      ctx.fillStyle='#12121a';ctx.beginPath();ctx.moveTo(e.x-e.dir*60,fl);ctx.quadraticCurveTo(e.x-e.dir*10,fl-1.5*T,e.x+e.dir*18,fl);ctx.fill()}
+    else if(e.k==='muro'){const X=(e.x+1)*T;if(!e.sale){const k=e.t/e.av;ctx.fillStyle=`rgba(30,30,40,${.12+.25*k})`;ctx.fillRect(X-T,CMA.techo*T,2*T,fl-CMA.techo*T)}
+      else{ctx.fillStyle='#101016';ctx.fillRect(X-T,CMA.techo*T,2*T,fl-CMA.techo*T);ctx.font='bold 40px serif';ctx.fillStyle='#2a2a36';ctx.textAlign='center';ctx.fillText('M',X,fl-40)}}
+    else if(e.k==='gota'){if(e.t>=0){const k=Math.min(1,e.t/e.av);ctx.fillStyle=`rgba(20,20,28,${.2+.4*k})`;ctx.beginPath();ctx.ellipse(e.x,fl-2,6+8*k,3,0,0,TAU);ctx.fill()}
+      if(e.t>=e.av){ctx.fillStyle='#12121a';ctx.beginPath();ctx.ellipse(e.x,e.y-8,6,10,0,0,TAU);ctx.fill()}}}
+  ctx.restore()}
+// en la sala, la cámara deja el suelo abajo, para que se vean los tipos y la mano
+{const f0=clampCam;clampCam=function(){f0.apply(this,arguments);if(boss&&boss.alive&&boss.kind==='componedora')cam.y=Math.min(H*T-VH,(CMA.suelo+2)*T-VH)}}
 /* ---------- Historia de Tea · Capítulo III: La Turbera ----------
    Desde la Casa de Turba, una raíz vieja se hunde en la tierra; Tea baja agarrada a ella hasta la Turbera: los cortes de
    donde la Raíz sacaba la turba que secaba y mandaba a los hornos de la Ceniza. Por aquí pasaban los carros de turba
@@ -25156,6 +25537,390 @@ function ptDibujar(b){const fl=PTA.suelo*T,cx=PTA.cx*T;ctx.save();
   ctx.restore()}
 // en el Tronco, la cámara baja para que se vea todo el tronco y el suelo
 {const f0=clampCam;clampCam=function(){f0.apply(this,arguments);if(boss&&boss.alive&&boss.kind==='patron')cam.y=Math.min(H*T-VH,(PTA.suelo+2)*T-VH)}}
+/* ---------- Historia de Tea · Capítulo V: El Secadero de Pira ----------
+   Desde el Banco de Esqueje, una raíz quemada baja al Secadero: donde Pira secaba hierbas sobre rescoldo y guardaba la
+   ceniza buena. Del techo cuelgan zarandas (cribas redondas) llenas de ceniza fértil.
+   La mecánica propia: la ceniza fértil. Cada zaranda tiene un tirador colgado de una cuerda; un golpe al tirador la
+   ladea (y otro, al otro lado), y la ceniza cae en chorro por el lado bajo. Al rato se endereza sola y deja de caer.
+   Donde el chorro cae sobre tierra, brota una mata que sube por el chorro mientras le siga cayendo ceniza; sin
+   ceniza se seca (aguanta un rato, seca) y se deshace. Sus hojas se pisan. Donde cae sobre rescoldo, lo ahoga: se
+   puede pisar.
+   Los escarabajos de rescoldo: andan por el suelo, buscan lo apagado y lo seco y lo avivan (el rescoldo ahogado
+   vuelve a arder; la mata seca prende). Un golpe los mata.
+   En el cobertizo vive Orea, que secaba con Pira. Al fondo, la Hoguera Lenta.
+   Región: x 152–245, filas 1004–1079 (debajo del capítulo XVI; H pasa a 1084). */
+const TE5R={x0:152,x1:245,y0:1004,y1:1079};
+const te5Es=()=>hiloCh==='tea';
+const te5Llamas=()=>typeof jugadores==='function'?jugadores().filter(q=>q&&!q.down):[p];
+const te5Aqui=q=>q&&q.y/T>1002&&q.y/T<1081&&q.x/T>150&&q.x/T<247;
+const te5Pie=q=>(q.y+q.h)/T;
+function te5Danar(l,sx){if(!l||l.inv>0)return false;golpeJ=l;return hurt(sx)}
+OBJ_MIS.semilla=['Semilla tostada de Pira','#c08850'];
+const te5Hoguera=()=>boss&&boss.alive&&boss.kind==='hogueralenta';
+
+/* ---------- zarandas, chorros, tierra y matas ---------- */
+// zaranda: x (el eje), r (fila de la criba), cols [lado izquierdo, lado derecho] (dónde cae el chorro), tirador (hx, hy)
+const TE5_ZAR=[
+  {x:195,r:1005,cols:[192,198],hx:195,hy:1014.8},                     // las Zarandas Altas
+  {x:180,r:1005,cols:[177,183],hx:183.3,hy:1010.8},                    // el Secadero de Hierbas: tres sobre el rescoldo
+  {x:171,r:1005,cols:[168,174],hx:175.2,hy:1014.8},
+  {x:162,r:1005,cols:[159,165],hx:166.2,hy:1014.8},
+  {x:213,r:1033,cols:[210,216],hx:212.5,hy:1042.8},                   // el cobertizo de Orea
+  // la Hoguera (los usa la pelea)
+  {x:184,r:1061,cols:[181,187],hx:180,hy:1076.8,cu:1},{x:187,r:1062,cols:[184,190],hx:183,hy:1076.8,cu:1},
+  {x:193,r:1062,cols:[190,196],hx:197,hy:1076.8,cu:1},{x:196,r:1061,cols:[193,199],hx:200,hy:1076.8,cu:1}
+].map((Z,i)=>Object.assign(Z,{i,pos:0,t:0,ash:0,col:null,yc:null,ac:null}));
+// la tierra buena: casillas de suelo (x, fila del suelo) donde brota una mata
+const TE5_TIERRA=new Set(['192,1016','216,1044']);
+const te5Ent=(x,y)=>x+','+y;
+let te5Matas=[],te5Apag=new Map();   // matas; rescoldo ahogado (clave → {x,y})
+const te5Tira=Z=>({x:Z.hx*T-9,y:(Z.hy-1.1)*T,w:18,h:2.2*T});
+function te5Ladea(Z,q){const izq=q.x+q.w/2<Z.hx*T;Z.pos=Z.pos===0?(izq?1:-1):-Z.pos;Z.t=0;Z.ash=0;sfx(320,.1,'triangle',.04,200);burst(Z.hx*T,Z.hy*T,'#b8b0a0',6,80,-30);
+  if(!dest.f.te5_z&&q===p){dest.f.te5_z=1;say('Una zaranda de ceniza','Un golpe al tirador la ladea, y otro al otro lado. Cae ceniza por el lado bajo: sobre tierra brota, sobre rescoldo lo ahoga',6.5)}}
+// dónde para el chorro: la primera casilla que no es aire ni plataforma (o el montón de la Hoguera)
+function te5Cae(Z){const c=Z.col;for(let y=Z.r+1;y<Z.r+45;y++){const t=get(c,y);
+    if(Z.cu&&typeof hgSup==='function'){const s=hgSup(c);if(s!=null&&y>=s)return{y:s,k:'monton'}}
+    if(t===2)return{y,k:'rescoldo'};if(solid(t))return{y,k:TE5_TIERRA.has(te5Ent(c,y))?'tierra':'suelo'}}
+  return{y:Z.r+45,k:'nada'}}
+function te5Zarandas(dt){const L=te5Llamas(),vuelta=f3M([6,5,4.4]);
+  for(const Z of TE5_ZAR){
+    if(Z.cu&&!te5Hoguera()){Z.pos=0;Z.col=null;continue}
+    for(const q of L)if(q.atk>.04&&!q.hitSet.has(Z)){let k=false;const o=p;p=q;try{k=ov(atkBox(),te5Tira(Z))}catch(e){}finally{p=o}if(k){q.hitSet.add(Z);te5Ladea(Z,q)}}
+    if(Z.pos!==0){Z.t+=dt;if(Z.t>vuelta){Z.pos=0;sfx(200,.08,'sine',.03,150)}}
+    const col=Z.pos===0?null:Z.cols[Z.pos<0?0:1];if(col!==Z.col){Z.col=col;Z.ash=0}
+    if(Z.col==null){Z.yc=null;Z.ac=null;continue}
+    const C=te5Cae(Z);Z.yc=C.y;Z.ac=C.k;
+    if(C.k==='rescoldo'){Z.ash+=dt;if(Z.ash>=.45){for(let x=Z.col-1;x<=Z.col+1;x++)if(get(x,C.y)===2){te5Apag.set(te5Ent(x,C.y),{x,y:C.y});capCelda(x,C.y,0);burst(x*T+T/2,C.y*T+T-4,'#a8a098',6,60,-20)}
+        sfx(180,.12,'sine',.03,90);if(!dest.f.te5_ah&&L.includes(p)){dest.f.te5_ah=1;say('Rescoldo ahogado','La ceniza lo tapa: se puede pisar. Los escarabajos lo vuelven a avivar',4.5)}}}
+    else if(C.k==='tierra'){let M=te5Matas.find(m=>m.c===Z.col&&m.base===C.y);
+      if(!M){M={c:Z.col,base:C.y,h:0,max:Math.min(12,C.y-Z.r-2),st:'verde',seca:0,celdas:[],fed:0,arde:0};te5Matas.push(M);
+        if(!dest.f.te5_m){dest.f.te5_m=1;say('Una mata de ceniza','Sube por el chorro mientras le cae ceniza. Sin ceniza se seca, y al rato se deshace',5)}}
+      M.fed=.1}}}
+function te5Hojas(M){const n=Math.floor(M.h/2);
+  for(let k=(M.n||0)+1;k<=n;k++){const y=M.base-2*k,xs=k%2?[M.c-1,M.c]:[M.c,M.c+1];M.n=k;
+    for(const x of xs)if(get(x,y)===0){M.celdas.push([x,y,k]);capCelda(x,y,3)}else M.celdas.push([x,y,0])}}
+function te5Quita(M){for(const[x,y,k]of M.celdas)if(k&&get(x,y)===3)capCelda(x,y,0);M.celdas=[];M.fin=1}
+function te5Crecen(dt){const vel=f3M([5,4.5,4]);
+  for(const M of te5Matas){M.fed-=dt;
+    if(M.arde>0){M.arde-=dt;for(const l of te5Llamas()){const cx=(l.x+l.w/2)/T;if(Math.abs(cx-(M.c+.5))<1.4&&te5Pie(l)>M.base-M.h-.5&&te5Pie(l)<=M.base+.2)te5Danar(l,(M.c+.5)*T)}
+      if(M.arde<=0){burst((M.c+.5)*T,(M.base-M.h/2)*T,'#d08040',16,160,-60);te5Quita(M)}continue}
+    if(M.fed>0){M.st='verde';M.seca=0;if(M.h<M.max){M.h=Math.min(M.max,M.h+vel*dt);te5Hojas(M)}}
+    else if(M.h>0){M.st='seca';M.seca+=dt;if(M.seca>f3M([8,7,6])){burst((M.c+.5)*T,(M.base-M.h/2)*T,'#8a7a50',14,120,-40);te5Quita(M)}}}
+  te5Matas=te5Matas.filter(M=>!M.fin)}
+
+/* ---------- los escarabajos de rescoldo ----------
+   Negros, con grietas naranjas en el caparazón, como un tizón con patas. Andan por su suelo (el rescoldo no les hace
+   nada), van a lo ahogado o a la mata seca más cercana y se quedan un momento soplando: el rescoldo vuelve a arder y
+   la mata seca prende. Queman al tocarlos. Un golpe los mata. */
+const TE5_NIDO=[{x:170,f:1016,a:158,b:183},{x:205,f:1044,a:200,b:219}];
+let te5Esc=[];
+function te5Escarabajos(dt){const L=te5Llamas();
+  for(const N of TE5_NIDO){N.cd=(N.cd||0)-dt;const cerca=L.some(q=>Math.abs((q.x+q.w/2)/T-N.x)<22&&Math.abs(te5Pie(q)-N.f)<12);
+    if(cerca&&N.cd<=0&&te5Esc.filter(e=>e.N===N&&!e.muerto).length<f3M([1,2,2])){N.cd=f3M([9,8,7]);te5Esc.push({N,x:(N.x+.5)*T,f:N.f,dir:1,st:'anda',t:0,obj:null,muerto:0})}}
+  for(const e of te5Esc){if(e.muerto){e.muerto+=dt;continue}const N=e.N;e.t+=dt;
+    // lo más cercano por avivar en su suelo
+    if(!e.obj||e.obj.hecho){let best=null,d=1e9;
+      for(const A of te5Apag.values()){if(A.y!==N.f-1||A.x<N.a||A.x>N.b)continue;const k=Math.abs((A.x+.5)*T-e.x);if(k<d){d=k;best={k:'apag',A,x:(A.x+.5)*T}}}
+      for(const M of te5Matas){if(M.st!=='seca'||M.arde>0||M.base!==N.f)continue;const k=Math.abs((M.c+.5)*T-e.x);if(k<d){d=k;best={k:'mata',M,x:(M.c+.5)*T}}}
+      e.obj=best}
+    if(e.st==='aviva'){if(e.t>f3M([1,.85,.7])){const O=e.obj;
+        if(O&&O.k==='apag'&&te5Apag.has(te5Ent(O.A.x,O.A.y))){te5Apag.delete(te5Ent(O.A.x,O.A.y));capCelda(O.A.x,O.A.y,2);burst(O.x,O.A.y*T+T/2,'#ff8040',10,120,-60)}
+        if(O&&O.k==='mata'&&O.M.st==='seca'){O.M.arde=1.2;burst(O.x,(O.M.base-1)*T,'#ff9040',14,140,-80);sfx(260,.2,'sawtooth',.03,120)}
+        if(O)O.hecho=1;e.obj=null;e.st='anda';e.t=0}}
+    else{const tx=e.obj?e.obj.x:(e.dir>0?(N.b+.5)*T:(N.a+.5)*T);e.dir=Math.sign(tx-e.x)||e.dir;e.x+=e.dir*Math.min(Math.abs(tx-e.x),f3M([36,42,48])*dt);
+      if(e.obj&&Math.abs(tx-e.x)<4){e.st='aviva';e.t=0}else if(!e.obj&&Math.abs(tx-e.x)<4)e.dir=-e.dir}
+    const y=e.f*T;
+    for(const l of L)if(ov(l,{x:e.x-11,y:y-14,w:22,h:14}))te5Danar(l,e.x);
+    for(const q of L)if(q.atk>.04&&!q.hitSet.has(e)){let k=false;const o=p;p=q;try{k=ov(atkBox(),{x:e.x-14,y:y-20,w:28,h:20})}catch(er){}finally{p=o}
+      if(k){q.hitSet.add(e);e.muerto=.01;burst(e.x,y-8,'#ff7030',14,140,-60);snd('kill');
+        if(!dest.f.te5_esc&&q===p){dest.f.te5_esc=1;say('Escarabajo de rescoldo','Aviva lo apagado y prende lo seco. Mátalo antes de que llegue',4.5)}break}}}
+  te5Esc=te5Esc.filter(e=>!(e.muerto>.6))}
+function te5Paso(dt){te5Zarandas(dt);te5Crecen(dt);te5Escarabajos(dt)}
+{const f0=step;step=function(dt){const r=f0.apply(this,arguments);try{if(state==='play'&&!paused&&te5Aqui(p))te5Paso(dt)}catch(e){console.error(e)}return r}}
+function te5Limpiar(){for(const Z of TE5_ZAR){Z.pos=0;Z.t=0;Z.col=null;Z.ash=0}te5Matas=[];te5Apag=new Map();te5Esc=[]}
+{const f0=buildMap;buildMap=function(){te5Limpiar();return f0.apply(this,arguments)}}
+
+function te5DibZar(Z){const X=Z.x*T,Y=Z.r*T+T/2,a=Z.pos*.32,R=2.2*T;
+  ctx.strokeStyle='#6a5a40';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(X-R*.8,Y-T*1.4);ctx.lineTo(X-R*.8*Math.cos(a),Y-R*.8*Math.sin(a));ctx.moveTo(X+R*.8,Y-T*1.4);ctx.lineTo(X+R*.8*Math.cos(a),Y+R*.8*Math.sin(a));ctx.stroke();
+  ctx.save();ctx.translate(X,Y);ctx.rotate(a);ctx.fillStyle='#8a6a40';ctx.beginPath();ctx.ellipse(0,0,R,8,0,0,TAU);ctx.fill();ctx.fillStyle='#b8b0a0';ctx.beginPath();ctx.ellipse(0,-3,R-6,5,0,0,TAU);ctx.fill();
+  ctx.strokeStyle='rgba(60,50,30,.6)';ctx.lineWidth=1;for(let i=-3;i<=3;i++){ctx.beginPath();ctx.moveTo(i*R/4,-6);ctx.lineTo(i*R/4,6);ctx.stroke()}ctx.restore();
+  // la cuerda y el tirador
+  const hx=Z.hx*T,hy=Z.hy*T,ex=X+(Z.hx<Z.x?-1:Z.hx>Z.x?1:0)*R*.6;ctx.strokeStyle='#9a8a68';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(ex,Y+4);ctx.quadraticCurveTo((ex+hx)/2,(Y+hy)/2+8,hx,hy-T);ctx.stroke();
+  ctx.fillStyle=Z.pos?'#d8b878':'#a88a58';ctx.fillRect(hx-6,hy-T,12,1.6*T);ctx.fillStyle='#6a5030';ctx.fillRect(hx-8,hy-T,16,4);ctx.fillRect(hx-8,hy+.6*T-4,16,4);
+  // el chorro de ceniza
+  if(Z.col!=null&&Z.yc!=null){const cx=Z.col*T+T/2,y0=Y+6,y1=Z.yc*T;ctx.fillStyle='rgba(190,185,175,.35)';ctx.fillRect(cx-5,y0,10,y1-y0);
+    ctx.fillStyle='rgba(220,215,205,.8)';for(let i=0;i<10;i++){const yy=y0+((time*260+i*61)%Math.max(1,y1-y0));ctx.fillRect(cx-3+Math.sin(i*7+time*3)*3,yy,2,4)}
+    ctx.fillStyle='#a8a090';ctx.beginPath();ctx.ellipse(cx,y1,12,4,0,Math.PI,TAU);ctx.fill()}}
+function te5Dibujar(){const vis=(x,y)=>x>cam.x-200&&x<cam.x+VW+200&&y>cam.y-260&&y<cam.y+VH+200;ctx.save();
+  // el rescoldo (casillas 2) y lo ahogado
+  const ya=Math.max(1004,Math.floor(cam.y/T)-1),yb=Math.min(1079,Math.ceil((cam.y+VH)/T)+1),xa=Math.max(152,Math.floor(cam.x/T)-1),xb=Math.min(245,Math.ceil((cam.x+VW)/T)+1);
+  for(let y=ya;y<=yb;y++)for(let x=xa;x<=xb;x++){if(get(x,y)!==2)continue;const X=x*T,Y=y*T;
+    ctx.fillStyle='#2a1208';ctx.fillRect(X,Y+10,T,T-10);for(let i=0;i<3;i++){const f=.5+.5*Math.sin(time*(3+i)+x*1.7+i*2);ctx.fillStyle=`rgba(255,${90+60*f|0},30,${.5+.4*f})`;ctx.beginPath();ctx.ellipse(X+6+i*10,Y+T-6,5,3+2*f,0,0,TAU);ctx.fill()}
+    if(hr(x*3.1+y)>.6){ctx.globalCompositeOperation='lighter';glow(X+16,Y+T-8,22,'#ff7020',.18);ctx.globalCompositeOperation='source-over'}}
+  for(const A of te5Apag.values()){const X=A.x*T,Y=A.y*T;if(!vis(X,Y))continue;ctx.fillStyle='#7a746c';ctx.beginPath();ctx.ellipse(X+T/2,Y+T,T*.6,7,0,Math.PI,TAU);ctx.fill();ctx.fillStyle='rgba(200,195,185,.5)';ctx.fillRect(X+6,Y+T-5,T-12,2)}
+  // la tierra buena
+  for(const k of TE5_TIERRA){const[x,y]=k.split(',').map(Number);const X=x*T,Y=y*T;if(!vis(X,Y))continue;ctx.fillStyle='#3a2a18';ctx.fillRect(X-4,Y-3,T+8,6);ctx.fillStyle='#5a8a30';for(let i=0;i<3;i++)ctx.fillRect(X+4+i*9,Y-6-(i%2)*2,2,4)}
+  // las matas
+  for(const M of te5Matas){const X=(M.c+.5)*T,Y=M.base*T;if(!vis(X,Y))continue;const top=Y-M.h*T,col=M.arde>0?'#a05020':M.st==='seca'?'#8a7448':'#5a9a38';
+    ctx.strokeStyle=col;ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(X,Y);for(let y=Y;y>=top;y-=8)ctx.lineTo(X+Math.sin(y*.05+time*.8)*3,y);ctx.stroke();
+    ctx.fillStyle=M.st==='seca'?'#a89060':'#78c048';for(const[x,y,k]of M.celdas){if(!k)continue;ctx.beginPath();ctx.ellipse(x*T+T/2,y*T+4,T*.6,6,(x<M.c+.5?-.15:.15),0,TAU);ctx.fill()}
+    if(M.st==='seca'){const k=M.seca/f3M([8,7,6]);if(k>.65&&Math.sin(time*16)>0){ctx.fillStyle='rgba(60,40,20,.5)';ctx.fillRect(X-T,top,2*T,Y-top)}}
+    if(M.arde>0){ctx.globalCompositeOperation='lighter';for(let i=0;i<4;i++)flame(ctx,X+Math.sin(i*2)*10,Y-(i+.5)*M.h*T/4,.6,time*14+i);ctx.globalCompositeOperation='source-over'}}
+  for(const Z of TE5_ZAR){if(Z.cu&&!te5Hoguera())continue;if(vis(Z.x*T,Z.r*T))te5DibZar(Z)}
+  // los escarabajos
+  for(const e of te5Esc){const y=e.f*T;if(!vis(e.x,y))continue;ctx.globalAlpha=e.muerto?Math.max(0,1-e.muerto/.6):1;const s=e.st==='aviva'?Math.sin(time*30)*1.5:0;
+    ctx.fillStyle='#1a1410';ctx.beginPath();ctx.ellipse(e.x,y-7+s,11,7,0,Math.PI,TAU);ctx.fill();ctx.fillRect(e.x-11,y-7,22,3);
+    ctx.strokeStyle=`rgba(255,${120+80*Math.sin(time*6)|0},40,.9)`;ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(e.x-6,y-12);ctx.lineTo(e.x-1,y-8);ctx.lineTo(e.x+5,y-13);ctx.moveTo(e.x,y-14);ctx.lineTo(e.x,y-8);ctx.stroke();
+    ctx.strokeStyle='#1a1410';ctx.lineWidth=1.5;for(const o of[-6,0,6]){ctx.beginPath();ctx.moveTo(e.x+o,y-4);ctx.lineTo(e.x+o+Math.sin(time*20+o)*2,y);ctx.stroke()}
+    if(e.st==='aviva'){ctx.globalCompositeOperation='lighter';glow(e.x+e.dir*12,y-6,14,'#ff8030',.4);ctx.globalCompositeOperation='source-over'}ctx.globalAlpha=1}
+  ctx.restore()}
+{const f0=drawEnemies;drawEnemies=function(){try{if(cam.y/T>920&&cam.x/T>130)te5Dibujar()}catch(e){}return f0.apply(this,arguments)}}
+
+/* ---------- el capítulo ---------- */
+capitulo({
+  id:'te5',nivel:2.8,H0:1084,
+  tallar(){
+    // La Puerta del Secadero: donde se sale de la raíz quemada
+    rect(226,1008,19,8,0);
+    // Las Zarandas Altas: arriba a la izquierda, un paso alto sobre un muro con rescoldo en la cara
+    rect(190,1002,36,14,0);rect(187,1003,3,4,0);for(let y=1008;y<=1015;y++)set(190,y,2);
+    // El Secadero de Hierbas: el suelo entero es rescoldo, con un rellano a la llegada
+    rect(155,1004,32,12,0);rect(184,1012,3,4,1);for(let x=158;x<=183;x++)set(x,1015,2);
+    // la bajada a los Tendederos
+    rect(155,1016,3,28,0);
+    // Los Tendederos de Pira y el cobertizo de Orea (con la chimenea al altillo; la pared del fondo, con rescoldo)
+    rect(153,1028,48,16,0);rect(201,1032,20,12,0);for(let y=1033;y<=1043;y++)set(220,y,2);
+    rect(214,1022,6,10,0);rect(220,1022,6,4,0);
+    // el pozo a la Hoguera, con repisas para volver a subir
+    rect(222,1026,4,42,0);for(let y=1030;y<=1064;y+=4)plat(y%8===6?222:224,y,2);
+    // La Antesala y la sala de la Hoguera Lenta
+    rect(222,1068,23,10,0);rect(221,1072,1,6,0);rect(160,1060,61,18,0)},
+  zonas:[['La Puerta del Secadero',226,1004,19,13,'te5puerta'],['Las Zarandas Altas',190,1002,36,15,'te5zar'],['El Secadero de Hierbas',155,1004,35,13,'te5sec'],
+    ['Los Tendederos de Pira',153,1017,48,28,'te5tend'],['El Cobertizo de Orea',201,1020,25,25,'te5cob'],['El Pozo del Tizón',222,1026,4,42,'te5pozo'],
+    ['La Antesala de la Hoguera',221,1068,24,11,'te5pozo'],['La Hoguera Lenta',160,1056,61,23,'te5hog']],
+  temas:{
+    te5puerta:{pal:{skyT:'#2a2018',skyB:'#0a0705',far:'#281e16',mid:'#1c150f',near:'#130e0a',fog:'#e0b890',ray:'#fff0d8',dark:'#050302',moss:'#b89068',rim:'#56402c',acc:'#ff9a50'},base:'archivo',fam:'nido'},
+    te5zar:{pal:{skyT:'#2c2620',skyB:'#0a0807',far:'#29231d',mid:'#1d1914',near:'#14110d',fog:'#e0d8c8',ray:'#fffaf0',dark:'#050404',moss:'#c0b8a0',rim:'#56503e',acc:'#e8c890'},
+      musica:{root:50,sc:'aeo',bpm:66,ch:[[0,2,4],[5,7,9],[3,5,7],[4,6,8]],mel:'pluck',den:.14,bass:'drone',pad:.07,echo:1},base:'pozo',fam:'nido'},
+    te5sec:{pal:{skyT:'#301c14',skyB:'#0b0604',far:'#2c1a12',mid:'#1f120c',near:'#150c08',fog:'#f0b080',ray:'#ffe8d0',dark:'#060302',moss:'#d08860',rim:'#603a26',acc:'#ff8040'},base:'bronce',fam:'nido'},
+    te5tend:{pal:{skyT:'#28241c',skyB:'#090806',far:'#25211a',mid:'#1a1712',near:'#12100c',fog:'#d8d0b0',ray:'#fffae8',dark:'#050404',moss:'#b8b088',rim:'#504a36',acc:'#c8d080'},
+      musica:{root:55,sc:'dor',bpm:60,ch:[[0,2,4],[3,5,7],[1,3,5],[0,2,4]],mel:'bell',den:.12,bass:'drone',pad:.08},base:'archivo',fam:'nido'},
+    te5cob:{pal:{skyT:'#2e2618',skyB:'#0a0805',far:'#2a2316',mid:'#1e1910',near:'#15110b',fog:'#ecd8a8',ray:'#fff8e0',dark:'#060503',moss:'#d0bc88',rim:'#5c4e34',acc:'#f0c070'},base:'archivo',fam:'nido'},
+    te5pozo:{pal:{skyT:'#221a14',skyB:'#080504',far:'#201812',mid:'#16110c',near:'#0f0b08',fog:'#d0a880',ray:'#ffe8d0',dark:'#040302',moss:'#a88060',rim:'#4a3626',acc:'#ff9050'},base:'pozo',fam:'nido'},
+    te5hog:{pal:{skyT:'#2a1410',skyB:'#0a0403',far:'#26120e',mid:'#1a0c09',near:'#120806',fog:'#ffa070',ray:'#ffe0c8',dark:'#050202',moss:'#d07050',rim:'#5e2e20',acc:'#ffb060'},base:'bronce',fam:'nido'}},
+  lant:[[230,1015],[200,1015],[156,1043],[203,1043],[236,1077]],
+  tabs:[[240,1015,'Una etiqueta de secadero, chamuscada en las puntas, con letra de Pira: «Lo que se seca bien, dura. Lo que se quema bien, abona».'],
+    [208,1015,'Una zaranda rota, apoyada en la pared. En el aro, grabado a punta de cuchillo: «P. y S.», y una raíz dibujada al lado.'],
+    [170,1043,'Un tendedero de hierbas secas, todas atadas con el mismo nudo. Una tiene una semilla negra escondida dentro del manojo.'],
+    [198,1043,'Una lista del Consejo, a medio quemar: «Hierbas que se pueden secar: las de la lista». La lista no está; sólo el borde quemado.'],
+    [242,1077,'Una pala de rescoldo, gastada. En el mango, a fuego: «Para remover lo que quieren que se quede quieto».']],
+  carteles:[['← Las Zarandas',225,1014],['↓ Los Tendederos',158,1014],['→ El cobertizo',199,1042],['← La Hoguera',226,1076]],
+  enem:[['c',203,1015],['f',206,1010],['j',218,1015],['f',170,1008],['c',165,1043],['f',180,1034],['j',195,1043],['c',232,1077],['f',238,1072]],
+  vecino:{id:'orea',name:'Orea, la que secaba con Pira',tx:207,ty:1043,voz:{g:'f',e:'mayor'},
+    spec:{e:'cera',cera:'#d8c8a8',ropa:'#5a4a30',ropa2:'#2e2618',acc:'cazo',ojo:'#c0a060',esc:.84},
+    bark:['(Sopla la ceniza de una mano a la otra, despacio, como quien cuenta.)','La ceniza no es lo que queda. Es lo que empieza.','Seca, no quemada. Hay que saber cuándo parar.'],
+    lineas(){
+      if(dest.f.te5_fin)return['La Hoguera ya no arde. Las brasas se han quedado quietas, por fin, y la ceniza es buena otra vez.',
+        'Pira decía que todo lo que crece sin permiso acaba en una hoguera. Y que de la ceniza sale lo siguiente.',
+        'Más abajo dicen que hay un mirador de dos alturas. Si tu madre dejó algo, lo dejó donde se viera desde lejos.'];
+      if(beaten.hogueralenta){dest.f.te5_fin=1;return['¿La has apagado? ¿La Hoguera Lenta? (Se queda con las manos quietas, llenas de ceniza.)',
+        'El Consejo quemaba ahí todo lo que crecía sin su lista. Despacio, para que se viera. Para que nadie plantara otra cosa.',
+        'Pira tostaba las semillas antes de que se las llevaran. Tostadas no crecen… hasta que caen en ceniza buena.',
+        'Se fue una noche con un saco de ceniza a la espalda. Hacia abajo. Dijo que donde iba no había tierra, y que habría que hacerla.',
+        '(Te pone en la mano un puñado de ceniza templada.) Esto era suyo. Que crezca algo donde lo eches.']}
+      if(dest.f.te5_ore)return['Golpea el tirador y la zaranda se ladea. Otro golpe, al otro lado. Al rato se endereza sola.',
+        'Sobre tierra buena brota una mata que sube con el chorro. Sin ceniza se seca. Súbete mientras aguante.',
+        'La Hoguera está abajo, subiendo por la chimenea y bajando por el pozo. No la toques: ahógale las vetas con ceniza.'];
+      dest.f.te5_ore=1;return['¡Sacúdete antes de entrar! …Ah. No es ceniza, eres tú. Una llama de raíz. Huele a turba y a injerto.',
+        'Soy Orea. Secaba aquí con Pira. Hierbas, semillas, lo que se pudiera guardar para el invierno.',
+        '¿Pira? (Mira hacia abajo, hacia el pozo.) Aquí no. La Hoguera tiene el oído fino, y le gusta lo seco.',
+        'Apágala y te cuento. Te cuento todo. Lo que quemó y lo que no.']}},
+  mision:MB('te5_semillas','orea',{t:'Lo que quemó',cond:()=>te5Es()&&!!dest.f.te5_ore,
+    res:'Orea guarda las semillas tostadas de Pira para Esqueje: en su Banco aún hay ceniza buena donde despertarlas.',
+    of:['Pira escondió semillas entre las hierbas de los tendederos: tostadas, para que el Consejo no las pudiera plantar en su lista.','Recógeme tres y bájaselas a Esqueje, al Banco del Injertal. Ella sabrá despertarlas.'],
+    pasos:[{buscar:'Los Tendederos de Pira',n:3,o:'semilla',txt:'Recoge semillas tostadas en los Tendederos de Pira'},
+      {llevar:'El Banco de Esqueje',o:'semilla',txt:'Lleva las semillas a Esqueje, en el Banco del Injertal'},
+      {txt:'Vuelve con Orea, en su cobertizo',ok:()=>zone==='El Cobertizo de Orea'}],
+    cie:['¿Brotaron? ¿Con Esqueje?','(Se le escapa una risa con ceniza.) Torcidas, seguro. Como le gustaban a Pira.','Toma. De lo mío.'],
+    q:'Orea te ofrece algo por las semillas. ¿Qué eliges?',
+    fin:[['Una zaranda pequeña, de mano','zaranda',{raiz:2},90],
+      ['Un saquito de ceniza que no se enfría','ceniza',{ceniza:2},90],
+      ['Nada: que siembre algo','nada',{raiz:1,ceniza:1},90]]}),
+  etapa:{n:'Tea · Capítulo V',t:'El Secadero de Pira',ep:'«Lo que se seca bien, dura. Lo que se quema bien, abona.»',au:'Pira, en una etiqueta',
+    r:'Pira secaba hierbas sobre rescoldo y guardaba la ceniza buena para sembrar. El Consejo encendió al lado una hoguera que no se apagaba nunca, para quemar despacio lo que crecía sin estar en su lista.'},
+  abierto:()=>te5Es()&&!!dest.f.te4_fin,
+  hecho:()=>!!dest.f.te5_fin,
+  objetivo:()=>te5Objetivo(),
+  entra:1});
+function te5Objetivo(){
+  if(!dest.f.te4_fin)return null;
+  if(!dest.f.te5_baja)return['En el Banco de Esqueje, una raíz quemada baja al secadero: baja por ella',227,839];
+  if(!dest.f.te5_ore)return['Pasa las Zarandas y el Secadero de Hierbas, y baja hasta el cobertizo',207,1043];
+  if(!beaten.hogueralenta)return['Sube por la chimenea del cobertizo y baja por el pozo a la Hoguera',200,1077];
+  if(!dest.f.te5_fin)return['Vuelve con Orea, en su cobertizo',207,1043];
+  return null}
+{const H=HILOS.tea;if(H){const o0=H.objetivo;H.id='tea5';H.etapas=[...(H.etapas||[]),'cap_te5'];H.vecinos=[...(H.vecinos||[]),'orea'];
+  H.hecho=()=>!!dest.f.te5_fin;H.objetivo=function(){const r=o0?o0.apply(this,arguments):null;return r||te5Objetivo()}}}
+bajada({id:'te5',x:227,fila:839,a:[236,1016],abierta:()=>te5Es()&&!!dest.f.te4_fin,texto:'bajar por la raíz quemada',dib:BAJ_DIB.raiz,son:'dash',
+  llegar(){dest.f.te5_baja=1},aviso:['El Secadero de Pira','Aquí secaba Pira, sobre rescoldo']});
+bajada({id:'te5s',x:242,fila:1016,a:[227,839],abierta:()=>te5Es()&&!!dest.f.te5_baja,texto:'subir por la raíz',dib:BAJ_DIB.raiz});
+
+/* ---------- la Hoguera Lenta: jefe mediano del capítulo V de Tea ----------
+   Un montón de leña en escalones, en el centro de la sala, ardiendo despacio por dentro. Tocarlo quema. Tiene tres
+   vetas (grietas al rojo): una en cada ladera y otra arriba; sobre ella cuelgan cuatro zarandas con sus tiradores a los
+   lados. Mecánicas propias (ningún otro jefe las usa):
+   · las vetas se calientan solas (se ve: rojo, naranja, blanco) y, al máximo, revientan en un abanico de brasas;
+   · una veta bajo un chorro de ceniza se ahoga: la leña cruje y el corazón de la Hoguera (una brasa blanca) rueda
+     fuera, al suelo, por ese lado. Ahí se le pega, hasta que vuelve rodando;
+   · tira chispas que caen donde estás y dejan el suelo ardiendo un rato (la ceniza también lo apaga);
+   · suelta troncos encendidos que ruedan por el suelo hasta la pared;
+   · en la segunda mitad salen escarabajos de rescoldo de su base, que trepan a reavivar las vetas ahogadas. */
+const HGA={x0:160,x1:220,suelo:1078,techo:1060,cx:190};
+// los escalones del montón: [fila de arriba, x0, x1]
+const HG_TIER=[[1076,186,194],[1074,187,193],[1072,188,192],[1071,189,191]];
+function hgSup(c){const b=boss;if(!b||b.kind!=='hogueralenta'||!b.alive||b.pie)return null;let s=null;for(const[y,a,z]of HG_TIER)if(c>=a&&c<=z)s=y;return s}
+const HG_VETAS=()=>[{c:187,y:1074.5,lado:-1},{c:190,y:1071.3,lado:0},{c:193,y:1074.5,lado:1}];
+function hgToca(l){const cx=(l.x+l.w/2)/T,pie=te5Pie(l),cab=l.y/T;for(const[y,a,z]of HG_TIER)if(cx>a-.3&&cx<z+1.3&&pie>y+.15&&cab<HGA.suelo)return true;return false}
+if(typeof F3C!=='undefined'){
+  F3_DICE.hogueralenta=['«Shhh… Basta de esperar. Me levanto y voy yo.»','Se pone en pie y anda hacia ti. Llévala bajo un chorro de ceniza: con la cabeza apagada se arrodilla y deja el corazón al aire'];
+  F3C.hogueralenta={entra(b){b.pie={x:HGA.cx*T,dir:-1,st:'anda',k:1.5,ash:0,pk:f3M([3.2,2.8,2.4]),ondas:[]};b.cor=null;b.esc=[];b.troncos=[];shake=Math.max(shake,12);snd('boom')}}}
+capJefe('hogueralenta',{
+  nombre:'la Hoguera Lenta',voz:{g:'f',e:'mayor'},
+  arena:{gx:221,gy:1072,gh:6,x0:160,x1:220,y0:1060,y1:1078,name:'La Hoguera Lenta, la que quemaba despacio'},
+  intro:['(En el centro de la sala, un montón de leña en escalones. No hay llama: arde por dentro, y las grietas brillan como ojos que no parpadean.)',
+    'Shhh… Despacio. Todo se quema mejor despacio.','Yo quemo lo que crece sin lista. No de golpe: poco a poco, para que se vea, para que se aprenda.',
+    'Una raíz con llama. Qué rareza. Acércate, raíz. Ya te secarás.'],
+  corto:['(Las grietas del montón se avivan, una detrás de otra.)','Shhh… Otra vez la raíz.'],
+  crear(A){const b={x:HGA.cx*T-20,y:(HGA.suelo-2)*T,w:40,h:40,max:40,face:-1,vetas:HG_VETAS().map((v,i)=>Object.assign(v,{i,h:.15+i*.25,ash:0,off:0})),cor:null,chis:[],fuegos:[],troncos:[],esc:[],
+    f2:0,muerto:0,hidden:true,tk:f3M([3.4,3,2.6]),trk:f3M([7,6,5]),ek:4};return b},
+  ia(b,dt){
+    const sp=D().spd||1,ds=dt*sp;b.ventanas=1;
+    if(b.hp<=b.max/2&&!b.f2){b.f2=1;say('La Hoguera Lenta','Shhh… Que venga ayuda. Que lo seco se avive.',2.5);shake=Math.max(shake,8)}
+    hgChispas(b,dt);hgFuegos(b,dt);hgTroncos(b,dt);
+    if(b.pie){hgPie(b,dt);return}
+    // quien toca el montón, se quema
+    for(const l of llamasVivas())if(hgToca(l))f3Dano(b,l,HGA.cx*T,'leña');
+    // las vetas: se calientan, revientan, y se ahogan bajo la ceniza
+    const Z=TE5_ZAR.filter(z=>z.cu&&z.col!=null&&z.ac==='monton');
+    for(const v of b.vetas){if(v.off>0){v.off-=dt;if(v.off<=0){v.h=.3;burst(v.c*T+T/2,v.y*T,'#ff8040',10,120,-60)}continue}
+      v.h=Math.min(1,v.h+dt*f3M([.075,.09,.105])*(b.f2?1.2:1)*(b.cor?.4:1));
+      if(v.h>=1){v.h=.25;hgRevienta(b,v)}
+      if(Z.some(z=>Math.abs(z.col-v.c)<.6)){v.ash+=dt;if(v.ash>=f3M([.5,.6,.7])){v.ash=0;v.off=f3M([8,7,6]);hgSale(b,v)}}else v.ash=Math.max(0,v.ash-dt)}
+    // el corazón, fuera
+    if(b.cor){const C=b.cor;C.t-=dt;if(C.st==='rueda'){C.x+=(C.tx-C.x)*Math.min(1,dt*5);if(Math.abs(C.tx-C.x)<3)C.st='quieto'}
+      if(C.t<=0){C.st='vuelve';C.x+=(HGA.cx*T-C.x)*Math.min(1,dt*4);if(Math.abs(HGA.cx*T-C.x)<20)b.cor=null}}
+    b.hidden=!(b.cor&&b.cor.st!=='vuelve');
+    if(b.cor){b.x=b.cor.x-20;b.y=HGA.suelo*T-40}else{b.x=HGA.cx*T-20;b.y=(HGA.suelo-3)*T}
+    // chispas a las llamas
+    b.tk-=ds;if(b.tk<=0){b.tk=f3M([4.2,3.6,3])*(b.f2?.85:1)*(b.cor?1.6:1);const L=llamasVivas(),n=2+(b.f2?1:0);
+      // sólo la chispa apuntada (la primera de cada una) deja el suelo ardiendo; las otras se apagan al caer
+      for(let i=0;i<n;i++){const q=L[i%L.length]||p,tx=i===0?q.x+q.w/2:q.x+q.w/2+rnd(-5,5)*T;hgLanza(b,Math.max((HGA.x0+1)*T,Math.min(HGA.x1*T,tx)),i*.18,i<L.length)}}
+    // troncos que ruedan
+    b.trk-=ds;if(b.trk<=0&&!b.cor){b.trk=f3M([7,6,5])*(b.f2?.8:1);const q=masCerca(HGA.cx*T,HGA.suelo*T),d=q.x+q.w/2<HGA.cx*T?-1:1;b.troncos.push({x:(HGA.cx+d*4.6)*T,dir:d,t:-f3M([.85,.75,.65]),v:f3M([210,240,270])})}
+    // escarabajos que suben a avivar (segunda mitad)
+    if(b.f2){b.ek-=dt;if(b.ek<=0&&b.esc.filter(e=>!e.m).length<f3M([1,2,2])){b.ek=f3M([9,8,7]);const d=Math.random()<.5?-1:1;b.esc.push({x:(HGA.cx+d*9)*T,dir:-d,st:'anda',t:0,m:0})}}
+    hgEscarabajos(b,dt)},
+  muere(b,dt){b.muerto+=dt;b.hidden=true;b.chis=[];b.fuegos=[];b.troncos=[];b.esc=[];b.cor=null},
+  fin(b){startTalk('La Hoguera Lenta',['(La leña se queda negra. Las grietas se apagan una a una, y del montón sale un humo blanco y fino, que no huele a nada.)',
+      'Shhh… Ya. Ya está. Qué frío hace de repente.','Una vino a echarme ceniza a la cara, hace mucho. Con un saco a la espalda. No se quemó; se tiznó, nada más.',
+      'Dijo que lo que yo quemaba, ella lo sembraba. Y bajó. Hacia donde no hay tierra.'],()=>{flash=.4;saveGame();say('La Hoguera se apaga','Vuelve con Orea, en su cobertizo',5)})},
+  limpiar(b){b.chis=[];b.fuegos=[];b.troncos=[];b.esc=[];b.cor=null},
+  dibujar(b){hgDibujar(b)}});
+function hgSale(b,v){const d=v.lado||(masCerca(HGA.cx*T,HGA.suelo*T).x<HGA.cx*T?-1:1);
+  b.cor={x:HGA.cx*T,tx:(HGA.cx+d*7.5)*T,st:'rueda',t:f3M([2.8,2.4,2])};snd('hit',true);shake=Math.max(shake,6);burst(v.c*T+T/2,v.y*T,'#b8b0a0',18,140,-40);
+  if(!dest.f.te5_cor){dest.f.te5_cor=1;say('El corazón de la Hoguera','Al ahogarle una veta, su brasa rueda fuera. Pégale antes de que vuelva',4.5)}}
+function hgRevienta(b,v){sfx(160,.25,'sawtooth',.05,80);shake=Math.max(shake,4);const d=v.lado||(Math.random()<.5?-1:1);
+  for(let i=0;i<5;i++){const a=-Math.PI/2+d*(.35+i*.22);b.chis.push({x:v.c*T+T/2,y:v.y*T,vx:Math.cos(a)*f3M([240,270,300]),vy:Math.sin(a)*f3M([300,330,360]),t:0,suelto:1})}}
+function hgLanza(b,tx,ret,fuego){const x0=HGA.cx*T,y0=(HGA.suelo-8)*T,dur=f3M([1.05,.95,.85]);b.chis.push({x:x0,y:y0,vx:(tx-x0)/dur,vy:(HGA.suelo*T-y0-.5*900*dur*dur)/dur,t:-ret,tx,dur,fuego})}
+function hgChispas(b,dt){const fl=HGA.suelo*T;for(const c of b.chis){c.t+=dt;if(c.t<0)continue;const g=c.suelto?900:900;c.vy+=g*dt;c.x+=c.vx*dt;c.y+=c.vy*dt;
+    for(const l of llamasVivas())if(ov(l,{x:c.x-7,y:c.y-7,w:14,h:14})){f3Dano(b,l,c.x,'chispa');c.fin=1}
+    if(c.y>=fl-2){c.fin=1;burst(c.x,fl-2,'#ff8040',8,120,-50);if(!c.suelto&&c.fuego)b.fuegos.push({x:c.x,t:0,vida:f3M([4,3.8,3.6]),w:2.6*T,ash:0})}
+    if(c.x<HGA.x0*T||c.x>(HGA.x1+1)*T)c.fin=1}
+  b.chis=b.chis.filter(c=>!c.fin)}
+function hgFuegos(b,dt){const fl=HGA.suelo*T,Z=TE5_ZAR.filter(z=>z.cu&&z.col!=null&&z.ac==='suelo');
+  for(const f of b.fuegos){f.t+=dt;if(f.t>f.vida)f.fin=1;
+    if(Z.some(z=>Math.abs(z.col*T+T/2-f.x)<f.w/2+8)){f.ash+=dt;if(f.ash>.3){f.fin=1;burst(f.x,fl-4,'#a8a098',10,90,-30)}}
+    // tarda un cuarto de segundo en prender: lo que cae a tus pies te deja un instante para salir
+    if(f.t>.25)for(const l of llamasVivas())if(l.onG&&Math.abs(l.x+l.w/2-f.x)<f.w/2&&l.y+l.h>fl-6)f3Dano(b,l,f.x,'suelo ardiendo')}
+  b.fuegos=b.fuegos.filter(f=>!f.fin)}
+function hgTroncos(b,dt){const fl=HGA.suelo*T;for(const r of b.troncos){r.t+=dt;if(r.t<0)continue;r.x+=r.dir*r.v*dt;
+    for(const l of llamasVivas())if(Math.abs(l.x+l.w/2-r.x)<16&&l.y+l.h>fl-28)f3Dano(b,l,r.x-r.dir*20,'tronco');
+    if(r.x<HGA.x0*T+10||r.x>(HGA.x1+1)*T-10){r.fin=1;burst(r.x,fl-14,'#d07030',14,160,-60);sfx(200,.1,'square',.03,120)}}
+  b.troncos=b.troncos.filter(r=>!r.fin)}
+// los escarabajos de la Hoguera: andan hasta el montón y trepan a la veta ahogada más cercana
+function hgEscarabajos(b,dt){const fl=HGA.suelo*T;
+  for(const e of b.esc){if(e.m){e.m+=dt;continue}e.t+=dt;
+    const V=b.vetas.filter(v=>v.off>0).sort((a,c)=>Math.abs(a.c*T-e.x)-Math.abs(c.c*T-e.x))[0];
+    if(e.st==='anda'){const tx=V?V.c*T+T/2:HGA.cx*T;e.dir=Math.sign(tx-e.x)||e.dir;e.x+=e.dir*f3M([40,48,56])*dt;e.y=fl;
+      if(Math.abs(e.x-HGA.cx*T)<5*T){e.st='trepa';e.t=0;e.v=V}}
+    else if(e.st==='trepa'){const v=e.v||V;if(!v){e.st='anda';continue}e.x+=(v.c*T+T/2-e.x)*Math.min(1,dt*1.2);e.y=fl+(v.y*T-fl)*Math.min(1,e.t/1.4);
+      if(e.t>1.6){if(v.off>0){v.off=0;v.h=.5;burst(e.x,e.y,'#ff8040',12,120,-60);sfx(260,.2,'sawtooth',.03,120)}e.st='anda';e.x=(HGA.cx+(Math.random()<.5?-6:6))*T;e.y=fl;e.t=0;e.v=null}}
+    for(const l of llamasVivas()){if(ov(l,{x:e.x-11,y:e.y-14,w:22,h:14}))f3Dano(b,l,e.x,'escarabajo');
+      if(f3Atk(l,{x:e.x-14,y:e.y-20,w:28,h:20})&&!l.hitSet.has(e)){l.hitSet.add(e);e.m=.01;burst(e.x,e.y-8,'#ff7030',14,140,-60);snd('kill')}}}
+  b.esc=b.esc.filter(e=>!(e.m>.6))}
+/* la tercera fase: en pie. El montón se levanta: la leña se junta en una figura alta que anda hacia ti, con la cabeza
+   ardiendo y el corazón en el pecho. Pisa fuerte (una onda corre por el suelo a los dos lados: salta) y barre con un
+   brazo de tronco (se echa atrás antes). Las zarandas siguen ahí: un chorro de ceniza en la cabeza la apaga un
+   momento, y se arrodilla con el pecho abierto. Hay que llevarla debajo del chorro. */
+function hgPie(b,dt){const P=b.pie,fl=HGA.suelo*T,L=llamasVivas(),q=masCerca(P.x,fl);P.k-=dt;
+  for(const O of P.ondas){O.x+=O.dir*f3M([300,330,360])*dt;for(const l of L)if(Math.abs(l.x+l.w/2-O.x)<16&&l.y+l.h>fl-1.1*T)f3Dano(b,l,O.x-O.dir*20,'pisotón');if(O.x<HGA.x0*T||O.x>(HGA.x1+1)*T)O.fin=1}
+  P.ondas=P.ondas.filter(O=>!O.fin);
+  // la cabeza bajo un chorro: se apaga y se arrodilla
+  const cab=TE5_ZAR.some(z=>z.cu&&z.col!=null&&Math.abs(z.col*T+T/2-P.x)<1.3*T);
+  if(P.st!=='rodilla'){if(cab){P.ash+=dt;if(P.ash>=f3M([.55,.65,.75])){P.st='rodilla';P.k=f3M([2.5,2.1,1.8]);P.ash=0;P.tok={};snd('hit',true);shake=Math.max(shake,8);say('La Hoguera Lenta','¡Shhh…! ¡La cabeza!',1.2)}}else P.ash=Math.max(0,P.ash-dt*.5)}
+  // tocarla quema
+  for(const l of L)if(Math.abs(l.x+l.w/2-P.x)<1.4*T&&l.y+l.h>fl-(P.st==='rodilla'?3.5:6)*T)f3Dano(b,l,P.x,'leña');
+  if(P.st==='anda'){const d=Math.sign(q.x+q.w/2-P.x)||P.dir;P.dir=d;P.x+=d*f3M([46,56,66])*dt;P.x=Math.max((HGA.x0+3)*T,Math.min((HGA.x1-2)*T,P.x));
+    P.pk-=dt;if(P.pk<=0){P.st='pisa';P.k=f3M([.75,.65,.55])}
+    else if(Math.abs(q.x+q.w/2-P.x)<4*T&&P.k<=0){P.st='brazo';P.k=f3M([.65,.58,.5]);P.bd=d}}
+  else if(P.st==='pisa'){if(P.k<=0){P.ondas.push({x:P.x-1.5*T,dir:-1},{x:P.x+1.5*T,dir:1});shake=Math.max(shake,7);snd('boom');P.pk=f3M([3.2,2.8,2.4]);P.st='anda';P.k=.6}}
+  else if(P.st==='brazo'){if(P.k<=0&&!P.barre){P.barre=.25;sfx(150,.2,'sawtooth',.05,80);
+      for(const l of L){const dx=(l.x+l.w/2-P.x)*P.bd;if(dx>0&&dx<4*T&&l.y+l.h>fl-3*T)f3Dano(b,l,P.x,'brazo de leña')}}
+    if(P.barre!=null){P.barre-=dt;if(P.barre<=0){P.barre=null;P.st='anda';P.k=1.2}}}
+  else if(P.st==='rodilla'){for(const l of L)if(f3Atk(l,{x:P.x-28,y:fl-3.2*T,w:56,h:2.2*T})&&!l.hitSet.has(P.tok)){l.hitSet.add(P.tok);f3Quita(b,2.5);burst(P.x,fl-2.2*T,'#fff0c0',10,140,-60)}
+    if(P.k<=0){P.st='anda';P.k=1;P.pk=f3M([2.4,2.1,1.8]);burst(P.x,fl-6*T,'#ff9040',20,180,-80)}}
+  b.hidden=true;b.x=P.x-20;b.y=fl-3*T}
+function hgDibujar(b){const fl=HGA.suelo*T,cx=HGA.cx*T;ctx.save();
+  const cae=b.muerto?Math.min(1,b.muerto):0;
+  if(!b.pie){
+    // el montón: leña en escalones, con brillo por dentro
+    for(const[y,a,z]of HG_TIER){for(let x=a;x<=z;x++){const X=x*T,Y=y*T,h=(y===1071?1:2)*T;ctx.fillStyle=(x+y)%2?'#3a2414':'#2e1c10';ctx.fillRect(X,Y,T,h);ctx.strokeStyle='#1a0e06';ctx.lineWidth=2;ctx.strokeRect(X+1,Y+1,T-2,h-2);
+        ctx.fillStyle='#4a301a';ctx.beginPath();ctx.arc(X+T/2,Y+h/2,6,0,TAU);ctx.fill()}}
+    if(!cae){ctx.globalCompositeOperation='lighter';glow(cx,(HGA.suelo-3)*T,90,'#ff6020',.12+.05*Math.sin(time*2));ctx.globalCompositeOperation='source-over'}
+    // las vetas: el color dice cuánto les falta para reventar
+    for(const v of b.vetas){const X=v.c*T+T/2,Y=v.y*T;if(v.off>0){ctx.strokeStyle='#5a5048';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(X-10,Y-6);ctx.lineTo(X,Y+2);ctx.lineTo(X+9,Y-8);ctx.stroke();
+        ctx.fillStyle='#8a847a';ctx.beginPath();ctx.ellipse(X,Y-8,14,5,0,Math.PI,TAU);ctx.fill();continue}
+      const h=v.h,col=h<.5?`rgb(${150+150*h|0},40,20)`:h<.8?'#ff8a30':'#fff0c0';ctx.strokeStyle=col;ctx.lineWidth=3+3*h;ctx.beginPath();ctx.moveTo(X-10,Y-6);ctx.lineTo(X,Y+2);ctx.lineTo(X+9,Y-8);ctx.stroke();
+      ctx.globalCompositeOperation='lighter';glow(X,Y,20+24*h,h>.8?'#fff0c0':'#ff7030',.2+.35*h*(h>.85?(.6+.4*Math.sin(time*30)):1));ctx.globalCompositeOperation='source-over';
+      if(v.ash>0){ctx.fillStyle=`rgba(200,195,185,${Math.min(.8,v.ash*1.4)})`;ctx.beginPath();ctx.ellipse(X,Y-4,12,6,0,0,TAU);ctx.fill()}}
+    // el corazón fuera
+    if(b.cor){const C=b.cor;ctx.fillStyle='#fff4d8';ctx.beginPath();ctx.arc(C.x,fl-18,15,0,TAU);ctx.fill();ctx.globalCompositeOperation='lighter';glow(C.x,fl-18,40,'#ffd080',.35+.15*Math.sin(time*10));ctx.globalCompositeOperation='source-over';
+      if(C.st!=='vuelve'){const k=Math.max(0,C.t)/f3M([2.8,2.4,2]);ctx.strokeStyle='rgba(255,240,200,.7)';ctx.lineWidth=3;ctx.beginPath();ctx.arc(C.x,fl-18,22,-Math.PI/2,-Math.PI/2+TAU*k);ctx.stroke()}}}
+  else{const P=b.pie,X=P.x,rod=P.st==='rodilla',h=(rod?3.6:6)*T,lean=P.st==='pisa'?-Math.sin(Math.min(1,1-P.k/.7)*Math.PI)*8:0;
+    // la figura de leña: piernas, tronco, brazos y la cabeza ardiendo
+    ctx.fillStyle='#3a2414';ctx.fillRect(X-28,fl-h,56,h-(rod?0:1.6*T));ctx.fillRect(X-26,fl-1.6*T+lean,18,1.6*T-lean);ctx.fillRect(X+8,fl-1.6*T,18,1.6*T);
+    ctx.strokeStyle='#1a0e06';ctx.lineWidth=2;for(let i=0;i<5;i++){ctx.beginPath();ctx.moveTo(X-28,fl-h+12+i*h/6);ctx.lineTo(X+28,fl-h+18+i*h/6);ctx.stroke()}
+    const bd=P.bd||P.dir,arm=P.st==='brazo'?(P.barre!=null?1.2:-.9*Math.min(1,1-P.k/.6)):0;ctx.save();ctx.translate(X+bd*24,fl-h+26);ctx.rotate(bd*(.9+arm));ctx.fillStyle='#4a2c16';ctx.fillRect(-8,0,16,3*T);ctx.restore();
+    if(P.st==='brazo'&&P.barre==null){ctx.fillStyle=`rgba(255,140,60,${.1+.15*Math.sin(time*20)})`;ctx.fillRect(bd>0?X:X-4*T,fl-3*T,4*T,3*T)}
+    ctx.fillStyle=rod?'#fff4d8':'#ff9040';ctx.beginPath();ctx.arc(X,fl-h+1.6*T,rod?14:10,0,TAU);ctx.fill();
+    if(rod){ctx.globalCompositeOperation='lighter';glow(X,fl-h+1.6*T,40,'#ffd080',.4);ctx.globalCompositeOperation='source-over';ctx.fillStyle='#8a847a';ctx.beginPath();ctx.ellipse(X,fl-h,20,8,0,0,TAU);ctx.fill()}
+    else{ctx.globalCompositeOperation='lighter';flame(ctx,X,fl-h,1.1+.5*(P.ash>0?0:1),time*12);ctx.globalCompositeOperation='source-over';if(P.ash>0){ctx.fillStyle=`rgba(200,195,185,${Math.min(.8,P.ash*1.3)})`;ctx.beginPath();ctx.ellipse(X,fl-h-6,18,8,0,0,TAU);ctx.fill()}}
+    if(P.st==='pisa'){ctx.fillStyle=`rgba(255,200,150,${.15+.2*Math.sin(time*20)})`;ctx.fillRect(HGA.x0*T,fl-1.1*T,(HGA.x1-HGA.x0+1)*T,1.1*T)}
+    for(const O of P.ondas){ctx.fillStyle='#d07030';ctx.beginPath();ctx.moveTo(O.x-O.dir*30,fl);ctx.quadraticCurveTo(O.x-O.dir*6,fl-1.1*T,O.x+O.dir*10,fl);ctx.fill()}}
+  // chispas, suelo ardiendo, troncos y escarabajos
+  for(const c of b.chis){if(c.t<0)continue;ctx.globalCompositeOperation='lighter';glow(c.x,c.y,12,'#ffa040',.7);ctx.globalCompositeOperation='source-over';ctx.fillStyle='#fff0c0';ctx.fillRect(c.x-3,c.y-3,6,6);
+    if(c.tx!=null&&!c.suelto){const k=Math.min(1,c.t/c.dur);ctx.fillStyle=`rgba(255,120,40,${.2+.35*k})`;ctx.beginPath();ctx.ellipse(c.tx,fl-2,14+10*k,4,0,0,TAU);ctx.fill()}}
+  // dónde caerá cada chispa lanzada: una mancha en el suelo que se aviva mientras vuela (más ancha la que deja fuego)
+  for(const c of b.chis)if(c.tx!=null&&!c.suelto){const k=c.t<0?0:Math.min(1,c.t/c.dur);ctx.fillStyle=`rgba(255,120,40,${.18+.3*k})`;ctx.beginPath();ctx.ellipse(c.tx,fl-2,c.fuego?1.3*T:14,4,0,0,TAU);ctx.fill()}
+  for(const f of b.fuegos){const a=f.vida-f.t<.8?(f.vida-f.t)/.8:1;ctx.globalAlpha=a;ctx.fillStyle='#3a1206';ctx.fillRect(f.x-f.w/2,fl-6,f.w,6);ctx.globalCompositeOperation='lighter';
+    for(let i=0;i<4;i++)flame(ctx,f.x-f.w/2+(i+.5)*f.w/4,fl-4,.45*Math.min(1,.25+f.t*3),time*13+i+f.x);ctx.globalCompositeOperation='source-over';ctx.globalAlpha=1}
+  for(const r of b.troncos){if(r.t<0){const x=r.x+Math.sin(time*30)*2;ctx.fillStyle='#5a3418';ctx.beginPath();ctx.arc(x,(HGA.suelo-2.4)*T,14,0,TAU);ctx.fill();continue}
+    ctx.save();ctx.translate(r.x,fl-14);ctx.rotate(r.x/14);ctx.fillStyle='#5a3418';ctx.beginPath();ctx.arc(0,0,14,0,TAU);ctx.fill();ctx.strokeStyle='#ff8030';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-10,0);ctx.lineTo(10,0);ctx.stroke();ctx.restore()}
+  for(const e of b.esc){const y=e.y||fl;ctx.globalAlpha=e.m?Math.max(0,1-e.m/.6):1;ctx.fillStyle='#1a1410';ctx.beginPath();ctx.ellipse(e.x,y-7,11,7,0,Math.PI,TAU);ctx.fill();
+    ctx.strokeStyle='#ff8a30';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(e.x-6,y-12);ctx.lineTo(e.x,y-8);ctx.lineTo(e.x+5,y-13);ctx.stroke();ctx.globalAlpha=1}
+  ctx.restore()}
+// en la sala, la cámara deja el suelo abajo, para que se vean el montón y las zarandas
+{const f0=clampCam;clampCam=function(){f0.apply(this,arguments);if(boss&&boss.alive&&boss.kind==='hogueralenta')cam.y=Math.min(H*T-VH,(HGA.suelo+2)*T-VH)}}
 /* ---------- El Rellano de las Tres: el primer cruce de las tres historias ----------
    Un ensanche del pozo que baja de La Rejilla a la Hullera (cap. XI, x 166–167), justo en la roca que separa la sala del
    Sin Destino (Pavesa) del Semillero (Tea). La misma escena se ve desde las tres historias, cada una a su manera:

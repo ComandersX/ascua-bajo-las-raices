@@ -15,6 +15,34 @@ Las versiones para descargar están en [Releases](https://github.com/ComandersX/
 
 Cambios que ya se pueden probar en la web y que entrarán en la próxima versión para Windows y móvil.
 
+**Añadido (capítulos V de Pavesa y Tea)**
+- **Pavesa, capítulo V: La Imprenta de Avisos.** Del Polvorín de los Globos baja un tubo de avisos hasta una imprenta vieja, la que imprimía los avisos del Faro. Alguien compuso allí, a mano y de noche, un aviso que no estaba en la lista.
+  - **Algo nuevo: las palabras se imprimen y se pisan.** En el suelo hay tipos de imprenta, cada uno con una letra. Se cae de un salto sobre ellos, en orden, para componer la palabra de la plancha (andando por encima no cuentan).
+    - Una letra equivocada vacía la plancha.
+    - Compuesta, la plancha imprime la palabra en tinta maciza, letra a letra: «AVISO» y «CHISPA» tienden un puente sobre un foso de tinta, y «MECHA» sale en escalera.
+  - **Criatura nueva, las erratas:** letras sueltas con patitas que saltan de tipo en tipo y les cambian la letra (se ve emborronada). Muerden. Un golpe las mata, y los tipos que tocaron vuelven a su letra.
+  - **Camino:** La Trastienda, La Sala de las Planchas, El Pozo de las Galeradas, La Galera Larga, El Secadero de Pliegos y La Antesala de la Caja.
+  - **Tilde, la correctora,** vive en su taller. Su encargo, «Fe de erratas», pide tres avisos mal impresos de La Galera Larga.
+  - **Atajo:** al vencer a la Componedora se abre una trampilla del taller de Tilde a un pozo que baja a la sala.
+  - **Jefa nueva, la Componedora:** una mano de hierro con pinzas por dedos que compone palabras con los tipos del suelo de su sala.
+    - Busca cada letra, baja y la pellizca: hace daño a quien esté encima. Mientras baja deja caer gotas de tinta: una sobre uno de los tipos de al lado (el otro queda libre) y alguna suelta.
+    - Si una llama cae sobre otro tipo mientras la mano baja, se le cuela una errata y se atasca: es el momento de pegarle, y atascada cada golpe le duele la mitad más. Al soltarse, la tinta sale en dos olas, una a cada lado.
+    - Con la palabra compuesta la imprime: «OLA» (una ola de tinta por el suelo), «MURO» (columnas de tinta que salen del suelo, avisadas antes) y «GOTAS». En la segunda mitad, además, «BORRA» y «TINTA».
+    - **Tercera fase, «te compone a ti»:** se pone encima de una llama, abre las pinzas y las cierra de golpe. Si te pilla, te aprieta un rato. Si cierra en vacío se queda trabada en el suelo y ahí le duele el doble. En compañía, otra llama puede soltar a la atrapada pegándole a la mano.
+- **Tea, capítulo V: El Secadero de Pira.** Por la raíz quemada de El Injertal se baja al secadero donde Pira secaba hierbas sobre rescoldo, y donde lo que crecía sin lista se quemaba despacio.
+  - **Algo nuevo: las zarandas de ceniza.** Cuelgan del techo y se ladean a golpes en el tirador; por el lado bajo cae un chorro de ceniza, y al rato vuelven solas.
+    - Sobre tierra buena, la ceniza hace brotar una mata que sube por el chorro, con hojas en las que se puede subir. Sin ceniza se seca y al rato se deshace.
+    - Sobre rescoldo, la ceniza lo ahoga y se puede pisar.
+  - **Criatura nueva, los escarabajos de rescoldo:** vuelven a avivar el rescoldo ahogado y prenden las matas secas. Un golpe los mata.
+  - **Camino:** La Puerta del Secadero, Las Zarandas Altas, El Secadero de Hierbas (todo el suelo es rescoldo), Los Tendederos de Pira, El Cobertizo de Orea, El Pozo del Tizón y La Antesala de la Hoguera.
+  - **Orea, la que secaba con Pira,** vive en su cobertizo. Su encargo, «Lo que quemó», pide tres semillas tostadas de Los Tendederos de Pira.
+  - **Jefa nueva, la Hoguera Lenta:** un montón de leña que arde por dentro, en el centro de una sala con cuatro zarandas.
+    - Sus tres vetas se calientan y revientan en abanicos de chispas. Echa andanadas de chispas (una mancha en el suelo avisa de dónde caerá cada una, y la que va apuntada a ti deja el suelo ardiendo; tarda un instante en prender) y rueda troncos hacia ti.
+    - Un chorro de ceniza sobre una veta la ahoga: su corazón rueda fuera y se le puede pegar un rato. La ceniza también apaga el suelo ardiendo.
+    - En la segunda mitad suben escarabajos que vuelven a avivar las vetas ahogadas.
+    - **Tercera fase, «en pie»:** la leña se levanta y anda hacia ti. Pisa fuerte (una onda por el suelo, a los dos lados) y barre con un brazo de tronco, echándolo atrás antes. Con un chorro de ceniza en la cabeza se arrodilla y deja el pecho al aire.
+- **El mapa crece hacia abajo** (de 1000 a 1084 filas). Las mazmorras, que van debajo de todo, bajan con él.
+
 **Arreglado**
 - **Unos «rayos» cruzaban el Rellano de las Tres en las partidas de Pavesa y de Tea.** Era la cuerda del cabrestante del pozo del capítulo XI, que se seguía dibujando aunque en esas partidas el pozo está tapiado. Ahora sólo se ve con el pozo abierto.
 - **La llama que lleva la IA siempre viene a reavivarte.** Si caes, va a tu lado antes que a cualquier otra cosa, aunque esté en mitad de una escena. Y si en dos segundos y medio no llega (otra plataforma, un hueco, una pared), el hilo de luz la lleva junto a tu rescoldo.

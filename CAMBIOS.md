@@ -15,6 +15,10 @@ Las versiones para descargar están en [Releases](https://github.com/ComandersX/
 
 Cambios que ya se pueden probar en la web y que entrarán en la próxima versión para Windows y móvil.
 
+## 1.22.0 · El Dormidero — 21-12-2026
+
+> Si tienes la 1.21.0, el botón Actualizar descarga el instalador completo, porque las voces nuevas sólo viajan en él.
+
 **Añadido (capítulo XVIII de la historia principal: El Dormidero)**
 - Al vencer a la Ceroplasta se abre una trampilla en el suelo de La Antesala del Vaciado. Debajo, una rampa forrada de fieltro baja al Dormidero, donde las velas de la lista duermen en literas mientras un doble ocupa su ventana arriba.
 - Mecánica propia, la vigilia y el sueño: las nubes de adormidera te duermen unos segundos, a ti y a todas las llamas de la partida. Dormida pisas las almohadas de nube y atraviesas los barrotes de cuna; despierta, los barrotes cierran el paso y pisas baúles y tablones que en sueños no están. Un golpe a un despertador te despierta en el acto, y algunos suenan solos. Lo que sueñan las durmientes sólo se ve y se coge dormida.

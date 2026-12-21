@@ -4538,7 +4538,17 @@ function avisoIconoEn(m,yT,ySub){
        a raspar el doble si el horno lleva rato encendido. Los alfileres (caen en abanico donde estabas y uno va recto
        a clavarse en la pared, donde hace de repisa), el compás (abre las patas a tu alrededor y las cierra a la altura
        del pecho), «¡Quieta!» (si te mueves, te tira una gota de cera) y, en la segunda mitad, el alfiletero (hileras de
-       alfileres que caen del techo con dos huecos). */
+       alfileres que caen del techo con dos huecos).
+     · la Adormidera (cap. XVIII, principal): una vela alta y muy blanca con camisón y, por cabeza, la cápsula de una
+       adormidera; vive en el dosel de una cuna y nunca baja. Sólo dormida se le llega: el incensario (lo voltea y lo
+       lanza en arco; su nube te duerme y dormida las almohadas te suben), el despertador (si te acercas dormida le da
+       cuerda y todas despiertan), las ovejas (despierta embisten, dormida son nubes que se pisan) y, en la segunda
+       mitad, la manta (una colcha cae sobre media sala).
+   En las ramas de Pavesa y de Tea:
+     · el Bengalero (Pavesa VI): tira carcasas de mortero desde un tablado; se le pega con sus propias bengalas, y sólo
+       la del color de la carga que tiene en la boca del mortero se la revienta (las demás las aparta con el botafuego).
+     · la Cuscuta (Tea VI): un capullo colgado de hilos que sólo se abre para chupar la luz de un farolillo encendido;
+       el látigo, las semillas, el polen y, al final, los farolillos mecidos que golpean al pasar. */
 const CAPS=[];
 const capEn=(C,z)=>C.zonas.some(q=>q[0]===z);
 const capZona=id=>{const C=CAPS.find(c=>c.id===id);return!!(C&&capEn(C,zone))};
@@ -12394,7 +12404,12 @@ mpEncaje=function(){const m=mapInfo,{pw,ph}=mpMarco(),M=4;let x0=m.bx0,y0=m.by0,
    El legado (5 posibles) se suma al final de la historia: cada final de la parte se abre en cinco. */
 function FACC_(){return{cera:{n:'Cereros',e:'la Era de la Cera',d:'guardaban la memoria'},faro:{n:'Faroleros',e:'la Era del Faro',d:'guiaban y mandaban'},ceniza:{n:'Errantes',e:'la Era de la Ceniza',d:'no se quedaban en ningún sitio'}}}
 function LEGADOS_(){return{cera:{n:'La memoria encendida'},faro:{n:'El orden de los faros'},ceniza:{n:'Los caminos abiertos'},mezcla:{n:'El comienzo odiado'},olvido:{n:'Las ruinas callan'}}}
-function misDatos(){if(!dest.m)dest.m={};if(!dest.fac)dest.fac={cera:0,faro:0,ceniza:0};return dest.m}
+// los capítulos de Pavesa y Tea hablan de chispa, luz y raíz: cuentan para la era que les toca
+const FAC_ALIAS={chispa:'ceniza',luz:'faro',raiz:'cera'};
+function facNorm(f){if(!f)return f;const o={};for(const k in f){const a=FAC_ALIAS[k]||k;o[a]=(o[a]||0)+f[k]}return o}
+function misDatos(){if(!dest.m)dest.m={};if(!dest.fac)dest.fac={cera:0,faro:0,ceniza:0};
+  for(const k in FAC_ALIAS)if(dest.fac[k]){dest.fac[FAC_ALIAS[k]]=(dest.fac[FAC_ALIAS[k]]||0)+dest.fac[k];delete dest.fac[k]}
+  return dest.m}
 function misSt(id){const m=misDatos();return m[id]||(m[id]={e:'',p:0,c:0})}
 function misLista(){return typeof MISIONES!=='undefined'?MISIONES:[]}
 function misPaso(m){return m.pasos[misSt(m.id).p]}
@@ -12413,9 +12428,9 @@ function misAceptar(m){const s=misSt(m.id);s.e='activa';s.p=0;s.c=0;s.t=dest.rel
 function misAvanza(m){const s=misSt(m.id);s.p++;s.c=0;const q=misPaso(m);snd('chime');
   if(!q){s.e='lista';if(m.plazo)cumplirPlazo('m_'+m.id);say(m.t,`Hecho. Vuelve con ${misNombre(m.quien)}`,4.5)}
   else say(m.t,misTxt(q.txt),4.5)}
-function misCerrar(m,o){const s=misSt(m.id);s.e='hecha';s.v=o.v;s.vt=o.t;misFac(o.fac);if(o.mez)dest.mez=misMez()+o.mez;
+function misCerrar(m,o){if(o&&o.fac)o=Object.assign({},o,{fac:facNorm(o.fac)});const s=misSt(m.id);s.e='hecha';s.v=o.v;s.vt=o.t;misFac(o.fac);if(o.mez)dest.mez=misMez()+o.mez;
   if(o.ambar)ambar+=o.ambar;if(m.pago)ambar=Math.max(0,ambar-m.pago);if(o.g)o.g();
-  const F=FACC_(),k=o.fac?Object.keys(o.fac).sort((a,b)=>o.fac[b]-o.fac[a])[0]:null;
+  const F=FACC_(),k=o.fac?Object.keys(o.fac).filter(q=>F[q]).sort((a,b)=>o.fac[b]-o.fac[a])[0]:null;
   say('Misión cumplida: '+m.t,o.mez?'Has acogido a quien nadie quería: un comienzo odiado':k?`Tu legado se inclina hacia los ${F[k].n}`+(o.ambar?` · +${o.ambar} de ámbar`:''):(o.ambar?`+${o.ambar} de ámbar`:''),5);snd('chime');saveGame()}
 function misionesTick(dt){
   if(state!=='play'||!misLista().length)return;
@@ -16472,7 +16487,7 @@ const VECP={
   pirafondo:{cuerpo:'mono',camisa:'#d89a70',extra:'delantalC',tocado:'pañuelo',tc:'#a82a1a',tc2:'#e86a3a',tcRayas:1,marca:['hollin','arrugas'],cejas:'enfadada',boca:'recta',acc:'palaHorno',ancho:1.1,gesto:'avivar',react:'ignora',habla:'firme'}};
 /* versión del juego: abajo a la derecha en el título y en los menús de pausa.
    La pone construir.py al construir, leyéndola de escritorio/package.json (la misma que se publica) */
-const ASCUA_V="1.20.0";
+const ASCUA_V="1.21.0";
 function drawVersion(){
   if(!(state==='title'||state==='setup'||(paused&&state==='play')||mapOpen))return;
   ctx.save();ctx.font='12px "Alegreya Sans",sans-serif';ctx.textAlign='right';ctx.textBaseline='alphabetic';

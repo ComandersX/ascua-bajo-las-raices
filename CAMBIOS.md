@@ -15,6 +15,31 @@ Las versiones para descargar están en [Releases](https://github.com/ComandersX/
 
 Cambios que ya se pueden probar en la web y que entrarán en la próxima versión para Windows y móvil.
 
+**Añadido (capítulo XVIII de la historia principal: El Dormidero)**
+- Al vencer a la Ceroplasta se abre una trampilla en el suelo de La Antesala del Vaciado. Debajo, una rampa forrada de fieltro baja al Dormidero, donde las velas de la lista duermen en literas mientras un doble ocupa su ventana arriba.
+- Mecánica propia, la vigilia y el sueño: las nubes de adormidera te duermen unos segundos, a ti y a todas las llamas de la partida. Dormida pisas las almohadas de nube y atraviesas los barrotes de cuna; despierta, los barrotes cierran el paso y pisas baúles y tablones que en sueños no están. Un golpe a un despertador te despierta en el acto, y algunos suenan solos. Lo que sueñan las durmientes sólo se ve y se coge dormida.
+- Doce zonas, cada una con su música: de La Rampa de Fieltro y La Cochera Muda, por El Pasillo de las Literas, La Garita del Sereno, El Ropero de Mantas, Los Relojes Parados y El Sueño Común, hasta La Antealcoba y La Alcoba de la Adormidera.
+- Duermevela, el sereno de la garita, tiene su misión.
+- La Adormidera, jefa nueva con su música. Vive en el dosel de una cuna y despierta no se le llega: hay que dormirse con la nube de su incensario para que las almohadas te suban. Hace sonar el despertador si te acercas dormida, cuenta ovejas que despierta embisten y dormida se pisan y, en la segunda mitad, deja caer una colcha sobre media sala.
+- Al vencerla se abren dos trampillas que hacen de atajo hasta Los Relojes Parados.
+
+**Añadido (historia de Pavesa, capítulo VI: El Mirador de Dos Alturas)**
+- Se baja por una escala desde la Imprenta de Avisos, al acabar el capítulo V de Pavesa.
+- Mecánica propia, las bengalas de señal: un golpe prende la mecha y la bengala sale disparada hacia donde marca su atril. Si la tocas mientras arde, te vas montada en ella (un salto te suelta). Al estallar enciende los faroles de señal, que abren puertas, y su luz deja ver un rato los asideros de vidrio ahumado.
+- Seis zonas, cada una con su música, de El Polvorín de Señales a El Palco de la Traca.
+- Atalaya, la que lee las señales, tiene su misión: buscar los casquillos de las bengalas que tiró Centella la última noche.
+- El Bengalero, jefe nuevo con su música. Tira carcasas de mortero desde un tablado, y el color de la estela dice cómo van a estallar: el aro verde, la palmera roja que llueve o el trueno blanco que corre por el suelo. Desde abajo no se le llega: se le pega con sus propias bengalas, pero mientras anda se aparta, y mientras carga el mortero sólo le hace daño la del mismo color que le brilla en la boca. Las demás las aparta con el botafuego. En la segunda mitad tira carcasas de dos en dos y suelta buscapiés y, al final, la traca: una ristra de petardos que revienta por el suelo de punta a punta.
+
+**Añadido (historia de Tea, capítulo VI: Los Jardines Colgados)**
+- Se baja por una liana desde el cobertizo de Orea, al acabar el capítulo V de Tea.
+- Mecánica propia, crecer hacia la luz: un golpe enciende un farolillo-fruto un rato, y cada cepa echa un tallo hacia el farolillo encendido más cercano. El tallo se pisa como un puente y se seca cuando el farolillo se apaga. Las zarzas crecen igual pero pinchan, y si no tienen un farolillo cerca se estiran hacia ti.
+- Cinco zonas, cada una con su música, de El Embarcadero de Raíz a El Invernadero Ciego.
+- Clavelina, la del aire, tiene su misión: recoger los vilanos que se le escaparon.
+- La Cuscuta, jefa nueva con su música. Es un capullo colgado de hilos que sólo se abre para chupar la luz de un farolillo encendido, y sólo entonces se le puede pegar. Después de dos comidas se queda harta un rato. Ataca con el látigo, las semillas que revientan y, en la segunda mitad, el polen. Al final agarra los farolillos y los mece de lado a lado: pesan y golpean al pasar, y el capullo chupa del que se mece.
+
+**Arreglado**
+- Al terminar las misiones de algunos vecinos de las historias de Pavesa y de Tea, el juego se cerraba con un error al repartir la confianza con las facciones. Ahora la confianza va a la facción que toca y las partidas que la guardaron mal se corrigen solas.
+
 ## 1.21.0 · El Obrador de los Dobles — 21-12-2026
 
 > Si tienes la 1.20.0, el botón Actualizar descarga el instalador completo, porque las voces nuevas sólo viajan en él.

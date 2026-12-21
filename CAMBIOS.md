@@ -15,6 +15,14 @@ Las versiones para descargar están en [Releases](https://github.com/ComandersX/
 
 Cambios que ya se pueden probar en la web y que entrarán en la próxima versión para Windows y móvil.
 
+**Cambiado (las dagas de Pavesa y el mazo de Tea, dibujados de nuevo; repaso de la aguja de Ascua)**
+- Las dagas de chispa: hoja de acero pavonado con el filo vivo y una brasa que lo recorre, guarda de latón en ese, puño de cordón rojo y pomo de pedernal. Pavesa las lleva en las manos, con la hoja hacia atrás.
+- La estocada: la daga da media vuelta en la mano, sale recta con un rastro fino del color de tu estela y un destello en la punta, y vuelve a darse la vuelta. El pedernal suelta chispas y las dos manos se alternan.
+- El mazo de cera: bloque de cera con aros de hierro remachados, el sello del Hogar estampado y una grieta por la que asoma la brasa; mango de roble, puño de cuero y una tira que cuelga. Tea lo lleva al hombro.
+- El mazazo: se carga hacia atrás, cae cada vez más deprisa con un borrón de su peso, se clava con un rebote y vuelve. En el suelo deja grietas que se van borrando; al dar a algo saltan esquirlas de cera.
+- La aguja de Ascua: la estela es más fina y sólo hacia la punta, la hoja deja tres fantasmas al barrer y del pomo cuelga una cinta roja que se queda atrás con el golpe.
+- Sólo cambia el dibujo: el alcance, el daño y el tiempo de los golpes son los mismos.
+
 **Nuevo (mascotas, y el rescate de Chigüira en el capítulo III)**
 - Mascotas: te acompañan, reaccionan a lo que pasa (se duermen si te quedas quieta, se asustan con los guardianes, se alegran cuando te curas) y ayudan de verdad. Se eligen en la pausa, en «Tu llama», fila «Mascota».
 - Pelusa, la polilla de cera (tras el primer guardián): alumbra, trae el ámbar desde lejos y su polvo deja lentas a las criaturas cercanas.

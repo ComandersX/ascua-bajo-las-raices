@@ -15,6 +15,10 @@ Las versiones para descargar están en [Releases](https://github.com/ComandersX/
 
 Cambios que ya se pueden probar en la web y que entrarán en la próxima versión para Windows y móvil.
 
+## 1.21.0 · El Obrador de los Dobles — 21-12-2026
+
+> Si tienes la 1.20.0, el botón Actualizar descarga el instalador completo, porque las voces nuevas sólo viajan en él.
+
 **Cambiado (los vecinos, con la piel mejorada y la cabeza pegada al cuerpo)**
 - Los vecinos siguen siendo los de siempre, con su cabeza grande, sus ojos grandes y sus proporciones, pero con más detalle.
 - La cabeza va asentada en los hombros: antes quedaba un hueco entre la cara y el cuerpo. Ahora deja una sombra en el cuello de la ropa.

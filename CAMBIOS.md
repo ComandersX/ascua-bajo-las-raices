@@ -15,6 +15,13 @@ Las versiones para descargar están en [Releases](https://github.com/ComandersX/
 
 Cambios que ya se pueden probar en la web y que entrarán en la próxima versión para Windows y móvil.
 
+**Cambiado (el hilo de pábilo y la despabiladera, dibujados de nuevo)**
+- El hilo de pábilo: un látigo trenzado con pábilos viejos, de algodón claro que se va tostando hasta una punta negra que arde. El mango es un cabo de vela dura envuelto en cordón, con piezas de latón y unas hebras sueltas colgando. En reposo va enrollado en la mano, con la punta colgando y ardiendo.
+- El latigazo: el hilo sube por encima del hombro, baja de golpe y la onda corre por él hasta la punta, que restalla con un destello y un anillo; luego cae flojo. Cuanto más pábilo tengas, más grande es la llama de la punta.
+- La despabiladera: tijeras grandes de hierro pavonado, con la cajita de latón en una hoja (donde cae la mecha cortada), el tornillo de latón, anillas con un rizo para el dedo y el filo vivo. En reposo se llevan delante, casi cerradas, y de vez en cuando se abren y cierran solas.
+- El tijeretazo: se abren de par en par, aguantan un instante y se cierran de golpe con un chasquido. Las dos puntas dejan su rastro, salta un trozo de mecha ardiendo y la cajita se queda con la brasa un rato.
+- Sólo cambia el dibujo: alcance, daño y tiempos son los de siempre.
+
 **Cambiado (una repisa más en el camino alto de la Candelería)**
 - En el camino alto de la Candelería, el que lleva al nicho del cofre, había un salto de diez casillas que sólo se pasaba con el doble salto y la embestida muy medidos. Ahora hay una repisa en medio. Los escondites, pasadizos y llaves siguen en el mismo sitio.
 - Repasados los mapas enteros de las tres partes: no queda ningún sitio del que no se pueda salir.

@@ -4270,6 +4270,216 @@ setTimeout(()=>{
     return r}}
   {let tPrev=0;const f0=drawParts;drawParts=function(add){if(!add)try{const dt=Math.min(.05,Math.max(0,time-tPrev));tPrev=time;mcGrietasDibuja(dt)}catch(e){}return f0.apply(this,arguments)}}
 },0);
+/* ---------- armas y golpes dibujados de nuevo (tercera tanda: el hilo de pábilo y la despabiladera) ----------
+   Mismo estilo que la aguja, las dagas y el mazo (comun/armas_arte.js, comun/armas_arte2.js): detallado y de verdad.
+   Sólo cambia el dibujo: alcance, daño y tiempos son los de siempre (comun/armas.js).
+   · El hilo de pábilo: un látigo trenzado con pábilos viejos, de algodón claro que se va tostando hasta una punta
+     negra que arde. El mango es un cabo de vela dura envuelto en cordón, con virola y regatón de latón y unas hebras
+     sueltas colgando. En reposo va enrollado en la mano, con la punta colgando y ardiendo. El golpe es de látigo de
+     verdad: sube por encima del hombro, baja de golpe y la onda corre por el hilo hasta la punta, que restalla con un
+     destello y un anillo; luego el hilo cae flojo. Cuanto más pábilo, más grande la llama de la punta.
+   · La despabiladera: unas tijeras grandes de hierro pavonado, con la cajita de latón en una hoja (donde cae la mecha
+     cortada), el tornillo de latón, anillas con un rizo para el dedo y el filo vivo. En reposo las lleva delante,
+     casi cerradas, y de vez en cuando las abre y cierra sin querer. El golpe es lento y pesado: las abre de par en
+     par, aguanta un instante, y las cierra de golpe con un chasquido; las dos puntas dejan su rastro al cerrarse, salta
+     un trozo de mecha ardiendo y la cajita se queda con la brasa un rato. */
+
+/* ---- el hilo de pábilo ---- */
+// el mango, a lo largo de +x desde la mano: regatón en -7, cabo de vela envuelto en cordón, virola en +7..+9
+function pbMango(id){
+  if(id&&typeof armaCinta==='function'){armaCinta(id+'a',-8,0,7,'#d8c49a','#4a3420',1);armaCinta(id+'b',-8,.6,5.5,'#c8b080','#4a3420',.9)}
+  const g=ctx.createLinearGradient(0,-2.4,0,2.4);g.addColorStop(0,'#f2e4c0');g.addColorStop(.45,'#d8c08c');g.addColorStop(1,'#8a6c40');
+  ctx.fillStyle=g;ctx.fillRect(-6,-2.3,13,4.6);
+  ctx.strokeStyle='#5a3a20';ctx.lineWidth=.9;ctx.beginPath();for(let x=-5;x<7;x+=2){ctx.moveTo(x,-2.3);ctx.lineTo(x+1.3,2.3)}ctx.stroke();
+  ctx.strokeStyle='rgba(255,240,210,.5)';ctx.lineWidth=.5;ctx.beginPath();for(let x=-4.6;x<7;x+=2){ctx.moveTo(x,-2.1);ctx.lineTo(x+.6,-.2)}ctx.stroke();
+  const b=ctx.createLinearGradient(0,-2.8,0,2.8);b.addColorStop(0,'#f4d888');b.addColorStop(.5,'#b08838');b.addColorStop(1,'#5a4018');
+  ctx.fillStyle=b;ctx.beginPath();ctx.roundRect(-8.6,-2.8,3,5.6,1.2);ctx.fill();ctx.beginPath();ctx.roundRect(6.6,-2.6,2.8,5.2,.8);ctx.fill();
+  ctx.strokeStyle='#2a1c0a';ctx.lineWidth=.6;ctx.beginPath();ctx.roundRect(-8.6,-2.8,3,5.6,1.2);ctx.roundRect(6.6,-2.6,2.8,5.2,.8);ctx.stroke();
+  ctx.fillStyle='rgba(255,250,220,.7)';ctx.fillRect(-8,-2.2,1.6,.8);ctx.fillRect(7,-2,1.6,.7)}
+// el hilo trenzado: puntos del arranque a la punta; se tuesta hacia la punta, que es negra y lleva brasas
+function pbHilo(pts,w0,w1){
+  const n=pts.length-1;if(n<1)return;ctx.lineCap='round';ctx.lineJoin='round';
+  for(let i=0;i<n;i++){const u=i/n,w=w0+(w1-w0)*u;ctx.strokeStyle='#22140a';ctx.lineWidth=w+1.3;ctx.beginPath();ctx.moveTo(pts[i][0],pts[i][1]);ctx.lineTo(pts[i+1][0],pts[i+1][1]);ctx.stroke()}
+  const cA=[226,206,160],cB=[96,64,36],cC=[40,26,16];
+  for(let i=0;i<n;i++){const u=i/n,w=w0+(w1-w0)*u,c=u<.62?cA.map((v,j)=>v+(cB[j]-v)*u/.62):cB.map((v,j)=>v+(cC[j]-v)*Math.min(1,(u-.62)/.3));
+    ctx.strokeStyle=rgba(c,1);ctx.lineWidth=w;ctx.beginPath();ctx.moveTo(pts[i][0],pts[i][1]);ctx.lineTo(pts[i+1][0],pts[i+1][1]);ctx.stroke();
+    // la trenza: rayitas cruzadas que alternan claro y oscuro
+    const ax=pts[i+1][0]-pts[i][0],ay=pts[i+1][1]-pts[i][1],l=Math.hypot(ax,ay)||1,tx=ax/l,ty=ay/l,nx=-ty,ny=tx,h=w*.45;
+    for(let j=0;j<2;j++){const m=(j+.5)/2,mx=pts[i][0]+ax*m,my=pts[i][1]+ay*m,sg=(i*2+j)%2?1:-1;
+      ctx.strokeStyle=sg>0?rgba(c.map(v=>Math.min(255,v+40)),.9):rgba(c.map(v=>v*.55),.9);ctx.lineWidth=.6;
+      ctx.beginPath();ctx.moveTo(mx-nx*h-tx*h*.8,my-ny*h-ty*h*.8);ctx.lineTo(mx+nx*h+tx*h*.8,my+ny*h+ty*h*.8);ctx.stroke()}}
+  // brasas en lo tostado
+  ctx.save();ctx.globalCompositeOperation='lighter';
+  for(let i=Math.floor(n*.72);i<=n;i++){const f=.5+.5*Math.sin(time*9+i*2.3);ctx.fillStyle=`rgba(255,${120+f*80|0},50,${.35+.4*f})`;ctx.beginPath();ctx.arc(pts[i][0],pts[i][1],.9+f*.6,0,TAU);ctx.fill()}
+  ctx.restore()}
+// la llama de la punta, siempre derecha (en el espacio de la pantalla) y del tamaño del pábilo
+function pbLlama(x,y,esc){
+  const m=ctx.getTransform(),P=m.transformPoint(new DOMPoint(x,y)),s=Math.hypot(m.a,m.b)||1,pb=typeof pabN==='function'?pabN():0;
+  ctx.save();ctx.setTransform(s,0,0,s,P.x,P.y);ctx.globalCompositeOperation='lighter';glow(0,-2,(10+pb*2.2)*esc,'#ffa850',.55);ctx.globalCompositeOperation='source-over';
+  flame(ctx,0,1.5,(.15+pb*.028)*esc,1.3);ctx.restore()}
+// en reposo: enrollado en la mano y con la punta colgando, ardiendo; se queda atrás al correr
+const pbColas=new Map();
+function pbCola(id,lx,ly,len){
+  const m=ctx.getTransform(),P=m.transformPoint(new DOMPoint(lx,ly)),s=Math.hypot(m.a,m.b)||1;
+  let S=pbColas.get(id);if(!S||time-S.t>.3||time<S.t){S={x:P.x,y:P.y,vx:0,vy:0,t:time};pbColas.set(id,S)}
+  const dt=time-S.t;if(dt>0){S.vx=S.vx*.8+(P.x-S.x)/dt*.2;S.vy=S.vy*.8+(P.y-S.y)/dt*.2}S.x=P.x;S.y=P.y;S.t=time;
+  const dx=Math.max(-1.1,Math.min(1.1,-S.vx/s*.005))+Math.sin(time*3.1+lx)*.12,dy=Math.max(.3,1-Math.max(0,-S.vy/s*.002)-Math.abs(dx)*.3);
+  ctx.save();ctx.setTransform(s,0,0,s,P.x,P.y);
+  const pts=[];for(let i=0;i<=7;i++){const u=i/7;pts.push([dx*len*u*u+Math.sin(time*4+u*3)*.8*u,dy*len*u])}
+  pbHilo(pts,1.8,1.2);const t=pts[7];ctx.restore();
+  ctx.save();ctx.setTransform(s,0,0,s,P.x,P.y);pbLlama(t[0],t[1]+1,1);ctx.restore()}
+function pbGuardia(q,sw,air,run){
+  const E=aaEstado(q),rec=dgCl(1-(time-E.fin)/.25),a=.5+(run?Math.sin(time*16)*.08:Math.sin(time*2.2)*.05)+(air?-.3:0)+rec*.5;
+  ctx.save();ctx.translate(7+(run?1.5:0),-11+(air?-2:0)+(run?Math.abs(sw)*.3:0));
+  // el rollo: tres vueltas colgando de la mano
+  const cx=1,cy=7.5,bb=run?Math.sin(time*16)*.6:0;
+  for(let i=0;i<3;i++){const ox=(i-1)*1.1,oy=i*.6+bb;ctx.strokeStyle='#22140a';ctx.lineWidth=3;ctx.beginPath();ctx.ellipse(cx+ox,cy+oy,4.6-i*.3,6-i*.3,.25,0,TAU);ctx.stroke();
+    ctx.strokeStyle=['#c8b088','#dcc8a0','#b89c70'][i];ctx.lineWidth=1.8;ctx.stroke();
+    ctx.strokeStyle='rgba(90,60,32,.8)';ctx.lineWidth=.6;ctx.setLineDash([1,1.4]);ctx.stroke();ctx.setLineDash([])}
+  ctx.save();ctx.rotate(a);pbMango('pb'+(q.id||'')+chId);ctx.restore();aaMano();
+  pbCola('pbc'+(q.id||'')+chId,cx+2,cy+6+bb,13);
+  ctx.restore()}
+// el golpe: ángulo del mango con el tiempo; cada trozo del hilo copia ese ángulo con retraso, y así corre la onda
+const PB_REPOSO=1.2,PB_ATRAS=-2.55,PB_DELANTE=.06;
+function pbMano(t,ud){
+  const AT=ud?-1.75:PB_ATRAS;
+  if(t<=0)return PB_REPOSO;
+  if(t<.2)return PB_REPOSO+(AT-PB_REPOSO)*dgEase(t/.2);         // sube por encima del hombro
+  if(t<.38)return AT+(PB_DELANTE-AT)*dgIn((t-.2)/.18);    // baja de golpe
+  if(t<.62)return PB_DELANTE+.1*dgEase((t-.38)/.24);                  // tenso, hacia delante
+  return PB_DELANTE+.1+.75*dgEase(dgCl((t-.62)/.38))}                   // y cae flojo
+const PB_RETRASO=.2,PB_N=16;
+function pbCadena(k,L,ud){
+  const pts=[[9,0]],lf=(.5+.5*dgEase(dgCl(k/.45)))*(k>.62?1-.22*dgEase(dgCl((k-.62)/.38)):1),seg=L*lf/PB_N,flojo=dgCl((k-.6)/.3);
+  let x=9,y=0;for(let i=0;i<PB_N;i++){const u=(i+.5)/PB_N,a=pbMano(k-PB_RETRASO*u,ud)+flojo*u*u*.9+Math.sin(k*30-u*9)*.08*flojo;
+    x+=Math.cos(a)*seg;y+=Math.sin(a)*seg;pts.push([x,y])}
+  return pts}
+function pbGolpe(q,lk){
+  const T0=q.atk0||.14,k=dgCl(1-q.atk/T0),f=q.face||1,dir=q.adir==='u'?'u':q.adir==='d'?'d':'s';
+  const cx=q.x+q.w/2,cy=q.y+q.h-13,hb=atkBox(),rot=dir==='u'?-Math.PI/2:dir==='d'?Math.PI/2:0;
+  const lunge=k<.38?0:k<.62?4*dgEase((k-.38)/.24):4*(1-dgEase((k-.62)/.38)),hx=5+lunge,hy=-1;
+  // el largo: hasta el borde de la caja de golpe
+  const lej=dir==='u'?cy-hb.y:dir==='d'?hb.y+hb.h-cy:(f>0?hb.x+hb.w-cx:cx-hb.x),L=Math.max(30,lej-hx-9-2);
+  const m0=ctx.getTransform();
+  ctx.save();ctx.translate(cx,cy);if(rot){ctx.rotate(rot);ctx.scale(1,f)}else ctx.scale(f,1);ctx.translate(hx,hy);
+  const ud=dir!=='s',am=pbMano(k,ud);
+  const enMano=pts=>{const c=Math.cos(am),s=Math.sin(am),b=pts[0],bx=b[0]*c-b[1]*s,by=b[0]*s+b[1]*c;return pts.map(([x,y],i)=>i?[x-9+bx,y+by]:[bx,by])};
+  const pts=enMano(pbCadena(k,L,ud)),tip=pts[pts.length-1];
+  // el rastro: el hilo de hace un instante, del color de la estela
+  if(k>.18&&k<.7){const e1=h2r(lk.est.d[1]),e0=h2r(lk.est.d[0]);ctx.save();ctx.globalCompositeOperation='lighter';ctx.lineCap='round';ctx.lineJoin='round';
+    for(let i=4;i>=1;i--){const kk=Math.max(0,k-.022*i),am2=pbMano(kk,ud),c=Math.cos(am2),s=Math.sin(am2),pp=pbCadena(kk,L,ud),bx=9*c,by=9*s;
+      ctx.strokeStyle=rgba(i>2?e0:e1,.22/i*(k<.6?1:1-(k-.6)/.1));ctx.lineWidth=5-i*.6;ctx.beginPath();
+      pp.forEach(([x,y],j)=>{const X=j?x-9+bx:bx,Y=j?y+by:by;j?ctx.lineTo(X,Y):ctx.moveTo(X,Y)});ctx.stroke()}
+    ctx.restore()}
+  pbHilo(pts,2.8,1.3);
+  ctx.save();ctx.rotate(am);pbMango('pb'+(q.id||'')+chId);ctx.restore();aaMano();
+  pbLlama(tip[0],tip[1],1.1);
+  // el restallido: destello en cruz y un anillo que se abre en la punta
+  if(k>.54&&k<.74){const s=1-Math.abs(k-.6)/.14;ctx.save();ctx.translate(tip[0],tip[1]);ctx.globalCompositeOperation='lighter';
+    ctx.strokeStyle=`rgba(255,236,190,${.8*(1-(k-.54)/.2)})`;ctx.lineWidth=1.6;ctx.beginPath();ctx.arc(0,0,3+(k-.54)*140,0,TAU);ctx.stroke();
+    ctx.fillStyle=`rgba(255,250,236,${.95*s})`;for(const r of[0,Math.PI/2]){ctx.save();ctx.rotate(r+.3);ctx.beginPath();ctx.moveTo(-12*s,0);ctx.lineTo(0,-1.3);ctx.lineTo(12*s,0);ctx.lineTo(0,1.3);ctx.closePath();ctx.fill();ctx.restore()}
+    glow(0,0,26,'#ffc070',.6*s);ctx.restore()}
+  // la punta en el mundo, para las chispas
+  const W=m0.inverse().transformPoint(ctx.getTransform().transformPoint(new DOMPoint(tip[0],tip[1])));
+  ctx.restore();
+  if(k>.56&&!q.chasq){q.chasq=1;sfx(1800,.05,'square',.04,500);sfx(3200,.03,'triangle',.03,1400);
+    for(let i=0;i<9;i++){const an=Math.random()*TAU,v=rnd(60,240);parts.push({x:W.x,y:W.y,vx:Math.cos(an)*v,vy:Math.sin(an)*v-60,life:rnd(.2,.4),max:.4,col:i%3?'#ffd27a':'#fff4d0',s:1.6,g:500,add:1,streak:true})}
+    for(let i=0;i<4;i++)parts.push({x:W.x,y:W.y,vx:rnd(-30,30),vy:-rnd(10,50),life:rnd(.5,.9),max:.9,col:'rgba(90,80,74,.45)',s:rnd(2,3.5),g:-40})}
+  if(k<.2)q.chasq=0}
+
+/* ---- la despabiladera ---- */
+// media tijera (s=-1 la de arriba, con la cajita; s=1 la de abajo): hoja hacia +x, brazo y anilla hacia -x
+function tjMitad(L,s,brillo,brasa){
+  // s: hacia dónde queda el lomo de esta hoja (-1 arriba, 1 abajo); el brazo y la anilla quedan al otro lado
+  ctx.fillStyle='#2c3038';ctx.beginPath();ctx.moveTo(2,s*1.6);ctx.lineTo(-9,s*1.2);ctx.lineTo(-9,-s*1.2);ctx.lineTo(2,-s*1.6);ctx.closePath();ctx.fill();
+  ctx.strokeStyle='#14161c';ctx.lineWidth=2.6;ctx.beginPath();ctx.ellipse(-13.4,-s*1.2,4.6,3.7,s*.25,0,TAU);ctx.stroke();
+  ctx.strokeStyle='#5e6676';ctx.lineWidth=1.4;ctx.stroke();
+  ctx.strokeStyle='rgba(210,220,236,.55)';ctx.lineWidth=.6;ctx.beginPath();ctx.ellipse(-13.4,-s*1.2,4.6,3.7,s*.25,Math.PI*1.1,Math.PI*1.6);ctx.stroke();
+  // el rizo para el dedo, bajo la anilla de abajo (la de la hoja de arriba)
+  if(s<0){ctx.strokeStyle='#2c3038';ctx.lineWidth=1.3;ctx.beginPath();ctx.moveTo(-15,3.6);ctx.quadraticCurveTo(-19,7,-15.5,8.2);ctx.quadraticCurveTo(-13,8.4,-14.2,6.6);ctx.stroke()}
+  // la hoja: lomo por fuera, filo vivo por dentro (y=0)
+  const g=ctx.createLinearGradient(0,s*3.4,0,0);g.addColorStop(0,'#262a32');g.addColorStop(.55,'#5a6272');g.addColorStop(1,'#9aa4b6');
+  ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(-1,0);ctx.lineTo(2,s*3.4);ctx.lineTo(L*.62,s*3);ctx.quadraticCurveTo(L*.92,s*2.4,L,s*.2);ctx.lineTo(L*.96,0);ctx.closePath();ctx.fill();
+  ctx.strokeStyle='#0e1014';ctx.lineWidth=.7;ctx.stroke();
+  ctx.strokeStyle='rgba(236,242,250,.95)';ctx.lineWidth=.9;ctx.beginPath();ctx.moveTo(3,s*.4);ctx.lineTo(L*.95,s*.25);ctx.stroke();
+  // el vaciado de la hoja, y un grabado de llama junto al tornillo
+  ctx.strokeStyle='rgba(20,24,30,.6)';ctx.lineWidth=.6;ctx.beginPath();ctx.moveTo(5,s*2.2);ctx.lineTo(L*.58,s*2);ctx.stroke();
+  ctx.strokeStyle='rgba(200,160,80,.55)';ctx.lineWidth=.5;ctx.beginPath();ctx.moveTo(4,s*1.2);ctx.quadraticCurveTo(6.5,s*2.6,8,s*1);ctx.quadraticCurveTo(7,s*1.8,6.4,s*.8);ctx.stroke();
+  if(brillo>0){ctx.save();ctx.globalCompositeOperation='lighter';const h=ctx.createLinearGradient(0,0,L,0);h.addColorStop(0,'rgba(255,255,255,0)');h.addColorStop(.7,`rgba(255,250,236,${.5*brillo})`);h.addColorStop(1,'rgba(255,255,255,0)');
+    ctx.strokeStyle=h;ctx.lineWidth=1.6;ctx.beginPath();ctx.moveTo(3,s*.5);ctx.lineTo(L*.95,s*.3);ctx.stroke();ctx.restore()}
+  // la cajita de latón (en la hoja de arriba) donde cae la mecha cortada; en la de abajo, la chapa que la tapa
+  if(s<0){const x0=L*.5,x1=L*.84,b=ctx.createLinearGradient(0,-8.6,0,-3);b.addColorStop(0,'#f0d080');b.addColorStop(.5,'#b48a38');b.addColorStop(1,'#5a3e14');
+    ctx.fillStyle=b;ctx.beginPath();ctx.moveTo(x0,-2.6);ctx.lineTo(x0+1.5,-8.4);ctx.lineTo(x1-1,-8.4);ctx.lineTo(x1,-2.4);ctx.closePath();ctx.fill();ctx.strokeStyle='#2a1c08';ctx.lineWidth=.6;ctx.stroke();
+    ctx.strokeStyle='rgba(60,40,10,.7)';ctx.lineWidth=.5;ctx.beginPath();ctx.moveTo(x0+2,-5.4);ctx.lineTo(x1-2,-5.4);ctx.stroke();
+    ctx.fillStyle='#f8e8b0';ctx.beginPath();ctx.arc(x0+2.4,-4,.6,0,TAU);ctx.arc(x1-2.2,-4,.6,0,TAU);ctx.fill();
+    // la ranura con la brasa de la última mecha
+    ctx.fillStyle='#1a0e06';ctx.fillRect(x0+3,-7.7,x1-x0-6,1.1);
+    if(brasa>0){ctx.save();ctx.globalCompositeOperation='lighter';ctx.fillStyle=`rgba(255,150,60,${.9*brasa})`;ctx.fillRect(x0+3.4,-7.6,(x1-x0-6.8)*(.4+.6*brasa),.9);glow((x0+x1)/2,-7.2,7,'#ff9a40',.5*brasa);ctx.restore()}}
+  else{ctx.fillStyle='#3a404c';ctx.fillRect(L*.52,.2,L*.3,1.6);ctx.strokeStyle='rgba(180,190,206,.5)';ctx.lineWidth=.4;ctx.strokeRect(L*.52,.2,L*.3,1.6)}}
+function tjTijeras(L,ab,brillo,brasa){
+  ctx.save();ctx.rotate(ab/2);tjMitad(L,1,brillo,brasa);ctx.restore();
+  ctx.save();ctx.rotate(-ab/2);tjMitad(L,-1,brillo,brasa);ctx.restore();
+  // el tornillo de latón
+  const b=ctx.createRadialGradient(-.6,-.6,0,0,0,2.6);b.addColorStop(0,'#fff0b0');b.addColorStop(.5,'#c8a050');b.addColorStop(1,'#5a4018');
+  ctx.fillStyle=b;ctx.beginPath();ctx.arc(0,0,2.5,0,TAU);ctx.fill();ctx.strokeStyle='#2a1c08';ctx.lineWidth=.6;ctx.stroke();
+  ctx.beginPath();ctx.moveTo(-1.6,-.8);ctx.lineTo(1.6,.8);ctx.stroke()}
+// la brasa de la cajita: se enciende con cada corte y se apaga despacio
+const tjBrasa=new WeakMap();
+const tjLaBrasa=q=>{const t=tjBrasa.get(q);return t==null?0:dgCl(1-(time-t)/2.5)};
+const TJ_L=30;
+function tjGuardia(q,sw,air,run){
+  const E=aaEstado(q),rec=dgCl(1-(time-E.fin)/.25),ciclo=(time+.7)%3.6,tic=ciclo<.34?Math.sin(ciclo/.34*Math.PI):0;
+  const ab=.1+tic*.45+rec*.2,a=.32+(run?Math.sin(time*16)*.07:Math.sin(time*2.1)*.04)+(air?-.25:0)-rec*.2;
+  ctx.save();ctx.translate(5+(run?1.5:0),-10+(air?-2:0)+(run?Math.abs(sw)*.3:0));ctx.rotate(a);
+  ctx.save();ctx.translate(13,0);tjTijeras(TJ_L,ab,0,tjLaBrasa(q));ctx.restore();ctx.restore();
+  ctx.save();ctx.translate(5+(run?1.5:0)+Math.cos(a)*.5,-10+(air?-2:0)+(run?Math.abs(sw)*.3:0)+Math.sin(a)*.5);aaMano();ctx.restore()}
+// el golpe: se abren de par en par, aguantan, se cierran de golpe y vuelven
+function tjGolpe(q,lk){
+  const T0=q.atk0||.14,k=dgCl(1-q.atk/T0),f=q.face||1,dir=q.adir==='u'?'u':q.adir==='d'?'d':'s';
+  const cx=q.x+q.w/2,cy=q.y+q.h-14,hb=atkBox(),rot=dir==='u'?-Math.PI/2:dir==='d'?Math.PI/2:0;
+  const lej=dir==='u'?cy-hb.y:dir==='d'?hb.y+hb.h-cy:(f>0?hb.x+hb.w-cx:cx-hb.x);
+  const AB=1.3,ab=k<.3?.1+(AB-.1)*dgEase(k/.3):k<.42?AB+Math.sin(k*90)*.03:k<.52?AB*(1-dgIn((k-.42)/.1)):0;
+  const ext=k<.3?dgEase(k/.3)*.6:k<.42?.6:k<.52?.6+.4*dgEase((k-.42)/.1):k<.72?1:1-dgEase((k-.72)/.28);
+  const hx=4+ext*10,piv=hx+13,L=Math.max(TJ_L,Math.min(46,lej-piv-1)),sq=k>.5&&k<.62?Math.sin((k-.5)/.12*Math.PI):0;
+  const m0=ctx.getTransform();
+  ctx.save();ctx.translate(cx,cy);if(rot){ctx.rotate(rot);ctx.scale(1,f)}else ctx.scale(f,1);
+  ctx.save();ctx.translate(piv,0);ctx.scale(1+sq*.06,1-sq*.05);
+  // las dos puntas dejan su rastro al cerrarse
+  if(k>.42&&k<.64){const al=k<.52?.5+.5*(k-.42)/.1:1-(k-.52)/.12,a=ab/2;
+    aaEstela(-a,-AB/2,1,L*.45,L+5,lk.est.d,al);aaEstela(a,AB/2,-1,L*.45,L+5,lk.est.d,al)}
+  tjTijeras(L,ab,k>.4&&k<.66?1:0,tjLaBrasa(q));
+  // el corte: una raya de luz a lo largo de las hojas cerradas
+  if(k>.5&&k<.68){const s=1-(k-.5)/.18;ctx.save();ctx.globalCompositeOperation='lighter';const g=ctx.createLinearGradient(0,0,L,0);
+    g.addColorStop(0,'rgba(255,240,200,0)');g.addColorStop(.6,`rgba(255,246,224,${.8*s})`);g.addColorStop(1,'rgba(255,240,200,0)');
+    ctx.strokeStyle=g;ctx.lineWidth=1.4*s+.4;ctx.beginPath();ctx.moveTo(4,0);ctx.lineTo(L,0);ctx.stroke();glow(L,0,20,'#ffd8a0',.55*s);
+    ctx.fillStyle=`rgba(255,250,236,${.9*s})`;for(const r of[.5,.5+Math.PI/2]){ctx.save();ctx.translate(L,0);ctx.rotate(r);ctx.beginPath();ctx.moveTo(-7*s,0);ctx.lineTo(0,-1);ctx.lineTo(7*s,0);ctx.lineTo(0,1);ctx.closePath();ctx.fill();ctx.restore()}ctx.restore()}
+  const W=m0.inverse().transformPoint(ctx.getTransform().transformPoint(new DOMPoint(L,0)));
+  ctx.restore();
+  ctx.save();ctx.translate(hx,0);aaMano();ctx.restore();
+  ctx.restore();
+  // el chasquido: saltan chispas, un trozo de mecha ardiendo y un poco de humo; la cajita se queda con la brasa
+  if(k>.5&&!q.chasq){q.chasq=1;shake=Math.max(shake,5);hitstop=Math.max(hitstop,.025);sfx(240,.1,'square',.05,120);sfx(2600,.03,'triangle',.04,1800);tjBrasa.set(q,time);
+    for(let i=0;i<7;i++){const an=rnd(-1,1)+(f>0?0:Math.PI),v=rnd(120,320);parts.push({x:W.x,y:W.y,vx:Math.cos(an)*v,vy:Math.sin(an)*v-60,life:rnd(.15,.3),max:.3,col:i%2?'#e8eef6':'#fff4d0',s:1.5,g:800,add:1,streak:true})}
+    parts.push({x:W.x,y:W.y,vx:f*rnd(20,60),vy:-rnd(60,120),life:.9,max:.9,col:'#ff9a40',s:2.4,g:700,add:1});
+    for(let i=0;i<3;i++)parts.push({x:W.x,y:W.y,vx:rnd(-20,20),vy:-rnd(20,50),life:rnd(.6,1),max:1,col:'rgba(110,100,96,.4)',s:rnd(2.5,4),g:-30})}
+  if(k<.2)q.chasq=0}
+
+setTimeout(()=>{
+  // ya no van a la espalda: se llevan en la mano
+  {const f0=armaEspalda;armaEspalda=function(ch){const ak=armaLleva(ch);if(ak==='hilo'||ak==='despa')return;return f0.apply(this,arguments)}}
+  {const f0=avatarBody;avatarBody=function(sw,air,trail,run,showNail,ch,lk){const r=f0.apply(this,arguments);
+    try{if(showNail&&typeof p!=='undefined'&&p){const ak=armaLleva(ch);if(ak==='hilo')pbGuardia(p,sw,air,run);else if(ak==='despa')tjGuardia(p,sw,air,run)}}catch(e){}return r}}
+  // el golpe
+  {const f0=armaDibujo;armaDibujo=function(x){const ak=armaK();if(ak!=='hilo'&&ak!=='despa')return f0.apply(this,arguments);
+    try{aaEstado(p);if(ak==='hilo')pbGolpe(p,outfit());else tjGolpe(p,outfit())}catch(e){console.error(e)}return true}}
+  // al dar: el hilo quema (chispas de fuego); la despabiladera corta (chispas de acero)
+  {const f0=strike;strike=function(e,isBoss){const r=f0.apply(this,arguments);
+    try{const ak=armaK();if((ak==='hilo'||ak==='despa')&&e){const hb=atkBox(),ex=e.x+(e.w||20)/2,ey=e.y+(e.h||20)/2;
+      const x=Math.max(hb.x,Math.min(hb.x+hb.w,ex)),y=Math.max(hb.y,Math.min(hb.y+hb.h,ey));
+      if(ak==='hilo'){aaChispas(x,y,p.face||1,['#ff7a30','#ffc070']);for(let i=0;i<5;i++)parts.push({x,y,vx:rnd(-60,60),vy:-rnd(60,160),life:rnd(.4,.7),max:.7,col:i%2?'#ff9a40':'#ffd27a',s:rnd(1.6,2.6),g:-60,add:1})}
+      else aaChispas(x,y,p.face||1,['#c9d2de','#ffffff'])}}catch(x){}
+    return r}}
+},0);
 /* ---------- aviso de objeto: al conseguir algo, el aviso lo enseña con su dibujo ----------
    El cuadro de mensajes de abajo lleva, a la izquierda del texto, un marco con el objeto:
    así se ve qué es antes de leerlo. Se reconoce por el título del aviso. */

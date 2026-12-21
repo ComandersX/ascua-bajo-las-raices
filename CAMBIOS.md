@@ -15,6 +15,10 @@ Las versiones para descargar están en [Releases](https://github.com/ComandersX/
 
 Cambios que ya se pueden probar en la web y que entrarán en la próxima versión para Windows y móvil.
 
+**Cambiado (una repisa más en el camino alto de la Candelería)**
+- En el camino alto de la Candelería, el que lleva al nicho del cofre, había un salto de diez casillas que sólo se pasaba con el doble salto y la embestida muy medidos. Ahora hay una repisa en medio. Los escondites, pasadizos y llaves siguen en el mismo sitio.
+- Repasados los mapas enteros de las tres partes: no queda ningún sitio del que no se pueda salir.
+
 **Cambiado (las dagas de Pavesa y el mazo de Tea, dibujados de nuevo; repaso de la aguja de Ascua)**
 - Las dagas de chispa: hoja de acero pavonado con el filo vivo y una brasa que lo recorre, guarda de latón en ese, puño de cordón rojo y pomo de pedernal. Pavesa las lleva en las manos, con la hoja hacia atrás.
 - La estocada: la daga da media vuelta en la mano, sale recta con un rastro fino del color de tu estela y un destello en la punta, y vuelve a darse la vuelta. El pedernal suelta chispas y las dos manos se alternan.

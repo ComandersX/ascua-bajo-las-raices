@@ -26123,6 +26123,20 @@ function dpCono(x,y){ctx.save();ctx.fillStyle='#5a5460';ctx.beginPath();ctx.move
     ctx.strokeStyle='#8a6a38';ctx.lineWidth=5;ctx.beginPath();ctx.ellipse(x-s*30,fl-10,18,8,0,0,TAU);ctx.stroke()}ctx.restore()}}catch(e){}return r}}
 // en la sala, el suelo (y lo que la Cortamechas raya en él) queda por encima de la barra del jefe
 {const f0=clampCam;clampCam=function(){f0.apply(this,arguments);if(boss&&boss.alive&&boss.kind==='despabiladera')cam.y=Math.min(H*T-VH,DPA.suelo*T-445)}}
+/* ---------- Pavesa II: una repisa más en el camino alto de la Candelería ----------
+   El camino alto (opcional, hasta el nicho del cofre) tenía un salto de diez casillas entre la repisa de la x 78 y la de
+   la x 64: sólo se pasaba con el doble salto y la embestida muy medidos. Ahora hay una repisa en medio (x 71–73, fila 367).
+   Lo tallado se esconde mientras se colocan escondites, pasadizos y llaves: ninguno cambia de sitio en las partidas guardadas. */
+const CNR_CEL=[];
+function cnrTallar(){const antes=map.slice();
+  plat(71,367,3);
+  CNR_CEL.length=0;for(let i=0;i<map.length;i++)if(map[i]!==antes[i])CNR_CEL.push(i,antes[i])}
+{const f0=buildMap;buildMap=function(){f0.apply(this,arguments);try{cnrTallar()}catch(e){console.error(e)}chunks.clear();chunkLights.clear()}}
+const cnrTapar=f0=>function(){const L=CNR_CEL,ahora=[];for(let j=0;j<L.length;j+=2){ahora.push(map[L[j]]);map[L[j]]=L[j+1]}
+  try{return f0.apply(this,arguments)}finally{for(let j=0;j<L.length;j+=2)map[L[j]]=ahora[j/2]}};
+if(typeof ocultosCrear==='function')ocultosCrear=cnrTapar(ocultosCrear);
+if(typeof pasCrear==='function')pasCrear=cnrTapar(pasCrear);
+if(typeof capSecretos==='function')capSecretos=cnrTapar(capSecretos);
 /* ---------- Historia de Tea · Capítulo II: Las Raíces Madre ----------
    Por la Reja de los Dos Fuegos (El Rellano de las Tres) se baja a la Galería de las Raíces, por debajo del Semillero,
    que Tea recorre con Pavesa (la lleva la IA) hasta el Pozo de la Raíz, donde Pavesa se despide. El pozo se sube y se

@@ -16197,48 +16197,14 @@ function drawVecinos(){
     if(n.near&&state==='play')prompts.push([n.x,n.y-(c.e==='polilla'?118:c.e==='brasero'?104:96)*(c.esc||1)*(c.alto||1),'↑  hablar']);
   }
 }
-/* ---------- los vecinos, dibujados de nuevo: más detallados y más adultos ----------
-   Mismo estilo que las armas nuevas. Cada vecino conserva su ropa, su tocado, sus marcas, sus gestos y su carácter
-   (comun/vecinos.js y comun/vecinos_propios.js); cambia cómo se dibujan:
-   · Proporciones de persona: el cuerpo más alto, la cabeza más pequeña y sobre un cuello; los brazos llegan a la cadera.
-     Los niños (Vela la pequeña y los de edad «menor») siguen siendo bajitos y de cabeza grande, pero menos.
-   · La cara: ojos almendrados con su iris, su pupila y el párpado marcado; nariz; las mejillas apenas se notan.
-   · La cera parece cera: translúcida, se enciende por dentro cerca de la mecha, tiene el cráter derretido arriba y
-     goterones finos y brillantes.
-   · La ropa tiene pliegues, luz de un lado, costuras y un dobladillo cosido; las manos tienen pulgar.
-   · El trazo es más fino en todos (también en las polillas, Hollín y el Brasero). */
-
-// trazo más fino
-trazo=function(fill,lw){ctx.fillStyle=fill;ctx.fill();ctx.strokeStyle=OUT;ctx.lineWidth=(lw||1.6)*.62;ctx.stroke()};
-
-// ojos de adulto: almendra blanca, iris con su color, pupila, brillo pequeño y párpado
-ojos=function(x,y,s,col0,blink,mira,tipo,lid){
-  if(tipo==='grandes')s*=1.12;
-  for(const [i,dx] of[-5,4.4].entries()){const ex=x+dx*s,col=Array.isArray(col0)?col0[i]:col0,w=2.7*s,h=1.9*s,ix=ex+(mira||0)*.55*s;
-    if(blink||tipo==='cerrados'){ctx.strokeStyle=OUT;ctx.lineWidth=1.05;ctx.beginPath();ctx.moveTo(ex-w,y);ctx.quadraticCurveTo(ex,y+1.3*s,ex+w,y-.2*s);ctx.stroke();
-      ctx.lineWidth=.6;ctx.beginPath();ctx.moveTo(ex+w*(i?1:-1)*.8,y);ctx.lineTo(ex+w*(i?1:-1)*1.15,y-.7*s);ctx.stroke();continue}
-    const alm=()=>{ctx.beginPath();ctx.moveTo(ex-w,y+.2*s);ctx.quadraticCurveTo(ex-.3*s,y-h*1.25,ex+w,y-.1*s);ctx.quadraticCurveTo(ex+.2*s,y+h*.95,ex-w,y+.2*s);ctx.closePath()};
-    alm();ctx.fillStyle='#f4ece0';ctx.fill();
-    ctx.save();alm();ctx.clip();
-    const g=ctx.createRadialGradient(ix,y-.2*s,.2*s,ix,y,1.7*s);g.addColorStop(0,'#f0c890');g.addColorStop(.35,col);g.addColorStop(1,'#140a06');
-    ctx.fillStyle=g;ctx.beginPath();ctx.arc(ix,y,1.55*s,0,TAU);ctx.fill();
-    ctx.fillStyle='#0a0604';ctx.beginPath();ctx.arc(ix,y,.68*s,0,TAU);ctx.fill();
-    // la sombra del párpado sobre el ojo
-    ctx.fillStyle='rgba(60,30,14,.16)';ctx.fillRect(ex-w,y-h*1.3,w*2,h*.55);ctx.restore();
-    ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(ix-.55*s,y-.6*s,.42*s,0,TAU);ctx.fill();
-    // párpado de arriba, más grueso, con un rabito en la esquina de fuera; el de abajo, apenas
-    const out=i?1:-1;ctx.strokeStyle=OUT;ctx.lineWidth=1.15;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(ex-w,y+.2*s);ctx.quadraticCurveTo(ex-.3*s,y-h*1.25,ex+w,y-.1*s);ctx.stroke();
-    ctx.lineWidth=.7;ctx.beginPath();ctx.moveTo(ex+out*w,y+(out>0?-.1:.2)*s);ctx.lineTo(ex+out*w*1.22,y-.75*s);ctx.stroke();
-    ctx.strokeStyle='rgba(60,30,14,.45)';ctx.lineWidth=.5;ctx.beginPath();ctx.moveTo(ex-w*.8,y+.5*s);ctx.quadraticCurveTo(ex,y+h*1.05,ex+w*.85,y+.3*s);ctx.stroke();
-    // el pliegue de encima del párpado
-    ctx.strokeStyle='rgba(90,50,24,.35)';ctx.lineWidth=.5;ctx.beginPath();ctx.moveTo(ex-w*.7,y-h*1.15);ctx.quadraticCurveTo(ex,y-h*1.75,ex+w*.8,y-h*.95);ctx.stroke();ctx.lineCap='butt';
-    // párpados a medio cerrar: tranquilos, cansados o con sueño
-    if(tipo==='medio'&&lid){ctx.save();alm();ctx.clip();ctx.fillStyle=lid;ctx.fillRect(ex-w-1,y-h*1.4,w*2+2,h*1.35);ctx.restore();
-      ctx.strokeStyle=OUT;ctx.lineWidth=1.05;ctx.beginPath();ctx.moveTo(ex-w,y+.1*s);ctx.quadraticCurveTo(ex,y-.35*s,ex+w,y-.05*s);ctx.stroke()}}};
-
-// las mejillas: sólo un tono cálido
-mejillas=function(x,y,s,inflada){ctx.fillStyle=inflada?'rgba(230,110,90,.32)':'rgba(220,120,90,.13)';const r=inflada?1.5:1;
-  for(const dx of[-8.5,7.5]){ctx.beginPath();ctx.ellipse(x+dx*s,y+4.2*s,2.4*s*r,1.3*s*r,0,0,TAU);ctx.fill()}};
+/* ---------- los vecinos, con la piel mejorada ----------
+   Siguen siendo los de siempre (cabeza grande, ojos grandes, sus proporciones y su trazo), con más detalle:
+   · La cabeza va asentada en los hombros, sin hueco entre la cara y el cuerpo, y deja una sombra en el cuello de la ropa.
+   · La cera parece cera: se enciende por dentro cerca de la mecha, es más oscura en el lado en sombra, tiene el cráter
+     derretido arriba y goterones finos y brillantes.
+   · La ropa tiene pliegues, luz por un lado, costuras en los hombros y el dobladillo cosido; las mangas tienen puño.
+   · Las manos tienen pulgar; las bufandas son de punto y con flecos; las gafas tienen patillas y cristal.
+   · Las polillas tienen sus seis patitas. */
 
 // pliegues, luz y costuras de la ropa (en el marco del cuerpo, ya escalado)
 function vaRopa(c,G){
@@ -16262,17 +16228,16 @@ function vaMano(c,s){ctx.beginPath();ctx.ellipse(1.9*s,.4,1,1.7,s*.5,0,TAU);traz
   ctx.beginPath();ctx.ellipse(0,1.6,2.3,2.9,0,0,TAU);trazo(c.cera,1.3);
   ctx.strokeStyle='rgba(120,70,40,.35)';ctx.lineWidth=.45;ctx.beginPath();ctx.moveTo(-.9,3.4);ctx.lineTo(-.7,4.3);ctx.moveTo(.4,3.6);ctx.lineTo(.5,4.5);ctx.stroke()}
 
-// gente de cera, de persona mayor (o de niño, si lo es)
+// gente de cera: la de siempre, con la piel mejorada
 vecCera=function(n,c,face,mira,G){
   G=G||vecGesto(n,c,false,-1);const own=!VB;if(own)VB=ctx.getTransform().invertSelf();
-  const nino=c.edad==='menor'||(c.esc||1)<.9;
-  const pr=c.prisa?1.8:1,res=Math.sin(G.t*2.2*pr)*.018,bob=Math.sin(G.t*4*pr)*(c.prisa?1.2:.45);
-  const A=(c.alto||1)*(nino?1.06:1.3),W=(c.ancho||1)*(nino?1:.94),cu=-25*A,cuello=nino?1.6:3.4;
+  const pr=c.prisa?1.8:1,res=Math.sin(G.t*2.2*pr)*.022,bob=Math.sin(G.t*4*pr)*(c.prisa?1.2:.5);
+  const A=c.alto||1,W=c.ancho||1,cu=-25*A,cuello=0;
   ctx.translate(G.bx,0);ctx.rotate(G.inc);ctx.scale(1+res*.6,(1-res)*G.sq);ctx.translate(0,-bob+G.by);
   vecPies(c,G);
   if(c.pabilo==='largo'){ctx.strokeStyle='#2a1d14';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-2,cu-cuello-22);ctx.quadraticCurveTo(-16,cu-14,-11,cu+1);ctx.stroke()}
-  const LB=(nino?12:15.5)*Math.min(1.25,c.alto||1);
-  const brazo=(s,ang,acc,accA)=>{ctx.save();ctx.translate(s*8.6*W,-22.6*A);ctx.rotate(ang);
+  const LB=12.5;
+  const brazo=(s,ang,acc,accA)=>{ctx.save();ctx.translate(s*9*W,-22*A);ctx.rotate(ang);
     const manga=c.manga||(c.cuerpo==='mono'||c.cuerpo==='chaleco'?(c.camisa||'#e8dcc4'):c.ropa);
     ctx.beginPath();ctx.moveTo(-3.2,0);ctx.quadraticCurveTo(-3.4,LB*.5,-2.6,LB-1);ctx.lineTo(2.6,LB-1);ctx.quadraticCurveTo(3.4,LB*.5,3.2,0);ctx.quadraticCurveTo(0,-1.6,-3.2,0);trazo(manga);
     ctx.strokeStyle='rgba(0,0,0,.25)';ctx.lineWidth=.55;ctx.beginPath();ctx.moveTo(-1.6,LB*.45);ctx.quadraticCurveTo(0,LB*.52,1.6,LB*.42);ctx.stroke();
@@ -16283,9 +16248,9 @@ vecCera=function(n,c,face,mira,G){
   if(!G.laDelante)brazo(-1,G.la,c.accB,G.accB);
   if(c.acc==='mochila'){ctx.beginPath();ctx.roundRect(-17,-24*A,9,15,3);trazo('#7a5a3a',1.3);ctx.fillStyle='#5a4028';ctx.fillRect(-16,-19*A,7,2);
     ctx.strokeStyle='rgba(255,230,190,.4)';ctx.lineWidth=.5;ctx.setLineDash([1,1]);ctx.strokeRect(-16,-23*A,7,12);ctx.setLineDash([])}
-  // el cuello de cera
-  ctx.beginPath();ctx.roundRect(-3.4,cu-cuello-2,6.8,cuello+4,2);trazo(c.cera,1.1);ctx.fillStyle='rgba(120,70,40,.25)';ctx.fillRect(-3.4,cu-1.5,6.8,1.6);
   ctx.save();ctx.scale(W,A);vecCuerpo(c,G,pr);vaRopa(c,G);ctx.restore();
+  // la sombra de la barbilla sobre los hombros: la cabeza va asentada, sin hueco
+  ctx.fillStyle='rgba(40,20,10,.32)';ctx.beginPath();ctx.ellipse(G.hx*.6,cu-.6,9,2.6,0,0,TAU);ctx.fill();
   if(G.laDelante)brazo(-1,G.la,c.accB,G.accB);
   brazo(1,G.ra,c.acc==='mochila'?null:c.acc,G.accA);
   if(c.extra==='bufanda'){const ond=Math.sin(time*5*pr)*2;ctx.save();ctx.translate(0,cu+25);ctx.beginPath();ctx.moveTo(-9,-27);ctx.quadraticCurveTo(0,-23,9,-27);ctx.lineTo(9,-23);ctx.quadraticCurveTo(0,-19,-9,-23);ctx.closePath();trazo(c.bufanda||'#8a4a3a',1.2);
@@ -16296,20 +16261,18 @@ vecCera=function(n,c,face,mira,G){
     ctx.beginPath();ctx.arc(0,-25,1.4,0,TAU);trazo(c.lazoCol||'#ffd8e0',1);ctx.restore()}
   if(c.pabilo==='largo'){const v=G.mechaVuelta||0;ctx.strokeStyle='#2a1d14';ctx.lineWidth=2.2;ctx.beginPath();ctx.ellipse(0,cu-cuello,8,2.6,0,0,TAU);ctx.stroke();
     ctx.beginPath();ctx.moveTo(6,cu-cuello+1);ctx.quadraticCurveTo(11+v*4,cu+6,9+Math.sin(G.t*3)*1.5+v*6,cu+13-v*5);ctx.stroke()}
-  // la cabeza: más pequeña, algo más larga que ancha, girada hacia quien mira
-  const hs=(c.cabeza||(c.edad==='menor'?1.1:1))*(nino?.9:.76),mi=G.mira!=null?G.mira:mira;
-  ctx.save();ctx.translate(G.hx,cu-cuello-(nino?11.5:10.5)*hs+G.hy);ctx.rotate(mi*.06+G.hr);ctx.scale(hs*(nino?1:.95),hs*(nino?1:1.06));
+  // la cabeza de cera, asentada en los hombros (antes flotaba un poco), girada hacia quien mira
+  const hs=c.cabeza||(c.edad==='menor'?1.1:1),mi=G.mira!=null?G.mira:mira;
+  ctx.save();ctx.translate(G.hx,cu-6.8*hs+G.hy);ctx.rotate(mi*.06+G.hr);ctx.scale(hs,hs);
   vecTocadoAtras(c,G);
   if(c.extra==='halo'){ctx.strokeStyle='rgba(255,220,140,.8)';ctx.lineWidth=1.6;ctx.beginPath();ctx.ellipse(0,-19,11,3.2,0,0,TAU);ctx.stroke();ctx.strokeStyle='rgba(255,250,220,.6)';ctx.lineWidth=.6;ctx.stroke()}
-  const cara=()=>{ctx.beginPath();ctx.moveTo(-12.6,2);ctx.quadraticCurveTo(-14,-12,-6,-14);ctx.quadraticCurveTo(0,-15.6,6,-14);ctx.quadraticCurveTo(14,-12,12.6,2);
-    if(nino)ctx.quadraticCurveTo(0,10,-12.6,2);else{ctx.quadraticCurveTo(11,7,5,9.4);ctx.quadraticCurveTo(1,10.6,-3,9.4);ctx.quadraticCurveTo(-11,7,-12.6,2)}};
+  const cara=()=>{ctx.beginPath();ctx.moveTo(-13,4);ctx.quadraticCurveTo(-14,-12,-6,-14);ctx.quadraticCurveTo(0,-16,6,-14);ctx.quadraticCurveTo(14,-12,13,4);ctx.quadraticCurveTo(0,10,-13,4)};
   const hg=ctx.createRadialGradient(-5,-6,1.5,0,-1,18);hg.addColorStop(0,'#fffaf0');hg.addColorStop(.45,c.cera);hg.addColorStop(1,c.cera);
   cara();trazo(hg);
   ctx.save();cara();ctx.clip();
   // la cera se enciende por dentro cerca de la mecha y es más oscura en el lado en sombra
   const gl=ctx.createRadialGradient(0,-15,0,0,-15,12);gl.addColorStop(0,'rgba(255,170,80,.42)');gl.addColorStop(1,'rgba(255,170,80,0)');ctx.fillStyle=gl;ctx.fillRect(-15,-18,30,16);
   const sh=ctx.createLinearGradient(-14,0,14,0);sh.addColorStop(0,'rgba(0,0,0,0)');sh.addColorStop(.62,'rgba(0,0,0,0)');sh.addColorStop(1,'rgba(110,60,30,.32)');ctx.fillStyle=sh;ctx.fillRect(-15,-18,30,30);
-  if(!nino){ctx.fillStyle='rgba(120,70,40,.16)';ctx.beginPath();ctx.ellipse(1,9.8,6,2,0,0,TAU);ctx.fill()}
   // el cráter derretido de arriba
   ctx.fillStyle='rgba(255,236,200,.5)';ctx.beginPath();ctx.ellipse(0,-13.6,7,1.8,0,0,TAU);ctx.fill();ctx.strokeStyle='rgba(140,90,50,.4)';ctx.lineWidth=.5;ctx.beginPath();ctx.ellipse(0,-13.4,7,1.8,0,0,Math.PI);ctx.stroke();
   ctx.restore();
@@ -16317,15 +16280,11 @@ vecCera=function(n,c,face,mira,G){
   for(const [x,l]of[[-8,6],[-2.5,3.5],[6,7.5],[10,3]]){const gg=ctx.createLinearGradient(x-1.6,0,x+1.6,0);gg.addColorStop(0,'#fff6e6');gg.addColorStop(.5,'#fffdf8');gg.addColorStop(1,c.cera);
     ctx.fillStyle=gg;ctx.beginPath();ctx.moveTo(x-1.5,-13.6);ctx.lineTo(x+1.5,-13.6);ctx.quadraticCurveTo(x+1,-13.6+l*.6,x+1,-13.6+l);ctx.arc(x,-13.6+l,1,0,Math.PI);ctx.quadraticCurveTo(x-1,-13.6+l*.6,x-1.5,-13.6);ctx.fill();
     ctx.fillStyle='rgba(255,255,255,.8)';ctx.beginPath();ctx.ellipse(x-.35,-13.6+l-.3,.35,.7,0,0,TAU);ctx.fill()}
-  brillo(-6.5,-7.5,2.2,3.4,.42);
+  brillo(-6,-8,3,4.5,.55);
   vecMarcas(c,G,true);
   ojos(1,-1,1,c.ojo,G.noParpadea?false:parpadeo(n),mi,G.ojos||c.ojosT,c.cera);
-  // la nariz: sólo su sombra y la luz del caballete
-  ctx.strokeStyle='rgba(110,60,30,.45)';ctx.lineWidth=.7;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(1.6+mi*.4,-.4);ctx.quadraticCurveTo(2.9+mi*.5,2.2,1.6+mi*.5,2.8);ctx.stroke();
-  ctx.fillStyle='rgba(110,60,30,.22)';ctx.beginPath();ctx.ellipse(1.4+mi*.5,3,1.6,.6,0,0,TAU);ctx.fill();ctx.lineCap='butt';
   vecCejas(c.cejas,c.cejaCol);mejillas(1,-1,1,G.inflada);
   vecBoca(G.boca||c.boca,G.habla,G.t);
-  if(!nino&&!G.habla){ctx.strokeStyle='rgba(110,60,30,.3)';ctx.lineWidth=.5;ctx.beginPath();ctx.moveTo(.2,7);ctx.quadraticCurveTo(1.5,7.6,2.8,7);ctx.stroke()}
   if(c.extra==='bigote'){ctx.fillStyle='#f4f0ea';ctx.beginPath();ctx.ellipse(-1,3.6,4,1.7,.3,0,TAU);ctx.ellipse(4,3.6,4,1.7,-.3,0,TAU);ctx.fill();ctx.strokeStyle=OUT;ctx.lineWidth=.6;ctx.stroke();
     ctx.strokeStyle='rgba(140,130,120,.6)';ctx.lineWidth=.4;for(const x of[-3,-1,1,3,5]){ctx.beginPath();ctx.moveTo(x,3);ctx.lineTo(x+.4*Math.sign(x-1.5),4.6);ctx.stroke()}}
   if(c.extra==='gafas'){ctx.strokeStyle='#2a2a3a';ctx.lineWidth=.9;ctx.beginPath();ctx.arc(-4.2,-1,3.9,0,TAU);ctx.moveTo(9.1,-1);ctx.arc(5.2,-1,3.9,0,TAU);ctx.moveTo(-.3,-1.6);ctx.quadraticCurveTo(.5,-2.4,1.3,-1.6);ctx.moveTo(-8.1,-1.6);ctx.lineTo(-12.6,-3);ctx.stroke();

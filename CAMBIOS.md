@@ -15,13 +15,13 @@ Las versiones para descargar están en [Releases](https://github.com/ComandersX/
 
 Cambios que ya se pueden probar en la web y que entrarán en la próxima versión para Windows y móvil.
 
-**Cambiado (los vecinos, dibujados de nuevo: más detallados y más adultos)**
-- Proporciones de persona: el cuerpo es más alto, la cabeza más pequeña y va sobre un cuello, y los brazos llegan a la cadera. Los niños, como Vela la pequeña, siguen siendo bajitos y de cabeza más grande.
-- La cara: ojos almendrados con su iris, su pupila y el párpado marcado, y una nariz. Las mejillas ya casi no se notan.
-- La cera parece cera: es translúcida y se enciende por dentro cerca de la mecha. Arriba tiene el cráter derretido, y los goterones son finos y brillan.
-- La ropa tiene pliegues, luz por un lado, costuras en los hombros y el dobladillo cosido. Las manos tienen pulgar, las bufandas son de punto y con flecos, y las gafas tienen patillas y cristal.
-- Las polillas tienen sus seis patitas. El trazo es más fino en todos, también en Hollín y el Brasero.
-- Cada vecino conserva su ropa, su tocado, sus marcas, sus gestos y su carácter.
+**Cambiado (los vecinos, con la piel mejorada y la cabeza pegada al cuerpo)**
+- Los vecinos siguen siendo los de siempre, con su cabeza grande, sus ojos grandes y sus proporciones, pero con más detalle.
+- La cabeza va asentada en los hombros: antes quedaba un hueco entre la cara y el cuerpo. Ahora deja una sombra en el cuello de la ropa.
+- La cera parece cera: se enciende por dentro cerca de la mecha y es más oscura en el lado en sombra. Arriba tiene el cráter derretido, y los goterones son finos y brillan.
+- La ropa tiene pliegues, luz por un lado, costuras en los hombros y el dobladillo cosido, y las mangas tienen puño.
+- Las manos tienen pulgar, las bufandas son de punto y con flecos, y las gafas tienen patillas y cristal. Las polillas tienen sus seis patitas.
+- Durante unas horas la web tuvo un dibujo más adulto (cuerpo alto, cabeza pequeña, ojos almendrados); se ha quitado porque gustaban más los de antes.
 
 **Cambiado (el hilo de pábilo y la despabiladera, dibujados de nuevo)**
 - El hilo de pábilo: un látigo trenzado con pábilos viejos, de algodón claro que se va tostando hasta una punta negra que arde. El mango es un cabo de vela dura envuelto en cordón, con piezas de latón y unas hebras sueltas colgando. En reposo va enrollado en la mano, con la punta colgando y ardiendo.

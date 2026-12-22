@@ -15,6 +15,10 @@ Las versiones para descargar están en [Releases](https://github.com/ComandersX/
 
 Cambios que ya se pueden probar en la web y que entrarán en la próxima versión para Windows y móvil.
 
+## 1.22.1 · El móvil sin saturar — 21-12-2026
+
+> Sólo para Android y la web. Windows sigue en la 1.22.0 y recibe estos cambios en la próxima versión.
+
 **Cambiado (en el móvil: una cosa a la vez)**
 - Cada menú tapa del todo lo que hay debajo (el juego, el HUD y el menú anterior): ya no se ve letra encima de letra. También en el PC.
 - Los botones táctiles sólo salen jugando. En los menús se toca la opción, se desliza para recorrer listas o pasar hojas del cuaderno, se arrastra el mapa, y arriba a la izquierda hay un botón para volver.
@@ -32,7 +36,7 @@ Cambios que ya se pueden probar en la web y que entrarán en la próxima versió
 - Los halos de luz se pintan desde una imagen ya preparada en vez de rehacer el degradado cada vez, y la comprobación de los corros de los vecinos es más ligera.
 - Si el navegador del teléfono es demasiado antiguo para el juego, en vez de una pantalla negra sale un aviso que dice cómo actualizarlo («Android System WebView» en Google Play).
 
-**Cambiado (APK de Android, en el próximo paquete)**
+**Cambiado (APK de Android)**
 - La app se anuncia como juego: los lanzadores de juegos del teléfono (Game Turbo, Game Launcher, los modos de juego de Android) la reconocen solos.
 
 ## 1.22.0 · El Dormidero — 21-12-2026

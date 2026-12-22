@@ -15,6 +15,12 @@ Las versiones para descargar están en [Releases](https://github.com/ComandersX/
 
 Cambios que ya se pueden probar en la web y que entrarán en la próxima versión para Windows y móvil.
 
+**Cambiado (el motor por dentro, fase 2: fluidez)**
+- Entrar en una zona nueva ya no da tirones: averiguar en qué zona está cada casilla recorría las más de 260 zonas de la historia principal cada vez, miles de veces por imagen, y ahora cada casilla lo recuerda. El peor momento al entrar en una zona baja de unos 33 ms por imagen a unos 9 (el límite para ir a 60 por segundo es 16,7), y El Hogar Frío pasa de 8 ms de lógica a poco más de 1.
+- Las chispas que quedan muy lejos de la cámara se quitan y las que no se ven no se dibujan. El polvo de las polillas de todo el mapa llenaba siempre el tope de 900 chispas; ahora suele haber unas decenas. En el móvil el tope es 450.
+- Los enemigos que están fuera de la pantalla no se dibujan: dibujar cada imagen cuesta en torno a un tercio menos.
+- Los trozos de mapa ya pintados tienen un tope (48 en el PC, 24 en el móvil): antes se guardaban todos los vistos, unos 6 MB cada uno con la nitidez doble, y tras un rato explorando eso podía hacer que el móvil cerrara el juego.
+
 **Cambiado (el motor por dentro, fase 1)**
 - Ningún error se pierde ya en silencio: los más de 400 sitios que se tragaban los fallos sin decir nada ahora los apuntan en un registro (cuántas veces y dónde). El juego sigue igual de estable, pero lo que falla ya se ve y se puede arreglar.
 - Capas de dibujo con un orden fijo: mapa, escenario, enemigos, guardián, llamas, chispas, brillos, textos del mundo, marcador y lo que va encima de todo. Cada dibujo va en su capa y aislado del resto, así que uno que se deja la transparencia puesta ya no estropea lo que viene después. Los capítulos XX, VIII de Pavesa y VIII de Tea ya dibujan así (la toba ahora es parte de la roca y la piedra de los pies sale encima de la llama).

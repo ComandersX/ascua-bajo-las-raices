@@ -245,7 +245,7 @@ const ZONES=[
   ['Plaza de la Gran Hoguera',40,30,50,23,'refugio'],['Las Cererías',0,20,36,15,'cera'],['Escuela del Doble Latido',0,35,24,18,'galeria'],
   ['Callejón del Oeste',24,44,16,11,'galeria'],['El Umbral',90,42,25,11,'umbral'],['Paso de los Mensajeros',115,36,22,10,'pozo'],
   ['Paso de los Mensajeros',115,44,4,8,'pozo'],['Pozo de Bajada',130,46,6,16,'pozo'],['La Raíz Honda',68,60,28,15,'raiz'],['Pozos de Savia',96,60,40,15,'raiz']];
-let zoneAt=(tx,ty)=>ZONES.find(([,x,y,w,h])=>tx>=x&&tx<x+w&&ty>=y&&ty<y+h);
+let zoneAt=(tx,ty)=>zonaRapida(tx,ty);
 const SIGNS=[
   [()=>`${kn('l')} ${kn('r')}  moverse     ${kn('j')}  saltar`,63,24.6],[()=>`${kn('a')}  golpear`,68,28.4],['↓  La plaza',71,29.4],
   ['Escuela del Doble Latido  ←',41,49.4],['El Umbral  →  Sólo mensajeros',86,49.4],['Demasiado ancho para un salto',32,48.6],
@@ -1143,7 +1143,7 @@ function updateCam(dt){
   camSuave(tx,ty,dt);
 }
 function updateParts(dt){
-  for(const q of parts){q.vy+=q.g*dt;q.x+=q.vx*dt;q.y+=q.vy*dt;q.life-=dt}parts=parts.filter(q=>q.life>0);if(parts.length>900)parts.splice(0,parts.length-900);
+  for(const q of parts){q.vy+=q.g*dt;q.x+=q.vx*dt;q.y+=q.vy*dt;q.life-=dt}partsPoda();
   for(const g of ghosts)g.life-=dt;ghosts=ghosts.filter(g=>g.life>0);
 }
 function updateAmb(dt){
@@ -2765,7 +2765,7 @@ function flashOn(e){if(e.fl>0)ctx.filter='brightness(3)';if(typeof e.t==='string
 function flashOff(){ctx.filter='none'}
 function drawEnemies(){drawEnemies1();ctx.globalAlpha=1}
 function drawEnemies1(){
-  for(const e of enemies){if(e.dead&&!(e.dieT>0))continue;ctx.globalAlpha=e.dead?Math.max(0,e.dieT/.35):1;
+  const ex0=cam.x-90,ex1=cam.x+VW+90,ey0=cam.y-130,ey1=cam.y+VH+90;for(const e of enemies){if(e.dead&&!(e.dieT>0))continue;if(e.x+(e.w||0)<ex0||e.x>ex1||e.y+(e.h||0)<ey0||e.y>ey1)continue;ctx.globalAlpha=e.dead?Math.max(0,e.dieT/.35):1;
     if(e.t==='c'){
       const cx=e.x+e.w/2,by=e.y+e.h;ctx.fillStyle='rgba(0,0,0,.35)';ctx.beginPath();ctx.ellipse(cx,by,17,3,0,0,TAU);ctx.fill();
       ctx.save();ctx.translate(cx,by);ctx.scale(e.dir,1);flashOn(e);
@@ -3006,7 +3006,7 @@ function drawPlayer(){
 }
 function drawParts(add){
   if(add)ctx.globalCompositeOperation='lighter';
-  for(const q of parts){if(!!q.add!==add)continue;ctx.globalAlpha=Math.max(0,Math.min(1,q.life/q.max*1.4));ctx.fillStyle=q.col;
+  const vx0=cam.x-24,vx1=cam.x+VW+24,vy0=cam.y-24,vy1=cam.y+VH+24;for(const q of parts){if(!!q.add!==add||q.x<vx0||q.x>vx1||q.y<vy0||q.y>vy1)continue;ctx.globalAlpha=Math.max(0,Math.min(1,q.life/q.max*1.4));ctx.fillStyle=q.col;
     if(q.streak){ctx.strokeStyle=q.col;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(q.x,q.y);ctx.lineTo(q.x-q.vx*.03,q.y-q.vy*.03);ctx.stroke()}
     else if(q.forma)partForma(q);else ctx.fillRect(q.x-q.s/2,q.y-q.s/2,q.s,q.s)}
   ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';
@@ -3213,7 +3213,7 @@ function capaDibuja(capa){const L=CAPAS[capa];if(!L||!L.length)return;const med=
 
 /* ---- se engancha al final, cuando ya está todo cargado (lo llama el bucle antes de la primera partida) ---- */
 function motorInstalar(){if(motorInstalar.ok)return;motorInstalar.ok=1;
-  {const f0=drawTiles;drawTiles=function(){const r=f0.apply(this,arguments);capaDibuja('mapa');return r}}
+  {const f0=drawTiles;drawTiles=function(){const r=f0.apply(this,arguments);chunksUsados();capaDibuja('mapa');return r}}
   {const f0=drawEnemies;drawEnemies=function(){capaDibuja('escenario');const r=f0.apply(this,arguments);capaDibuja('enemigos');return r}}
   {const f0=drawBoss;drawBoss=function(){const r=f0.apply(this,arguments);capaDibuja('jefe');return r}}
   {const f0=drawParts;drawParts=function(add){if(!add)capaDibuja('llamas');const r=f0.apply(this,arguments);capaDibuja(add?'brillos':'efectos');return r}}
@@ -3230,11 +3230,13 @@ function motorApunta(drMs){const now=performance.now(),i=MOT.i;MOT.fr[i]=MOT.ult
   MOT.cn=(MOT.cn||0)+1;if(MOT.cn>=60){MOT.capasMed=[...MOT.capas.entries()].map(([k,v])=>[k,v/MOT.cn]).sort((a,b)=>b[1]-a[1]);MOT.capas.clear();MOT.cn=0}}
 function motQ(a,n,k){const v=Array.from(a.slice(0,n)).sort((x,y)=>x-y);return v.length?v[Math.min(v.length-1,Math.floor(v.length*k))]:0}
 function medidorDibujar(){if(!MOT.on||MOT.n<2)return;const n=MOT.n;
+  // las cuentas se rehacen cada 15 imágenes (ordenar 240 tiempos en cada una cuesta más que lo que se mide)
+  if(!MOT.res||(MOT.resN=(MOT.resN||0)+1)%15===0)MOT.res={fr50:motQ(MOT.fr,n,.5),fr99:motQ(MOT.fr,n,.99),st50:motQ(MOT.st,n,.5),st99:motQ(MOT.st,n,.99),dr50:motQ(MOT.dr,n,.5),dr99:motQ(MOT.dr,n,.99)};const R=MOT.res;
   ctx.setTransform(RS,0,0,RS,0,0);ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';
-  const fr50=motQ(MOT.fr,n,.5),fr99=motQ(MOT.fr,n,.99),fps=1000/Math.max(1,fr50);
+  const fr50=R.fr50,fr99=R.fr99,fps=1000/Math.max(1,fr50);
   const F=motorFallos(),capas=(MOT.capasMed||[]).filter(c=>c[1]>.02).slice(0,5);
   const lin=[[`${Math.round(fps)} fps · peor ${fr99.toFixed(1)} ms`,fr99>20?'#ff9a7a':fr99>17.5?'#ffd27a':'#b8f0b0'],
-    [`lógica ${motQ(MOT.st,n,.5).toFixed(1)} ms (peor ${motQ(MOT.st,n,.99).toFixed(1)}) · dibujo ${motQ(MOT.dr,n,.5).toFixed(1)} ms (peor ${motQ(MOT.dr,n,.99).toFixed(1)})`,'#e8e0d0'],
+    [`lógica ${R.st50.toFixed(1)} ms (peor ${R.st99.toFixed(1)}) · dibujo ${R.dr50.toFixed(1)} ms (peor ${R.dr99.toFixed(1)})`,'#e8e0d0'],
     [`nitidez ${(typeof RS==='number'?RS:1).toFixed(2)}× · chispas ${typeof parts!=='undefined'?parts.length:0} · enemigos ${typeof enemies!=='undefined'?enemies.length:0}`+(typeof boss!=='undefined'&&boss&&boss.alive?` · jefe ${boss.kind}`:''),'#e8e0d0']];
   if(capas.length)lin.push(['capas: '+capas.map(([k,v])=>k.split(' · ')[1]+' '+v.toFixed(2)).join(' · '),'#c8d8f0']);
   lin.push([F.length?`fallos: ${F.length} distintos, ${MOT_FN} en total`:'sin fallos','#'+(F.length?'ffb090':'b8f0b0')]);
@@ -3248,6 +3250,43 @@ function medidorDibujar(){if(!MOT.on||MOT.n<2)return;const n=MOT.n;
   ctx.font='11px monospace';ctx.textAlign='left';ctx.textBaseline='alphabetic';
   lin.forEach(([t,c],k)=>{ctx.fillStyle=c;ctx.fillText(t,16,gy+16+k*14)});
   ctx.fillStyle='rgba(255,255,255,.4)';ctx.fillText('F3 para ocultar',w-90,y0+14)}
+
+/* ---- la zona de cada casilla, recordada ----
+   zoneAt() recorría todas las zonas (más de 260 en la historia principal) cada vez que se le preguntaba, y se le
+   pregunta por cada casilla al pintar el mapa, por cada enemigo, por cada farol… En el perfil era la mitad del tiempo
+   de una imagen al entrar en una zona. Ahora cada casilla guarda el número de su zona la primera vez que se pregunta
+   (-2: aún no se sabe; -1: ninguna). Da lo mismo que antes, también la primera que coincide si dos se pisan, y se
+   olvida todo si se añaden zonas. */
+var ZR=null;
+function zonaRapida(tx,ty){
+  if(!ZR||ZR.n!==ZONES.length){ZR={n:ZONES.length,a:new Int16Array(W*H).fill(-2),ok:ZONES.length<32000&&ZONES.every(z=>Number.isInteger(z[1])&&Number.isInteger(z[2])&&Number.isInteger(z[3])&&Number.isInteger(z[4]))}}
+  if(!ZR.ok||!(tx>=0&&ty>=0&&tx<W&&ty<H))return ZONES.find(([,x,y,w,h])=>tx>=x&&tx<x+w&&ty>=y&&ty<y+h);
+  const i=Math.floor(ty)*W+Math.floor(tx);let k=ZR.a[i];
+  if(k===-2){k=ZONES.findIndex(([,x,y,w,h])=>tx>=x&&tx<x+w&&ty>=y&&ty<y+h);ZR.a[i]=k}
+  return k<0?undefined:ZONES[k]}
+
+/* ---- las chispas ----
+   Antes cada imagen hacía una lista nueva de chispas (basura para el recolector) y se guardaban hasta 900 aunque
+   estuvieran en la otra punta del mapa: el polvo de las polillas de todo el mapa llenaba el tope. Ahora se quitan las
+   muertas y las que están muy lejos de la cámara (más de media pantalla de lado o casi una de alto: ya no se van a
+   ver), en la misma lista, y el tope es 900 en el PC y 450 en el móvil. Las que quedan fuera de la pantalla tampoco
+   se dibujan. */
+function partsPoda(){const m=typeof MOVIL!=='undefined'&&MOVIL?450:900,x0=cam.x-VW*.6,x1=cam.x+VW*1.6,y0=cam.y-VH*.8,y1=cam.y+VH*1.8;let j=0;
+  for(let i=0;i<parts.length;i++){const q=parts[i];if(q.life>0&&q.x>x0&&q.x<x1&&q.y>y0&&q.y<y1)parts[j++]=q}
+  parts.length=j;if(j>m)parts.splice(0,j-m)}
+
+/* ---- los trozos de mapa ya pintados ----
+   Cada trozo (16×16 casillas) se pinta una vez en una imagen y se guarda. Antes se guardaban todos los que se
+   hubieran visto, para siempre: con la nitidez doble cada uno ocupa unos 6 MB, y tras un rato explorando eran cientos
+   (en un móvil, memoria de sobra para que el sistema cierre el juego). Ahora se recuerda cuándo se vio cada uno por
+   última vez y, si hay más de 48 (24 en el móvil), se olvidan los que hace más que no se ven. Si se vuelve a pasar,
+   se pintan otra vez (cuesta en torno a 1 ms). Las luces de cada trozo se quedan: son pocas y pequeñas. */
+var CHK_VISTO=new Map(),CHK_N=0;
+function chunksUsados(){CHK_N++;const S=CH*T,cx0=Math.floor((cam.x-PAD)/S),cx1=Math.floor((cam.x+VW+PAD)/S),cy0=Math.floor((cam.y-PAD)/S),cy1=Math.floor((cam.y+VH+PAD)/S);
+  for(let cy=cy0;cy<=cy1;cy++)for(let cx=cx0;cx<=cx1;cx++)CHK_VISTO.set(cx+','+cy,CHK_N);
+  if(CHK_N%60)return;const max=typeof MOVIL!=='undefined'&&MOVIL?24:48;if(chunks.size<=max)return;
+  const L=[...chunks.keys()].map(k=>[k,CHK_VISTO.get(k)||0]).sort((a,b)=>a[1]-b[1]);
+  for(let i=0;i<L.length-max;i++){if(L[i][1]>=CHK_N-2)break;chunks.delete(L[i][0]);CHK_VISTO.delete(L[i][0])}}
 /* Actualizar: en el PC descarga la versión nueva publicada en GitHub (sólo el juego, o el instalador si cambia la app);
    en la web recarga la última. Las partidas no se tocan. */
 const ACT={txt:'',info:null,ocup:false,pct:0,aviso:false,avisos:null};

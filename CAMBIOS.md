@@ -15,6 +15,10 @@ Las versiones para descargar están en [Releases](https://github.com/ComandersX/
 
 Cambios que ya se pueden probar en la web y que entrarán en la próxima versión para Windows y móvil.
 
+## 1.23.0 · El Desmechadero — 22-12-2026
+
+> Si tienes la 1.22.0 en Windows, el botón Actualizar descarga el instalador completo, porque las voces nuevas sólo viajan en él. Windows recibe también los cambios de la 1.22.1, que sólo salió para Android y la web.
+
 **Cambiado (el motor por dentro, fase 4: movimiento suave)**
 - Los menús (pausa, mapa, inventario, cuaderno, opciones, armario…) aparecen y se van con un fundido corto en vez de golpe.
 - La barra del guardián baja al momento con cada golpe y deja un rastro claro que se va apagando detrás: se ve de un vistazo cuánto le ha quitado el último golpe. Si se cura, la barra sube poco a poco.

@@ -15,6 +15,23 @@ Las versiones para descargar están en [Releases](https://github.com/ComandersX/
 
 Cambios que ya se pueden probar en la web y que entrarán en la próxima versión para Windows y móvil.
 
+**Añadido (historia de Pavesa, capítulo IX: La Juguetería de Cuerda)**
+- Se baja por el hueco de la luz de la Garita, al acabar el capítulo VIII de Pavesa. La luz que contestó a Banderola salía del taller de una juguetera.
+- Mecánica propia, los juguetes de cuerda: cada golpe de aguja en la llave de un juguete le da un rato de cuerda, hasta un tope, y sin cuerda se para donde esté. El soldadito anda derecho sin miedo a los pinchos y se da la vuelta en las paredes, y se puede ir encima. La rana bota en su sitio y, si estás encima cuando bota, te lanza muy alto. El oso trepa por su poste mientras le dura la cuerda y, sin ella, resbala despacio hasta abajo.
+- Siete zonas, cada una con su música: El Hueco de la Luz, El Pasillo de los Soldaditos, El Taller de Muelle, La Sala de las Ranas, El Poste del Oso, El Pozo de la Caja y La Caja de Música.
+- Muelle, la que da cuerda, tiene su misión: recuperar tres llaves de cuerda que sólo se alcanzan montada en un juguete.
+- La Bailarina, jefa nueva con su música. Gira en punta sobre una caja de música y, mientras suena, la aguja le rebota: para pararla hay que dar cuerda a un soldadito y que llegue al engranaje de un costado de la caja. Entonces la música se atasca y se tambalea un rato, hasta que el engranaje escupe al soldadito. Del cilindro salen púas a ras de suelo o a la altura de un salto, que se ven antes en un pentagrama; salta en fouetté hasta donde estás y gira en el suelo, y con «¡Al revés!» da la vuelta a los soldaditos que llevan cuerda. Al final caen púas del techo al compás.
+- Al vencerla, un montacargas sube de la Caja al Hueco de la Luz.
+
+**Añadido (historia de Tea, capítulo IX: El Río de los Nombres)**
+- Se baja por donde suena el agua, en el Sarcófago de la Lapidaria, al acabar el capítulo VIII de Tea. Debajo de la toba la piedra se deshace en agua, y el agua se lleva los nombres escritos en tablillas de corteza.
+- Mecánica propia, el río y el remo: el agua apaga, y para cruzar hay que ir encima de las cortezas que baja la corriente. Montada en una, cada golpe de aguja rema hacia donde miras. En El Cauce hay un remolino que se traga las cortezas que se quedan dentro demasiado rato, así que hay que remar fuerte; en Los Rápidos el agua corre mucho y salen peñas: la corteza pasa por debajo y quien va encima tiene que saltarlas.
+- Siete zonas, cada una con su música: La Orilla de Arriba, El Cauce, El Embarcadero, El Pozo de la Sirga, Los Rápidos, La Cascada y El Remanso.
+- Sirga, la que pasa la orilla, tiene su misión: pescar de un golpe de aguja tres tablillas que nunca llegaron a bajar y se quedaron dando vueltas en el agua.
+- La Redera, jefa nueva con su música. Pesca desde su barca en medio de El Remanso y sólo le entra la aguja mientras cobra la red; para llegar hasta ella hay que remar en las cortezas amarradas, que vuelven solas a su sitio. Voltea la red y la lanza a donde estás (si te pesca encima de una corteza, te arrastra hasta la barca), clava el bichero si te arrimas, tira cubos de agua y, si te subes a su barca, la balancea para tirarte. En la segunda mitad lanza un anzuelo que recoge a ras de agua; al final el Remanso deja de estar quieto: la corriente va y viene y junto a la barca se abre un remolino. Si caes al agua durante el combate, sales a la corteza más cercana.
+- Al vencerla, la cuerda de la Sirga sube de El Remanso a El Embarcadero.
+- Los dos capítulos tienen sus voces grabadas.
+
 ## 1.23.0 · El Desmechadero — 22-12-2026
 
 > Si tienes la 1.22.0 en Windows, el botón Actualizar descarga el instalador completo, porque las voces nuevas sólo viajan en él. Windows recibe también los cambios de la 1.22.1, que sólo salió para Android y la web.

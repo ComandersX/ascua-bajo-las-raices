@@ -15,6 +15,25 @@ Las versiones para descargar están en [Releases](https://github.com/ComandersX/
 
 Cambios que ya se pueden probar en la web y que entrarán en la próxima versión para Windows y móvil.
 
+**Añadido (historia de Pavesa, capítulo X: La Escuela de Abajo)**
+- Se baja por una escotilla del fondo de la Caja de Música, al acabar el capítulo IX de Pavesa. Abajo dormían los niños de la cesta: una escuela vieja, con pizarras hasta el techo, y alguien borra todo lo que escriben antes de que se lo aprendan.
+- Mecánica propia, la tiza: en las pizarras, cada golpe de aguja traza una raya de tiza donde da la punta. Hacia delante deja una raya a la altura de los pies, para seguir andando por el aire; en el aire con ↓, un escalón justo debajo. Las rayas se borran solas al rato y hay tres como mucho por llama (la cuarta borra la primera). La tiza se gasta y se repone golpeando las cajas de tiza. Los borradores vuelan por las pizarras y borran las rayas que tocan; un golpe los deja quietos un momento.
+- Cinco zonas, cada una con su música: La Escotilla, El Pasillo de las Pizarras, La Clase de Cartilla, El Patio y El Estrado de la Borradora.
+- Cartilla, la maestra, tiene su misión: recuperar tres cartillas de letras que sólo se alcanzan subiendo por la tiza.
+- La Borradora, jefa nueva con su música. Va y viene en un estrado con ruedas, que corre más si te subes. Pega con la regla, barre de pared a pared con un borrador enorme a la altura del estrado (y se lleva las rayas de tiza), tira tizas en arco y, en la segunda mitad, dicta letras que caen. Al final grita «¡Silencio!» y salen dos borradores más.
+- Al vencerla, un montacargas sube del Estrado a la Clase.
+
+**Añadido (historia de Tea, capítulo X: El Colmenar)**
+- Se baja por el sumidero del Remanso, al acabar el capítulo IX de Tea. El agua baja hasta un colmenar de cera viva, donde la Melera guarda en una celda tapada a todo el que baja, para que no se consuma.
+- Mecánica propia, la miel: un golpe de aguja a un panal lo hace rebosar. Los de pared echan miel que corre hacia abajo; los de techo la extienden hacia los dos lados. Las paredes son de cera lisa y la garra de Tea resbala: sólo la miel sujeta. En la miel de una pared Tea se queda pegada y puede saltar desde ahí; en la de un techo se queda colgada y avanza colgando; con ↓ se suelta. La miel se cuaja al rato (parpadea antes) y un golpe al panal la renueva.
+- Seis zonas, cada una con su música: La Boca del Colmenar, La Celda de Jalea, El Paso de la Reina, La Galería de la Miel, La Torre de Celdas y La Sala de la Melera.
+- Jalea, la colmenera, tiene su misión: juntar tres gotas de jalea real que sólo se alcanzan pegada a la miel.
+- La Melera, jefa nueva con su música. Es un panal colgado del techo con una cara de cera dentro, y sólo se le llega subiendo por la miel de las columnas y del techo. Rasca el techo donde cuelgas, te encierra en una celda que hay que romper, suelta un enjambre a tu altura y gotas que dejan charcos de cera caliente, y en la segunda mitad sella con cera los panales de una columna. Si le das muchos golpes seguidos se sacude y tira a quien cuelga. Al final la miel sube del suelo.
+- Al vencerla, un montacargas sube de la Sala a la Celda.
+
+**Arreglado**
+- La tercera fase propia de la Semaforista, la Lapidaria, la Bailarina y la Redera no llegaba a empezar: sólo hacían la tercera fase de siempre. Ahora sí.
+
 **Añadido (historia de Pavesa, capítulo IX: La Juguetería de Cuerda)**
 - Se baja por el hueco de la luz de la Garita, al acabar el capítulo VIII de Pavesa. La luz que contestó a Banderola salía del taller de una juguetera.
 - Mecánica propia, los juguetes de cuerda: cada golpe de aguja en la llave de un juguete le da un rato de cuerda, hasta un tope, y sin cuerda se para donde esté. El soldadito anda derecho sin miedo a los pinchos y se da la vuelta en las paredes, y se puede ir encima. La rana bota en su sitio y, si estás encima cuando bota, te lanza muy alto. El oso trepa por su poste mientras le dura la cuerda y, sin ella, resbala despacio hasta abajo.

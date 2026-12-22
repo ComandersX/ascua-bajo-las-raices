@@ -4857,7 +4857,18 @@ function avisoIconoEn(m,yT,ySub){
      · la Bailarina (Pavesa IX): gira en punta sobre una caja de música y la aguja le rebota mientras suena; sólo se
        para cuando un soldadito de cuerda llega al engranaje de un costado y atasca la música. Las púas que salen del
        cilindro a ras de suelo o a la altura de un salto, cantadas antes en un pentagrama, el salto en fouetté que gira
-       en el suelo y «¡Al revés!», que da la vuelta a los soldaditos; al final, púas que caen del techo al compás. */
+       en el suelo y «¡Al revés!», que da la vuelta a los soldaditos; al final, púas que caen del techo al compás.
+     · la Redera (Tea IX): pesca desde una barca en medio del Remanso; sólo le entra la aguja mientras cobra la red, de
+       espaldas. Se llega a ella remando en las cortezas. El bichero a la altura de la barca, el cubo de agua que apaga
+       y, en la segunda mitad, el anzuelo a ras de agua; al final la corriente va y viene y se abre un remolino.
+     · la Borradora (Pavesa X): pasa por un estrado con ruedas y borra todo lo que hay escrito en las pizarras, también
+       las rayas de tiza en las que te subes. Le duele la aguja en el cuerpo; la regla, el borrador que barre de pared a
+       pared a la altura del estrado, las tizas en arco y, en la segunda mitad, el dictado de letras que caen; al final,
+       «¡Silencio!», y dos borradores más que vuelan.
+     · la Melera (Tea X): un panal colgado del techo con una cara de cera dentro; sólo se llega a ella pegada a la miel
+       de los panales de las columnas y del techo. El raspador que barre el techo donde cuelgas, la celda que te encierra,
+       el enjambre a tu altura, las gotas calientes, el sello que tapa los panales de una columna y la sacudida si le
+       das muchas veces seguidas; al final la miel sube del suelo. */
 const CAPS=[];
 const capEn=(C,z)=>C.zonas.some(q=>q[0]===z);
 const capZona=id=>{const C=CAPS.find(c=>c.id===id);return!!(C&&capEn(C,zone))};
@@ -9721,14 +9732,16 @@ function f3Atk(l,caja){if(!(l.atk>.04))return false;const o=p;p=l;try{return ov(
 function f3Dano(b,l,sx,ult){if(!l||l.inv>0)return false;golpeJ=l;b.ult=ult;return hurt(sx)}
 // quitarle vida al jefe sin pasar por el escondite (lo que le duele es suyo: su tinta, su orden)
 function f3Quita(b,n){b.hp-=n;b.fl=.14;snd('hit',true);if(b.hp<=0)killBoss()}
-{const f0=capJefe;capJefe=function(k,J){const W=F3C[k];
+function f3Envolver(k,J){const W=F3C[k];
   if(W&&F3_PRINCIPAL&&!J._f3){J._f3=1;const ia0=J.ia,dib0=J.dibujar,lim0=J.limpiar;
     J.ia=function(b,dt){if(f3Entra(b)){b.f3hv=b.hp;try{W.entra&&W.entra(b)}catch(e){motorFallo(e)}}
       if(b.f3&&W.antes)W.antes(b,dt);const r=ia0.apply(this,arguments);
       if(b.f3&&b.alive&&W.paso)W.paso(b,dt);if(b.f3)b.f3hv=b.hp;return r};
     J.dibujar=function(b){const r=dib0.apply(this,arguments);if(b&&b.f3&&W.dibujar){ctx.save();try{W.dibujar(b)}catch(e){motorFallo(e)}ctx.restore()}return r};
-    J.limpiar=function(b){try{W.limpiar&&W.limpiar(b)}catch(e){motorFallo(e)}return lim0?lim0.apply(this,arguments):undefined}}
-  return f0.apply(this,arguments)}}
+    J.limpiar=function(b){try{W.limpiar&&W.limpiar(b)}catch(e){motorFallo(e)}return lim0?lim0.apply(this,arguments):undefined}}}
+{const f0=capJefe;capJefe=function(k,J){f3Envolver(k,J);return f0.apply(this,arguments)}}
+// un capítulo puede escribir su F3C después de su capJefe: se envuelve al empezar la pelea
+{const f0=startBoss;startBoss=function(k){const J=typeof CAPJ!=='undefined'&&CAPJ[k];if(J)f3Envolver(k,J);return f0.apply(this,arguments)}}
 
 /* ---- El Apagavelas: apaga llamas ---- */
 const F3_APAG=()=>f3M([4.5,5.2,6]);

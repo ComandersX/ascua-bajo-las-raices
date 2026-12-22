@@ -158,7 +158,7 @@ footer{color:#5d6a7c;font-size:14px;margin-top:18px}
 <script>
 {
 const cv=document.getElementById('c'),ctx=cv.getContext('2d',{alpha:false});
-const VW=960,VH=540,T=32,W=300,H=1670,OCU_H0=185,MAZ_Y0=1628;
+const VW=960,VH=540,T=32,W=300,H=1754,OCU_H0=185,MAZ_Y0=1712;
 const MOVIL=matchMedia('(pointer:coarse)').matches;
 if(MOVIL)document.body.classList.add('movil');
 let RS=1,hiRes=true;try{if(localStorage.getItem('ascua-nitidez')==='0')hiRes=false}catch(e){motorFallo(e)}
@@ -4887,7 +4887,18 @@ function avisoIconoEn(m,yT,ySub){
      · la Bailarina (Pavesa IX): gira en punta sobre una caja de música y la aguja le rebota mientras suena; sólo se
        para cuando un soldadito de cuerda llega al engranaje de un costado y atasca la música. Las púas que salen del
        cilindro a ras de suelo o a la altura de un salto, cantadas antes en un pentagrama, el salto en fouetté que gira
-       en el suelo y «¡Al revés!», que da la vuelta a los soldaditos; al final, púas que caen del techo al compás. */
+       en el suelo y «¡Al revés!», que da la vuelta a los soldaditos; al final, púas que caen del techo al compás.
+     · la Redera (Tea IX): pesca desde una barca en medio del Remanso; sólo le entra la aguja mientras cobra la red, de
+       espaldas. Se llega a ella remando en las cortezas. El bichero a la altura de la barca, el cubo de agua que apaga
+       y, en la segunda mitad, el anzuelo a ras de agua; al final la corriente va y viene y se abre un remolino.
+     · la Borradora (Pavesa X): pasa por un estrado con ruedas y borra todo lo que hay escrito en las pizarras, también
+       las rayas de tiza en las que te subes. Le duele la aguja en el cuerpo; la regla, el borrador que barre de pared a
+       pared a la altura del estrado, las tizas en arco y, en la segunda mitad, el dictado de letras que caen; al final,
+       «¡Silencio!», y dos borradores más que vuelan.
+     · la Melera (Tea X): un panal colgado del techo con una cara de cera dentro; sólo se llega a ella pegada a la miel
+       de los panales de las columnas y del techo. El raspador que barre el techo donde cuelgas, la celda que te encierra,
+       el enjambre a tu altura, las gotas calientes, el sello que tapa los panales de una columna y la sacudida si le
+       das muchas veces seguidas; al final la miel sube del suelo. */
 const CAPS=[];
 const capEn=(C,z)=>C.zonas.some(q=>q[0]===z);
 const capZona=id=>{const C=CAPS.find(c=>c.id===id);return!!(C&&capEn(C,zone))};
@@ -9751,14 +9762,16 @@ function f3Atk(l,caja){if(!(l.atk>.04))return false;const o=p;p=l;try{return ov(
 function f3Dano(b,l,sx,ult){if(!l||l.inv>0)return false;golpeJ=l;b.ult=ult;return hurt(sx)}
 // quitarle vida al jefe sin pasar por el escondite (lo que le duele es suyo: su tinta, su orden)
 function f3Quita(b,n){b.hp-=n;b.fl=.14;snd('hit',true);if(b.hp<=0)killBoss()}
-{const f0=capJefe;capJefe=function(k,J){const W=F3C[k];
+function f3Envolver(k,J){const W=F3C[k];
   if(W&&F3_PRINCIPAL&&!J._f3){J._f3=1;const ia0=J.ia,dib0=J.dibujar,lim0=J.limpiar;
     J.ia=function(b,dt){if(f3Entra(b)){b.f3hv=b.hp;try{W.entra&&W.entra(b)}catch(e){motorFallo(e)}}
       if(b.f3&&W.antes)W.antes(b,dt);const r=ia0.apply(this,arguments);
       if(b.f3&&b.alive&&W.paso)W.paso(b,dt);if(b.f3)b.f3hv=b.hp;return r};
     J.dibujar=function(b){const r=dib0.apply(this,arguments);if(b&&b.f3&&W.dibujar){ctx.save();try{W.dibujar(b)}catch(e){motorFallo(e)}ctx.restore()}return r};
-    J.limpiar=function(b){try{W.limpiar&&W.limpiar(b)}catch(e){motorFallo(e)}return lim0?lim0.apply(this,arguments):undefined}}
-  return f0.apply(this,arguments)}}
+    J.limpiar=function(b){try{W.limpiar&&W.limpiar(b)}catch(e){motorFallo(e)}return lim0?lim0.apply(this,arguments):undefined}}}
+{const f0=capJefe;capJefe=function(k,J){f3Envolver(k,J);return f0.apply(this,arguments)}}
+// un capítulo puede escribir su F3C después de su capJefe: se envuelve al empezar la pelea
+{const f0=startBoss;startBoss=function(k){const J=typeof CAPJ!=='undefined'&&CAPJ[k];if(J)f3Envolver(k,J);return f0.apply(this,arguments)}}
 
 /* ---- El Apagavelas: apaga llamas ---- */
 const F3_APAG=()=>f3M([4.5,5.2,6]);
@@ -28893,6 +28906,327 @@ function dcDibujar(b){ctx.save();const FL=DCA.suelo*T;dcDibNatas();
   ctx.fillStyle='#e0862a';ctx.fillRect(X-44,FL-2,88,8);ctx.globalCompositeOperation='lighter';glow(X,FL,50,'#ff9a3c',.22);ctx.restore()}
 alaCamara('k_c20_capitulo#3',function(){if(boss&&boss.alive&&boss.kind==='desmechador'){cam.y=Math.min(H*T-VH,(DCA.suelo+3)*T-VH);
     const pc=p.x+p.w/2,bx=boss.mx,t=Math.max(pc-VW+3*T,Math.min(pc-3*T,(pc+bx)/2-VW/2)),c=Math.max(0,Math.min(W*T-VW,t));boss._cx=boss._cx==null?cam.x:boss._cx+(c-boss._cx)*.07;cam.x=boss._cx}});
+/* ---------- Historia de Pavesa · Capítulo X: La Escuela de Abajo ----------
+   Por la escotilla del fondo de la caja de música se baja a donde dormían los niños de la cesta: una escuela vieja,
+   de pizarras hasta el techo. Centella bajó por aquí. Ahora que la nana calla, los niños se despiertan, y alguien
+   borra todo lo que escriben antes de que se lo aprendan.
+   La mecánica propia: la tiza.
+   · En las pizarras, cada golpe de aguja traza una raya de tiza donde da la punta: hacia delante, una raya a la altura
+     de los pies (para seguir andando por el aire); en el aire con ↓, una raya justo debajo (un escalón).
+   · Las rayas se pisan un rato y se borran solas. Como mucho hay tres por llama: la cuarta borra la primera.
+   · La tiza se gasta (ocho rayas por barra) y se repone golpeando las cajas de tiza.
+   · Los borradores vuelan por las pizarras y borran las rayas que tocan.
+   En una clase escondida vive Cartilla, la maestra. Al fondo, en su estrado, la Borradora.
+   Región: x 2–147, filas 1632–1708 (franja de Pavesa, debajo de su capítulo IX). */
+const PV10R={x0:2,x1:147,y0:1632,y1:1708};
+const pz10Es=()=>hiloCh==='pavesa';
+const pz10Llamas=()=>typeof jugadores==='function'?jugadores().filter(q=>q&&!q.down):[p];
+const pz10Aqui=q=>q&&q.y/T>1629&&q.y/T<1710&&q.x/T<149;
+const pz10Df=()=>Math.max(0,Math.min(2,typeof diff==='number'?diff:1));
+const pz10Spd=()=>{try{return D().spd||1}catch(e){return 1}};
+const pz10Vis=(x,y,w,h)=>x+w>cam.x-60&&x<cam.x+VW+60&&y+h>cam.y-60&&y<cam.y+VH+60;
+function pz10Aviso(k,t,s,d){if(dest.f[k])return;dest.f[k]=1;say(t,s,d||4.5)}
+function pz10Caja(l){if(!(l.atk>0))return null;const o=p;p=l;let hb=null;try{hb=atkBox()}catch(e){motorFallo(e)}finally{p=o}return hb}
+function pz10Danar(l,sx,ult){if(!l||l.inv>0)return false;golpeJ=l;if(boss&&boss.kind==='borradora')boss.ult=ult||'';return hurt(sx)}
+
+/* ---- las pizarras (casillas: x0,y0,x1,y1) y las cajas de tiza ---- */
+const PZ_PIZ=[[84,1632,111,1643],[4,1654,63,1667],[4,1682,83,1701]];
+const PZ_CAJAS=[{x:116,y:1643},{x:58,y:1663},{x:29,y:1661},{x:12,y:1701},{x:46,y:1701},{x:80,y:1701}];
+const PZ_MAX=8,PZ_ANCHO=2.4;
+const pzVida=()=>[7,6,5][pz10Df()];
+const pzEnPiz=(px,py)=>PZ_PIZ.some(([a,b,c,d])=>px>=a*T&&px<(c+1)*T&&py>=b*T&&py<(d+1)*T);
+// las cartillas de Cartilla (misión): tres letras de alfabeto que se quedaron colgadas en lo alto de las pizarras
+const PZ_CART=[{k:1,x:110,y:1632.5,l:'A'},{k:2,x:19,y:1654.5,l:'M'},{k:3,x:39,y:1654.5,l:'C'}];
+const pzCarts=()=>PZ_CART.filter(K=>dest.f['pz10_c'+K.k]).length;
+let PZ_R=[],PZ_BO=[],PZ_T=0;
+function pzLimpiar(){PZ_R=[];PZ_BO=[
+    {x:30,y:1661,ax:30,ay:1661.5,rx:14,ry:2.6,f:.55,ph:0},{x:45,y:1658,ax:46,ay:1658,rx:10,ry:3,f:.7,ph:2}];
+  for(const l of pz10Llamas()){l._pzj=null;l._pza=0}}
+alConstruir('k_pavesa_10#1',function(){try{pzLimpiar()}catch(e){motorFallo(e)}});
+pzLimpiar();
+const pzTiza=l=>{if(l._tiza==null)l._tiza=PZ_MAX;return l._tiza};
+function pzRaya(l,x0,y){const v=pzVida(),mias=PZ_R.filter(R=>R.de===l);if(mias.length>=3){const o=mias[0];PZ_R.splice(PZ_R.indexOf(o),1);pzPolvo(o)}
+  PZ_R.push({x0,x1:x0+PZ_ANCHO*T,y,t:0,vida:v,de:l,id:Math.random()});l._tiza--;
+  sfx(1800+Math.random()*300,.06,'noise',.015,1200);burst(x0+PZ_ANCHO*T/2,y,'#f4f2ea',6,60,30)}
+function pzPolvo(R){for(let i=0;i<5;i++)burst(R.x0+Math.random()*(R.x1-R.x0),R.y,'#e8e6de',2,40,20)}
+function pzTrazar(l){if(!(l.atk>0)){l._pza=0;return}if(l._pza)return;l._pza=1;
+  const cx=l.x+l.w/2,fy=l.y+l.h;if(!pzEnPiz(cx,l.y+l.h/2))return;
+  // las cajas de tiza: un golpe y la barra vuelve a estar entera
+  const hb=pz10Caja(l);if(hb)for(const C of PZ_CAJAS){if(ov(hb,{x:C.x*T-4,y:C.y*T-4,w:T+8,h:T+8})){l._tiza=PZ_MAX;snd('chime');burst(C.x*T+T/2,C.y*T+T/2,'#f4f2ea',14,140);
+      flotar(C.x*T+T/2,C.y*T-8,'tiza nueva','#f4f2ea',11);return}}
+  if(l.adir==='u')return;
+  if(hb){const b=boss&&boss.alive&&boss.kind==='borradora'?boss:null;if(b&&ov(hb,brCuerpo(b)))return;for(const B of PZ_BO)if(ov(hb,{x:B.x*T-18,y:B.y*T-12,w:36,h:24}))return}
+  if(pzTiza(l)<=0){if(l===p)flotar(cx,l.y-14,'sin tiza','#c8c4b8',10);pz10Aviso('pz10_sin','Sin tiza','Golpea una caja de tiza para llenar otra vez la barra.',4);return}
+  const x0=l.adir==='d'?cx-PZ_ANCHO*T/2:(l.face>0?cx-6:cx+6-PZ_ANCHO*T),ty=Math.floor((fy+4)/T);
+  // encima de suelo no hace falta raya: no se gasta tiza
+  if([.15,.5,.85].every(k=>solid(get(Math.floor((x0+PZ_ANCHO*T*k)/T),ty))))return;
+  pzRaya(l,x0,fy+2);
+  pz10Aviso('pz10_tiza','La tiza','En las pizarras, cada golpe de aguja traza una raya que se pisa un rato. Hacia delante sigue a la altura de los pies; en el aire con ↓, justo debajo. Tres a la vez, como mucho.',7)}
+function pzPaso(dt){const L=pz10Llamas(),dif=pz10Df();PZ_T+=dt;
+  for(const l of L)pzTrazar(l);
+  for(const R of PZ_R)R.t+=dt;for(const R of PZ_R)if(R.t>=R.vida){R.fin=1;pzPolvo(R)}
+  // los borradores: vuelan en ocho por su pizarra y borran lo que tocan
+  for(const B of PZ_BO){B.ph+=dt*B.f*pz10Spd();if(B.aturde>0){B.aturde-=dt;B.y+=dt*2;continue}
+    B.x=B.ax+Math.sin(B.ph)*B.rx;B.y=B.ay+Math.sin(B.ph*2)*B.ry;const X=B.x*T,Y=B.y*T;
+    for(const R of PZ_R)if(!R.fin&&X+18>R.x0&&X-18<R.x1&&Math.abs(Y-R.y)<16){R.fin=1;pzPolvo(R);sfx(600,.08,'noise',.02,300)}
+    for(const l of L){const hb=pz10Caja(l);if(hb&&ov(hb,{x:X-16,y:Y-10,w:32,h:20})&&!(B.aturde>0)){B.aturde=1.6;sfx(300,.1,'square',.02,200)}}}
+  PZ_R=PZ_R.filter(R=>!R.fin);
+  // pisar las rayas (y la tarima de la Borradora)
+  const TB=PZ_R.map(R=>({R,x0:R.x0,x1:R.x1,y:R.y,dx:0}));
+  const b=boss&&boss.alive&&boss.kind==='borradora'?boss:null;if(b)TB.push({R:'tarima',x0:(b.tx-BRA.tw/2)*T,x1:(b.tx+BRA.tw/2)*T,y:BRA.tarima*T,dx:b.tdx||0});
+  for(const l of L){const cx=l.x+l.w/2,fy=l.y+l.h,pf=l._pzfy==null||Math.abs(l._pzfy-fy)>2*T?fy:l._pzfy;l._pzfy=fy;if(l.dead)continue;let el=null;
+    for(const B of TB){if(cx<B.x0-2||cx>B.x1+2)continue;const ya=l._pzj===B.R;
+      if(ya){if(l.vy<-40||Math.abs(fy-B.y)>14)continue}else{if(l.vy<0||pf>B.y+4||fy<B.y-2)continue}
+      if(!el||B.y<el.y)el=B}
+    if(el){let nx=l.x+(l._pzj===el.R?el.dx:0);if(typeof libreEn==='function'&&!libreEn(nx,el.y-l.h,l.w,l.h))nx=l.x;
+      if(typeof libreEn==='function'&&!libreEn(nx,el.y-l.h,l.w,l.h)){l._pzj=null;continue}
+      l.x=nx;l.y=el.y-l.h;l.vy=0;l.onG=true;l._pzj=el.R;l._pzfy=el.y;if(l.coy!=null)l.coy=Math.max(l.coy||0,.08)}
+    else if(l._pzj)l._pzj=null}
+  // las cartillas
+  for(const K of PZ_CART){if(dest.f['pz10_c'+K.k]||!dest.f.pz10_car)continue;const c={x:K.x*T-14,y:K.y*T-16,w:28,h:32};
+    for(const l of L){const hb=pz10Caja(l);if((hb&&ov(hb,c))||ov(l,c)){dest.f['pz10_c'+K.k]=1;snd('item');burst(K.x*T,K.y*T,'#f4f2ea',22,200);
+      say('Una cartilla','La letra '+K.l+'. '+(pzCarts()>=3?'Ya tienes las tres. Cartilla las está esperando.':'Cartón grueso, con un dibujo al lado hecho por un niño.'),4);break}}}}
+alPaso('k_pavesa_10#2',function(dt){try{if(state==='play'&&!paused&&(pz10Aqui(p)||(boss&&boss.kind==='borradora')))pzPaso(dt)}catch(e){if(!window._pz10e){window._pz10e=1;console.error(e)}}});
+{const f0=safeGround;safeGround=function(){const r=f0.apply(this,arguments);if(!r)return r;if(p._pzj)return false;return r}}
+
+/* ---- el dibujo ---- */
+// la pizarra se pinta sólo donde hay aire: el suelo, las repisas y los pinchos se siguen viendo
+function pzMascara(a,b,c,d){const x0=Math.max(a,Math.floor(cam.x/T)-1),x1=Math.min(c,Math.ceil((cam.x+VW)/T)+1),y0=Math.max(b,Math.floor(cam.y/T)-1),y1=Math.min(d,Math.ceil((cam.y+VH)/T)+1);
+  ctx.beginPath();let n=0;for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++)if(!get(x,y)){ctx.rect(x*T,y*T,T,T);n++}return n}
+function pzDibPizarras(){ctx.save();for(const[a,b,c,d]of PZ_PIZ){const X=a*T,Y=b*T,w=(c-a+1)*T,h=(d-b+1)*T;if(!pz10Vis(X,Y,w,h))continue;
+    ctx.save();if(!pzMascara(a,b,c,d)){ctx.restore();continue}ctx.fillStyle='rgba(28,44,34,.82)';ctx.fill();ctx.clip();
+    ctx.strokeStyle='rgba(106,74,44,.7)';ctx.lineWidth=5;ctx.strokeRect(X+2,Y+2,w-4,h-4);
+    // restos de lo que escribieron los niños y alguien borró a medias
+    ctx.globalAlpha=.16;ctx.fillStyle='#e8e6de';ctx.font='18px serif';const s=(a*31+b*17)%7;for(let i=0;i<Math.floor(w/180);i++)ctx.fillText(['abc','mamá','2+2','sol','mi casa','ma me mi','yo'][(s+i)%7],X+30+i*180,Y+40+((i*53)%Math.max(30,h-60)));
+    ctx.restore()}
+  for(const C of PZ_CAJAS){const X=C.x*T,Y=C.y*T;if(!pz10Vis(X,Y,T,T))continue;ctx.fillStyle='#8a6a44';ctx.fillRect(X+2,Y+12,T-4,T-12);ctx.fillStyle='#f4f2ea';for(let i=0;i<4;i++)ctx.fillRect(X+5+i*6,Y+6,4,10);ctx.strokeStyle='#4a3020';ctx.strokeRect(X+2,Y+12,T-4,T-12)}
+  ctx.restore()}
+function pzDibRayas(){ctx.save();ctx.lineCap='round';for(const R of PZ_R){const k=1-R.t/R.vida,a=k<.25?(Math.sin(PZ_T*30)>0?.4:.9):.95;ctx.strokeStyle=`rgba(244,242,234,${a})`;ctx.lineWidth=4;ctx.beginPath();
+    const n=8;for(let i=0;i<=n;i++){const x=R.x0+(R.x1-R.x0)*i/n,y=R.y+1+Math.sin(i*2.3+R.id*9)*1.2;i?ctx.lineTo(x,y):ctx.moveTo(x,y)}ctx.stroke()}
+  for(const B of PZ_BO){const X=B.x*T,Y=B.y*T;if(!pz10Vis(X-20,Y-20,40,40))continue;ctx.save();ctx.translate(X,Y);ctx.rotate(Math.sin(B.ph*2)*.15+(B.aturde>0?B.aturde*4:0));
+    ctx.fillStyle='#6a4a30';ctx.fillRect(-16,-9,32,10);ctx.fillStyle='#3a3a44';ctx.fillRect(-16,1,32,7);ctx.fillStyle='rgba(240,240,230,.5)';ctx.fillRect(-16,6,32,2);
+    ctx.fillStyle='#1a1410';ctx.fillRect(-7,-6,3,3);ctx.fillRect(4,-6,3,3);ctx.restore()}
+  // la barra de tiza encima de cada llama que está en una pizarra
+  for(const l of pz10Llamas()){if(!pzEnPiz(l.x+l.w/2,l.y+l.h/2))continue;const n=pzTiza(l),X=l.x+l.w/2-PZ_MAX*2.5,Y=l.y-16;for(let i=0;i<PZ_MAX;i++){ctx.fillStyle=i<n?'#f4f2ea':'rgba(240,240,230,.2)';ctx.fillRect(X+i*5,Y,3,7)}}
+  for(const K of PZ_CART){if(dest.f['pz10_c'+K.k]||!dest.f.pz10_car)continue;const X=K.x*T,Y=K.y*T+Math.sin(PZ_T*2+K.k)*2;if(!pz10Vis(X-20,Y-20,40,40))continue;
+    ctx.save();ctx.globalCompositeOperation='lighter';glow(X,Y,18,'#fff4d0',.3);ctx.restore();ctx.fillStyle='#e8d8b0';ctx.fillRect(X-11,Y-14,22,28);ctx.strokeStyle='#8a6a44';ctx.strokeRect(X-11,Y-14,22,28);
+    ctx.fillStyle='#3a2a1a';ctx.font='bold 16px serif';ctx.textAlign='center';ctx.fillText(K.l,X,Y+5)}
+  ctx.restore()}
+enCapa('escenario','pavesa10',()=>{if(cam.y/T>1610&&cam.y/T<1712&&cam.x/T<160){pzDibPizarras();pzDibRayas()}});
+
+capitulo({
+  id:'pv10',nivel:3.3,H0:1712,
+  tallar(){
+    // La Escotilla (donde se llega) y El Pasillo de las Pizarras, con su tapia de nueve filas
+    rect(128,1634,16,10,0);rect(70,1632,58,12,0);rect(96,1634,2,10,1);
+    // La Clase de Cartilla, el pozo al Patio y El Patio, con sus pinchos y su pilar
+    rect(52,1636,18,8,0);rect(52,1644,4,10,0);rect(4,1654,60,14,0);
+    rect(49,1664,15,4,1);rect(7,1664,3,4,1);rect(29,1662,1,6,1);for(let x=10;x<=48;x++)if(x!==29)set(x,1667,2);
+    // el pozo del poniente del Patio y El Estrado de la Borradora
+    rect(4,1668,3,14,0);rect(4,1682,80,20,0);
+    for(const[x,y,w]of[
+      [53,1647,2],[54,1650,2],                                       // el pozo de la Clase, para volver a subir
+      [5,1678,2],[4,1675,2],[5,1672,2],[4,1669,2]                               // el pozo del Patio
+    ])plat(x,y,w)},
+  zonas:[['La Escotilla',128,1632,17,13,'pz10esc'],['El Pasillo de las Pizarras',70,1630,58,15,'pz10pas'],['La Clase de Cartilla',50,1634,20,11,'pz10cla'],
+    ['El Patio',2,1645,62,24,'pz10pat'],['El Estrado de la Borradora',2,1669,84,34,'pz10est']],
+  temas:{
+    pz10esc:{pal:{skyT:'#221c24',skyB:'#080609',far:'#201a22',mid:'#161218',near:'#0f0c10',fog:'#e8d8f0',ray:'#fbf4ff',dark:'#030204',moss:'#c0a8cc',rim:'#4e3a58',acc:'#ffd8f0'},
+      musica:{root:55,sc:'dor',bpm:64,ch:[[0,2,4],[3,5,7],[1,3,5],[4,6,8]],mel:'box',den:.08,bass:'drone',pad:.1,echo:1},base:'archivo',fam:'cera'},
+    pz10pas:{pal:{skyT:'#1c2420',skyB:'#060807',far:'#1a221e',mid:'#121815',near:'#0c100e',fog:'#d8ecdc',ray:'#f4fff6',dark:'#020302',moss:'#a8c8b0',rim:'#3a5242',acc:'#f4f2ea'},
+      musica:{root:57,sc:'ion',bpm:104,ch:[[0,2,4],[3,5,7],[4,6,8],[0,2,4]],mel:'pluck',den:.17,bass:'walk',pad:.04},base:'archivo',fam:'cera'},
+    pz10cla:{pal:{skyT:'#2a2218',skyB:'#0a0806',far:'#282016',mid:'#1c160f',near:'#130f0a',fog:'#f4e2c0',ray:'#fffaf0',dark:'#050302',moss:'#d8c090',rim:'#64503a',acc:'#ffd890'},
+      musica:{root:60,sc:'ion',bpm:72,ch:[[0,2,4],[5,7,9],[3,5,7],[4,6,8]],mel:'flute',den:.11,bass:'drone',pad:.1},base:'archivo',fam:'cera'},
+    pz10pat:{pal:{skyT:'#1e2a22',skyB:'#070a08',far:'#1c2820',mid:'#141c17',near:'#0d130f',fog:'#d0ead6',ray:'#f0fff4',dark:'#020302',moss:'#a0c8a8',rim:'#36523e',acc:'#f4f2ea'},
+      musica:{root:52,sc:'mix',bpm:128,ch:[[0,2,4],[6,8,10],[3,5,7],[4,6,8]],mel:'saw',den:.2,bass:'pulse',pad:.03},base:'pozo',fam:'cera'},
+    pz10est:{pal:{skyT:'#24201c',skyB:'#090807',far:'#221e1a',mid:'#181512',near:'#100e0c',fog:'#ece4d8',ray:'#fffcf6',dark:'#040303',moss:'#c8bca8',rim:'#5a4e40',acc:'#f4f2ea'},
+      musica:{root:50,sc:'hm',bpm:126,ch:[[0,2,4],[1,3,5],[4,6,8],[0,2,4]],mel:'saw',den:.21,bass:'ost',pad:.05,choir:.08},base:'bronce',fam:'cera'}},
+  lant:[[140,1643],[120,1643],[66,1643],[56,1663],[6,1663],[8,1700]],
+  tabs:[[134,1643,'Una escotilla de hierro con la cerradura por dentro. Rayado con una horquilla: «Ya está. Ahora sólo hay que llamar. — C.»'],
+    [76,1643,'Un horario clavado a la pared: «Lectura. Escritura. Cuentas. Silencio. Silencio. Silencio». Las tres últimas, con otra letra.'],
+    [60,1663,'Un banco del recreo con nombres grabados a punta de aguja. Encima, a tiza, alguien ha escrito muy pequeño: «aquí estuve».']],
+  carteles:[['← Las Pizarras',127,1643],['↓ El Patio',55,1643],['↓ El Estrado',7,1663]],
+  enem:[['f',110,1636],['f',80,1636],['f',36,1658],['c',58,1663],['f',20,1676]],
+  vecino:{id:'cartilla',name:'Cartilla, la maestra',tx:60,ty:1643,voz:{g:'f',e:'adulta'},
+    spec:{e:'cera',cera:'#f0e4d0',ropa:'#3a5a4a',ropa2:'#1e3228',acc:'',ojo:'#4a3a2a',esc:.84},
+    bark:['(Escribe en una pizarra pequeña, muy deprisa, y la tapa con el brazo.) Que no lo vea.','Lo que se escribe con tiza no dura. Por eso hay que escribirlo muchas veces.','Los niños se despiertan. Uno me ha preguntado cómo se llama. Le he dicho que lo íbamos a averiguar juntos.'],
+    lineas(){
+      if(dest.f.pv10_fin)return['Los niños escriben sus nombres en todas las pizarras. Algunos con faltas. Me da igual: son suyos.',
+        'Tu madre dejó escrita una cosa en el estrado, por detrás, donde la Borradora no llegaba: «La puerta de abajo se abre desde dentro. Ya llamé».',
+        'Si bajas, lleva tiza. Abajo todo se olvida más deprisa.'];
+      if(beaten.borradora){dest.f.pv10_fin=1;return['(Asoma la cabeza por la puerta de la clase y escucha.) Nadie borra. Por primera vez, nadie está borrando.',
+        'La Borradora venía cada noche y dejaba las pizarras limpias. Decía que un niño que no sabe escribir su nombre no se va a ningún sitio.',
+        'Centella bajó cuando la nana se calló, la primera vez. Me enseñó a esconder la tiza en el bolsillo del delantal. Y me dijo que su hija vendría detrás.',
+        '(Te mira de arriba abajo.) No me dijo que fueras tan pequeña. Me dijo que escribías muy fuerte.',
+        'Sube por el montacargas cuando quieras. Y vuelve: los niños quieren conocer a la que borró a la Borradora.']}
+      if(dest.f.pz10_car)return['En las pizarras, la aguja escribe: un golpe, una raya. Hacia delante, a la altura de los pies. En el aire con ↓, justo debajo de ti.',
+        'Tres rayas a la vez, no más, y la tiza se gasta: las cajas de tiza te llenan la barra.',
+        'A la Borradora no se le llega por el suelo: está en su estrado, en lo alto. Escríbete una escalera hasta ella. Y date prisa: ella borra.'];
+      dest.f.pz10_car=1;return['(Una vela joven, con el pelo recogido con un lápiz y las manos blancas de tiza.) ¡Chsss! Pasa, pasa. Y cierra.',
+        'Soy Cartilla. Enseñaba a leer aquí, antes de la nana. Luego todo el mundo se durmió y yo me escondí en esta clase.',
+        'Los niños se están despertando. Escriben en las pizarras lo primero que se les ocurre, su nombre, «mamá», un sol. Y cada noche alguien lo borra.',
+        'Me faltan tres cartillas de letras. Se quedaron colgadas en lo alto de las pizarras cuando la Borradora barrió. Sin ellas no puedo enseñarles a leer su nombre.']}},
+  mision:MB('pz10_cart','cartilla',{t:'Las cartillas de letras',cond:()=>pz10Es()&&!!dest.f.pz10_car,
+    res:'A Cartilla le faltan tres cartillas de letras, colgadas donde sólo se llega escribiéndose el camino con tiza.',
+    of:['Una está en lo alto del Pasillo de las Pizarras, junto a la escotilla. Las otras dos, en lo alto del Patio, encima de los pinchos: una a cada lado del pilar.',
+      'Escríbete el camino. Y no te quedes quieta encima de una raya: se borran.'],
+    pasos:[{txt:'Coge las tres cartillas de letras de lo alto de las pizarras',ok:()=>pzCarts()>=3},
+      {txt:'Vuelve con Cartilla, a su clase',ok:()=>zone==='La Clase de Cartilla'}],
+    cie:['(Las pone en fila sobre la mesa.) La A, la M… y la C. Con éstas tres ya se pueden escribir muchos nombres.',
+      '(Se queda mirando la C.) Ésta no es mía. Ésta la recortó tu madre, de la tapa de una caja de tiza. Para que los niños aprendieran la de «Centella».',
+      'Elige tú: ¿qué escribimos primero en la pizarra grande, cuando no haya nadie que borre?'],
+    q:'Cartilla va a escribir lo primero en la pizarra grande. ¿Qué le pides?',
+    fin:[['Los nombres de todos los niños, en fila','nombres',{cera:2},120],
+      ['Un mapa hasta arriba, hasta la cesta de Muelle','mapa',{faro:2},120],
+      ['Nada todavía: que la pizarra la estrenen ellos','estrenar',{cera:1,ceniza:1},120,1]]}),
+  etapa:{n:'Pavesa · Capítulo X',t:'La Escuela de Abajo',ep:'«Lo que se escribe con tiza no dura. Por eso hay que escribirlo muchas veces.»',au:'Cartilla',
+    r:'Por la escotilla del fondo de la caja de música se baja a la escuela donde dormían los niños de la cesta. Ahora se despiertan y escriben en las pizarras, y alguien lo borra todo cada noche. Centella bajó por aquí.'},
+  abierto:()=>pz10Es()&&!!dest.f.pv9_fin,
+  hecho:()=>!!dest.f.pv10_fin,
+  objetivo:()=>pz10Objetivo(),
+  entra:1});
+function pz10Objetivo(){
+  if(!dest.f.pv9_fin)return null;
+  if(!dest.f.pv10_baja)return['En la Caja de Música, la escotilla del fondo está abierta: súbete a la caja y baja',99,1613];
+  if(!dest.f.pz10_car)return['Escríbete una raya de tiza para pasar la tapia del Pasillo de las Pizarras: al poniente hay una clase escondida',60,1643];
+  if(!beaten.borradora)return['Cruza el Patio escribiendo un puente de tiza sobre los pinchos y baja por el pozo del poniente al Estrado',40,1701];
+  if(!dest.f.pv10_fin)return['Sube en el montacargas del Estrado y vuelve con Cartilla, a su clase',60,1643];
+  return null}
+{const H=HILOS.pavesa;if(H){const o0=H.objetivo;H.id='pavesa10';H.etapas=[...(H.etapas||[]),'cap_pv10'];H.vecinos=[...(H.vecinos||[]),'cartilla'];
+  H.hecho=()=>!!dest.f.pv10_fin;H.objetivo=function(){const r=o0?o0.apply(this,arguments):null;return r||pz10Objetivo()}}}
+if(typeof VECP!=='undefined')VECP.cartilla={cuerpo:'vestido',tocado:'moño',pelo:'#5a3a2a',marca:['polvo','lapizMoño'],cejas:'alegre',boca:'sonrisa',
+  acc:'',extra:'gafas',edad:'adulta',gesto:'escribir',react:'chist',habla:'manos'};
+// la escotilla del fondo de la caja de música
+BAJ_DIB.escotilla=function(X,Y){ctx.save();ctx.fillStyle='#1a1210';ctx.fillRect(X-16,Y-3,32,5);ctx.strokeStyle='#8a6a44';ctx.lineWidth=2;ctx.strokeRect(X-16,Y-3,32,5);
+  ctx.fillStyle='#b89040';ctx.beginPath();ctx.arc(X,Y-1,3,0,TAU);ctx.fill();ctx.globalCompositeOperation='lighter';glow(X,Y,18,'#ffe8c0',.2+.1*Math.sin(time*2));ctx.restore()};
+bajada({id:'pv10',x:99,fila:1614,a:[136,1644],abierta:()=>pz10Es()&&!!dest.f.pv9_fin,texto:'bajar por la escotilla de la caja',dib:BAJ_DIB.escotilla,son:'door',
+  llegar(){dest.f.pv10_baja=1},aviso:['La Escuela de Abajo','Donde dormían los niños de la cesta']});
+bajada({id:'pv10s',x:142,fila:1644,a:[99,1614],abierta:()=>pz10Es()&&!!dest.f.pv10_baja,texto:'subir a la Caja de Música',dib:BAJ_DIB.cadena});
+bajada({id:'pv10m',x:12,fila:1702,a:[62,1644],abierta:()=>pz10Es()&&!!beaten.borradora,texto:'subir en el montacargas',dib:BAJ_DIB.montacargas,son:'door',
+  aviso:['El montacargas del Estrado','Sube hasta la Clase de Cartilla']});
+bajada({id:'pv10mb',x:64,fila:1644,a:[12,1702],abierta:()=>pz10Es()&&!!beaten.borradora,texto:'bajar en el montacargas al Estrado',dib:BAJ_DIB.montacargas,son:'door'});
+
+/* ---------- la Borradora: jefa del capítulo X de Pavesa ----------
+   Una vela alta y seca, de cera gris, con moño de profesora, gafas y un borrador de fieltro enorme. Está de pie en una
+   tarima con ruedas que corre por delante de la pizarra grande, a doce filas del suelo. Mecánicas propias:
+   · la escalera de tiza: a la tarima no se llega por el suelo, sólo escribiéndose rayas en la pizarra.
+   · «¡A borrar!»: marca una franja de la pizarra con polvo y la barre de lado a lado con el borrador grande: borra las
+     rayas que pilla y tira a quien esté en ella.
+   · las tizas: tira tizas en arco a donde estás.
+   · el reglazo: si te subes a su tarima, levanta la regla y la pasa a ras de tarima: hay que saltarla.
+   · segunda mitad, el dictado: escribe letras grandes arriba de la pizarra, y caen.
+   · tercera fase: «¡Silencio!»: los borradores pequeños salen a borrar y la tarima corre más.
+   Animaciones propias: el barrido del borrador grande, la regla, el gesto de escribir del dictado y el polvo de tiza. */
+const BRA={x0:10,x1:83,suelo:1702,tarima:1690,tw:6,txa:16,txb:76};
+let BR_TZ=[],BR_LE=[],BR_BA=null;
+const brDf=()=>pz10Df();
+const brCerca=b=>{const J=pz10Llamas();return J.length?J.reduce((a,l)=>Math.abs(l.x+l.w/2-b.mx)<Math.abs(a.x+a.w/2-b.mx)?l:a,J[0]):p};
+const brCuerpo=b=>({x:b.mx-15,y:b.fy-78,w:30,h:78});
+function brElegir(b,l){const dif=brDf(),sp=pz10Spd(),enT=pz10Llamas().some(q=>q._pzj==='tarima');
+  if(enT&&b.regCd<=0){b.st='reg_av';b.k=[.75,.62,.52][dif]/sp;b.regCd=[2.4,2,1.7][dif];b.face=Math.sign(l.x+l.w/2-b.mx)||1;sfx(500,.2,'square',.02,300);return}
+  if(b.borCd<=0&&(PZ_R.length>=2||Math.random()<.4)){b.st='bor_av';b.k=[1.05,.9,.78][dif]/sp;b.borCd=[4.2,3.6,3][dif];
+    const fy=(l.y+l.h)/T;b.banda=[Math.max(1683,fy-1.7),Math.min(1702,fy+.5)];b.bdir=Math.random()<.5?1:-1;say('La Borradora','¡A borrar!',1);return}
+  if(b.f2&&b.dicCd<=0&&Math.random()<.5){b.st='dic_av';b.k=[1,.9,.8][dif]/sp;b.dicCd=[6,5,4.2][dif];
+    const n=[3,4,5][dif];BR_LE=[];for(let i=0;i<n;i++){const x=Math.max(BRA.x0+1,Math.min(BRA.x1-1,(l.x+l.w/2)/T+(i-(n-1)/2)*2.6+rnd(-.5,.5)));BR_LE.push({x,y:1684,vy:0,st:'av',t:0,av:[1.1,.95,.8][dif]+i*.12,l:'ABCDEFGHIJLMNOPRSTU'[Math.floor(Math.random()*19)]})}return}
+  b.st='tiza_av';b.k=[.7,.6,.5][dif]/sp}
+capJefe('borradora',{
+  nombre:'la Borradora',voz:{g:'f',e:'mayor'},
+  arena:{gx:9,gy:1696,gh:6,x0:9,x1:83,y0:1682,y1:1702,name:'La Borradora del Estrado'},
+  intro:['(Una pizarra que ocupa la pared entera. Delante, a media altura, una tarima con ruedas. Encima, una vela gris y alta con un borrador de fieltro en la mano, barriendo lo que alguien escribió.)',
+    '(Sin volverse.) Otra que escribe. Lo noto en el chirrido. Siempre lo noto.',
+    'Un niño que escribe su nombre lo recuerda. Uno que lo recuerda lo busca. Y uno que lo busca, sube. Y arriba no hay sitio.',
+    '(Se gira, con el borrador en alto.) Hubo una de mecha violeta que me llenó la pizarra de mapas. Tardé una semana en borrarlos. A ti no voy a darte una semana.'],
+  corto:['(Barre la pizarra.)','Lo que se escribe, se borra.'],
+  crear(A){BR_TZ=[];BR_LE=[];BR_BA=null;PZ_R=[];PZ_BO=PZ_BO.filter(B=>!B.jefe);
+    const b={x:46*T,y:BRA.tarima*T-78,w:30,h:78,mx:46*T,fy:BRA.tarima*T,max:40,face:-1,st:'anda',k:1.5,ult:'',ventanas:1,muerto:0,
+      tx:46,tdir:1,tdx:0,regCd:1.5,borCd:3,dicCd:4,banda:null,bdir:1};return b},
+  ia(b,dt){const dif=brDf(),sp=pz10Spd(),f2=b.hp<=b.max/2,J=pz10Llamas();b.ventanas=1;
+    if(!b.guia){b.guia=1;if(typeof gtip==='function'&&typeof guideOn==='function'&&guideOn())gtip('boss_borradora','A la tarima sólo se llega escribiéndose una escalera de tiza en la pizarra. Ella la borra: date prisa.')}
+    if(f2&&!b.f2){b.f2=1;say('La Borradora','¡Dictado! ¡Coged papel!',2.2);shake=Math.max(shake,5);snd('toll',26)}
+    b.regCd=Math.max(0,b.regCd-dt);b.borCd=Math.max(0,b.borCd-dt);b.dicCd=Math.max(0,b.dicCd-dt);
+    // la tarima corre de lado a lado delante de la pizarra
+    const ocu=J.some(q=>q._pzj==='tarima'),pv=['anda','tiza_av','bor_av','bor'].includes(b.st)?[2.4,2.9,3.4][dif]*(b.f3?1.35:1)*(ocu?1.6:1)*sp:0,ox=b.tx;b.tx+=b.tdir*pv*dt;if(b.tx>BRA.txb){b.tx=BRA.txb;b.tdir=-1}if(b.tx<BRA.txa){b.tx=BRA.txa;b.tdir=1}b.tdx=(b.tx-ox)*T;
+    b.mx=b.tx*T;b.fy=BRA.tarima*T;
+    brTizas(b,dt);brLetras(b,dt);brBarrido(b,dt);
+    // golpes: a la Borradora le entra la aguja siempre que se la alcance
+    for(const l of J){const hb=pz10Caja(l);if(!hb||!ov(hb,brCuerpo(b))||l._brG>time)continue;l._brG=time+.3;b.hp-=[1.3,1.2,1.1][dif];b.fl=.15;snd('hit',true);shake=Math.max(shake,4);burst(b.mx,b.fy-40,'#e8e6de',14,200);
+      if(b.hp<=0){killBoss();return}}
+    if(b.st==='anda'){b.k-=dt;if(b.k<=0)brElegir(b,brCerca(b))}
+    else if(b.st==='tiza_av'){b.k-=dt;if(b.k<=0){const n=b.f2?4:3;for(let i=0;i<n;i++){const tgx=brCerca(b).x+brCerca(b).w/2+(i-(n-1)/2)*1.4*T,tgy=brCerca(b).y+brCerca(b).h/2,du=[.95,.85,.75][dif];BR_TZ.push({x:b.mx,y:b.fy-60,vx:(tgx-b.mx)/du,vy:(tgy-(b.fy-60))/du-.5*1400*du,t:0})}
+        sfx(900,.1,'triangle',.02,700);b.st='anda';b.k=[1.3,1.1,.9][dif]/sp}}
+    else if(b.st==='reg_av'){b.k-=dt;if(b.k<=0){b.st='reg';b.k=.3;sfx(200,.2,'sawtooth',.04,120)}}
+    else if(b.st==='reg'){b.k-=dt;const c={x:(b.tx-BRA.tw/2-1)*T,y:BRA.tarima*T-30,w:(BRA.tw+2)*T,h:26};for(const l of J)if(ov(l,c))pz10Danar(l,b.mx,'el reglazo');if(b.k<=0){b.st='anda';b.k=[.8,.7,.6][dif]/sp}}
+    else if(b.st==='bor_av'){b.k-=dt;if(b.k<=0){b.st='bor';BR_BA={x:b.bdir>0?BRA.x0*T:(BRA.x1+1)*T,dir:b.bdir,y0:b.banda[0]*T,y1:b.banda[1]*T};sfx(260,.6,'noise',.04,120)}}
+    else if(b.st==='bor'){if(!BR_BA){b.st='anda';b.k=[.9,.8,.7][dif]/sp;b.borCd=[5.5,4.8,4.2][dif]}}
+    else if(b.st==='dic_av'){b.k-=dt;if(b.k<=0){b.st='anda';b.k=[1.4,1.2,1][dif]/sp}}
+    // ella es un estorbo en su tarima: no se la atraviesa
+    for(const l of J)if(ov(l,{x:b.mx-10,y:b.fy-74,w:20,h:74})&&b.st!=='muere'){const s=l.x+l.w/2<b.mx?-1:1,nx=s>0?b.mx+11:b.mx-11-l.w;if(typeof libreEn!=='function'||libreEn(nx,l.y,l.w,l.h))l.x=nx}
+    b.x=b.mx-15;b.y=b.fy-78},
+  muere(b,dt){b.muerto+=dt;b.st='muere';BR_TZ=[];BR_LE=[];BR_BA=null;b.x=b.mx-15;b.y=b.fy-78},
+  limpiar(b){BR_TZ=[];BR_LE=[];BR_BA=null;PZ_BO=PZ_BO.filter(B=>!B.jefe);for(const l of pz10Llamas())if(l._pzj==='tarima')l._pzj=null},
+  fin(b){this.limpiar(b);if(typeof ambarSoltar==='function')ambarSoltar(b.mx,b.fy-2*T,50);
+    startTalk('La Borradora',['(Se le cae el borrador de la mano. Rebota en la tarima y se queda en el suelo, boca arriba, lleno de polvo de tiza.)',
+      'Llevo tantos años borrando que ya no sé qué ponía debajo.',
+      '(Mira la pizarra. Tus rayas de tiza siguen ahí, torcidas, una encima de otra.) Esto no se lee. Pero se ve que alguien ha subido por aquí.',
+      'La de la mecha violeta escribió por detrás del estrado, donde yo no llegaba. Lo sé porque lo leí cada noche. Nunca lo borré. No sé por qué.',
+      '(Se sienta en el borde de la tarima.) El montacargas sube a la clase de la maestra. Dile que mañana no vengo. Ni pasado.'],
+      ()=>{flash=.5;say('Pavesa · Capítulo X','Se abre el montacargas a la Clase de Cartilla. Cartilla querrá saberlo',5);saveGame()})},
+  dibujar(b){brDibujar(b)},
+  encima(b){}
+});
+function brTizas(b,dt){const J=pz10Llamas();for(const Z of BR_TZ){Z.t+=dt;Z.vy+=1400*dt;Z.x+=Z.vx*dt;Z.y+=Z.vy*dt;
+    if(Z.y>BRA.suelo*T||Z.t>3)Z.fin=1;for(const l of J)if(Math.abs(l.x+l.w/2-Z.x)<l.w/2+5&&Math.abs(l.y+l.h/2-Z.y)<l.h/2+5){pz10Danar(l,Z.x,'tiza');Z.fin=1}
+    if(Z.fin)burst(Z.x,Math.min(Z.y,BRA.suelo*T-2),'#f4f2ea',6,100)}BR_TZ=BR_TZ.filter(Z=>!Z.fin)}
+function brLetras(b,dt){const J=pz10Llamas();for(const E of BR_LE){E.t+=dt;if(E.st==='av'){if(E.t>=E.av){E.st='cae';sfx(400,.1,'triangle',.02,200)}continue}
+    E.vy+=1800*dt;E.y+=E.vy*dt/T;for(const l of J)if(Math.abs(l.x+l.w/2-E.x*T)<l.w/2+12&&E.y*T>l.y-10&&E.y*T<l.y+l.h+20){pz10Danar(l,E.x*T,'el dictado');E.fin=1}
+    if(E.y>=BRA.suelo-.6){E.fin=1;shake=Math.max(shake,2);burst(E.x*T,BRA.suelo*T-4,'#f4f2ea',12,160)}}BR_LE=BR_LE.filter(E=>!E.fin)}
+function brBarrido(b,dt){const B=BR_BA;if(!B)return;const v=[18,21,24][brDf()]*T*pz10Spd();B.x+=B.dir*v*dt;
+  for(const R of PZ_R)if(!R.fin&&R.y>=B.y0-4&&R.y<=B.y1+4&&Math.abs((R.x0+R.x1)/2-B.x)<2*T){R.fin=1;pzPolvo(R)}
+  PZ_R=PZ_R.filter(R=>!R.fin);
+  for(const l of pz10Llamas())if(Math.abs(l.x+l.w/2-B.x)<1.6*T&&l.y+l.h>B.y0&&l.y<B.y1)pz10Danar(l,B.x,'el barrido');
+  if(B.x<BRA.x0*T-2*T||B.x>(BRA.x1+2)*T)BR_BA=null}
+if(typeof F3C!=='undefined'){
+  F3_DICE.borradora=['«¡Silencio!»','Salen los borradores pequeños a borrar tus rayas, y la tarima corre más'];
+  F3C.borradora={
+    entra(b){shake=Math.max(shake,7);snd('toll',28);say('La Borradora','¡Silencio! ¡Todo el mundo a borrar!',2);
+      PZ_BO.push({x:30,y:1694,ax:30,ay:1694,rx:18,ry:4,f:.6,ph:0,jefe:1},{x:62,y:1692,ax:62,ay:1692,rx:16,ry:5,f:.75,ph:3,jefe:1})},
+    paso(b,dt){},
+    limpiar(b){PZ_BO=PZ_BO.filter(B=>!B.jefe)},
+    dibujar(b){}}}
+{const f0=strike;strike=function(e,isBoss){const b=boss;if(isBoss&&b&&b===e&&b.kind==='borradora')return false;return f0.apply(this,arguments)}}
+function brDibujar(b){ctx.save();const muerto=b.st==='muere';
+  // la tarima con ruedas y su riel
+  const TX=b.tx*T,TY=BRA.tarima*T,tw=BRA.tw*T;ctx.fillStyle='#3a2a1c';ctx.fillRect(BRA.txa*T-tw/2,TY+30,(BRA.txb-BRA.txa)*T+tw,4);
+  ctx.fillStyle='#6a4a2c';ctx.fillRect(TX-tw/2,TY,tw,10);ctx.fillStyle='#4a3020';ctx.fillRect(TX-tw/2+6,TY+10,6,20);ctx.fillRect(TX+tw/2-12,TY+10,6,20);
+  ctx.fillStyle='#2a2a2a';for(const s of[-1,1]){ctx.beginPath();ctx.arc(TX+s*(tw/2-9),TY+32,5,0,TAU);ctx.fill()}
+  // la franja marcada y el borrador grande
+  if(b.st==='bor_av'&&b.banda){ctx.fillStyle=`rgba(240,240,230,${.1+.12*Math.sin(time*16)})`;ctx.fillRect(BRA.x0*T,b.banda[0]*T,(BRA.x1-BRA.x0+1)*T,(b.banda[1]-b.banda[0])*T);
+    ctx.strokeStyle='rgba(240,240,230,.5)';ctx.setLineDash([8,8]);ctx.strokeRect(BRA.x0*T,b.banda[0]*T,(BRA.x1-BRA.x0+1)*T,(b.banda[1]-b.banda[0])*T);ctx.setLineDash([])}
+  if(BR_BA){const B=BR_BA,h=B.y1-B.y0;ctx.fillStyle='#6a4a30';ctx.fillRect(B.x-26,B.y0,52,h*.55);ctx.fillStyle='#3a3a44';ctx.fillRect(B.x-26,B.y0+h*.55,52,h*.45);
+    ctx.fillStyle='rgba(240,240,230,.35)';ctx.fillRect(B.x-B.dir*60-26,B.y0,60,h)}
+  for(const Z of BR_TZ){ctx.save();ctx.translate(Z.x,Z.y);ctx.rotate(Z.t*14);ctx.fillStyle='#f4f2ea';ctx.fillRect(-6,-2,12,4);ctx.restore()}
+  for(const E of BR_LE){const X=E.x*T,Y=E.y*T;if(E.st==='av'){const k=E.t/E.av;ctx.fillStyle=`rgba(244,242,234,${.25+.6*k})`;ctx.font='bold 30px serif';ctx.textAlign='center';ctx.fillText(E.l,X,Y+26);
+      ctx.strokeStyle=`rgba(240,240,230,${.2+.3*k})`;ctx.setLineDash([4,6]);ctx.beginPath();ctx.moveTo(X,Y+30);ctx.lineTo(X,BRA.suelo*T);ctx.stroke();ctx.setLineDash([])}
+    else{ctx.fillStyle='#f4f2ea';ctx.font='bold 30px serif';ctx.textAlign='center';ctx.fillText(E.l,X,Y+26)}}
+  // ella
+  ctx.save();ctx.translate(b.mx,b.fy);if(muerto){ctx.globalAlpha=Math.max(0,1-b.muerto*.25)}if(b.fl>0)ctx.filter='brightness(1.6)';ctx.scale(b.face>0?1:-1,1);
+  const g=ctx.createLinearGradient(-12,0,12,0);g.addColorStop(0,'#9a968e');g.addColorStop(.5,'#d8d4cc');g.addColorStop(1,'#8a867e');ctx.fillStyle=g;ctx.beginPath();ctx.roundRect(-11,-64,22,64,5);ctx.fill();
+  ctx.fillStyle='#4a4a56';ctx.fillRect(-12,-36,24,36);ctx.fillStyle='#e8e4dc';ctx.fillRect(-4,-36,8,6);
+  // los brazos: borrador en una mano y, según toque, la regla o la tiza
+  ctx.strokeStyle='#c8c4bc';ctx.lineWidth=4;ctx.lineCap='round';ctx.beginPath();
+  if(b.st==='reg_av'||b.st==='reg'){const a=b.st==='reg'?.2:-1.3;ctx.moveTo(6,-50);ctx.lineTo(18,-46);ctx.stroke();ctx.save();ctx.translate(18,-46);ctx.rotate(a);ctx.fillStyle='#d8b060';ctx.fillRect(0,-3,5*T,6);ctx.restore()}
+  else if(b.st==='tiza_av'||b.st==='dic_av'){const w=Math.sin(time*18)*4;ctx.moveTo(6,-50);ctx.lineTo(16+w,-64);ctx.stroke()}
+  else{ctx.moveTo(6,-50);ctx.lineTo(14,-34);ctx.stroke()}
+  ctx.beginPath();ctx.strokeStyle='#c8c4bc';ctx.moveTo(-6,-50);ctx.lineTo(-16,-40);ctx.stroke();ctx.fillStyle='#6a4a30';ctx.fillRect(-26,-46,14,8);ctx.fillStyle='#3a3a44';ctx.fillRect(-26,-38,14,5);
+  // la cara, las gafas, el moño y la llama
+  ctx.strokeStyle='#2a2a30';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(-3,-55,3.5,0,TAU);ctx.arc(6,-55,3.5,0,TAU);ctx.stroke();ctx.fillStyle='#2a2a30';ctx.fillRect(-1,-48,6,1.5);
+  ctx.fillStyle='#6a6a70';ctx.beginPath();ctx.arc(-6,-66,6,0,TAU);ctx.fill();ctx.fillStyle='#2a2a30';ctx.fillRect(-1,-72,2,6);
+  ctx.globalCompositeOperation='lighter';glow(0,-78,14,'#fff0d0',.5);ctx.globalCompositeOperation='source-over';ctx.fillStyle='#fff8e8';ctx.beginPath();ctx.ellipse(0,-78,3,6+Math.sin(time*11),0,0,TAU);ctx.fill();
+  ctx.restore();ctx.restore()}
+alaCamara('k_pavesa_10#3',function(){if(!(boss&&boss.alive&&boss.kind==='borradora'))return;
+  // la tarima y la llama a la vista: la cámara se reparte entre las dos
+  const px=p.x+p.w/2,py=p.y+p.h/2,bx=boss.mx,m=150;let cx=px*.55+bx*.45-VW/2;cx=Math.max(px-VW+m,Math.min(px-m,cx));cam.x=Math.max((BRA.x0-6)*T,Math.min((BRA.x1+1)*T-VW,cx));
+  cam.y=Math.max((BRA.suelo-21)*T,Math.min((BRA.suelo+1.5)*T-VH,py-VH*.55))});
 /* ---------- Historia de Pavesa · Capítulo III: La Vía del Lampadario ----------
    Desde el Cuarto del Farolero, Moco abre la trampilla del candelero grande y Pavesa baja por su cadena a la Vía del
    Lampadario: el camino por donde el Faro mandaba el fuego hacia abajo, de una vez, a toda la nación. No se llevaba en
@@ -31827,6 +32161,361 @@ function blDibujar(b){ctx.save();const FL=BLA.suelo*T;
 alaCamara('k_pavesa_9#3',function(){if(!(boss&&boss.alive&&boss.kind==='bailarina'))return;cam.y=Math.min(H*T-VH,(BLA.suelo+3)*T-VH);
   // la caja siempre a la vista: la cámara se reparte entre la llama y la caja, sin perder a la llama
   const px=p.x+p.w/2,bx=PV9_CAJA.cx*T,m=150;let cx=px*.55+bx*.45-VW/2;cx=Math.max(px-VW+m,Math.min(px-m,cx));cam.x=Math.max((BLA.x0-1)*T,Math.min((BLA.x1+9)*T-VW,cx))});
+/* ---------- Historia de Tea · Capítulo X: El Colmenar ----------
+   Por el sumidero del Remanso, el agua baja hasta un colmenar de cera viva: galerías de celdas hexagonales, panales
+   colgados de paredes y techos, y miel por todas partes. Aquí no se gasta nada: la Melera guarda a todo el que baja en
+   una celda tapada con cera, para que no se consuma. Pira pasó por aquí.
+   La mecánica propia: la miel.
+   · Un golpe de aguja a un panal lo hace rebosar. Los de pared echan un chorro de miel que corre hacia abajo por la
+     pared; los de techo la extienden por el techo, hacia los dos lados.
+   · Las paredes del colmenar son de cera lisa: la garra de Tea resbala y no se agarra a ellas; sólo la miel sujeta.
+   · La miel fresca pega. En una pared con miel, Tea se queda pegada y puede volver a saltar desde ahí. En un techo
+     con miel, se queda colgada y se mueve colgando; con ↓ se suelta (y en la pared, también).
+   · La miel se cuaja al rato (parpadea antes) y deja de pegar. Un golpe al panal la renueva.
+   En una celda vacía vive Jalea, que cuidaba el colmenar. En el panal grande del fondo, la Melera.
+   Región: x 151–245, filas 1632–1708 (franja de Tea, debajo de su capítulo IX). */
+const TE10R={x0:151,x1:245,y0:1632,y1:1708};
+const ml10Es=()=>hiloCh==='tea';
+const ml10Llamas=()=>typeof jugadores==='function'?jugadores().filter(q=>q&&!q.down):[p];
+const ml10Aqui=q=>q&&q.y/T>1629&&q.y/T<1710&&q.x/T>149&&q.x/T<247;
+const ml10Df=()=>Math.max(0,Math.min(2,typeof diff==='number'?diff:1));
+const ml10Spd=()=>{try{return D().spd||1}catch(e){return 1}};
+const ml10Vis=(x,y,w,h)=>x+w>cam.x-60&&x<cam.x+VW+60&&y+h>cam.y-60&&y<cam.y+VH+60;
+function ml10Aviso(k,t,s,d){if(dest.f[k])return;dest.f[k]=1;say(t,s,d||4.5)}
+function ml10Caja(l){if(!(l.atk>0))return null;const o=p;p=l;let hb=null;try{hb=atkBox()}catch(e){motorFallo(e)}finally{p=o}return hb}
+function ml10Danar(l,sx,ult){if(!l||l.inv>0)return false;golpeJ=l;if(boss&&boss.kind==='melera')boss.ult=ult||'';return hurt(sx)}
+const ml10Abajo=l=>l===p?!!down.d:!!(l.inp&&l.inp.d);
+
+/* ---- los panales: k 'p' de pared (x columna de piedra, y fila del panal, lado +1 la miel en la cara derecha, -1 en la
+   izquierda, largo filas hacia abajo) y k 't' de techo (y fila de piedra del techo, x0..x1 hasta donde se extiende) ---- */
+const ML_PAN=[
+  {id:'b0',k:'p',x:225,y:1646,lado:1,largo:4},                                     // la Boca: para subir a la Galería
+  {id:'b1',k:'p',x:244,y:1646,lado:-1,largo:4},{id:'b2',k:'p',x:244,y:1642,lado:-1,largo:4},{id:'b3',k:'p',x:244,y:1638,lado:-1,largo:4},
+  {id:'g1',k:'t',x:207,y:1638,x0:184,x1:209},                                       // la Galería: el techo sobre el foso
+  {id:'t0',k:'t',x:159,y:1655,x0:157,x1:178},                                       // la Torre: el techo del poniente
+  {id:'t1',k:'p',x:200,y:1674,lado:-1,largo:4},{id:'t2',k:'p',x:195,y:1670,lado:1,largo:4},
+  {id:'t3',k:'p',x:200,y:1666,lado:-1,largo:4},{id:'t4',k:'p',x:195,y:1662,lado:1,largo:4},
+  {id:'t5',k:'t',x:202,y:1655,x0:200,x1:219},                                       // la Torre: el techo hasta el Paso
+  {id:'m1',k:'p',x:186,y:1700,lado:1,largo:4,pil:'i'},{id:'m2',k:'p',x:186,y:1696,lado:1,largo:4,pil:'i'},
+  {id:'m3',k:'p',x:210,y:1700,lado:-1,largo:4,pil:'d'},{id:'m4',k:'p',x:210,y:1696,lado:-1,largo:4,pil:'d'},
+  {id:'m7',k:'p',x:184,y:1700,lado:-1,largo:4,pil:'i'},{id:'m8',k:'p',x:184,y:1696,lado:-1,largo:4,pil:'i'},
+  {id:'m9',k:'p',x:212,y:1700,lado:1,largo:4,pil:'d'},{id:'m10',k:'p',x:212,y:1696,lado:1,largo:4,pil:'d'},
+  {id:'m5',k:'t',x:186,y:1685,x0:184,x1:195,pil:'i'},{id:'m6',k:'t',x:210,y:1685,x0:201,x1:212,pil:'d'}];
+const mlVida=()=>[9,8,7.5][ml10Df()];
+// las gotas de jalea real de Jalea (misión)
+const ML_JAL=[{k:1,x:243.1,y:1635.3},{k:2,x:195,y:1641.4},{k:3,x:174,y:1657.5}];
+const mlJals=()=>ML_JAL.filter(K=>dest.f['ml10_j'+K.k]).length;
+let ML_T=0;
+function mlLimpiar(){for(const P of ML_PAN){P.on=0;P.t=0;P.a=P.b=P.x;P.y1=P.y;P.sel=0;P.seca=0}for(const l of ml10Llamas()){l._mlP=null;l._mlTe=null;l._mlSuelta=0}}
+alConstruir('k_tea_10#1',function(){try{mlLimpiar()}catch(e){motorFallo(e)}});
+mlLimpiar();
+const mlCaja=P=>P.k==='p'?{x:P.lado>0?(P.x+1)*T-4:P.x*T-14,y:P.y*T+2,w:18,h:T-4}:{x:P.x*T+2,y:(P.y+1)*T-2,w:T-4,h:22};
+function mlActiva(P,l){if(P.sel>0){if(l===p)flotar(P.x*T+T/2,P.y*T,'sellado','#e8d8a0',10);return}
+  const nuevo=!P.on;P.on=1;P.t=0;P.seca=0;if(nuevo){P.a=P.b=P.x+.5;P.y1=P.y+Math.min(1.6,P.largo||0)}
+  sfx(220,.25,'sine',.03,140);burst(P.k==='p'?(P.lado>0?(P.x+1)*T:P.x*T):P.x*T+T/2,P.k==='p'?P.y*T+T/2:(P.y+1)*T,'#f0b040',12,120);
+  if(l===p)ml10Aviso('ml10_miel','La miel','Un golpe a un panal y rebosa. La miel fresca pega: en la pared te quedas agarrada y puedes volver a saltar; en el techo te quedas colgada. Con ↓ te sueltas. Al rato se cuaja.',7)}
+// ¿dónde pega la miel ahora mismo?
+function mlTiras(){const W=[],C=[];for(const P of ML_PAN){if(!P.on)continue;if(P.k==='p')W.push({P,xf:P.lado>0?(P.x+1)*T:P.x*T,y0:P.y*T,y1:P.y1*T});
+    else C.push({P,yf:(P.y+1)*T,x0:P.a*T,x1:P.b*T})}return{W,C}}
+function mlPaso(dt){const L=ml10Llamas(),dif=ml10Df(),v=mlVida();ML_T+=dt;
+  // los panales: crecer, cuajarse, sellos de la Melera
+  for(const P of ML_PAN){if(P.sel>0)P.sel-=dt;if(P.seca>0)P.seca-=dt;if(!P.on)continue;P.t+=dt;
+    if(P.k==='p')P.y1=Math.min(P.y+P.largo,P.y1+dt*14);else{P.a=Math.max(P.x0,P.a-dt*15);P.b=Math.min(P.x1+1,P.b+dt*15)}
+    if(P.t>=v){P.on=0;P.seca=2.5;sfx(300,.1,'sine',.01,200)}}
+  // golpes a los panales
+  for(const l of L){const hb=ml10Caja(l);if(!hb){l._mlA=0;continue}if(l._mlA)continue;
+    for(const P of ML_PAN)if(ml10Vis(P.x*T,P.y*T,T,T)&&ov(hb,mlCaja(P))){l._mlA=1;mlActiva(P,l)}}
+  // pegarse
+  const{W,C}=mlTiras();
+  for(const l of L){if(l.dead){l._mlP=l._mlTe=null;continue}
+    if(ml10Abajo(l)&&(l._mlP||l._mlTe)){l._mlP=l._mlTe=null;l._mlSuelta=time+.35;continue}
+    if(l._mlSuelta>time||(l._mlCel&&l._mlCel.on)){l._mlP=l._mlTe=null;continue}
+    // el techo: la cabeza contra la miel
+    let te=null;const cx=l.x+l.w/2;
+    for(const B of C){if(cx<B.x0||cx>B.x1)continue;const dy=l.y-B.yf,ya=l._mlTe===B.P;if(ya?Math.abs(dy)<=14:(dy>=-2&&dy<=5&&l.vy<=60)){te=B;break}}
+    if(te){l.y=te.yf;l.vy=0;l.onG=false;if(l.coy!=null)l.coy=0;l._mlTe=te.P;l._mlP=null;continue}
+    l._mlTe=null;
+    // la pared: el costado contra la miel
+    let pa=null;
+    for(const S of W){const lado=S.P.lado,d=lado>0?l.x-S.xf:S.xf-(l.x+l.w);if(d<-3||d>4)continue;const fy=l.y+l.h;
+      if(fy<S.y0+8||l.y+l.h*.5>S.y1)continue;if(l.vy<-40)continue;pa=S;break}
+    if(pa){if(l._mlP!==pa.P||l._mlY==null)l._mlY=l.y;else l._mlY+=6*dt;l.y=l._mlY;l.vy=0;l.onG=true;if(l.coy!=null)l.coy=Math.max(l.coy||0,.1);l._mlP=pa.P;if(l===p)ml10Aviso('ml10_pared','Pegada','Desde la miel se puede volver a saltar. Si tardas, se cuaja.',4)}
+    else{l._mlP=null;l._mlY=null}}
+  // las gotas de jalea real
+  for(const K of ML_JAL){if(dest.f['ml10_j'+K.k]||!dest.f.ml10_jal)continue;const c={x:K.x*T-14,y:K.y*T-16,w:28,h:32};
+    for(const l of L){const hb=ml10Caja(l);if((hb&&ov(hb,c))||ov(l,c)){dest.f['ml10_j'+K.k]=1;snd('item');burst(K.x*T,K.y*T,'#fff0a0',22,200);
+      say('Jalea real',mlJals()>=3?'Las tres. Jalea las está esperando en su celda.':'Una gota blanca y espesa, tibia todavía. Huele a flores que aquí abajo no hay.',4);break}}}}
+alPaso('k_tea_10#2',function(dt){try{if(state==='play'&&!paused&&(ml10Aqui(p)||(boss&&boss.kind==='melera')))mlPaso(dt)}catch(e){if(!window._ml10e){window._ml10e=1;console.error(e)}}});
+{const f0=safeGround;safeGround=function(){const r=f0.apply(this,arguments);if(!r)return r;if(p._mlP||p._mlTe)return false;return r}}
+// la cera lisa: en el colmenar, la garra sólo agarra donde hay miel
+{const f0=wallAt;wallAt=function(d){const r=f0.apply(this,arguments);if(!r||!ml10Aqui(p))return r;ml10Aviso('ml10_lisa','La cera lisa','Aquí las paredes son de cera: la garra resbala. Sólo la miel te sujeta.',5);return false}}
+
+/* ---- el dibujo ---- */
+function mlDibPanal(P){const X=P.k==='p'?(P.lado>0?(P.x+1)*T:P.x*T):P.x*T+T/2,Y=P.k==='p'?P.y*T+T/2:(P.y+1)*T+8;ctx.save();ctx.translate(X,Y);
+  const h=(cx,cy,r,c)=>{ctx.fillStyle=c;ctx.beginPath();for(let i=0;i<6;i++){const a=i*TAU/6+TAU/12;ctx.lineTo(cx+Math.cos(a)*r,cy+Math.sin(a)*r)}ctx.closePath();ctx.fill();ctx.strokeStyle='#6a4410';ctx.lineWidth=1;ctx.stroke()};
+  const s=P.k==='p'?P.lado:1,lleno=P.on?'#f0a830':P.sel>0?'#e8dcc0':'#c88a28';
+  const pos=P.k==='p'?[[s*7,-8],[s*7,4],[s*15,-2]]:[[-8,0],[4,0],[-2,9]];for(const[a,b]of pos)h(a,b,6.5,lleno);
+  if(P.sel>0){ctx.fillStyle='#f4ead0';ctx.fillRect(-12,-12,24,5)}
+  if(!P.on&&!(P.sel>0)){ctx.globalCompositeOperation='lighter';glow(P.k==='p'?s*10:0,0,12,'#ffc060',.18+.1*Math.sin(ML_T*3+P.x))}
+  ctx.restore()}
+function mlDibMiel(){ctx.save();const v=mlVida();
+  for(const P of ML_PAN){if(!ml10Vis(P.x0!=null?P.x0*T:P.x*T-T,P.y*T-T,(P.x1!=null?P.x1-P.x0+2:3)*T,(P.largo||2)*T+2*T))continue;
+    if(P.on||P.seca>0){const k=P.on?(P.t>v-1.6?(Math.sin(ML_T*22)>0?.45:.95):.95):P.seca/2.5*.5,col=P.on?`rgba(240,170,40,${k})`:`rgba(232,220,190,${k})`;ctx.fillStyle=col;
+      if(P.k==='p'){const xf=P.lado>0?(P.x+1)*T:P.x*T-7,y0=P.y*T,y1=(P.on?P.y1:P.y+P.largo)*T;ctx.fillRect(xf,y0,7,y1-y0);
+        if(P.on)for(let i=0;i<3;i++){const yy=y0+((ML_T*40+i*37+P.x*11)%Math.max(8,y1-y0));ctx.beginPath();ctx.ellipse(xf+3.5+P.lado*2,yy,3,5,0,0,TAU);ctx.fill()}}
+      else{const yf=(P.y+1)*T,x0=(P.on?P.a:P.x0)*T,x1=(P.on?P.b:P.x1+1)*T;ctx.fillRect(x0,yf,x1-x0,7);
+        if(P.on)for(let x=x0+10;x<x1;x+=34){const d=(ML_T*1.3+x*.07)%1;ctx.beginPath();ctx.ellipse(x,yf+7+d*10,2.5,3+d*4,0,0,TAU);ctx.fill()}}}
+    mlDibPanal(P)}
+  for(const K of ML_JAL){if(dest.f['ml10_j'+K.k]||!dest.f.ml10_jal)continue;const X=K.x*T,Y=K.y*T+Math.sin(ML_T*2+K.k)*2;if(!ml10Vis(X-20,Y-20,40,40))continue;
+    ctx.save();ctx.globalCompositeOperation='lighter';glow(X,Y,18,'#fff4c0',.35);ctx.restore();ctx.fillStyle='#fff8e0';ctx.beginPath();ctx.moveTo(X,Y-12);ctx.quadraticCurveTo(X+9,Y+2,X,Y+9);ctx.quadraticCurveTo(X-9,Y+2,X,Y-12);ctx.fill();
+    ctx.strokeStyle='#c8a040';ctx.lineWidth=1.5;ctx.stroke()}
+  ctx.restore()}
+// las paredes de cera hexagonal del colmenar, de fondo
+function mlDibFondo(){const x0=Math.max(TE10R.x0,Math.floor(cam.x/T)),x1=Math.min(TE10R.x1,Math.ceil((cam.x+VW)/T)),y0=Math.max(1632,Math.floor(cam.y/T)),y1=Math.min(1708,Math.ceil((cam.y+VH)/T));
+  if(x0>x1||y0>y1)return;ctx.save();ctx.beginPath();for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++)if(!get(x,y))ctx.rect(x*T,y*T,T,T);ctx.clip();ctx.strokeStyle='rgba(220,160,60,.08)';ctx.lineWidth=2;const r=22;
+  for(let y=y0*T;y<y1*T+r*2;y+=r*1.5){const fila=Math.round(y/(r*1.5));for(let x=x0*T+(fila%2?r*.87:0);x<x1*T+r*2;x+=r*1.73){ctx.beginPath();for(let i=0;i<6;i++){const a=i*TAU/6+TAU/12;ctx.lineTo(x+Math.cos(a)*r,y+Math.sin(a)*r)}ctx.closePath();ctx.stroke()}}
+  ctx.restore()}
+enCapa('escenario','tea10',()=>{if(cam.y/T>1610&&cam.y/T<1712&&cam.x/T>130){mlDibFondo();mlDibMiel()}});
+
+capitulo({
+  id:'te10',nivel:3.35,H0:1712,
+  tallar(){
+    // La Boca del Colmenar (donde se llega) y La Galería de la Miel, con su foso y el escalón del techo
+    rect(226,1634,18,16,0);rect(170,1639,56,5,0);rect(186,1644,20,7,0);for(let x=186;x<=205;x++)set(x,1650,2);rect(206,1642,3,2,1);
+    // La Celda de Jalea y el pozo a La Torre de Celdas, con su repisa, su chimenea y su pilar
+    rect(153,1636,17,8,0);rect(153,1644,4,12,0);rect(153,1656,62,22,0);rect(157,1660,5,1,1);rect(193,1662,3,16,1);rect(200,1662,3,16,1);
+    // El Paso de la Reina (túnel y pozo) y La Sala de la Melera, con sus dos pilares
+    rect(215,1656,23,4,0);rect(238,1656,4,30,0);rect(160,1686,82,18,0);rect(184,1693,3,11,1);rect(210,1693,3,11,1);
+    for(const[x,y,w]of[
+      [153,1657,2],[155,1654,2],[153,1651,2],[155,1648,2],[153,1645,2],               // el pozo de la Celda, para volver a subir
+      [240,1682,2],[238,1678,2],[240,1674,2],[238,1670,2],[240,1666,2],[238,1662,2],[240,1658,2]   // el del Paso
+    ])plat(x,y,w)},
+  zonas:[['La Boca del Colmenar',226,1632,18,19,'te10boc'],['La Celda de Jalea',151,1634,19,11,'te10cel'],['El Paso de la Reina',215,1655,30,33,'te10pas'],
+    ['La Galería de la Miel',170,1637,56,15,'te10gal'],['La Torre de Celdas',151,1645,64,34,'te10tor'],['La Sala de la Melera',158,1684,87,21,'te10mel']],
+  temas:{
+    te10boc:{pal:{skyT:'#2a2010',skyB:'#0a0703',far:'#281e0e',mid:'#1c150a',near:'#130e06',fog:'#f4d890',ray:'#fff6d8',dark:'#050301',moss:'#e0b860',rim:'#6a4a18',acc:'#ffc040'},
+      musica:{root:56,sc:'lyd',bpm:70,ch:[[0,2,4],[1,3,5],[4,6,8],[0,2,4]],mel:'bell',den:.09,bass:'drone',pad:.1,echo:1},base:'cera',fam:'cera'},
+    te10gal:{pal:{skyT:'#2c1e0c',skyB:'#0a0602',far:'#2a1c0a',mid:'#1e1407',near:'#140d05',fog:'#f8d080',ray:'#fff2c8',dark:'#050301',moss:'#e8b050',rim:'#704814',acc:'#ffb020'},
+      musica:{root:53,sc:'mix',bpm:112,ch:[[0,2,4],[6,8,10],[3,5,7],[4,6,8]],mel:'pluck',den:.18,bass:'walk',pad:.04},base:'cera',fam:'cera'},
+    te10cel:{pal:{skyT:'#30240e',skyB:'#0c0803',far:'#2e220c',mid:'#201808',near:'#161005',fog:'#fce4a8',ray:'#fffae8',dark:'#060401',moss:'#ecc878',rim:'#78561c',acc:'#ffe080'},
+      musica:{root:60,sc:'ion',bpm:66,ch:[[0,2,4],[5,7,9],[3,5,7],[4,6,8]],mel:'flute',den:.1,bass:'drone',pad:.11},base:'cera',fam:'cera'},
+    te10tor:{pal:{skyT:'#2a1c0e',skyB:'#090603',far:'#28190c',mid:'#1c1208',near:'#130c05',fog:'#f0c888',ray:'#fff0d0',dark:'#040201',moss:'#d8a860',rim:'#684418',acc:'#ffb840'},
+      musica:{root:50,sc:'dor',bpm:96,ch:[[0,2,4],[3,5,7],[1,3,5],[4,6,8]],mel:'box',den:.15,bass:'pulse',pad:.05},base:'cera',fam:'cera'},
+    te10pas:{pal:{skyT:'#221808',skyB:'#070502',far:'#201606',mid:'#161004',near:'#0e0a03',fog:'#e8c070',ray:'#fff0c0',dark:'#030201',moss:'#c89840',rim:'#5a3c10',acc:'#ffa020'},
+      musica:{root:48,sc:'phr',bpm:84,ch:[[0,2,4],[1,3,5],[0,2,4],[6,8,10]],mel:'bell',den:.07,bass:'drone',pad:.08,choir:.05},base:'cera',fam:'cera'},
+    te10mel:{pal:{skyT:'#2e1e08',skyB:'#0a0602',far:'#2c1c06',mid:'#1e1404',near:'#140d03',fog:'#ffd070',ray:'#fff4c0',dark:'#050301',moss:'#f0b040',rim:'#7a4a10',acc:'#ffc030'},
+      musica:{root:51,sc:'phr',bpm:132,ch:[[0,2,4],[1,3,5],[4,6,8],[0,2,4]],mel:'saw',den:.21,bass:'ost',pad:.05,choir:.09},base:'bronce',fam:'cera'}},
+  lant:[[234,1649],[214,1643],[162,1643],[166,1677],[226,1659],[240,1703]],
+  tabs:[[239,1649,'Marcas de raíz en la piedra del sumidero, bajando. Alguien bajó por aquí agarrándose con algo que no eran manos.'],
+    [176,1643,'Una celda rota, con la tapa de cera reventada desde dentro. En el borde, enredado, un hilo de raíz seco.'],
+    [210,1677,'Celdas tapadas, cientos, en fila. Pegando la oreja se oye algo dentro: nada. Luego, muy despacio, algo que respira.']],
+  carteles:[['← La Galería',227,1643],['↓ La Torre',157,1643],['↓ La Melera',236,1659]],
+  enem:[['f',214,1641],['f',178,1641],['c',165,1643],['f',185,1666],['f',208,1664],['j',226,1659]],
+  vecino:{id:'jalea',name:'Jalea, la colmenera',tx:160,ty:1643,voz:{g:'f',e:'joven'},
+    spec:{e:'cera',cera:'#f4dca0',ropa:'#e8d8b0',ropa2:'#a88850',acc:'',ojo:'#6a4a1a',esc:.78},
+    bark:['(Revuelve un tarro de miel con un palito, muy despacio, para que no haga ruido.) Chsss.','La miel pega un rato. Luego se cuaja. Como todo.','Las celdas de abajo respiran. No se lo digas a nadie.'],
+    lineas(){
+      if(dest.f.te10_fin)return['Las larvas se pegan a las paredes como tú. Lo han aprendido de verte.',
+        'Pira dejó una raíz metida en la tapa de su celda. Sigue creciendo, hacia abajo. Creo que te espera.',
+        'Si bajas, llévate miel. Pega a la ropa, a las paredes y a la gente. Es lo bueno que tiene.'];
+      if(beaten.melera){dest.f.te10_fin=1;return['(Se quita el velo.) Ya no hace falta, ¿verdad? Ya no hay nada que pique.',
+        'La Melera guardaba a todos los que bajaban por el sumidero. Una celda para cada uno, tapada con cera, para que no se gastaran. Decía que fuera de la celda una vela se consume.',
+        'Las celdas se han abierto. Las larvas salen pegadas unas a otras, a gatas, mirándolo todo. Una me ha llamado mamá y le he dicho que no, pero que la acompaño.',
+        'Pira también estuvo en una celda. Una noche, por la mañana, la tapa estaba rota desde dentro y llena de raíces. (Te mira las manos.) Tienes las mismas.',
+        'El montacargas de la Sala sube hasta aquí. Vuelve cuando quieras: aquí ya nadie tapa a nadie.']}
+      if(dest.f.ml10_jal)return['Golpea un panal y rebosa. Los de pared chorrean hacia abajo; los de techo se extienden.',
+        'En la miel fresca te quedas pegada: en la pared puedes volver a saltar, en el techo te quedas colgada. Con ↓ te sueltas. Cuando parpadea, está a punto de cuajarse.',
+        'La Melera vive en el panal grande, colgada del techo de su sala. Por el suelo no se le llega. Por el techo, sí.'];
+      dest.f.ml10_jal=1;return['(Una vela pequeña con un velo de tul por encima del pabilo y las manos pringadas de miel.) ¡No te muevas tanto! Si te mueves mucho, se despiertan.',
+        'Soy Jalea. Cuidaba el colmenar. Bueno… ahora sólo lo miro. Las celdas de abajo están todas tapadas, y la Melera no deja que se abra ninguna.',
+        'Las paredes de aquí son de cera lisa: no hay garra que se agarre. Pero la miel pega: a las paredes, al techo, a ti. Pega un rato y luego se cuaja. Con eso se sube a donde no se llega.',
+        'Se me cayeron tres gotas de jalea real, lo que comen las larvas para crecer. Están por ahí arriba, donde sólo se llega pegada.']}},
+  mision:MB('ml10_jalea','jalea',{t:'La jalea real',cond:()=>ml10Es()&&!!dest.f.ml10_jal,
+    res:'A Jalea se le cayeron tres gotas de jalea real, en sitios a los que sólo se llega pegada a la miel.',
+    of:['Una en lo alto de la Boca, junto a la pared del naciente. Otra colgando sobre el foso de la Galería: desde el techo, un golpe hacia abajo.',
+      'Y la tercera en el techo de la Torre, al poniente. Las gotas no se cuajan nunca: la miel, sí. Date prisa.'],
+    pasos:[{txt:'Coge las tres gotas de jalea real',ok:()=>mlJals()>=3},
+      {txt:'Vuelve con Jalea, a su celda',ok:()=>zone==='La Celda de Jalea'}],
+    cie:['(Las mete en un dedal, una a una.) Tres. Con esto crecen tres larvas. O todas un poquito.',
+      '(Se queda pensando.) La Melera dice que una larva que crece se gasta. Que crecer es empezar a apagarse.',
+      'Yo creo que crecer es otra cosa. ¿Tú qué dices? ¿A quién se la doy?'],
+    q:'Jalea tiene tres gotas de jalea real. ¿Qué le dices?',
+    fin:[['Que la reparta entre todas, un poquito cada una','repartir',{cera:2},120],
+      ['Que se la dé a las más pequeñas, que son las que más la necesitan','pequenas',{ceniza:2},120],
+      ['Que se tome una ella: también está creciendo','ella',{cera:1,faro:1},120,1]]}),
+  etapa:{n:'Tea · Capítulo X',t:'El Colmenar',ep:'«La miel pega un rato. Luego se cuaja. Como todo.»',au:'Jalea',
+    r:'Por el sumidero del Remanso se baja a un colmenar de cera viva, con miel que pega a las paredes y a los techos. La Melera guarda a todo el que baja en una celda tapada. Pira estuvo en una.'},
+  abierto:()=>ml10Es()&&!!dest.f.te9_fin,
+  hecho:()=>!!dest.f.te10_fin,
+  objetivo:()=>ml10Obj(),
+  entra:1});
+function ml10Obj(){
+  if(!dest.f.te9_fin)return null;
+  if(!dest.f.te10_baja)return['En la orilla del naciente del Remanso, el sumidero: baja por él',238,1609];
+  if(!dest.f.ml10_jal)return['Golpea el panal de la pared de la Boca, súbete por la miel y cruza la Galería colgada del techo',160,1643];
+  if(!beaten.melera)return['Baja por la Celda a la Torre, súbete por la chimenea de miel y sigue por el techo hasta el Paso de la Reina',236,1703];
+  if(!dest.f.te10_fin)return['Sube en el montacargas de la Sala y vuelve con Jalea, a su celda',160,1643];
+  return null}
+{const H=HILOS.tea;if(H){const o0=H.objetivo;H.id='tea10';H.etapas=[...(H.etapas||[]),'cap_te10'];H.vecinos=[...(H.vecinos||[]),'jalea'];
+  H.hecho=()=>!!dest.f.te10_fin;H.objetivo=function(){const r=o0?o0.apply(this,arguments):null;return r||ml10Obj()}}}
+if(typeof VECP!=='undefined')VECP.jalea={cuerpo:'mono',tocado:'velo',pelo:'#e0b060',marca:['pecas'],cejas:'alegre',boca:'o',
+  acc:'',extra:'delantal',edad:'joven',gesto:'remover',react:'esconde',habla:'timido'};
+// el sumidero del fondo del Remanso: un remolino pequeño que baja
+BAJ_DIB.sumidero=function(X,Y){ctx.save();ctx.fillStyle='#0a0c10';ctx.beginPath();ctx.ellipse(X,Y+2,22,6,0,0,TAU);ctx.fill();
+  ctx.strokeStyle='rgba(240,200,110,.55)';ctx.lineWidth=1.5;for(let i=0;i<3;i++){const a=time*3+i*2.1;ctx.beginPath();ctx.ellipse(X,Y+2,8+i*5,2+i*1.3,0,a,a+3.6);ctx.stroke()}ctx.restore()};
+bajada({id:'te10',x:238,fila:1610,a:[236,1650],abierta:()=>ml10Es()&&!!dest.f.te9_fin,texto:'bajar por el sumidero',dib:BAJ_DIB.sumidero,son:'dash',
+  llegar(){dest.f.te10_baja=1},aviso:['El Colmenar','Donde no se gasta nada']});
+bajada({id:'te10s',x:241,fila:1650,a:[238,1610],abierta:()=>ml10Es()&&!!dest.f.te10_baja,texto:'subir al Remanso',dib:BAJ_DIB.raiz});
+bajada({id:'te10m',x:163,fila:1704,a:[166,1644],abierta:()=>ml10Es()&&!!beaten.melera,texto:'subir en el montacargas',dib:BAJ_DIB.montacargas,son:'door',
+  aviso:['El montacargas de la Sala','Sube hasta la Celda de Jalea']});
+bajada({id:'te10mb',x:166,fila:1644,a:[163,1704],abierta:()=>ml10Es()&&!!beaten.melera,texto:'bajar en el montacargas a la Sala',dib:BAJ_DIB.montacargas,son:'door'});
+
+/* ---------- la Melera: jefa del capítulo X de Tea ----------
+   Una vela gorda y dorada, de cera blanda, metida en la celda del centro de un panal enorme colgado del techo de su
+   sala. Por el suelo no se le llega: hay que subirse a un pilar por la miel de su pared y cruzar el techo colgada.
+   Mecánicas propias:
+   · la sacudida: cada pocos golpes sacude el panal y tira a quien esté colgada cerca (antes tiembla: hay que soltarse).
+   · la raspa: una espátula de cera barre una franja de miel del techo desde el panal hacia fuera; la deja seca y tira
+     a quien cuelgue de ella.
+   · la celda: un hexágono de cera se cierra alrededor de quien está en el suelo; a golpes se rompe, y si no, le cae
+     encima una gota de cera caliente.
+   · el enjambre: una nube de abejas de cera cruza la sala de pared a pared a la altura de la llama.
+   · las gotas: el panal gotea cera caliente, que deja charcos que queman un rato.
+   · segunda mitad, la cosecha: sella con tapas de cera los panales de un pilar; un rato no sirven.
+   · tercera fase, «¡La miel sube!»: el suelo se llena de miel caliente; hay que estar en alto.
+   Animaciones propias: el panal que tiembla y se balancea, la espátula, las tapas de cera, el enjambre y el hexágono. */
+const MLA={x0:160,x1:236,suelo:1704,techo:1686,cx:198.5,px0:196,px1:200,py1:1692};
+let ML_EN=null,ML_GO=[],ML_CH=[],ML_FL=0;
+const mlPanalCaja=()=>({x:MLA.px0*T,y:MLA.techo*T,w:(MLA.px1-MLA.px0+1)*T,h:(MLA.py1-MLA.techo)*T});
+function mlElegir(b){const dif=ml10Df(),sp=ml10Spd(),J=ml10Llamas();
+  const col=J.filter(l=>l._mlTe&&(l._mlTe.id==='m5'||l._mlTe.id==='m6'));
+  if(col.length&&b.rasCd<=0&&b.colT>=[4,3.5,3][dif]){const P=col[0]._mlTe;b.st='ras_av';b.k=[1.05,.9,.8][dif]/sp;b.rasCd=[4.5,3.8,3.2][dif];b.ras={P,x:P.id==='m5'?MLA.px0:MLA.px1+1,dir:P.id==='m5'?-1:1};
+    sfx(180,.5,'sawtooth',.02,90);return}
+  // el sello nunca encadena: tras cada uno queda un rato libre, y nunca tapa dos veces seguidas la misma columna
+  if(b.f2&&b.cosCd<=0){const l=J[0]||p;let lado=l.x/T<MLA.cx?'i':'d';if(lado===b.cosU)lado=lado==='i'?'d':'i';b.cosU=lado;b.st='cos_av';b.k=[.9,.8,.7][dif]/sp;b.cosCd=[6,7,8][dif]+[7,6,5][dif]+b.k;b.cos=lado;say('La Melera','¡A la cosecha!',1.2);return}
+  const suelo=J.filter(l=>l.onG&&!l._mlP&&!l._mlTe&&l.y+l.h>(MLA.suelo-1.2)*T);
+  if(suelo.length&&b.celCd<=0&&Math.random()<.55){const l=suelo[Math.floor(Math.random()*suelo.length)];b.st='cel_av';b.k=[.95,.85,.72][dif]/sp;b.celCd=[5.5,4.8,4][dif];
+    b.cel={x:l.x+l.w/2,y:l.y+l.h/2};sfx(520,.3,'triangle',.02,700);return}
+  if(b.enjCd<=0&&Math.random()<.6){const l=J[Math.floor(Math.random()*J.length)]||p,dir=l.x/T<MLA.cx?1:-1;b.st='enj_av';b.k=[1,.88,.76][dif]/sp;b.enjCd=[5,4.3,3.6][dif];
+    ML_EN={y:l._mlTe?(1693-.5)*T:l.y+l.h/2,dir,x:dir>0?(MLA.x0-4)*T:(MLA.x1+5)*T,av:1};sfx(140,.9,'sawtooth',.015,150);return}
+  b.st='got_av';b.k=[.85,.75,.65][dif]/sp;const n=[3,4,5][dif]+(b.f3?1:0);
+  const enS=J.filter(l=>!l._mlTe);for(let i=0;i<n;i++){const l=enS[i%Math.max(1,enS.length)],x=i===0&&l?(l.x+l.w/2)/T:rnd(MLA.x0+2,MLA.x1-2);ML_GO.push({x,y:MLA.techo+.3,vy:0,t:0,av:b.k+i*.12,st:'av'})}}
+capJefe('melera',{
+  nombre:'la Melera',voz:{g:'f',e:'mayor'},
+  arena:{gx:237,gy:1698,gh:6,x0:160,x1:236,y0:1686,y1:1704,name:'La Melera del Panal'},
+  intro:['(Una sala ancha y baja. Del techo cuelga un panal enorme, dorado, que gotea despacio. En la celda del centro, una vela gorda y blanda, brillante de miel, con los ojos medio cerrados.)',
+    '¿Otra que baja por el sumidero? Bien. Celdas no faltan.',
+    'Aquí no se gasta nada. Cada una en su celda, tapada con cera, quietecita. Ni se apaga ni se consume. Ni crece, claro. Pero ¿para qué crecer?',
+    '(Abre los ojos del todo.) La de las raíces no quiso quedarse. Rompió la tapa desde dentro. Tú no vas a romper nada: vas a dormir.'],
+  corto:['(El panal gotea.)','Celdas no faltan.'],
+  crear(A){ML_EN=null;ML_GO=[];ML_CH=[];ML_FL=0;for(const P of ML_PAN)if(P.pil){P.on=0;P.sel=0}
+    for(const l of ml10Llamas())l._mlCel=null;
+    return{x:MLA.px0*T,y:MLA.techo*T,w:(MLA.px1-MLA.px0+1)*T,h:(MLA.py1-MLA.techo)*T,max:40,face:-1,st:'espera',k:1.6,ult:'',ventanas:1,muerto:0,
+      rasCd:2,celCd:2.5,enjCd:3,cosCd:3,golpes:0,mece:0,tiem:0}},
+  ia(b,dt){const dif=ml10Df(),sp=ml10Spd(),f2=b.hp<=b.max/2,J=ml10Llamas();b.ventanas=1;
+    if(!b.guia){b.guia=1;if(typeof gtip==='function'&&typeof guideOn==='function'&&guideOn())gtip('boss_melera','Por el suelo no se le llega. Golpea el panal de la pared de un pilar, súbete por la miel y cruza el techo colgada hasta ella.')}
+    if(f2&&!b.f2){b.f2=1;say('La Melera','Ya está bien. Hay que guardar.',2.2);shake=Math.max(shake,5);snd('toll',24)}
+    b.rasCd=Math.max(0,b.rasCd-dt);b.colT=J.some(l=>l._mlTe&&l._mlTe.pil)?(b.colT||0)+dt:0;b.celCd=Math.max(0,b.celCd-dt);b.enjCd=Math.max(0,b.enjCd-dt);b.cosCd=Math.max(0,b.cosCd-dt);b.mece+=dt;
+    mlEnjambre(b,dt);mlGotas(b,dt);mlCelda(b,dt);mlRiada(b,dt);
+    // golpes al panal
+    for(const l of J){const hb=ml10Caja(l);if(!hb||!ov(hb,mlPanalCaja())||l._mlG>time||b.st==='sac')continue;l._mlG=time+.3;b.hp-=[3,2.8,2.6][dif];b.fl=.15;b.golpes++;
+      snd('hit',true);shake=Math.max(shake,4);burst(hb.x+hb.w/2,hb.y+hb.h/2,'#f0b040',14,200);if(b.hp<=0){killBoss();return}
+      if(b.golpes>=[5,4,4][dif]&&b.st!=='sac_av'){b.st='sac_av';b.k=[.75,.62,.55][dif]/sp;b.golpes=0;sfx(90,.6,'sawtooth',.03,60)}}
+    if(b.st==='espera'){b.k-=dt;if(b.k<=0)mlElegir(b)}
+    else if(b.st==='sac_av'){b.k-=dt;b.tiem=1;if(b.k<=0){b.st='sac';b.k=.45;shake=Math.max(shake,8);snd('toll',20);
+        for(const l of J){if(!l._mlTe)continue;const d=Math.abs(l.x+l.w/2-MLA.cx*T)/T;if(d<6){l._mlTe=null;l._mlSuelta=time+.6;l.vy=200;if(d<4.5)ml10Danar(l,MLA.cx*T,'la sacudida')}}}}
+    else if(b.st==='sac'){b.k-=dt;b.tiem=0;if(b.k<=0){b.st='espera';b.k=[.9,.8,.7][dif]/sp}}
+    else if(b.st==='ras_av'){b.k-=dt;if(b.k<=0){b.st='ras'}}
+    else if(b.st==='ras'){const R=b.ras,P=R.P;R.x+=R.dir*[20,23,26][dif]*sp*dt;
+      if(P.on){if(R.dir<0)P.b=Math.min(P.b,R.x);else P.a=Math.max(P.a,R.x);if(P.b<=P.a+.2){P.on=0;P.seca=2.5}}
+      for(const l of J){if(l._mlTe!==P)continue;const cx=(l.x+l.w/2)/T;if(R.dir<0?cx>=R.x-.6:cx<=R.x+.6){l._mlTe=null;l._mlSuelta=time+.5;ml10Danar(l,R.x*T,'la raspa')}}
+      if(R.x<P.x0-1||R.x>P.x1+2){b.ras=null;b.st='espera';b.k=[.8,.7,.6][dif]/sp}}
+    else if(b.st==='cos_av'){b.k-=dt;if(b.k<=0){for(const P of ML_PAN)if(P.pil===b.cos){P.sel=[6,7,8][dif];if(P.on){P.on=0;P.seca=2.5}}
+        for(const l of J)if((l._mlP&&l._mlP.pil===b.cos)||(l._mlTe&&l._mlTe.pil===b.cos)){l._mlP=l._mlTe=null;l._mlSuelta=time+.4}
+        snd('door');b.st='espera';b.k=[1,.9,.8][dif]/sp}}
+    else if(b.st==='cel_av'){b.k-=dt;if(b.k<=0){const C=b.cel;for(const l of J){const dx=l.x+l.w/2-C.x,dy=l.y+l.h/2-C.y;
+          if(Math.hypot(dx,dy)<1.5*T&&!l._mlCel)l._mlCel={on:1,x:C.x,y:C.y,hp:[3,3,4][dif],t:[2.8,2.5,2.2][dif],lx:l.x,ly:l.y}}
+        ML_CH.push({x:C.x,y:C.y,t:0,rota:1});b.cel=null;b.st='espera';b.k=[.8,.7,.6][dif]/sp}}
+    else if(b.st==='enj_av'){b.k-=dt;if(b.k<=0){if(ML_EN)ML_EN.av=0;b.st='espera';b.k=[1.1,.95,.8][dif]/sp}}
+    else if(b.st==='got_av'){b.k-=dt;if(b.k<=0){b.st='espera';b.k=[1,.9,.75][dif]/sp}}},
+  muere(b,dt){b.muerto+=dt;b.st='muere';ML_EN=null;ML_GO=[];ML_FL=Math.max(0,ML_FL-dt);for(const l of ml10Llamas())l._mlCel=null},
+  limpiar(b){ML_EN=null;ML_GO=[];ML_CH=[];ML_FL=0;for(const P of ML_PAN)if(P.pil)P.sel=0;for(const l of ml10Llamas()){l._mlCel=null;l._mlTe=null;l._mlP=null}},
+  fin(b){this.limpiar(b);if(typeof ambarSoltar==='function')ambarSoltar(MLA.cx*T,(MLA.suelo-3)*T,50);
+    startTalk('La Melera',['(El panal se agrieta de arriba abajo. La miel empieza a correr por todas partes, despacio, hacia el suelo.)',
+      'Las celdas… se abren. Se abren todas a la vez.',
+      '(Escucha.) Se mueven. Las larvas se mueven. Hacía tanto que no las oía moverse.',
+      'La de las raíces me lo dijo, antes de romper la tapa: que una vela tapada no está guardada, que está esperando a apagarse. No la creí.',
+      '(Cierra los ojos.) El montacargas sube a la celda de la pequeña. Dile que puede entrar. Que aquí ya no tapa nadie a nadie.'],
+      ()=>{flash=.5;say('Tea · Capítulo X','Se abre el montacargas a la Celda de Jalea. Jalea querrá saberlo',5);saveGame()})},
+  dibujar(b){mlDibJefe(b)},
+  encima(b){}
+});
+function mlEnjambre(b,dt){const E=ML_EN;if(!E)return;if(E.av)return;const v=[15,17,19][ml10Df()]*T*ml10Spd();E.x+=E.dir*v*dt;const len=5*T;
+  for(const l of ml10Llamas()){const x0=E.dir>0?E.x-len:E.x,x1=E.dir>0?E.x:E.x+len;if(l.x+l.w>x0&&l.x<x1&&Math.abs(l.y+l.h/2-E.y)<l.h/2+14)ml10Danar(l,E.x,'el enjambre')}
+  if(E.x<(MLA.x0-8)*T||E.x>(MLA.x1+9)*T)ML_EN=null}
+function mlGotas(b,dt){const J=ml10Llamas();for(const G of ML_GO){G.t+=dt;if(G.st==='av'){if(G.t>=G.av){G.st='cae'}continue}
+    if(G.st==='cae'){G.vy+=1700*dt;G.y+=G.vy*dt/T;for(const l of J)if(Math.abs(l.x+l.w/2-G.x*T)<l.w/2+8&&G.y*T>l.y&&G.y*T<l.y+l.h+10){ml10Danar(l,G.x*T,'una gota');G.fin=1}
+      const s=G.y>=MLA.suelo-ML_FL-.1;if(s&&!G.fin){G.st='charco';G.t=0;G.y=MLA.suelo-ML_FL;burst(G.x*T,G.y*T-2,'#f0a020',10,140);sfx(160,.08,'noise',.02,100)}}
+    else if(G.st==='charco'){if(G.t>2.6)G.fin=1;for(const l of J)if(l.onG&&Math.abs(l.x+l.w/2-G.x*T)<.9*T&&Math.abs(l.y+l.h-G.y*T)<10)ml10Danar(l,G.x*T,'un charco de cera')}}
+  ML_GO=ML_GO.filter(G=>!G.fin)}
+function mlCelda(b,dt){const dif=ml10Df();for(const l of ml10Llamas()){const C=l._mlCel;if(!C)continue;
+    l.x=C.lx;l.y=C.ly;l.vy=0;if(l.vx!=null)l.vx=0;C.t-=dt;
+    if(l.atk>0){if(!l._mlCA){l._mlCA=1;C.hp--;sfx(700,.06,'square',.02,500);burst(C.x,C.y,'#f4e0a0',6,100)}}else l._mlCA=0;
+    for(const q of ml10Llamas()){if(q===l)continue;const hb=ml10Caja(q);if(hb&&ov(hb,{x:C.x-T*1.3,y:C.y-T*1.3,w:T*2.6,h:T*2.6})&&!q._mlCB){q._mlCB=1;C.hp--}if(!(q.atk>0))q._mlCB=0}
+    if(C.hp<=0){l._mlCel=null;snd('chime');burst(C.x,C.y,'#f4e0a0',18,200);continue}
+    if(C.t<=0){l._mlCel=null;ml10Danar(l,C.x,'la celda');burst(C.x,C.y,'#f0a020',18,200)}
+    if(l===p)ml10Aviso('ml10_celda','La celda','Rómpela a golpes de aguja antes de que le caiga encima la cera caliente.',4)}
+  for(const H of ML_CH){H.t+=dt;if(H.t>.5)H.fin=1}ML_CH=ML_CH.filter(H=>!H.fin)}
+function mlRiada(b,dt){const meta=b.f3?2:0;ML_FL+=Math.sign(meta-ML_FL)*Math.min(Math.abs(meta-ML_FL),dt*.5);if(ML_FL<.05)return;
+  const top=(MLA.suelo-ML_FL)*T;for(const l of ml10Llamas()){if(l._mlP||l._mlTe)continue;if(l.y+l.h>top+4&&l.x/T>MLA.x0-1&&l.x/T<MLA.x1){l._mlFl=(l._mlFl||0)-dt;if(l._mlFl<=0){l._mlFl=1.1;ml10Danar(l,l.x+l.w/2,'la miel caliente')}}else l._mlFl=0}}
+if(typeof F3C!=='undefined'){
+  F3_DICE.melera=['«¡La miel sube!»','El suelo se llena de miel caliente: hay que estar en alto'];
+  F3C.melera={
+    entra(b){shake=Math.max(shake,7);snd('toll',26);say('La Melera','¡Todas a su celda! ¡La miel sube!',2.2)},
+    paso(b,dt){},
+    limpiar(b){ML_FL=0},
+    dibujar(b){}}}
+{const f0=strike;strike=function(e,isBoss){const b=boss;if(isBoss&&b&&b===e&&b.kind==='melera')return false;return f0.apply(this,arguments)}}
+function mlHex(cx,cy,r,rel,trazo){ctx.beginPath();for(let i=0;i<6;i++){const a=i*TAU/6+TAU/12;ctx.lineTo(cx+Math.cos(a)*r,cy+Math.sin(a)*r)}ctx.closePath();if(rel)ctx.fill();if(trazo)ctx.stroke()}
+function mlDibJefe(b){ctx.save();const dif=ml10Df(),muerto=b.st==='muere';
+  // la riada de miel caliente
+  if(ML_FL>.05){const top=(MLA.suelo-ML_FL)*T;ctx.fillStyle='rgba(230,140,20,.75)';ctx.fillRect(MLA.x0*T,top,(MLA.x1-MLA.x0+1)*T,MLA.suelo*T-top);
+    ctx.fillStyle='rgba(255,210,120,.6)';for(let x=MLA.x0*T;x<(MLA.x1+1)*T;x+=18)ctx.fillRect(x,top+Math.sin(time*3+x*.05)*2,10,2)}
+  // el panal grande, que se mece y tiembla
+  const tb=(b.st==='sac_av'?Math.sin(time*60)*3:0)+(muerto?Math.sin(time*20)*2:0),rot=Math.sin(b.mece*1.2)*.03;
+  ctx.save();ctx.translate(MLA.cx*T+tb,MLA.techo*T);ctx.rotate(rot);if(muerto)ctx.globalAlpha=Math.max(0,1-b.muerto*.25);
+  const W=(MLA.px1-MLA.px0+1)*T,Hh=(MLA.py1-MLA.techo)*T;ctx.fillStyle='#8a5a14';ctx.beginPath();ctx.ellipse(0,Hh*.45,W*.62,Hh*.55,0,0,TAU);ctx.fill();
+  ctx.strokeStyle='#5a3808';ctx.lineWidth=1.5;for(let j=0;j<5;j++)for(let i=-3;i<=3;i++){const x=i*17+(j%2?8.5:0),y=18+j*30;if(Math.abs(x)/(W*.58)+Math.abs(y-Hh*.45)/(Hh*.5)>1.1)continue;
+    ctx.fillStyle=(i+j)%3?'#d89628':'#f0b040';mlHex(x,y,9.5,1,1)}
+  // ella, en la celda del centro
+  ctx.save();if(b.fl>0)ctx.filter='brightness(1.7)';const cy=Hh*.5;ctx.fillStyle='#5a3808';mlHex(0,cy,26,1,0);
+  const g=ctx.createRadialGradient(-6,cy-8,4,0,cy,24);g.addColorStop(0,'#fff0b0');g.addColorStop(1,'#d89020');ctx.fillStyle=g;ctx.beginPath();ctx.ellipse(0,cy+4,18,20,0,0,TAU);ctx.fill();
+  const ab=b.st==='ras_av'||b.st==='cel_av'||b.st==='cos_av'?1:.35;ctx.fillStyle='#3a2208';ctx.beginPath();ctx.ellipse(-7,cy,3.5,3.5*ab,0,0,TAU);ctx.ellipse(7,cy,3.5,3.5*ab,0,0,TAU);ctx.fill();
+  ctx.strokeStyle='#3a2208';ctx.lineWidth=2;ctx.beginPath();if(b.st==='sac_av'||b.st==='sac')ctx.ellipse(0,cy+11,4,3,0,0,TAU);else ctx.arc(0,cy+8,5,.2,Math.PI-.2);ctx.stroke();
+  ctx.globalCompositeOperation='lighter';glow(0,cy-22,14,'#ffe0a0',.5);ctx.globalCompositeOperation='source-over';ctx.fillStyle='#fff6d8';ctx.beginPath();ctx.ellipse(0,cy-24,3,6+Math.sin(time*10),0,0,TAU);ctx.fill();
+  ctx.restore();ctx.restore();
+  // la espátula: el aviso (la franja tiembla y gotea) y la pasada
+  if(b.st==='ras_av'&&b.ras){const P=b.ras.P,yf=(P.y+1)*T;ctx.fillStyle=`rgba(255,240,200,${.25+.25*Math.sin(time*18)})`;ctx.fillRect(P.x0*T,yf,(P.x1-P.x0+1)*T,10)}
+  if(b.st==='ras'&&b.ras){const R=b.ras,X=R.x*T,yf=(R.P.y+1)*T;ctx.save();ctx.translate(X,yf);ctx.fillStyle='#e8d8b0';ctx.fillRect(-R.dir*4-3,0,6,26);ctx.fillStyle='#8a6a3a';ctx.fillRect(-R.dir*4-14*(R.dir<0?-1:1)-1,20,14,5);ctx.restore()}
+  // las tapas de la cosecha: abejas de cera que vuelan al pilar
+  if(b.st==='cos_av'){const xs=b.cos==='i'?185.5:211.5;for(let i=0;i<5;i++){const k=1-b.k/.9,X=(MLA.cx+(xs-MLA.cx)*k)*T+Math.sin(time*20+i)*8,Y=(MLA.techo+3+i*1.4)*T;ctx.fillStyle='#f4e0a0';ctx.beginPath();ctx.ellipse(X,Y,5,3.5,0,0,TAU);ctx.fill()}}
+  // el hexágono de la celda
+  if(b.st==='cel_av'&&b.cel){const k=1-b.k/[.95,.85,.72][dif];ctx.strokeStyle=`rgba(244,224,160,${.3+.6*k})`;ctx.lineWidth=2+k*3;ctx.setLineDash([6,5]);mlHex(b.cel.x,b.cel.y,1.5*T*(1.4-.4*k),0,1);ctx.setLineDash([])}
+  for(const l of ml10Llamas()){const C=l._mlCel;if(!C)continue;ctx.fillStyle='rgba(240,190,80,.35)';ctx.strokeStyle='#c88a28';ctx.lineWidth=4;mlHex(C.x,C.y,1.3*T,1,1);
+    ctx.strokeStyle='rgba(90,56,8,.7)';ctx.lineWidth=2;for(let i=0;i<3-C.hp+1&&i<3;i++){ctx.beginPath();ctx.moveTo(C.x-10+i*9,C.y-20);ctx.lineTo(C.x-4+i*9,C.y+16);ctx.stroke()}
+    const gy=C.y-1.3*T-20-(C.t)*20;ctx.fillStyle='#f0a020';ctx.beginPath();ctx.ellipse(C.x,gy,5,7,0,0,TAU);ctx.fill()}
+  // el enjambre: el aviso en la pared y la nube
+  if(ML_EN){const E=ML_EN;if(E.av){const xw=E.dir>0?MLA.x0*T:(MLA.x1+1)*T;ctx.strokeStyle=`rgba(255,220,140,${.3+.3*Math.sin(time*25)})`;ctx.setLineDash([10,8]);ctx.beginPath();ctx.moveTo(xw,E.y);ctx.lineTo(xw+E.dir*8*T,E.y);ctx.stroke();ctx.setLineDash([])}
+    else{for(let i=0;i<22;i++){const X=E.x-E.dir*((i*37)%(5*T))+Math.sin(time*30+i)*4,Y=E.y+Math.sin(time*17+i*2.3)*12;ctx.fillStyle='#f4c040';ctx.beginPath();ctx.ellipse(X,Y,4,3,0,0,TAU);ctx.fill();
+        ctx.fillStyle='rgba(255,255,255,.5)';ctx.fillRect(X-2,Y-5,3,2)}}}
+  // las gotas
+  for(const G of ML_GO){const X=G.x*T,Y=G.y*T;if(G.st==='av'){const k=G.t/G.av;ctx.fillStyle='#f0a020';ctx.beginPath();ctx.ellipse(X,MLA.techo*T+4+k*6,2+k*4,3+k*6,0,0,TAU);ctx.fill()}
+    else if(G.st==='cae'){ctx.fillStyle='#f0a020';ctx.beginPath();ctx.ellipse(X,Y,5,8,0,0,TAU);ctx.fill()}
+    else{ctx.fillStyle=`rgba(240,150,30,${Math.min(1,(2.6-G.t)*1.2)})`;ctx.beginPath();ctx.ellipse(X,Y-2,.9*T,5,0,0,TAU);ctx.fill()}}
+  ctx.restore()}
+alaCamara('k_tea_10#3',function(){if(!(boss&&boss.alive&&boss.kind==='melera'))return;cam.y=Math.max((MLA.techo-1)*T,Math.min((MLA.suelo+1)*T-VH,p.y+p.h/2-VH*.5));
+  // el panal siempre a la vista: la cámara se reparte entre la llama y el panal
+  const px=p.x+p.w/2,bx=MLA.cx*T,m=150;let cx=px*.55+bx*.45-VW/2;cx=Math.max(px-VW+m,Math.min(px-m,cx));cam.x=Math.max((MLA.x0-1)*T,Math.min((MLA.x1+6)*T-VW,cx))});
 /* ---------- Historia de Tea · Capítulo III: La Turbera ----------
    Desde la Casa de Turba, una raíz vieja se hunde en la tierra; Tea baja agarrada a ella hasta la Turbera: los cortes de
    donde la Raíz sacaba la turba que secaba y mandaba a los hornos de la Ceniza. Por aquí pasaban los carros de turba

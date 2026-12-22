@@ -15,6 +15,15 @@ Las versiones para descargar están en [Releases](https://github.com/ComandersX/
 
 Cambios que ya se pueden probar en la web y que entrarán en la próxima versión para Windows y móvil.
 
+**Cambiado (el motor por dentro, fase 4: movimiento suave)**
+- Los menús (pausa, mapa, inventario, cuaderno, opciones, armario…) aparecen y se van con un fundido corto en vez de golpe.
+- La barra del guardián baja al momento con cada golpe y deja un rastro claro que se va apagando detrás: se ve de un vistazo cuánto le ha quitado el último golpe. Si se cura, la barra sube poco a poco.
+- El orbe de brillo se llena y se vacía poco a poco en vez de a saltos.
+- Las sacudidas de la cámara son un temblor suave en vez de saltos al azar en cada imagen, que en pantallas de 120 o 144 Hz se veían como un parpadeo. Si el sistema pide «menos movimiento», tiemblan menos.
+- En pantallas de más de 60 Hz, la mascota también se dibuja entre paso y paso, como ya hacían el personaje, los enemigos y el guardián. Ahora sólo se calcula para los enemigos cercanos (6 en vez de más de 400), y un objeto que salía dos veces en la lista ya no se queda medio paso movido.
+- Los dibujos propios de los capítulos I a III se alinean al píxel de la pantalla, igual que el mapa, y ya no se mueven medio píxel respecto a él.
+- Para los capítulos nuevos hay curvas y suavizados comunes (suavizar, rastroBaja, desdeCambio, temblor, EASE), que van con el reloj de la pantalla y no cambian nada de la partida.
+
 **Cambiado (el motor por dentro, fase 3: ganchos)**
 - Lo que cada capítulo hace en cada paso del juego, al construir el mapa o al colocar la cámara ya no se mete como una capa más alrededor de las anteriores (había más de 70 una dentro de otra): ahora cada capítulo se apunta en una lista con su nombre y se llama en orden. Si uno falla, se apunta en el registro de fallos y los demás siguen funcionando; antes un fallo podía cortar todo lo que iba por fuera.
 - Lo que los capítulos dibujan detrás o delante de los enemigos va en las capas de dibujo de la fase 1.

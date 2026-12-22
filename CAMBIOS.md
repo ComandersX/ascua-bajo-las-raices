@@ -15,6 +15,31 @@ Las versiones para descargar están en [Releases](https://github.com/ComandersX/
 
 Cambios que ya se pueden probar en la web y que entrarán en la próxima versión para Windows y móvil.
 
+**Añadido (capítulo XIX de la historia principal: El Trastero de las Ausentes)**
+- Al vencer a la Adormidera se abre una trampilla en el suelo de La Alcoba. Debajo está el trastero donde se apilan las cosas de las velas de la lista: sus baúles bajaron con un resguardo atado al asa, y alguien los sube otra vez, uno a uno, para vestir a los dobles de arriba.
+- Mecánica propia, los bultos: los baúles se empujan andando contra ellos y caen si no tienen nada debajo, y las maletas salen deslizando de un golpe de aguja hasta que topan con algo. Sirven para rellenar fosos de pinchos, pisar básculas que abren puertas y bajar por huecos por donde una llama no pasa. Una campanilla devuelve los bultos de cada sala a su sitio.
+- Nueve zonas, cada una con su música: de El Montacargas de Bultos y La Recepción de Bultos, por El Pasillo de las Maletas, El Pozo de los Armarios, La Ventanilla de Devolución, La Montaña de Muebles y El Pasillo de los Lotes, hasta La Escalera de los Lotes y La Sala de Subastas.
+- Resguardo, el que firma los recibos, tiene su misión.
+- El Ropavejero, jefe nuevo con su música. Va tan acolchado con abrigos ajenos que la aguja no le hace nada: sólo le duele un bulto que le caiga encima, y con el bulto en la cabeza se queda mareado y entonces sí. Subasta lotes que caen del techo y se quedan para empujarlos, voltea el saco a ras de suelo, te engancha del cuello con el bastón y sacude la estantería en la que te subas.
+- Al vencerlo se abren dos trampillas que hacen de atajo hasta La Ventanilla.
+
+**Añadido (historia de Pavesa, capítulo VII: La Línea de Garruchas)**
+- Se baja desde el fondo del Pozo de la Mecha, al acabar el capítulo VI de Pavesa.
+- Mecánica propia, las garruchas: ruedas que corren por cables tendidos. Al golpear un torno, cruje un momento y el cable se inclina unos segundos antes de volver a su sitio; la garrucha rueda siempre hacia el lado bajo. Se agarra el asa en el aire, se suelta saltando y colgada se puede pegar. Un golpe al torno con el cable inclinado lo devuelve enseguida.
+- Seis zonas, cada una con su música: La Estación de Arriba, El Tendido, La Caseta de la Recadera, Los Contrapesos, El Pozo del Montacargas y La Oficina de Lacre. En Los Contrapesos hay una cortina de chispas que se enciende a ratos.
+- La Recadera tiene su misión: tirar tres sacas de correo colgada de la garrucha. Entre ellas va una carta de Centella.
+- La Lacradora, jefa nueva con su música. Sólo le duele la aguja de quien pasa colgado de la garrucha por delante de ella; a pie, rebota. Devuelve la garrucha si llega rápida y de frente, tacha con tinta a ras de suelo o a la altura del cable, lacra el cable con una gota que la para, sella delante de ella y, en la segunda mitad, lanza un sobre que vuelve. Al final caen cartas ardiendo con huecos.
+- Al vencerla se abre un montacargas que sube hasta la Caseta.
+
+**Añadido (historia de Tea, capítulo VII: El Mantillo)**
+- Se baja por una grieta del Invernadero Ciego, al acabar el capítulo VI de Tea.
+- Mecánica propia, los nudos del micelio: un golpe a un nudo manda un latido por sus hilos y, a su paso, brotan setas que se pisan. Se pudren en el mismo orden en que brotaron, así que hay que ir con el latido. Por los hilos que suben por las paredes, las setas son escalones.
+- Seis zonas, cada una con su música: La Boca del Mantillo, El Corro, El Rescoldo de Yesca, Las Láminas, La Galería de los Nudos y La Cuna del Micelio.
+- Yesca, la que guarda el calor del mantillo, tiene su misión: encontrar las tres etiquetas de barro que Pira dejó donde la red sube por las paredes.
+- La Micelia, jefa nueva con su música. Sale por los nudos de la Cuna y la aguja se le hunde sin hacerle nada: hay que golpear otro nudo unido al suyo para que el latido le llegue por el hilo y se abra entera. Hace brotar el corro de brujas en anillos, saca un látigo de hifa a ras de suelo, suelta una esporada que te sigue y viaja por los hilos para reventar la tierra al salir. En la segunda mitad pudre el hilo más corto que llega a su nudo, y al final siembra brotes que hay que cortar antes de que revienten.
+- Al vencerla se abre una raíz que sube hasta el Rescoldo.
+- Los tres capítulos tienen sus voces grabadas.
+
 ## 1.22.1 · El móvil sin saturar — 21-12-2026
 
 > Sólo para Android y la web. Windows sigue en la 1.22.0 y recibe estos cambios en la próxima versión.

@@ -158,7 +158,7 @@ footer{color:#5d6a7c;font-size:14px;margin-top:18px}
 <script>
 {
 const cv=document.getElementById('c'),ctx=cv.getContext('2d',{alpha:false});
-const VW=960,VH=540,T=32,W=300,H=1260,OCU_H0=185,MAZ_Y0=1218;
+const VW=960,VH=540,T=32,W=300,H=1424,OCU_H0=185,MAZ_Y0=1382;
 const MOVIL=matchMedia('(pointer:coarse)').matches;
 if(MOVIL)document.body.classList.add('movil');
 let RS=1,hiRes=true;try{if(localStorage.getItem('ascua-nitidez')==='0')hiRes=false}catch(e){}
@@ -4643,11 +4643,24 @@ function avisoIconoEn(m,yT,ySub){
        lanza en arco; su nube te duerme y dormida las almohadas te suben), el despertador (si te acercas dormida le da
        cuerda y todas despiertan), las ovejas (despierta embisten, dormida son nubes que se pisan) y, en la segunda
        mitad, la manta (una colcha cae sobre media sala).
+     · el Ropavejero (cap. XIX, principal): un cirio gordo con tres abrigos, chistera y saco; la aguja no le hace nada
+       hasta que un bulto empujado desde una estantería le cae en la cabeza y lo marea. La subasta (canta lotes que caen
+       del techo y se quedan de bultos), el saco a ras de suelo, el gancho del bastón que te arrastra, la sacudida de la
+       estantería donde estás (agarra la pata y no se mueve: el momento de tirarle un bulto) y, en la tercera fase, el
+       martillo de subastas que rebota de pared a pared y empuja los bultos.
    En las ramas de Pavesa y de Tea:
      · el Bengalero (Pavesa VI): tira carcasas de mortero desde un tablado; se le pega con sus propias bengalas, y sólo
        la del color de la carga que tiene en la boca del mortero se la revienta (las demás las aparta con el botafuego).
      · la Cuscuta (Tea VI): un capullo colgado de hilos que sólo se abre para chupar la luz de un farolillo encendido;
-       el látigo, las semillas, el polen y, al final, los farolillos mecidos que golpean al pasar. */
+       el látigo, las semillas, el polen y, al final, los farolillos mecidos que golpean al pasar.
+     · la Lacradora (Pavesa VII): sólo le duele la aguja de quien pasa colgado de la garrucha del cable de la oficina; a
+       pie rebota («¡lacrada!»). Devuelve la garrucha si llega rápida y de frente, tacha con tinta a ras de suelo o a la
+       altura del cable, lacra el cable con una gota que para la garrucha, sella delante de ella y, en la segunda mitad,
+       lanza un sobre que vuelve; al final caen cartas ardiendo con huecos.
+     · la Micelia (Tea VII): sale por los nudos de la red de la Cuna; sólo se abre (y sólo entonces le duele) si le llega
+       por un hilo el latido de otro nudo golpeado. El corro de brujas en anillos, el látigo de hifa a ras de suelo, la
+       esporada que te sigue, el trasplante por un hilo que revienta la tierra al salir, los hilos podridos en la segunda
+       mitad y, al final, brotes que hay que cortar antes de que revienten en esporas. */
 const CAPS=[];
 const capEn=(C,z)=>C.zonas.some(q=>q[0]===z);
 const capZona=id=>{const C=CAPS.find(c=>c.id===id);return!!(C&&capEn(C,zone))};
@@ -26031,6 +26044,465 @@ function adDibInc(x,y,s,mano){ctx.save();ctx.translate(x,y);ctx.scale(s,s);
   ctx.fillStyle='#8a6a2a';ctx.fillRect(-2,-12,4,4);
   ctx.globalAlpha=.6;ctx.fillStyle='#e8b8d8';for(let k=0;k<3;k++){const t=(time*.9+k*.33)%1;ctx.beginPath();ctx.arc(Math.sin(t*6+k)*4,-10-t*18,3+t*5,0,TAU);ctx.fill()}
   ctx.restore()}
+/* ---------- Capítulo XIX: El Trastero de las Ausentes ----------
+   Las de la lista bajaban dormidas en carretillas; sus cosas, no. Sus cosas bajaban en baúles, con un resguardo
+   atado al asa, y se apilaban aquí, debajo de la alcoba de la Adormidera. Luego alguien las subía otra vez, de una
+   en una: al doble que ocupaba cada ventana le hacía falta su ropa, sus anteojos y su manera de colgar el abrigo.
+   Ese alguien es el Ropavejero, que tasa, subasta y vende lo que no es suyo.
+   Región nueva: x 110–296, filas 1212–1297 (H 1218→1382, con la franja de abajo para Tea VII). Se entra por una
+   trampilla del suelo de La Alcoba de la Adormidera, que se abre al vencerla. Bajo ella, La Recepción de Bultos,
+   donde vive Resguardo; al oeste, El Pasillo de las Maletas y El Pozo de los Armarios; de ahí, La Ventanilla de
+   Devolución, La Montaña de Muebles y, al fondo, La Sala de Subastas del Ropavejero.
+   Atajo: al vencerlo se abren dos trampillas, del techo de la sala a La Ventanilla.
+   Mecánica propia: los bultos. Los baúles se empujan andando contra ellos (casilla a casilla) y caen si no tienen
+   nada debajo; las maletas, además, salen deslizando de un golpe de aguja hasta que topan con algo. Rellenan fosos
+   de pinchos, pisan básculas que abren puertas y bajan por huecos por donde una llama no puede. Una campanilla
+   devuelve los bultos de cada sala a su sitio. */
+const C19={x0:108,x1:298,y0:1210,y1:1299};
+const c19Jug=()=>typeof jugadores==='function'?jugadores().filter(l=>l&&!l.down):[p];
+const c19Df=()=>Math.max(0,Math.min(2,typeof diff==='number'?diff:1));
+const c19Spd=()=>{try{return D().spd||1}catch(e){return 1}};
+const c19Vis=(x,y,w,h)=>x+w>cam.x-60&&x<cam.x+VW+60&&y+h>cam.y-60&&y<cam.y+VH+60;
+function c19Danar(l,sx,ult){if(!l||l.inv>0)return false;golpeJ=l;if(boss&&boss.kind==='ropavejero')boss.ult=ult||'';return hurt(sx)}
+const c19En=l=>{const x=(l.x+l.w/2)/T,y=(l.y+l.h)/T;return x>C19.x0-2&&x<C19.x1+2&&y>C19.y0-2&&y<C19.y1+2};
+const c19Aqui=()=>c19Jug().some(c19En);
+function c19Aviso(k,t,s,d){if(dest.f[k])return;dest.f[k]=1;say(t,s,d||4.5)}
+function c19Golpea(l,caja){if(!(l.atk>0))return false;const o=p;p=l;let hb=null;try{hb=atkBox()}catch(e){}finally{p=o}return !!hb&&ov(hb,caja)}
+
+/* --- los bultos --- */
+// k: 'baul' (se empuja), 'maleta' (se empuja y, de un golpe, sale deslizando). Su casilla es roca para todo lo
+// demás (se pisa, tapa) y se pinta aparte. 'bajo' guarda lo que había en la casilla (hueco o pinchos).
+const BU=[],BU_CEL=new Map(),BU_OCULTA=new Set(),BU_PASA=new Set();
+let BU_MAPA=null,BU_DEST=null,BU_N=0;
+// los de siempre: [id, tipo, x, fila, sala]
+const BU_INI=[['b1','baul',181,1234,'rec'],['b2','baul',116,1248,'arm'],['b3','baul',120,1248,'arm'],['b4','baul',252,1262,'mon']];
+function buLibre(x,y,B){const n=y*W+x;if(BU_CEL.has(n))return false;const t=map[n];
+  if(!(t===0||t===2||BU_PASA.has(n)))return false;
+  const c={x:x*T+2,y:y*T+2,w:T-4,h:T-4};for(const l of c19Jug())if(ov(l,c))return false;
+  if(boss&&boss.alive&&boss.kind==='ropavejero'&&B&&!B.cayendo&&ov(boss,c))return false;
+  return true}
+function buPon(B,x,y){const n=y*W+x;B.bajo=BU_PASA.has(n)?1:map[n];B.x=x;B.y=y;BU_CEL.set(n,B);BU_OCULTA.add(n);capCelda(x,y,1)}
+function buQuita(B){const n=B.y*W+B.x;if(BU_CEL.get(n)===B){BU_CEL.delete(n);BU_OCULTA.delete(n);capCelda(B.x,B.y,B.bajo==null?0:B.bajo)}}
+function buNuevo(id,k,x,y,sala,tmp){const B={id,k,x,y,x0:x,y0:y,sala,tmp:!!tmp,ox:0,oy:0,des:0,cae:0,pas:0,golpe:0};BU.push(B);buPon(B,x,y);return B}
+function buGuardar(){const o={};for(const B of BU)if(!B.tmp)o[B.id]=[B.k,B.x,B.y,B.sala,B.x0,B.y0];dest.f.c19bu=JSON.stringify(o);dest.f.c19n=BU_N}
+function buCargar(){for(const B of BU.slice())buQuita(B);BU.length=0;BU_CEL.clear();BU_OCULTA.clear();
+  let o=null;try{o=dest.f.c19bu?JSON.parse(dest.f.c19bu):null}catch(e){o=null}BU_N=dest.f.c19n||0;
+  if(o){for(const id in o){const[k,x,y,s,x0,y0]=o[id];const B=buNuevo(id,k,x,y,s);B.x0=x0;B.y0=y0}}
+  else for(const[id,k,x,y,s]of BU_INI)buNuevo(id,k,x,y,s);
+  BU_MAPA=map;BU_DEST=dest}
+function buSync(){if(BU_MAPA!==map||BU_DEST!==dest){buCargar();return}for(const B of BU){const n=B.y*W+B.x;if(map[n]!==1)map[n]=1}}
+// mover un casillero; true si se movió
+function buMover(B,dx,dy){const nx=B.x+dx,ny=B.y+dy;if(!buLibre(nx,ny,B))return false;
+  buQuita(B);buPon(B,nx,ny);B.ox-=dx*T;B.oy-=dy*T;return true}
+// ¿lleva otro bulto encima? (entonces pesa demasiado para empujarlo)
+const buCargado=B=>BU_CEL.has((B.y-1)*W+B.x);
+function buTick(dt){buSync();const dif=c19Df(),J=c19Jug();
+  // los lotes de la subasta son de cartón piedra: se deshacen al rato
+  for(let i=BU.length-1;i>=0;i--){const B=BU[i];if(!B.tmp||B.cayendo||B.des)continue;if(B.vida>1e8&&B.y===RVA.suelo-1)B.vida=[16,14,12][dif];B.vida=(B.vida==null?[16,14,12][dif]:B.vida)-dt;
+    if(B.vida<=0){burst(B.x*T+T/2,B.y*T+T/2,'#a08060',12,140);buQuita(B);BU.splice(i,1)}}
+  for(const B of BU){B.ox*=Math.pow(.0005,dt);B.oy*=Math.pow(.0005,dt);if(Math.abs(B.ox)<.5)B.ox=0;if(Math.abs(B.oy)<.5)B.oy=0;B.golpe=Math.max(0,B.golpe-dt)}
+  // caer
+  for(const B of BU){B.pas=Math.max(0,B.pas-dt);if(B.pas>0)continue;
+    if(buLibre(B.x,B.y+1,B)){B.cayendo=1;B.des=0;B.cae++;const y0=B.y;buMover(B,0,1);B.pas=Math.max(.035,.11-B.cae*.018);
+      if(typeof rvGolpeBulto==='function')rvGolpeBulto(B,y0)}
+    else if(B.cayendo){B.cayendo=0;const n=B.cae;B.cae=0;
+      if(n>=1&&c19Vis(B.x*T,B.y*T,T,T)){sfx(110+Math.random()*30,.18,'square',.03,70);burst(B.x*T+T/2,B.y*T+T,'#8a6a4a',6+n*2,140,-40);if(n>3)shake=Math.max(shake,3)}
+      if(B.bajo===2&&!B.tmp){c19Aviso('c19_relleno','Un bulto en los pinchos','Lo que cae en un foso de pinchos lo tapa: se pisa por encima.',4)}
+      if(!B.tmp)buGuardar()}
+    else if(B.des){// deslizando (las maletas)
+      if(buMover(B,B.des,0)){B.pas=.055;if(Math.random()<.5)parts.push({x:B.x*T+T/2-B.des*14,y:B.y*T+T-2,vx:-B.des*40,vy:-20,life:.3,max:.3,col:'#c8b090',s:2,g:200,add:0})}
+      else{B.des=0;sfx(160,.12,'square',.03,90);if(!B.tmp)buGuardar()}}}
+  // empujar: andando contra un bulto, un rato
+  for(const l of J){const inp=l===p?down:(l.inp||null);if(!inp||!l.onG||l.dash>0){l._buE=0;continue}
+    const d=(inp.r?1:0)-(inp.l?1:0);if(!d){l._buE=0;continue}
+    const cx=Math.floor((d>0?l.x+l.w+3:l.x-3)/T),cy=Math.floor((l.y+l.h-6)/T),B=BU_CEL.get(cy*W+cx);
+    if(!B||B.pas>0||B.cayendo||B.des){l._buE=0;continue}
+    if(buCargado(B)){if(!l._buCg){l._buCg=1;flotar(B.x*T+T/2,B.y*T-6,'pesa mucho','#e8d8c0',11)}l._buE=0;continue}l._buCg=0;
+    l._buE=(l._buE||0)+dt;l.vx=d*40;
+    if(l._buE>=[.2,.24,.28][dif]){l._buE=0;if(buMover(B,d,0)){B.pas=.12;sfx(90,.12,'sawtooth',.02,70);c19Aviso('c19_empuja','Los baúles','Andando contra un baúl, se empuja. Si no tiene nada debajo, cae.',4);if(!B.tmp)buGuardar()}}}
+  // golpear una maleta: sale deslizando hacia donde miras
+  for(const l of J){if(!(l.atk>0))continue;for(const B of BU){if(B.k!=='maleta'||B.des||B.cayendo||B.golpe>0)continue;
+      const c={x:B.x*T+B.ox,y:B.y*T+B.oy,w:T,h:T};if(c19Golpea(l,c)&&l.adir!=='u'&&l.adir!=='d'){B.golpe=.3;B.des=l.face||1;sfx(500,.1,'triangle',.03,260);
+        c19Aviso('c19_maleta','Las maletas','De un golpe, una maleta sale deslizando hasta que topa con algo.',4)}}}}
+function buReinicia(sala){for(const B of BU){if(B.sala!==sala||B.tmp)continue;if(B.x===B.x0&&B.y===B.y0)continue;
+    const n=B.y0*W+B.x0;if(BU_CEL.has(n))continue;buQuita(B);B.des=0;B.cayendo=0;B.cae=0;buPon(B,B.x0,B.y0);B.ox=B.oy=0;burst(B.x0*T+T/2,B.y0*T+T/2,'#e8d8b0',10,120)}
+  buGuardar()}
+// las maletas sueltas de la tolva no vuelven: la campanilla de la sala las quita
+function buQuitaSala(sala,k){for(let i=BU.length-1;i>=0;i--){const B=BU[i];if(B.sala===sala&&B.k===k&&B.bajo!==2){buQuita(B);BU.splice(i,1)}}buGuardar()}
+{const f0=renderChunk;renderChunk=function(){const g=[];for(const n of BU_OCULTA)if(map[n]){g.push([n,map[n]]);map[n]=0}
+  try{return f0.apply(this,arguments)}finally{for(const[n,v]of g)map[n]=v}}}
+{const f0=safeGround;safeGround=function(){const r=f0.apply(this,arguments);if(!r)return r;const ty=Math.floor((p.y+p.h+1)/T);
+  for(const x of[Math.floor(p.x/T),Math.floor((p.x+p.w)/T)])if(BU_OCULTA.has(ty*W+x))return false;return r}}
+
+/* --- básculas, puertas, la tolva de maletas, las campanillas y los baúles con nombre --- */
+// báscula: pesa si encima hay un bulto o una llama de pie
+const C19BA=[{id:'p1',x:173,y:1234,pu:'d1'},{id:'p2',x:128,y:1260,pu:'d2'},{id:'p3',x:134,y:1260,pu:'d2'},{id:'p4',x:262,y:1277,pu:'d3'}];
+// puertas: celdas que cierran; se abren mientras pesen sus básculas y, una vez cruzadas, se quedan abiertas
+const PU={d1:{r:[159,1233,1,2],fija:'c19_d1',pasa:l=>(l.x+l.w)/T<158.6,dib:'reja'},
+  d2:{r:[140,1257,1,4],fija:'c19_d2',pasa:l=>l.x/T>141.2,dib:'persiana'},
+  d3:{r:[284,1263,2,1],fija:'c19_d3',pasa:l=>(l.y)/T>1264.2,dib:'trampilla'}};
+const baPesa=A=>{const n=A.y*W+A.x;if(BU_CEL.has(n))return true;
+  return c19Jug().some(l=>l.onG&&Math.floor((l.y+l.h+1)/T)===A.y+1&&l.x+l.w>A.x*T+4&&l.x<(A.x+1)*T-4)};
+function puAbierta(k){if(dest.f[PU[k].fija])return true;const L=C19BA.filter(A=>A.pu===k);return L.length&&L.every(baPesa)}
+function puTick(dt){for(const k in PU){const P=PU[k],[x0,y0,w,h]=P.r,ab=puAbierta(k);P.a=P.a==null?(ab?1:0):P.a;
+    if(!dest.f[P.fija]&&ab&&c19Jug().some(P.pasa)){dest.f[P.fija]=1;c19Aviso('c19_fija','Se queda abierta','Una vez cruzada, la puerta se queda abierta.',3)}
+    let libre=true;for(let y=y0;y<y0+h;y++)for(let x=x0;x<x0+w;x++){BU_OCULTA.add(y*W+x);if(!ab){const c={x:x*T,y:y*T,w:T,h:T};if(c19Jug().some(l=>ov(l,c)))libre=false}}
+    if(ab&&P.a<1){P.a=Math.min(1,P.a+dt*3);if(P.a>.5)for(let y=y0;y<y0+h;y++)for(let x=x0;x<x0+w;x++)if(get(x,y)===1&&!BU_CEL.has(y*W+x))capCelda(x,y,0);if(!P.son){P.son=1;sfx(240,.3,'sawtooth',.03,320)}}
+    else if(!ab&&P.a>0&&libre){P.a=Math.max(0,P.a-dt*4);P.son=0;if(P.a<.5)for(let y=y0;y<y0+h;y++)for(let x=x0;x<x0+w;x++)if(get(x,y)!==1)capCelda(x,y,1)}
+    else if(!ab&&P.a<=0)for(let y=y0;y<y0+h;y++)for(let x=x0;x<x0+w;x++)if(get(x,y)!==1)capCelda(x,y,1)}}
+// la tolva: un tirador que, de un golpe, deja caer una maleta por la trampilla del techo
+const TOL={x:147,y:1234,tx:152,ty:1233,sala:'mal',cd:0};
+// las campanillas: devuelven los bultos de su sala
+const CAMP=[{x:210,y:1234,sala:'rec'},{x:111,y:1260,sala:'arm'},{x:154,y:1234,sala:'mal',quita:'maleta'},{x:239,y:1262,sala:'mon'}];
+// los baúles con nombre (para la misión): se abren de un golpe
+const NB=[{id:'candelilla',x:124,y:1234,t:'Candelilla',o:'unos zapatitos de charol, sin estrenar'},
+  {id:'cabo',x:111,y:1248,t:'Sr. Cabo',o:'una gorra de cabo de vela, con la visera rota'},
+  {id:'lumbrera',x:294,y:1262,t:'Lumbrera',o:'unos anteojos de leer, con una patilla atada con hilo'}];
+const c19Nb=()=>NB.filter(N=>dest.f['c19_nb_'+N.id]).length;
+function c19Objetos(dt){const J=c19Jug();
+  TOL.cd=Math.max(0,TOL.cd-dt);
+  for(const l of J){if(TOL.cd<=0&&c19Golpea(l,{x:TOL.tx*T+6,y:TOL.ty*T,w:20,h:T})){TOL.cd=.6;
+      if(buLibre(TOL.x,TOL.y,null)){BU_N++;const B=buNuevo('m'+BU_N,'maleta',TOL.x,TOL.y,'mal');B.oy=-T;sfx(320,.2,'triangle',.03,200);buGuardar()}
+      else sfx(140,.1,'square',.02,100)}
+    for(const C of CAMP){if(C.cd>0)continue;
+      if(c19Golpea(l,{x:C.x*T+4,y:C.y*T,w:24,h:T})){C.cd=1;C.son=.8;sfx(1200,.25,'sine',.03,1500);sfx(1500,.2,'sine',.02,1800);
+        if(C.quita)buQuitaSala(C.sala,C.quita);else buReinicia(C.sala)}}
+    for(const N of NB){if(dest.f['c19_nb_'+N.id])continue;if(c19Golpea(l,{x:N.x*T,y:N.y*T,w:T,h:T})){dest.f['c19_nb_'+N.id]=1;N.ab=0;
+        snd('chime');burst(N.x*T+T/2,N.y*T+8,'#f0d8a0',16,160);say(N.t,'Dentro: '+N.o+'. '+(c19Nb()>=3?'Ya tienes las tres cosas.':'Van '+c19Nb()+' de 3.'),3.6)}}}
+  for(const C of CAMP){C.son=Math.max(0,(C.son||0)-dt);C.cd=Math.max(0,(C.cd||0)-dt)}}
+function c19Tick(dt){buTick(dt);puTick(dt);c19Objetos(dt)}
+{const f0=step;step=function(dt){f0.apply(this,arguments);try{if(state==='play'&&!paused&&!(typeof talk!=='undefined'&&talk)&&(c19Aqui()||(boss&&boss.kind==='ropavejero')))c19Tick(dt)}catch(e){if(!window._c19e){window._c19e=1;console.error(e)}}}}
+// al cargar partida o empezar, los bultos se colocan donde estaban
+{const f0=rest;rest=function(){const r=f0.apply(this,arguments);try{buSync()}catch(e){}return r}}
+
+/* --- dibujo --- */
+function buDib(B){const X=B.x*T+B.ox,Y=B.y*T+B.oy;if(!c19Vis(X,Y,T,T))return;ctx.save();ctx.translate(X,Y);if(B.tmp&&B.vida<2.5)ctx.globalAlpha=.45+.55*Math.abs(Math.sin(time*9));
+  if(B.k==='maleta'){// maleta de cuero con asa, cantoneras y etiquetas de viaje
+    ctx.fillStyle='#6a3e22';ctx.beginPath();ctx.moveTo(3,10);ctx.lineTo(29,10);ctx.quadraticCurveTo(31,10,31,13);ctx.lineTo(31,29);ctx.quadraticCurveTo(31,32,28,32);ctx.lineTo(4,32);ctx.quadraticCurveTo(1,32,1,29);ctx.lineTo(1,13);ctx.quadraticCurveTo(1,10,3,10);ctx.fill();
+    ctx.fillStyle='#8a5430';ctx.fillRect(2,11,28,6);ctx.strokeStyle='#3a2010';ctx.lineWidth=1;ctx.strokeRect(1.5,10.5,29,21);
+    ctx.strokeStyle='#2a1808';ctx.lineWidth=2.5;ctx.beginPath();ctx.moveTo(11,10);ctx.quadraticCurveTo(16,3,21,10);ctx.stroke();
+    ctx.fillStyle='#c8a050';ctx.fillRect(1,11,3,3);ctx.fillRect(28,11,3,3);ctx.fillRect(1,28,3,3);ctx.fillRect(28,28,3,3);ctx.fillRect(14,17,4,3);
+    ctx.fillStyle='#d8c8a0';ctx.save();ctx.translate(8,24);ctx.rotate(-.2);ctx.fillRect(-4,-3,9,6);ctx.restore();ctx.fillStyle='#9ab0c8';ctx.beginPath();ctx.arc(23,24,3.5,0,TAU);ctx.fill();
+    if(B.des){ctx.strokeStyle='rgba(255,240,200,.5)';ctx.lineWidth=1;for(const y of[16,22,28]){ctx.beginPath();ctx.moveTo(B.des>0?-2:34,y);ctx.lineTo(B.des>0?-10:42,y);ctx.stroke()}}}
+  else{// baúl de madera con flejes, cantoneras de latón y un resguardo atado
+    ctx.fillStyle='#5a3a22';ctx.fillRect(0,4,32,28);ctx.fillStyle='#6e4a2c';ctx.beginPath();ctx.moveTo(0,10);ctx.quadraticCurveTo(16,0,32,10);ctx.lineTo(32,12);ctx.lineTo(0,12);ctx.closePath();ctx.fill();
+    ctx.fillStyle='#3a2414';ctx.fillRect(0,12,32,2);ctx.fillRect(7,4,3,28);ctx.fillRect(22,4,3,28);
+    ctx.strokeStyle='rgba(30,16,8,.5)';ctx.lineWidth=1;for(const y of[18,24,30]){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(32,y);ctx.stroke()}
+    ctx.fillStyle='#c8a050';for(const[x,y]of[[0,12],[29,12],[0,29],[29,29]])ctx.fillRect(x,y,3,3);ctx.fillRect(14,13,4,5);ctx.fillStyle='#3a2414';ctx.fillRect(15,15,2,2);
+    if(!B.tmp){ctx.strokeStyle='#d8c8a0';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(16,18);ctx.lineTo(19,22);ctx.stroke();ctx.fillStyle='#e8dcc0';ctx.fillRect(16,22,9,6);ctx.fillStyle='#8a2a2a';ctx.fillRect(18,24,5,1)}
+    else{ctx.fillStyle='#e8dcc0';ctx.fillRect(4,18,14,7);ctx.fillStyle='#3a2a1a';ctx.font='bold 6px sans-serif';ctx.fillText('LOTE',5,24)}}
+  ctx.restore()}
+function c19Dibujar(){if(!(cam.y/T>1180&&cam.y/T<1320&&cam.x/T>60))return;ctx.save();
+  // las puertas
+  for(const k in PU){const P=PU[k],[x0,y0,w,h]=P.r,a=P.a||0,X=x0*T,Y=y0*T;if(!c19Vis(X,Y,w*T,h*T))continue;
+    if(P.dib==='persiana'){const hh=h*T*(1-a);ctx.fillStyle='#4a4a52';ctx.fillRect(X+2,Y,w*T-4,hh);ctx.strokeStyle='#2a2a30';ctx.lineWidth=1;for(let y=Y+6;y<Y+hh;y+=6){ctx.beginPath();ctx.moveTo(X+2,y);ctx.lineTo(X+w*T-2,y);ctx.stroke()}
+      ctx.fillStyle='#1a1a1e';ctx.fillRect(X,Y-6,w*T,6)}
+    else if(P.dib==='trampilla'){ctx.save();ctx.translate(X,Y);ctx.fillStyle='#4a3220';ctx.save();ctx.rotate(a*1.4);ctx.fillRect(0,0,w*T,10);ctx.fillStyle='#2a1a10';for(let x=6;x<w*T;x+=12)ctx.fillRect(x,0,2,10);ctx.restore();ctx.restore()}
+    else{const hh=h*T*(1-a);ctx.fillStyle='#2a2420';ctx.fillRect(X,Y,w*T,3);ctx.strokeStyle='#6a6470';ctx.lineWidth=3;for(let x=X+5;x<X+w*T;x+=8){ctx.beginPath();ctx.moveTo(x,Y);ctx.lineTo(x,Y+hh);ctx.stroke()}}}
+  // las básculas
+  for(const A of C19BA){const X=A.x*T,Y=(A.y+1)*T,on=baPesa(A);if(!c19Vis(X,Y-10,T,12))continue;ctx.fillStyle='#6a5a3a';ctx.fillRect(X+1,Y-(on?3:6),T-2,on?3:6);
+    ctx.fillStyle=on?'#ffd070':'#8a7a5a';ctx.fillRect(X+4,Y-(on?4:7),T-8,2);ctx.fillStyle='#2a2018';ctx.fillRect(X+T/2-1,Y-(on?3:6),2,on?3:6);
+    // el hilo hasta su puerta: una aguja de báscula que marca
+    // la esfera de la báscula, por encima de la hierba: la aguja sube cuando pesa
+    const ex=X+T/2,ey=Y-20;ctx.fillStyle='#3a2a1a';ctx.fillRect(ex-1.5,ey,3,14);ctx.fillStyle='#e8dcc0';ctx.beginPath();ctx.arc(ex,ey,8,0,TAU);ctx.fill();
+    ctx.strokeStyle='#5a4028';ctx.lineWidth=1.5;ctx.stroke();ctx.strokeStyle=on?'#c83a1a':'#2a2018';ctx.lineWidth=1.6;ctx.beginPath();ctx.moveTo(ex,ey);
+    const ag=on?-.3:-2.6;ctx.lineTo(ex+Math.cos(ag)*6,ey+Math.sin(ag)*6);ctx.stroke();
+    if(on){ctx.globalCompositeOperation='lighter';glow(ex,ey,16,'#ffd070',.25);ctx.globalCompositeOperation='source-over'}}
+  // la tolva y su tirador
+  {const X=TOL.x*T,Y=TOL.y*T;if(c19Vis(X-20,Y-T,3*T,2*T)){ctx.fillStyle='#3a2a1a';ctx.fillRect(X-2,Y-6,T+4,6);ctx.fillStyle='#1a120a';ctx.fillRect(X+4,Y-6,T-8,3);
+    const tx=TOL.tx*T+16,ty=TOL.ty*T,sw=TOL.cd>0?Math.sin(TOL.cd*20)*4:0;ctx.strokeStyle='#b8a080';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(tx,ty);ctx.lineTo(tx+sw,ty+22);ctx.stroke();
+    ctx.fillStyle='#c8a050';ctx.beginPath();ctx.arc(tx+sw,ty+25,4,0,TAU);ctx.fill();ctx.fillStyle='#e8dcc0';ctx.font='9px sans-serif';ctx.textAlign='center';ctx.fillText('MALETAS',X+T/2,Y-9)}}
+  // las campanillas de mostrador
+  for(const C of CAMP){const X=C.x*T+T/2,Y=(C.y+1)*T;if(!c19Vis(X-20,Y-30,40,30))continue;const s=C.son>0?Math.sin(C.son*40)*2:0;
+    ctx.fillStyle='#4a3a2a';ctx.fillRect(X-9,Y-4,18,4);ctx.fillStyle='#d8b050';ctx.beginPath();ctx.arc(X+s,Y-5,8,Math.PI,0);ctx.fill();ctx.fillStyle='#f0d890';ctx.fillRect(X-1+s,Y-16,2,4);
+    if(C.son>0){ctx.strokeStyle=`rgba(255,240,180,${C.son})`;ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(X,Y-8,14+(1-C.son)*12,Math.PI*1.1,Math.PI*1.9);ctx.stroke()}}
+  // los baúles con nombre
+  for(const N of NB){const X=N.x*T,Y=N.y*T,ab=!!dest.f['c19_nb_'+N.id];if(!c19Vis(X,Y,T,T))continue;
+    ctx.fillStyle='#3a4a5a';ctx.fillRect(X+1,Y+10,30,22);ctx.fillStyle='#4a5a6a';ctx.save();ctx.translate(X+1,Y+10);ctx.rotate(ab?-.9:0);ctx.fillRect(0,-6,30,7);ctx.restore();
+    ctx.fillStyle='#c8a050';ctx.fillRect(X+14,Y+12,4,4);ctx.fillStyle='#e8dcc0';ctx.fillRect(X+5,Y+19,22,8);ctx.fillStyle='#2a2018';ctx.font='bold 7px sans-serif';ctx.textAlign='center';ctx.fillText(N.t,X+16,Y+25.5);
+    if(!ab){ctx.globalCompositeOperation='lighter';glow(X+16,Y+16,24,'#ffd890',.12+.06*Math.sin(time*3+N.x));ctx.globalCompositeOperation='source-over'}}
+  for(const B of BU)buDib(B);
+  ctx.restore()}
+{const f0=drawEnemies;drawEnemies=function(){try{c19Dibujar()}catch(e){}return f0.apply(this,arguments)}}
+
+/* ---------- el capítulo ---------- */
+const C19_MIS=capitulo({
+  id:'c19',nivel:4.3,H0:1382,
+  tallar(){
+    // la trampilla de la alcoba y el montacargas hasta La Recepción de Bultos
+    rect(186,1212,2,14,0);
+    // La Recepción de Bultos
+    rect(160,1226,62,9,0);
+    // El Pasillo de las Maletas: bajo de techo, con un foso de pinchos
+    rect(120,1233,39,2,0);for(let x=132;x<=136;x++)set(x,1235,2);
+    // la caída al Pozo de los Armarios y el pozo, con su repisa
+    rect(120,1235,3,1,0);rect(110,1236,30,25,0);rect(110,1249,15,1,1);rect(131,1236,7,1,1);
+    // La Ventanilla de Devolución
+    rect(141,1255,95,6,0);
+    // La Montaña de Muebles: arriba, el hueco del montacargas lleno de pinchos; abajo, el resto de la montaña
+    rect(236,1255,61,8,0);for(let y=1263;y<=1276;y++)set(262,y,2);set(262,1277,0);
+    rect(266,1264,31,33,0);
+    // el pasillo a La Sala de Subastas y la sala, con sus estanterías
+    rect(232,1290,34,7,0);rect(170,1283,62,14,0);
+    // el atajo: del techo de la sala a La Ventanilla (cerrado hasta vencerlo)
+    rect(200,1261,2,22,0);
+    for(const[x,y,w]of[
+      // el montacargas, para volver a subir
+      [186,1215,2],[186,1218,2],[186,1221,2],[186,1224,2],
+      // del Pozo de los Armarios al Pasillo de las Maletas
+      [121,1238,2],[125,1241,2],[121,1244,2],[126,1252,2],[130,1255,2],[134,1258,2],
+      // la Montaña de Muebles: repisas de cómodas y sillas apiladas
+      [283,1266,3],[277,1269,3],[280,1273,3],[287,1276,3],[292,1280,3],[285,1284,3],[278,1287,3],[288,1290,3],
+      // las estanterías de la sala de subastas (se suben por debajo; los bultos se quedan encima)
+      [172,1291,9],[221,1291,9],
+      // el atajo
+      [200,1264,2],[200,1267,2],[200,1270,2],[200,1273,2],[200,1276,2],[200,1279,2]])plat(x,y,w)},
+  zonas:[['El Montacargas de Bultos',186,1212,2,14,'c19rec'],['La Recepción de Bultos',160,1226,62,9,'c19rec'],['El Pasillo de las Maletas',120,1233,39,3,'c19mal'],
+    ['El Pozo de los Armarios',110,1236,30,25,'c19arm'],['La Ventanilla de Devolución',141,1255,95,6,'c19ven'],['La Montaña de Muebles',236,1255,61,42,'c19mon'],
+    ['El Pasillo de los Lotes',232,1290,34,7,'c19mon'],['La Sala de Subastas',170,1283,62,14,'c19sub'],['La Escalera de los Lotes',200,1261,2,22,'c19ven']],
+  temas:{
+    c19rec:{pal:{skyT:'#221c16',skyB:'#080605',far:'#342a20',mid:'#221c16',near:'#15110d',fog:'#c8b090',ray:'#fff2dc',dark:'#040302',moss:'#7a6a50',rim:'#463a2c',acc:'#f0c890'},
+      musica:{root:47,sc:'dor',bpm:72,ch:[[0,2,4],[3,5,7],[4,6,8],[0,2,4]],mel:'box',den:.07,bass:'walk',pad:.16,choir:.04},base:'cera',fam:'piedra'},
+    c19mal:{pal:{skyT:'#24180e',skyB:'#090604',far:'#382414',mid:'#24180e',near:'#170f09',fog:'#d0a878',ray:'#ffeed0',dark:'#050302',moss:'#866040',rim:'#4c3420',acc:'#ffc070'},
+      musica:{root:50,sc:'mix',bpm:92,ch:[[0,2,4],[5,7,9],[3,5,7],[4,6,8]],mel:'pluck',den:.11,bass:'pulse',pad:.1},base:'cera',fam:'piedra'},
+    c19arm:{pal:{skyT:'#1c1a1e',skyB:'#060608',far:'#2c2830',mid:'#1c1a1e',near:'#121014',fog:'#b0a8b8',ray:'#f2eef8',dark:'#030304',moss:'#6a6474',rim:'#3a3440',acc:'#d8c8e8'},
+      musica:{root:43,sc:'aeo',bpm:64,ch:[[0,2,4],[5,7,9],[1,3,5],[4,6,8]],mel:'bell',den:.06,bass:'drone',pad:.22,choir:.08},base:'cera',fam:'piedra'},
+    c19ven:{pal:{skyT:'#1e1e18',skyB:'#070706',far:'#2e2e24',mid:'#1e1e18',near:'#131310',fog:'#b8b898',ray:'#f8f8e0',dark:'#030303',moss:'#72725a',rim:'#424234',acc:'#e8e0a0'},
+      musica:{root:45,sc:'ion',bpm:80,ch:[[0,2,4],[3,5,7],[1,3,5],[4,6,8]],mel:'flute',den:.08,bass:'walk',pad:.12},base:'cera',fam:'piedra'},
+    c19mon:{pal:{skyT:'#20160e',skyB:'#080504',far:'#322216',mid:'#20160e',near:'#140e09',fog:'#c8a080',ray:'#fff0dc',dark:'#040302',moss:'#7e5c40',rim:'#483222',acc:'#f0b880'},
+      musica:{root:41,sc:'phr',bpm:70,ch:[[0,2,4],[1,3,5],[5,7,9],[0,2,4]],mel:'box',den:.08,bass:'drone',pad:.2,choir:.1},base:'cera',fam:'piedra'},
+    c19sub:{pal:{skyT:'#2a140e',skyB:'#0a0504',far:'#401e14',mid:'#2a140e',near:'#1a0d09',fog:'#e0a080',ray:'#ffe8d8',dark:'#050202',moss:'#a05a3a',rim:'#5c2c1c',acc:'#ffa060'},
+      musica:{root:39,sc:'phr',bpm:116,ch:[[0,2,4],[1,3,5],[4,6,8],[0,2,4]],mel:'saw',den:.15,bass:'ost',pad:.08,choir:.12},base:'cera',fam:'piedra'}},
+  lant:[[196,1234],[146,1260],[272,1296]],
+  tabs:[[166,1234,'Un libro de entradas abierto sobre el mostrador. Cada línea: un nombre, «un baúl», «dos maletas», y un sello de tres colores. Ninguna línea tiene fecha de salida.'],
+    [138,1260,'Pintado en un armario, con prisa: «A los dobles les queda grande la ropa. Que la arreglen arriba».'],
+    [248,1262,'Una tarifa colgada de un clavo: «Abrigo, tres cabos. Anteojos, uno. Zapatos de niña, lo que den».']],
+  carteles:[['← Las Maletas',162,1234.4],['↓ Los Armarios',122,1234.4],['→ La Ventanilla',142,1260.4],['↓ La Subasta',282,1262.4]],
+  // ninguna criatura junto a un farol, a Resguardo ni en los empujes de aprender
+  enem:[['f',140,1250],['c',170,1260],['f',214,1258],['f',275,1278],['c',284,1296],['f',248,1294]],
+  puertas:[{r:[186,1212,2,1],abierta:()=>!!beaten.adormidera,col:'#3a2e28',dib:'losa',
+      aviso:['El Trastero','En el suelo de la alcoba se abre una trampilla. Huele a naftalina y a cuero viejo.']},
+    {r:[200,1261,2,1],abierta:()=>!!beaten.ropavejero,col:'#2a2420',dib:'losa'},
+    {r:[200,1282,2,1],abierta:()=>!!beaten.ropavejero,col:'#2a2420',dib:'losa',
+      aviso:['El atajo','Se abren dos trampillas: del techo de la sala sube una escalera a La Ventanilla de Devolución.']}],
+  vecino:{id:'resguardo',name:'Resguardo, el que firma los recibos',tx:214,ty:1234,voz:{g:'m',e:'joven'},
+    spec:{e:'cera',cera:'#e8dcc8',ropa:'#4a4038',ropa2:'#2a241e',acc:'pluma',ojo:'#6a5a4a',esc:.9},
+    bark:['(Sella un recibo, lo mira, lo vuelve a sellar.) Por si acaso.','Todo lo que entra lleva su resguardo. Lo que sale… lo que sale no lo apunto yo.','¿Usted también trae bulto? No, claro. Usted anda.'],
+    lineas(){
+      if(hecha('c19_bultos'))return{literas:['Los dejaste junto a sus literas. Cuando despierten, lo primero que verán será algo suyo.','No sé si eso es un regalo o una pena. Las dos cosas, supongo.'],
+        recibo:['Les he hecho un resguardo a cada una, con su nombre bien grande. Esta vez, con fecha de salida.','Y el sello… no les he puesto el sello. Que se queje quien quiera.'],
+        ventana:['Subirlas a la ventana, donde está el doble… (Se le cae la pluma.) Eso es mucho valor.','Si el doble se pone los anteojos de Lumbrera, que vea bien lo que es.']}[misSt('c19_bultos').v]||['…'];
+      if(beaten.ropavejero&&c19Nb()>=3)return['¿Ha callado el Ropavejero? (Mira hacia el fondo, sin creérselo.) Llevaba años oyendo su martillo.','Y traes lo de las tres. Démelo, que lo apunto. Esta vez, bien apuntado.'];
+      if(dest.f.rg_hablo)return['Los baúles de Candelilla, del señor Cabo y de Lumbrera llevan su nombre escrito. Están por ahí: uno al fondo del Pasillo de las Maletas, pasado el foso.',
+        'Otro en la repisa del Pozo de los Armarios, junto a la pared. El otro, al final de la Montaña de Muebles, arriba, en el rincón del este.',
+        'Los baúles se empujan andando contra ellos. Las maletas salen deslizando de un golpe. Lo que cae en un foso de pinchos lo tapa.',
+        'Las básculas abren las puertas mientras pesan. Si se lía todo, toque la campanilla de la sala: cada bulto vuelve a su sitio.',
+        'Y no se acerque a la sala de subastas mientras suena el martillo.'];
+      dest.f.rg_hablo=1;
+      return['(Un cirio estrecho con manguitos de oficinista, una pluma detrás de la oreja y un sello en cada mano.) ¡Número! Ah, no. Perdone. Es la costumbre.',
+        'Usted ha bajado por la trampilla de la alcoba. Por ahí bajan los bultos: un baúl por cama, dos maletas como mucho.',
+        'Yo hago los resguardos. Nombre, bulto, sello de tres colores. Lo apunto todo. Llevo apuntados… (pasa páginas) muchos.',
+        'Luego viene el Ropavejero, tasa, subasta y se lo lleva arriba. A los dobles les hace falta ropa, ¿sabe? Y anteojos. Y su manera de colgar el abrigo.',
+        'Hay tres baúles que no ha vendido todavía porque llevan el nombre escrito muy grande. Si los abriera usted… a lo mejor alguien se acuerda de que son de alguien.']}},
+  mision:MB('c19_bultos','resguardo',{t:'Lo suyo',cond:()=>!!dest.f.rg_hablo,
+    res:'Candelilla, el señor Cabo y Lumbrera tienen aquí un baúl con su nombre. Resguardo quiere que alguien los abra antes de que los subaste el Ropavejero.',
+    of:['Uno al fondo del Pasillo de las Maletas, pasado el foso; otro en la repisa del Pozo de los Armarios; otro arriba, en el rincón del este de la Montaña de Muebles.','Ábralos de un golpe y tráigame lo que haya dentro.'],
+    pasos:[{txt:'Abre los tres baúles con nombre',ok:()=>c19Nb()>=3},
+      {txt:'Vence al Ropavejero, en la Sala de Subastas',ok:()=>!!beaten.ropavejero},
+      {txt:'Vuelve con Resguardo, a la Recepción',ok:()=>zone==='La Recepción de Bultos'}],
+    cie:['(Pone los zapatitos, la gorra y los anteojos sobre el mostrador, en fila, y los mira mucho rato.)','Unos zapatos sin estrenar. Una gorra con la visera rota. Unos anteojos atados con hilo. Así era cada una.','¿Qué hacemos con ellos? Yo sólo sé apuntar.'],
+    q:'Resguardo tiene las cosas de las tres. ¿Qué le dices?',
+    fin:[['Que las suba al Dormidero, junto a sus literas','literas',{cera:2},300],
+      ['Que les haga un resguardo con su nombre y fecha de salida','recibo',{faro:2},300],
+      ['Que las suba a sus ventanas, donde está el doble','ventana',{ceniza:2},300,1]]}),
+  etapa:{n:'Capítulo XIX',t:'El Trastero de las Ausentes',ep:'«Todo lo que entra lleva su resguardo.»',au:'Resguardo',
+    r:'Las de la lista bajaban dormidas; sus cosas bajaban en baúles, con un resguardo y un sello de tres colores. Las apilaban bajo la alcoba, y el Ropavejero las tasaba, las subastaba y las subía otra vez, para vestir a los dobles que ocupaban sus ventanas.'},
+  abierto:()=>!!beaten.adormidera,
+  hecho:()=>!!beaten.ropavejero,
+  antes:()=>!beaten.nevisca,
+  objetivo(){
+    if(!dest.f.cap_c19)return['En el suelo de la alcoba de la Adormidera se ha abierto una trampilla: baja',186.5,1211];
+    if(!dest.f.rg_hablo)return['En La Recepción de Bultos alguien sella recibos',214,1234];
+    if(!dest.f.c19_d1)return['Empuja el baúl hasta la báscula: abre la reja del oeste',173,1234];
+    if(zone==='El Pasillo de las Maletas'&&!dest.f.c19_mal)return['Tira del cordón de la tolva y manda las maletas al foso de un golpe',152,1233];
+    if(!dest.f.c19_d2)return['Baja al Pozo de los Armarios y pon un bulto en cada báscula',131,1260];
+    if(!dest.f.c19_d3)return['Al este, en la Montaña de Muebles, echa un baúl por el hueco del montacargas',262,1262];
+    if(!beaten.ropavejero)return['Baja por la Montaña de Muebles hasta la Sala de Subastas',230,1296];
+    return['Vuelve con Resguardo, a la Recepción',214,1234]},
+  entra:1
+});
+ECHO.ropavejero=[180,1296];
+NPC_BARK.resguardo=NPC_BARK.resguardo||[];
+if(typeof VECP!=='undefined')VECP.resguardo={cuerpo:'chaleco',camisa:'#e8e0d0',tocado:'visera',tc:'rgba(60,120,90,.7)',marca:['tinta','gafasLuna'],cejas:'alta',boca:'recta',
+  acc:'pluma',extra:'',gesto:'copiar',react:'salta',habla:'manos'};
+// el foso del Pasillo de las Maletas, tapado: se apunta para la guía
+{const f0=c19Tick;c19Tick=function(dt){f0(dt);if(!dest.f.c19_mal){let ok=true;for(let x=132;x<=136;x++)if(get(x,1235)!==1)ok=false;if(ok)dest.f.c19_mal=1}}}
+
+/* ---------- el Ropavejero: jefe mediano del capítulo XIX ----------
+   Un cirio gordo y bajo, con tres abrigos puestos uno encima de otro (ninguno suyo), una chistera abollada, un
+   saco al hombro y un martillo de subastas. Vive entre los lotes de su sala. Va tan acolchado que la aguja no le
+   hace nada: sólo le duele un bulto que le caiga encima. Mecánicas propias (ningún otro jefe las usa):
+   · la subasta: da un martillazo en el aire, canta los lotes («¡lote uno!») y se marcan sus sombras; los muebles
+     caen del techo donde estaban marcados y se quedan: son bultos que se pueden empujar, también en las estanterías.
+   · el saco: lo voltea a ras de suelo por delante.
+   · el gancho del bastón: si estás delante y cerca, te engancha del cuello y te arrastra hasta él.
+   · la sacudida: si estás en una estantería, se pone debajo, agarra la pata y la sacude: tú sales despedida (los bultos
+     pesan y se quedan). Mientras agarra la pata no se mueve: es el momento de tirarle un bulto.
+   · ve venir los bultos: si anda y ve uno que se mueve encima de él, se aparta; atacando, no.
+   · con un bulto en la cabeza se queda sentado, mareado, y entonces la aguja sí le hace daño.
+   Animaciones propias: el martillazo y el canto, el volteo del saco, el gancho, la sacudida de la estantería, el
+   mareo con estrellitas de chistera y los abrigos que se le van cayendo. */
+const RVA={x0:170,x1:231,suelo:1297,es:[[172,180],[221,229]],esY:1291};
+const RV_FL=RVA.suelo*T,RV_LO=[];   // lotes en el aire
+const rvDf=()=>c19Df();
+const rvCerca=b=>{const J=c19Jug();return J.length?J.reduce((a,l)=>Math.abs(l.x+l.w/2-b.mx)<Math.abs(a.x+a.w/2-b.mx)?l:a,J[0]):p};
+const rvEnEst=l=>{const y=(l.y+l.h)/T;if(Math.abs(y-RVA.esY)>.3||!l.onG)return-1;const x=(l.x+l.w/2)/T;for(let i=0;i<2;i++){const[a,c]=RVA.es[i];if(x>=a&&x<=c+1)return i}return-1};
+// un bulto que cae: si le da en la cabeza, se queda mareado
+function rvGolpeBulto(B,y0){const b=boss;if(!b||!b.alive||b.kind!=='ropavejero'||B.k==='lote_cae')return;
+  const c={x:B.x*T,y:B.y*T,w:T,h:T};if(B.cae>=2&&ov(c,{x:b.mx-20,y:b.fy-66,w:40,h:40})){const dif=rvDf();
+    b.hp-=[8,7,6.5][dif];b.fl=.15;snd('hit',true);shake=Math.max(shake,8);burst(b.mx,b.fy-60,'#e8d0a0',24,260);burst(b.mx,b.fy-50,'#6a3e22',14,200);
+    buQuita(B);const i=BU.indexOf(B);if(i>=0)BU.splice(i,1);if(!B.tmp)buGuardar();
+    b.abr=Math.min(3,(b.abr||0)+1);b.st='atur';b.k=[3.6,3,2.5][dif];b.saco=null;b.gancho=null;
+    say('El Ropavejero',['¡Mi cabeza! ¡Mi chistera!','¡Eso no se paga así!','¡Ay! ¡Ese lote era mío!'][Math.floor(Math.random()*3)],1.4);
+    c19Aviso('c19_mareo','¡Mareado!','Con un bulto en la cabeza se sienta a ver estrellas: ahora la aguja sí le hace daño.',4);
+    if(b.hp<=0)killBoss()}}
+// con los abrigos puestos, la aguja no le hace nada; mareado, sí
+{const f0=strike;strike=function(e,isBoss){const b=boss;if(isBoss&&b&&b===e&&b.kind==='ropavejero'&&b.st!=='atur'&&b.st!=='muere'){
+    if(!b._tin||time-b._tin>.35){b._tin=time;sfx(180,.08,'triangle',.03,140);flotar(b.mx,b.fy-70,'¡acolchado!','#e8d8c0',11);
+      c19Aviso('c19_acol','Tres abrigos','La aguja no le hace nada: sólo le duele un bulto que le caiga encima.',4.5)}return false}return f0.apply(this,arguments)}}
+F3_DICE.ropavejero=['«¡A la una, a las dos…!»','Tira el martillo de subastas, que rebota de pared a pared y empuja un casillero cada bulto que toca. Que lo que empuje le caiga a él'];
+F3C.ropavejero={
+  entra(b){b.mart=null;b.martT=1.5;shake=Math.max(shake,7);snd('toll',28);say('El Ropavejero','¡A la una, a las dos…!',2)},
+  paso(b,dt){const dif=rvDf(),J=f3Ll();
+    if(!b.mart){if(b.st==='atur')return;b.martT-=dt;if(b.martT<=0){const l=rvCerca(b),alto=rvEnEst(l)>=0;const y=alto?(RVA.esY-.6)*T:RV_FL-.6*T;
+        const d=l.x+l.w/2<b.mx?-1:1;b.mart={x:b.mx+d*24,y,vx:d*[6.5,7.5,8.5][dif]*T,t:0,rot:0,toq:0};say('El Ropavejero','¡Y a las tres!',1);sfx(700,.2,'square',.03,400)}}
+    else{const M=b.mart;M.t+=dt;M.rot+=dt*18;const nx=M.x+M.vx*dt,cx=Math.floor((nx+Math.sign(M.vx)*10)/T),cy=Math.floor(M.y/T),n=cy*W+cx;
+      if(BU_CEL.has(n)){const B=BU_CEL.get(n);buMover(B,Math.sign(M.vx),0);B.pas=.1;M.vx=-M.vx;M.toq++;sfx(300,.12,'square',.03,200);burst(nx,M.y,'#ffd890',8,140)}
+      else if(solid(get(cx,cy))){M.vx=-M.vx;M.toq++;sfx(200,.1,'square',.02,150)}else M.x=nx;
+      for(const l of J)if(ov(l,{x:M.x-10,y:M.y-10,w:20,h:20}))c19Danar(l,M.x,'martillo');
+      if(M.toq>=[4,5,6][dif]||M.t>6){b.mart=null;b.martT=[4.2,3.6,3][dif]}}},
+  limpiar(b){b.mart=null},
+  dibujar(b){const M=b.mart;if(!M)return;ctx.save();ctx.translate(M.x,M.y);ctx.rotate(M.rot);ctx.fillStyle='#6a4a2a';ctx.fillRect(-2,-2,16,4);ctx.fillStyle='#4a2e18';ctx.fillRect(-8,-6,10,12);ctx.fillStyle='#c8a050';ctx.fillRect(-8,-1,10,2);ctx.restore()}};
+capJefe('ropavejero',{
+  nombre:'el Ropavejero',voz:{g:'m',e:'mayor'},
+  arena:{gx:232,gy:1290,gh:7,x0:170,x1:231,y0:1283,y1:1297,name:'El Ropavejero, el que vende lo que no es suyo'},
+  intro:['(Entre muebles apilados, un cirio gordo con tres abrigos puestos, una chistera abollada y un saco al hombro. Da un martillazo en el aire.)',
+    '¡Adelante, adelante! ¿Viene a pujar? Hoy hay buen género: zapatos de niña, gorras con visera, anteojos casi nuevos.',
+    '¿Que no son míos? Nada es de nadie cuando su dueña ronca. Lo que no se usa, se vende. Lo que se vende, se paga.',
+    '¡Lote uno! ¡Una llama sin resguardo! ¿Quién da más?'],
+  corto:['(Se sube el cuello del tercer abrigo y levanta el martillo.)','¡Lote uno!'],
+  crear(A){return{x:200*T-20,y:RV_FL-62,w:40,h:62,mx:200*T,fy:RV_FL,max:40,face:-1,st:'anda',k:1.4,tx:200*T,ult:'',ultSt:'',ventanas:1,muerto:0,abr:0,
+    saco:null,gancho:null,sac:null,esq:0}},
+  ia(b,dt){const dif=rvDf(),sp=c19Spd(),f2=b.hp<=b.max/2,J=c19Jug();b.ventanas=1;
+    if(!b.guia){b.guia=1;if(typeof gtip==='function'&&typeof guideOn==='function'&&guideOn())gtip('boss_ropavejero','La aguja no le hace nada. Empuja un bulto de una estantería cuando esté debajo, sobre todo mientras la sacude.')}
+    if(f2&&!b.f2){b.f2=1;say('El Ropavejero','¡Se acabó la paciencia! ¡Lotes de tres en tres!',2.2);shake=Math.max(shake,6);snd('toll',34)}
+    // los lotes en el aire
+    for(let i=RV_LO.length-1;i>=0;i--){const L=RV_LO[i];L.t+=dt;if(L.t<L.av)continue;L.vy+=2200*dt;L.y+=L.vy*dt;
+      const fy=L.fy*T;if(L.y>=fy-T){L.y=fy-T;RV_LO.splice(i,1);shake=Math.max(shake,4);snd('boom');burst(L.x*T+T/2,fy,'#8a6a4a',14,180,-40);
+        for(const l of J)if(ov(l,{x:L.x*T-4,y:fy-2*T,w:T+8,h:2*T}))c19Danar(l,L.x*T+T/2,'lote');
+        // en el suelo se quedan; en una estantería sólo se queda el que viene a reponer (los demás se rompen)
+        if((L.fy===RVA.suelo||L.mun)&&buLibre(L.x,L.fy-1,null)){BU_N++;buNuevo('t'+BU_N,'baul',L.x,L.fy-1,'sub',1)}
+        else if(L.fy!==RVA.suelo)burst(L.x*T+T/2,fy-T/2,'#a08060',16,200)}}
+    if(b.st==='atur'){b.k-=dt;if(b.k<=0){b.st='anda';b.k=[1.1,.95,.8][dif]/sp;b.tx=b.mx}}
+    else if(b.st==='anda'){b.k-=dt;b.esq=Math.max(0,b.esq-dt);const l=rvCerca(b),lx=l.x+l.w/2,est=rvEnEst(l);
+      // ve venir un bulto que se mueve sobre él: se aparta
+      if(b.esq<=0)for(const B of BU){if(!(B.ox||B.oy||B.cayendo)||B.y*T>b.fy-2*T)continue;if(Math.abs(B.x*T+T/2-b.mx)<1.4*T){b.esq=[.55,.42,.3][dif];
+          b.tx=Math.max((RVA.x0+1.5)*T,Math.min((RVA.x1-.5)*T,b.mx+(B.x*T+T/2<b.mx?1:-1)*3*T));c19Aviso('c19_esq','Lo ve venir','Mientras anda, ve los bultos y se aparta. Atacando o sacudiendo una estantería, no.',4.5);break}}
+      if(b.esq<=0)b.tx=est>=0&&!(b.sacCd>0)?(est===0?(RVA.es[0][1]+1.5)*T:(RVA.es[1][0]-.5)*T):lx;
+      const v=(b.esq>0?5.5:[1.9,2.2,2.5][dif])*T*sp,d=Math.sign(b.tx-b.mx);if(Math.abs(b.tx-b.mx)>4){b.mx+=d*Math.min(v*dt,Math.abs(b.tx-b.mx));b.face=d}
+      b.mx=Math.max((RVA.x0+1)*T,Math.min(RVA.x1*T,b.mx));
+      b.sacCd=Math.max(0,(b.sacCd||0)-dt);
+      if(b.k<=0&&b.esq<=0){if(est>=0&&Math.abs(b.tx-b.mx)<8&&b.sacCd<=0){b.st='sac_av';b.est=est;b.vaPata=0;b.k=[1,.88,.8][dif]/sp;sfx(150,.4,'sawtooth',.03,110);say('El Ropavejero','¡Abajo, que no se sube nadie a mis estanterías!',1.4)}
+        else if(est>=0&&b.sacCd<=0&&(b.vaPata=(b.vaPata||0)+dt)<3){}
+        else{b.vaPata=0;rvElegir(b,f2,l)}}}
+    else if(b.st==='sub_av'){b.k-=dt;if(b.k<=0){b.st='anda';b.k=[1.6,1.4,1.2][dif]/sp}}
+    else if(b.st==='saco_av'){b.k-=dt;if(b.k<=0){b.st='saco';b.k=.35;sfx(220,.3,'sawtooth',.03,160)}}
+    else if(b.st==='saco'){b.k-=dt;const c={x:b.face>0?b.mx:b.mx-3.4*T,y:RV_FL-1.2*T,w:3.4*T,h:1.2*T};for(const l of J)if(ov(l,c))c19Danar(l,b.mx,'saco');
+      if(b.k<=0){b.st='anda';b.k=[1.1,.95,.8][dif]/sp}}
+    else if(b.st==='gan_av'){b.k-=dt;if(b.k<=0){const l=b.gl;b.st='anda';b.k=[1,.9,.8][dif]/sp;
+        if(l&&Math.abs(l.x+l.w/2-b.mx)<4.6*T&&Math.sign(l.x+l.w/2-b.mx)===b.face&&(l.y+l.h)/T>RVA.suelo-2.2){b.gancho={l,t:0};sfx(600,.15,'square',.03,300)}}}
+    else if(b.st==='sac_av'){b.k-=dt;if(b.k<=0){b.st='sacude';b.k=.5;shake=Math.max(shake,6);snd('boom');const[a,c]=RVA.es[b.est],ha=b.est===0?-1:1;
+        // la llama que siga encima sale despedida (los bultos pesan: se quedan)
+        for(const l of J)if(rvEnEst(l)===b.est){l.vy=-380;l.vx=-ha*260;l.kb=.2;l.kbv=-ha*260;c19Danar(l,b.mx,'sacudida')}}}
+    else if(b.st==='sacude'){b.k-=dt;if(b.k<=0){b.st='anda';b.k=[.9,.8,.7][dif]/sp;b.sacCd=[2.6,2.2,1.8][dif]}}
+    // el gancho: arrastra a la llama hasta él
+    const G=b.gancho;if(G){G.t+=dt;const l=G.l,d=Math.sign(b.mx-(l.x+l.w/2));l.vx=d*420;l.kb=.05;l.kbv=d*420;if(Math.abs(l.x+l.w/2-b.mx)<1.4*T||G.t>.8){b.gancho=null;c19Danar(l,b.mx,'gancho');b.st='saco_av';b.k=.25}}
+    b.x=b.mx-20;b.y=b.fy-62;if(b.st!=='sac_av'&&b.st!=='sacude'&&b.st!=='atur')b.face=rvCerca(b).x+8<b.mx?-1:1},
+  muere(b,dt){b.muerto+=dt;b.st='muere';b.gancho=null;RV_LO.length=0;b.x=b.mx-20;b.y=b.fy-62},
+  limpiar(b){RV_LO.length=0;b.gancho=null;for(let i=BU.length-1;i>=0;i--)if(BU[i].tmp){buQuita(BU[i]);BU.splice(i,1)}
+    // los bultos de las estanterías vuelven a su sitio para el siguiente intento
+    for(const[id,x,y]of RV_EST){let B=BU.find(q=>q.id===id);if(!B){if(buLibre(x,y,null))buNuevo(id,'baul',x,y,'sub',1).vida=1e9}}},
+  fin(b){this.limpiar(b);if(typeof ambarSoltar==='function')ambarSoltar(b.mx,RV_FL-2*T,50);
+    startTalk('El Ropavejero',['(Se le cae la chistera. Debajo de los tres abrigos hay un cirio muy delgado, que tiembla.)',
+      'No… no son míos. Ya lo sé. Nunca nada fue mío. Por eso me ponía lo de los demás: para abultar.',
+      'Los bultos que no vendo los bajan más abajo, en las carretillas largas. Con las que ya no sueñan.',
+      'Allí abajo no tasan nada. Allí abajo… funden.'],
+      ()=>{flash=.5;say('Capítulo XIX','Se abre el atajo a La Ventanilla de Devolución. Resguardo querrá saberlo',5);saveGame()})},
+  dibujar(b){rvDibujar(b)},
+  encima(b){}
+});
+// los bultos de las estanterías al empezar cada combate
+const RV_EST=[['e1',174,1290],['e2',177,1290],['e3',224,1290],['e4',227,1290]];
+function rvPrepara(){for(const[id,x,y]of RV_EST){if(BU.find(q=>q.id===id))continue;if(buLibre(x,y,null))buNuevo(id,'baul',x,y,'sub',1).vida=1e9}}
+{const f0=step;step=function(dt){f0.apply(this,arguments);try{if(state==='play'&&!beaten.ropavejero&&c19Aqui()&&zone==='La Sala de Subastas'&&!(boss&&boss.alive))rvPrepara()}catch(e){}}}
+function rvElegir(b,f2,l){const dif=rvDf(),sp=c19Spd(),dx=l.x+l.w/2-b.mx;
+  const op=[['subasta',[.3,.4,.45][dif]],['saco',Math.abs(dx)<4*T?.4:.08],['gancho',Math.abs(dx)<4.4*T&&Math.abs(dx)>1.6*T?.35:.05]];
+  // si estás en una estantería, el saco y el gancho no llegan: subasta
+  const ok=rvEnEst(l)>=0?[op[0]]:op.filter(([k])=>k!==b.ultSt);let tot=0;for(const[,w]of ok)tot+=w;let r=Math.random()*tot,el=ok[0][0];for(const[k,w]of ok){if(r<w){el=k;break}r-=w}
+  b.ultSt=el;b.face=dx<0?-1:1;
+  if(el==='subasta'){const n=f2?[2,3,3][dif]:[1,2,2][dif],J=c19Jug(),xs=new Set();b.lot=[];
+    for(let i=0;i<n;i++){const q=J[i%J.length]||l;let x=Math.floor((q.x+q.w/2)/T)+(i?(Math.random()<.5?-1:1)*(2+Math.floor(Math.random()*4)):0);
+      // uno de los lotes cae siempre en una estantería: más bultos para tirarle
+      let mun=0;const y=RVA.esY-1,cu=k=>BU.filter(B=>B.y===y&&B.x>=RVA.es[k][0]&&B.x<=RVA.es[k][1]).length;
+      const ek=rvEnEst(q);if(i===n-1&&(n>1||cu(0)+cu(1)<2||(ek>=0&&cu(ek)<1))){const k=ek>=0&&cu(ek)<2?ek:cu(0)===cu(1)?(Math.random()<.5?0:1):(cu(0)<cu(1)?0:1),S=RVA.es[k];
+        if(cu(k)<2){x=S[0]+2+Math.floor(Math.random()*(S[1]-S[0]-3));mun=1}}
+      x=Math.max(RVA.x0+1,Math.min(RVA.x1-1,x));if(xs.has(x))continue;xs.add(x);
+      // cae hasta la estantería o hasta el suelo
+      let fy=RVA.suelo;const est=RVA.es.findIndex(([a,c])=>x>=a&&x<=c);if(est>=0)fy=RVA.esY;
+      b.lot.push({x,fy,y:(RVA.y0||1283)*T,vy:0,t:0,av:[1.15,1,.9][dif]/sp,n:b.lot.length+1,mun})}
+    b.st='sub_av';b.k=.45;for(const L of b.lot)RV_LO.push(Object.assign(L,{marca:1}));b.lot=[];sfx(800,.15,'square',.03,600);
+    say('El Ropavejero',n>2?'¡Lotes uno, dos y tres!':'¡Lote uno! ¡Lote dos!',1.2)}
+  else if(el==='saco'){b.st='saco_av';b.k=[.62,.54,.46][dif]/sp;sfx(180,.3,'sine',.02,140)}
+  else{b.st='gan_av';b.gl=l;b.k=[.6,.52,.44][dif]/sp;sfx(500,.2,'triangle',.02,700)}}
+{const f0=clampCam;clampCam=function(){f0.apply(this,arguments);if(boss&&boss.alive&&boss.kind==='ropavejero')cam.y=Math.min(H*T-VH,RV_FL+2.6*T-VH)}}
+function rvDibujar(b){ctx.save();
+  // las sombras de los lotes que van a caer, con su número
+  for(const L of RV_LO){const X=L.x*T,FY=L.fy*T;if(L.t<L.av){const a=.25+.25*Math.sin(time*18);ctx.fillStyle=`rgba(20,10,5,${a+.2})`;ctx.beginPath();ctx.ellipse(X+T/2,FY-2,T*.6,5,0,0,TAU);ctx.fill();
+      ctx.fillStyle='#ffe0a0';ctx.font='bold 11px sans-serif';ctx.textAlign='center';ctx.fillText('LOTE '+L.n,X+T/2,FY-T*1.4);ctx.strokeStyle='rgba(255,220,150,.5)';ctx.setLineDash([3,4]);ctx.beginPath();ctx.moveTo(X+T/2,FY-T*1.2);ctx.lineTo(X+T/2,1284*T);ctx.stroke();ctx.setLineDash([])}
+    else{ctx.save();ctx.translate(X,L.y);// una cómoda que cae
+      ctx.fillStyle='#5a3a22';ctx.fillRect(0,0,T,T);ctx.fillStyle='#7a5030';ctx.fillRect(2,3,T-4,8);ctx.fillRect(2,13,T-4,8);ctx.fillRect(2,23,T-4,7);ctx.fillStyle='#c8a050';for(const y of[7,17,26])ctx.fillRect(T/2-2,y,4,2);ctx.restore()}}
+  const X=b.mx,Y=b.fy,f=b.face,at=b.st==='atur',m=b.st==='muere';ctx.save();ctx.translate(X,Y);if(b.fl>0)ctx.filter='brightness(1.8)';
+  const sac=b.st==='sacude'?Math.sin(time*50)*3:0,res=b.st==='sub_av'?1:0;ctx.translate(sac,at?8:0);
+  // las piernas cortas y los tres abrigos (se le van cayendo: le quedan 3-abr)
+  ctx.fillStyle='#2a2018';ctx.fillRect(-11,-10,8,10);ctx.fillRect(3,-10,8,10);
+  const ab=3-Math.min(3,b.abr||0),cols=['#5a4a6a','#6a5a3a','#3a4a5a'];
+  for(let i=0;i<3;i++){const w=26-i*3+(i<ab?0:-6);if(i>=ab&&i<3){continue}ctx.fillStyle=cols[i];ctx.beginPath();ctx.moveTo(-w/2-4,-12);ctx.lineTo(w/2+4,-12);ctx.lineTo(w/2,-48+i*2);ctx.lineTo(-w/2,-48+i*2);ctx.closePath();ctx.fill();
+    ctx.strokeStyle='rgba(0,0,0,.35)';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(0,-12);ctx.lineTo(0,-46+i*2);ctx.stroke()}
+  if(ab<=0){ctx.fillStyle='#e8dcc0';ctx.fillRect(-8,-46,16,34)}
+  // botones y bolsillos
+  ctx.fillStyle='#c8a050';for(const y of[-40,-32,-24])ctx.fillRect(-1,y,2,2);
+  // la cabeza de cera, mofletuda, y la chistera abollada
+  ctx.fillStyle='#ecdcc0';ctx.beginPath();ctx.ellipse(0,-56,11,10,0,0,TAU);ctx.fill();ctx.fillStyle='#f0a090';ctx.beginPath();ctx.arc(-6,-53,2.5,0,TAU);ctx.arc(6,-53,2.5,0,TAU);ctx.fill();
+  if(at){ctx.strokeStyle='#3a2a1a';ctx.lineWidth=1.2;for(const s of[-1,1]){const ex=s*4.5;ctx.beginPath();ctx.moveTo(ex-2,-59);ctx.lineTo(ex+2,-55);ctx.moveTo(ex+2,-59);ctx.lineTo(ex-2,-55);ctx.stroke()}
+    for(let k=0;k<3;k++){const a=time*4+k*2.1;ctx.fillStyle='#ffe890';ctx.font='10px sans-serif';ctx.fillText('★',Math.cos(a)*16-4,-74+Math.sin(a)*4)}}
+  else{for(const s of[-1,1]){ctx.fillStyle='#2a1a10';ctx.beginPath();ctx.arc(s*4.5+f*1.2,-57,1.6,0,TAU);ctx.fill()}ctx.strokeStyle='#5a3a2a';ctx.lineWidth=1.2;ctx.beginPath();ctx.arc(f,-51,3,.2,Math.PI-.2);ctx.stroke()}
+  ctx.save();ctx.translate(at?6:0,at?4:0);ctx.rotate(at?.5:-.08*f);ctx.fillStyle='#1e1a1e';ctx.fillRect(-12,-67,24,3);ctx.fillRect(-8,-82,16,15);ctx.fillStyle='#4a3a3a';ctx.fillRect(-8,-71,16,2);
+  ctx.strokeStyle='#3a3238';ctx.beginPath();ctx.moveTo(-4,-82);ctx.lineTo(-1,-78);ctx.lineTo(2,-82);ctx.stroke();ctx.restore();
+  // la mecha, por un agujero de la chistera
+  ctx.fillStyle='#ffb050';ctx.beginPath();ctx.ellipse(3,-88+Math.sin(time*10),2.4,4.5,0,0,TAU);ctx.fill();
+  // brazos: martillo, saco o bastón
+  ctx.strokeStyle='#4a3a2a';ctx.lineWidth=4;ctx.lineCap='round';ctx.beginPath();
+  if(b.st==='sub_av'||(b.st==='anda'&&b.k<.2&&b.ultSt==='subasta')){ctx.moveTo(f*10,-40);ctx.lineTo(f*14,-64);ctx.stroke();ctx.save();ctx.translate(f*14,-66);ctx.rotate(Math.sin(time*16)*.4);ctx.fillStyle='#6a4a2a';ctx.fillRect(-1.5,-12,3,12);ctx.fillStyle='#4a2e18';ctx.fillRect(-6,-16,12,7);ctx.restore()}
+  else if(b.st==='saco_av'||b.st==='saco'){const a=b.st==='saco'?(1-b.k/.35)*Math.PI:-.6;ctx.moveTo(f*10,-36);const sx=f*(10+Math.cos(a-Math.PI/2)*26),sy=-36+Math.sin(a-Math.PI/2)*-6+(b.st==='saco'?20:-10);ctx.lineTo(sx,sy);ctx.stroke();
+    ctx.fillStyle='#8a7a5a';ctx.beginPath();ctx.ellipse(sx+f*8,sy+6,13,10,0,0,TAU);ctx.fill();ctx.strokeStyle='#5a4a3a';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(sx,sy);ctx.lineTo(sx+f*4,sy+2);ctx.stroke()}
+  else if(b.st==='gan_av'||b.gancho){ctx.moveTo(f*10,-38);ctx.lineTo(f*20,-40);ctx.stroke();const G=b.gancho,gx=G?(G.l.x+G.l.w/2-X):f*(20+(1-b.k/.6)*40),gy=G?(G.l.y+6-Y):-40;
+    ctx.strokeStyle='#3a2a18';ctx.lineWidth=2.5;ctx.beginPath();ctx.moveTo(f*20,-40);ctx.lineTo(gx,gy);ctx.stroke();ctx.beginPath();ctx.arc(gx-f*5,gy,5,f>0?-Math.PI/2:Math.PI/2,f>0?Math.PI/2:Math.PI*1.5,f<0);ctx.stroke()}
+  else if(b.st==='sac_av'||b.st==='sacude'){ctx.moveTo(-10,-38);ctx.lineTo(-14,-60);ctx.moveTo(10,-38);ctx.lineTo(14,-60);ctx.stroke()}
+  else{ctx.moveTo(f*10,-38);ctx.lineTo(f*16,-20);ctx.moveTo(-f*10,-38);ctx.lineTo(-f*14,-44);ctx.stroke();ctx.fillStyle='#8a7a5a';ctx.beginPath();ctx.ellipse(-f*18,-52,11,9,0,0,TAU);ctx.fill()}
+  ctx.restore();
+  // la pata de la estantería que sacude
+  if(b.st==='sac_av'||b.st==='sacude'){ctx.strokeStyle='rgba(255,220,160,.6)';ctx.lineWidth=2;for(let k=0;k<3;k++){ctx.beginPath();ctx.moveTo(X-16+k*16,RVA.esY*T+6);ctx.lineTo(X-12+k*16+Math.sin(time*40+k)*3,RVA.esY*T+16);ctx.stroke()}}
+  ctx.restore()}
 /* ---------- Historia de Pavesa · Capítulo I: Las Ruinas del Faro ----------
    Pavesa despierta dentro de la linterna caída del Faro Mayor, la de la facción que mandaba. Alguien le dijo su nombre
    muy bajito al encenderla y se fue. En la Estafeta del Faro, Hollín, el mensajero, ordena cartas que nadie va a leer:
@@ -29408,6 +29880,456 @@ function bgDibujar(b){ctx.save();const FL=BGA.suelo*T;
     ctx.fillStyle='#e8e0d8';ctx.font='bold 11px sans-serif';ctx.textAlign='center';ctx.fillText('¡cof!',X+f*22,Y-64)}
   ctx.restore()}
 {const f0=clampCam;clampCam=function(){f0.apply(this,arguments);if(boss&&boss.alive&&boss.kind==='bengalero')cam.y=Math.min(H*T-VH,(BGA.suelo+2.9)*T-VH)}}
+/* ---------- Historia de Pavesa · Capítulo VII: La Línea de Garruchas ----------
+   El Pozo de la Mecha sigue bajando, más hondo que el Palco. Abajo está lo que queda del correo del Faro: cables
+   tendidos de poste a poste sobre un vacío de pinchos, y en ellos garruchas, unas ruedas con asa donde se colgaban las
+   sacas de cartas para los de abajo. El Consejo cortó la línea; la Lacradora selló cada carta que iba a bajar.
+   La mecánica propia: las garruchas y los tornos de contrapeso.
+   · Cada cable cae hacia un lado (su lado de reposo) y su garrucha descansa allí.
+   · Un golpe a un torno suelta el contrapeso: cruje un momento y el cable se inclina hacia el otro lado un rato; luego
+     el contrapeso vuelve solo y el cable regresa a su reposo. La garrucha siempre corre cuesta abajo.
+   · Saltando se agarra el asa (hay que estar en el aire). Colgada se viaja con ella, y un salto te suelta.
+   · Colgada también se puede dar con la aguja: hay tornos colgados del techo y sacas de cartas que sólo se alcanzan
+     así, al pasar.
+   En la Caseta del poniente vive Recadera, que repartía el correo por los cables. Abajo, en la Oficina de Lacre, la
+   Lacradora: la aguja no traspasa su capa de lacre si no va con la fuerza de una garrucha.
+   Región: x 2–147, filas 1302–1378 (franja de Pavesa, debajo del capítulo XIX y de la Tea VI). */
+const PV7R={x0:2,x1:147,y0:1302,y1:1378};
+const pv7Es=()=>hiloCh==='pavesa';
+const pv7Llamas=()=>typeof jugadores==='function'?jugadores().filter(q=>q&&!q.down):[p];
+const pv7Aqui=q=>q&&q.y/T>1299&&q.y/T<1380&&q.x/T<149;
+const pv7Df=()=>Math.max(0,Math.min(2,typeof diff==='number'?diff:1));
+const pv7Spd=()=>{try{return D().spd||1}catch(e){return 1}};
+const pv7Vis=(x,y,w,h)=>x+w>cam.x-60&&x<cam.x+VW+60&&y+h>cam.y-60&&y<cam.y+VH+60;
+function pv7Aviso(k,t,s,d){if(dest.f[k])return;dest.f[k]=1;say(t,s,d||4.5)}
+function pv7Golpea(l,caja){if(!(l.atk>0))return false;const o=p;p=l;let hb=null;try{hb=atkBox()}catch(e){}finally{p=o}return !!hb&&ov(hb,caja)}
+function pv7Danar(l,sx,ult){if(!l||l.inv>0)return false;golpeJ=l;if(boss&&boss.kind==='lacradora')boss.ult=ult||'';return hurt(sx)}
+
+/* ---- los cables: a y b son los dos amarres (en casillas); rest, el lado hacia el que caen solos ---- */
+const PV7_CB=[
+  {id:'c1',a:[130,1308.5],b:[98,1308.5],rest:'a',dur:6},
+  {id:'c2',a:[93,1308.5],b:[44,1312],rest:'b',dur:10},
+  {id:'c3',a:[20,1335.5],b:[75,1335.5],rest:'a',dur:9},
+  {id:'ca',a:[96,1373.4],b:[143,1373.4],rest:'a',dur:8.5}];
+const PV7C={};for(const C of PV7_CB)PV7C[C.id]=C;
+// los tornos: los del suelo se golpean de pie; los colgados (u: sobre un cable) sólo al pasar colgada
+const PV7_TOR=[
+  {id:'t1',c:'c1',x:133,f:1314},{id:'t1b',c:'c1',x:95.5,f:1312},
+  {id:'t2m',c:'c2',en:'c1',u:.62},{id:'t2c',c:'c2',x:40.5,f:1316},
+  {id:'t3',c:'c3',x:18.5,f:1340},{id:'t3b',c:'c3',x:77.5,f:1340},
+  {id:'ta',c:'ca',x:97.2,f:1376,jefe:1},{id:'tb',c:'ca',x:141.8,f:1376,jefe:1}];
+// las sacas de cartas colgadas, sobre el camino de una garrucha
+const PV7_SACA=[{k:1,c:'c1',u:.3},{k:2,c:'c3',u:.7},{k:3,c:'c2',u:.68}];
+const pv7Sacas=()=>PV7_SACA.filter(S=>dest.f['pv7_s'+S.k]).length;
+// el chispero de los Contrapesos: un farol roto que escupe una cortina de chispas
+const PV7_CHI={x:46.5,y0:1331,y1:1345,per:2.6,on:.7,av:.6};
+let PV7_G=[],PV7_FX=[],PV7_T=0;
+const pv7Baja=C=>C.tt>0?(C.rest==='a'?'b':'a'):C.rest;
+function pv7Punto(C,u){const ia=C.inc||0,oa=ia*7,ob=-ia*7;   // inc>0: a abajo
+  return[(C.a[0]+(C.b[0]-C.a[0])*u)*T,(C.a[1]+(C.b[1]-C.a[1])*u)*T+oa*(1-u)+ob*u]}
+const pv7Largo=C=>Math.hypot((C.b[0]-C.a[0])*T,(C.b[1]-C.a[1])*T);
+function pv7TorPos(R){if(R.en){const[x,y]=pv7Punto(PV7C[R.en],R.u);return[x,y+1.05*T]}return[R.x*T,R.f*T]}
+function pv7TorCaja(R){if(R.en){const[x,y]=pv7TorPos(R);return{x:x-16,y:y-16,w:32,h:32}}return{x:R.x*T-14,y:(R.f-(R.jefe?2.2:1.4))*T,w:28,h:(R.jefe?2.2:1.4)*T}}
+function pv7SacaPos(S){const[x,y]=pv7Punto(PV7C[S.c],S.u);return[x,y+1.15*T]}
+function pv7Limpiar(){PV7_G=[];PV7_FX=[];
+  for(const C of PV7_CB){C.tt=0;C.cr=0;C.inc=C.rest==='a'?1:-1;const G={C,u:C.rest==='a'?0:1,v:0,pegado:0,reb:0};C.G=G;PV7_G.push(G)}
+  for(const R of PV7_TOR){R.gol=0;R.gir=0}
+  for(const l of pv7Llamas()){l._gar=null;l._garCd=0}}
+{const f0=buildMap;buildMap=function(){const r=f0.apply(this,arguments);try{pv7Limpiar()}catch(e){}return r}}
+// golpe a un torno: cruje y, al poco, el cable se inclina al otro lado un rato
+function pv7Torno(R){const C=PV7C[R.c];R.gol=.3;R.gir=1;
+  // inclinado: otro golpe suelta el contrapeso y el cable vuelve enseguida a su reposo
+  if(C.tt>0){C.tt=0;sfx(110,.3,'sine',.03,70);sfx(300,.12,'square',.02,240);if(!R.jefe)pv7Aviso('pv7_tor2','Otra vez el torno','Si lo golpeas con el cable inclinado, el contrapeso vuelve y el cable cae enseguida al otro lado.',5);return}
+  if(C.cr>0)return;C.cr=.9;sfx(140,.5,'sawtooth',.025,90);sfx(420,.15,'square',.015,300);
+  if(!R.jefe)pv7Aviso('pv7_tor','Un torno de contrapeso','Cruje, y el cable se inclina hacia el otro lado un rato. Salta a la garrucha antes de que se vaya.',5.5)}
+function pv7Agarra(l,G){l._gar=G;l._garT=0;l._gx=null;l.vx=0;l.vy=0;
+  if(l===p)pv7Aviso('pv7_gar','Colgada de la garrucha','Va cuesta abajo. Un salto te suelta; colgada también puedes dar con la aguja.',4.5)}
+function pv7Suelta(l,salto){const G=l._gar;l._gar=null;l._garCd=.6;l._garNo=G;l._gx=null;if(!salto){l.vy=-160;l.vx=G?G.v*(G.C.b[0]>G.C.a[0]?1:-1)*.25:0}}
+function pv7Paso(dt){const L=pv7Llamas();PV7_T+=dt;
+  for(const l of L){l._garCd=Math.max(0,(l._garCd||0)-dt)}
+  // los tornos del suelo y los colgados
+  for(const R of PV7_TOR){R.gol=Math.max(0,R.gol-dt);R.gir=Math.max(0,R.gir-dt*.8);if(R.jefe&&!(boss&&boss.alive&&boss.kind==='lacradora'))continue;
+    if(R.gol>0)continue;const c=pv7TorCaja(R);for(const l of L){if(pv7Golpea(l,c)){pv7Torno(R);break}}}
+  // los cables: el crujido, la inclinación y la vuelta del contrapeso
+  for(const C of PV7_CB){
+    if(C.cr>0){C.cr-=dt;if(C.cr<=0){C.cr=0;C.tt=C.dur;sfx(90,.4,'sine',.04,60);shake=Math.max(shake,2)}}
+    else if(C.tt>0){C.tt-=dt;if(C.tt<=0){C.tt=0;sfx(110,.35,'sine',.03,70)}}
+    const want=pv7Baja(C)==='a'?1:-1;C.inc+=Math.sign(want-C.inc)*Math.min(Math.abs(want-C.inc),dt*4)}
+  // las garruchas: cuesta abajo, con quien vaya colgada
+  for(const G of PV7_G){const C=G.C,Lg=pv7Largo(C),dir=pv7Baja(C)==='a'?-1:1;
+    if(G.pegado>0){G.pegado-=dt;G.v=0;continue}
+    if(G.reb>0){G.reb-=dt;G.u=Math.max(0,Math.min(1,G.u+G.rv*dt/Lg));if(G.u<=0||G.u>=1)G.reb=0;continue}
+    const vmax=10*T,ac=18*T;G.v+=dir*ac*dt;G.v=Math.max(-vmax,Math.min(vmax,G.v));
+    // el lacre pegado al cable la frena en seco
+    const nu=G.u+G.v*dt/Lg;let par=false;
+    if(typeof LC_BL!=='undefined')for(const B of LC_BL){if(B.c!==C.id||B.t<=0)continue;if((G.u-B.u)*(nu-B.u)<=0&&Math.abs(G.v)>1){par=true;G.u=B.u-Math.sign(G.v)*.002;G.v=0;G.pegado=.2;
+        B.t=0;burst(...pv7Punto(C,B.u),'#c02a2a',16,170);sfx(160,.15,'square',.03,90);for(const l of L)if(l._gar===G){pv7Suelta(l,false);if(l===p)pv7Aviso('pv7_peg','Un pegote de lacre','La garrucha se para en seco y te suelta. Mira el cable antes de colgarte.',4.5)}break}}
+    if(par)continue;
+    G.u=nu;if(G.u<=0||G.u>=1){G.u=Math.max(0,Math.min(1,G.u));if(Math.abs(G.v)>3*T){sfx(200,.1,'square',.025,150);const[x,y]=pv7Punto(C,G.u);burst(x,y,'#d8c090',6,90)}G.v=0}}
+  // agarrarse: en el aire, tocando el asa
+  for(const l of L){if(l._gar||l.onG||l._bg||l.vy>150)continue;
+    for(const G of PV7_G){if(G.C.id==='ca'&&!(boss&&boss.kind==='lacradora')&&!beaten.lacradora)continue;
+      if(l._garCd>0&&l._garNo===G)continue;const[x,y]=pv7Punto(G.C,G.u),c={x:x-15,y:y+2,w:30,h:1.9*T};if(ov(l,c)){pv7Agarra(l,G);break}}}
+  // las colgadas: van con su garrucha
+  for(const l of L){if(!l._gar)continue;const G=l._gar;l._garT=(l._garT||0)+dt;
+    if(l.vy<-60&&l._garT>.15){pv7Suelta(l,true);continue}
+    const[x,y]=pv7Punto(G.C,G.u),nx=x-l.w/2,ny=y+10;
+    if(typeof libreEn==='function'&&!libreEn(nx,ny,l.w,l.h)){pv7Suelta(l,false);continue}
+    // si la han llevado a otra parte (un farol, una bajada, un golpe), ya no va colgada
+    if(l._gx!=null&&Math.hypot(l.x-l._gx,l.y-l._gy)>1.5*T){pv7Suelta(l,true);continue}
+    l.x=nx;l.y=ny;l._gx=nx;l._gy=ny;l.vx=0;l.vy=0;l.onG=true;if(Math.abs(G.v)>2*T)l.face=Math.sign(G.v*(G.C.b[0]-G.C.a[0]))||l.face;
+    if(l.atk>0)l._garAtk=time;
+    // llegar a los amarres marca el camino
+    if(l===p&&G.u>=1&&G.C.id==='c1'&&!dest.f.pv7_c1){dest.f.pv7_c1=1}
+    if(l===p&&G.u>=1&&G.C.id==='c2'&&!dest.f.pv7_c2){dest.f.pv7_c2=1;say('La Caseta de la Recadera','Al otro lado del Tendido, una caseta con la puerta abierta y una lámpara de aceite',4.5)}
+    // las sacas: un golpe al pasar y caen las cartas
+    for(const S of PV7_SACA){if(dest.f['pv7_s'+S.k]||S.c!==G.C.id)continue;const[sx,sy]=pv7SacaPos(S),c={x:sx-15,y:sy-16,w:30,h:32};
+      if(pv7Golpea(l,c)){dest.f['pv7_s'+S.k]=1;snd('item');burst(sx,sy,'#e8dcc0',26,200);for(let i=0;i<10;i++)PV7_FX.push({k:'carta',x:sx,y:sy,vx:rnd(-90,90),vy:rnd(-160,-40),t:1.6,r:rnd(0,6)});
+        say('Una saca de cartas',pv7Sacas()>=3?'Ya son las tres. Recadera sabrá qué hacer con ellas.':'Se rompe el cordel y las cartas caen revoloteando: las coges al vuelo. Todas llevan el sello rojo del Faro.',4)}}}
+  // el chispero
+  const ph=PV7_T%PV7_CHI.per;const ch=ph>PV7_CHI.per-PV7_CHI.on;
+  if(ch)for(const l of L){const X=PV7_CHI.x*T;if(Math.abs(l.x+l.w/2-X)<l.w/2+10&&l.y+l.h>PV7_CHI.y0*T&&l.y<PV7_CHI.y1*T){pv7Danar(l,X,'chispero');if(l._gar)pv7Suelta(l,false)}}
+  for(const F of PV7_FX){F.t-=dt;F.x+=F.vx*dt;F.y+=F.vy*dt;F.vy+=260*dt;F.vx*=Math.pow(.4,dt);F.r+=dt*4}PV7_FX=PV7_FX.filter(F=>F.t>0)}
+{const f0=step;step=function(dt){const r=f0.apply(this,arguments);try{if(state==='play'&&!paused&&(pv7Aqui(p)||(boss&&boss.kind==='lacradora')))pv7Paso(dt)}catch(e){if(!window._pv7e){window._pv7e=1;console.error(e)}}return r}}
+{const f0=safeGround;safeGround=function(){const r=f0.apply(this,arguments);if(!r)return r;if(p._gar)return false;return r}}
+
+/* ---- el dibujo ---- */
+function pv7DibCable(C){const[ax,ay]=pv7Punto(C,0),[bx,by]=pv7Punto(C,1);if(!pv7Vis(Math.min(ax,bx)-20,Math.min(ay,by)-40,Math.abs(bx-ax)+40,Math.abs(by-ay)+80))return;ctx.save();
+  // los postes de amarre
+  for(const[x,y]of[[ax,ay],[bx,by]]){ctx.fillStyle='#3a2a1c';ctx.fillRect(x-4,y-14,8,16);ctx.fillStyle='#8a6a3a';ctx.fillRect(x-7,y-16,14,4);ctx.fillStyle='#c8a050';ctx.beginPath();ctx.arc(x,y,4,0,TAU);ctx.fill()}
+  const sag=Math.min(18,pv7Largo(C)/T*.35);ctx.strokeStyle='#1a1612';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(ax,ay);ctx.quadraticCurveTo((ax+bx)/2,(ay+by)/2+sag*.25,bx,by);ctx.stroke();
+  ctx.strokeStyle='#6a5a48';ctx.lineWidth=1;ctx.stroke();
+  // mientras cruje: chispitas en el amarre que va a bajar
+  if(C.cr>0){const[x,y]=C.rest==='a'?[bx,by]:[ax,ay];ctx.globalCompositeOperation='lighter';glow(x,y,14,'#ffd080',.4+.3*Math.sin(time*40))}
+  ctx.restore()}
+function pv7DibGar(G){const[x,y]=pv7Punto(G.C,G.u);if(!pv7Vis(x-30,y-30,60,90))return;ctx.save();ctx.translate(x,y);
+  const giro=G.u*pv7Largo(G.C)/9;ctx.save();ctx.rotate(giro);ctx.fillStyle='#5a4a3a';ctx.beginPath();ctx.arc(0,0,7,0,TAU);ctx.fill();ctx.strokeStyle='#c8a050';ctx.lineWidth=2;
+  ctx.beginPath();ctx.arc(0,0,7,0,TAU);ctx.stroke();ctx.beginPath();ctx.moveTo(-6,0);ctx.lineTo(6,0);ctx.moveTo(0,-6);ctx.lineTo(0,6);ctx.stroke();ctx.restore();
+  // las horquillas y el asa
+  ctx.strokeStyle='#3a3028';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(-5,2);ctx.lineTo(-5,12);ctx.moveTo(5,2);ctx.lineTo(5,12);ctx.stroke();
+  ctx.fillStyle='#7a5a32';ctx.fillRect(-14,11,28,5);ctx.fillStyle='#a07a42';ctx.fillRect(-14,11,28,2);
+  if(G.pegado>0){ctx.fillStyle='#c02a2a';ctx.beginPath();ctx.arc(0,0,9,0,TAU);ctx.fill()}
+  ctx.restore()}
+function pv7DibTor(R){const[X,Y]=pv7TorPos(R);if(!pv7Vis(X-40,Y-70,80,90))return;const C=PV7C[R.c];ctx.save();
+  if(R.en){// un torno colgado del techo: rueda dentada y una pesa
+    ctx.strokeStyle='#2a2420';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(X,Y-1.1*T);ctx.lineTo(X,Y-12);ctx.stroke()}
+  else{ctx.fillStyle='#2a2018';ctx.fillRect(X-12,Y-8,24,8);ctx.fillStyle='#4a3a2a';ctx.fillRect(X-3,Y-34,6,28)}
+  const cy=R.en?Y:Y-36,a=(C.tt>0?C.tt*1.5:0)+(C.cr>0?time*14:0)+R.gir*6;
+  ctx.save();ctx.translate(X,cy);ctx.rotate(a);ctx.fillStyle='#6a5a3a';ctx.beginPath();for(let i=0;i<10;i++){const r=i%2?9:12,an=i/10*TAU;ctx.lineTo(Math.cos(an)*r,Math.sin(an)*r)}ctx.closePath();ctx.fill();
+  ctx.fillStyle='#c8a050';ctx.beginPath();ctx.arc(0,0,4,0,TAU);ctx.fill();ctx.strokeStyle='#c8a050';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(10,-10);ctx.stroke();ctx.restore();
+  // el reloj del contrapeso: cuánto le queda inclinado
+  if(C.tt>0){ctx.strokeStyle='#ffd080';ctx.lineWidth=3;ctx.globalAlpha=.85;ctx.beginPath();ctx.arc(X,cy,17,-Math.PI/2,-Math.PI/2+TAU*C.tt/C.dur);ctx.stroke();ctx.globalAlpha=1}
+  // la pesa
+  const py=(C.tt>0?6:-4)+(R.en?18:0);ctx.fillStyle='#3a3430';ctx.fillRect(X+13,cy+py-2,9,12);ctx.strokeStyle='#2a2420';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(X+17,cy);ctx.lineTo(X+17,cy+py);ctx.stroke();
+  if(R.gol>0){ctx.globalCompositeOperation='lighter';glow(X,cy,22,'#ffd080',R.gol*1.6)}
+  ctx.restore()}
+function pv7DibSaca(S){if(dest.f['pv7_s'+S.k])return;const[X,Y]=pv7SacaPos(S),sw=Math.sin(time*1.8+S.k)*.12;if(!pv7Vis(X-30,Y-50,60,80))return;ctx.save();ctx.translate(X,Y-1.15*T+8);ctx.rotate(sw);
+  ctx.strokeStyle='#6a5a40';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(0,-8);ctx.lineTo(0,1.15*T-24);ctx.stroke();ctx.translate(0,1.15*T-8);
+  ctx.fillStyle='#b8a078';ctx.beginPath();ctx.moveTo(-10,-14);ctx.quadraticCurveTo(-15,8,-8,14);ctx.lineTo(8,14);ctx.quadraticCurveTo(15,8,10,-14);ctx.closePath();ctx.fill();
+  ctx.fillStyle='#8a7050';ctx.fillRect(-10,-16,20,4);ctx.fillStyle='#e8dcc0';ctx.fillRect(-6,-20,8,6);ctx.fillStyle='#c02a2a';ctx.beginPath();ctx.arc(1,2,4,0,TAU);ctx.fill();
+  ctx.restore();ctx.save();ctx.globalCompositeOperation='lighter';glow(X,Y,20,'#ffe0b0',.18+.08*Math.sin(time*3+S.k));ctx.restore()}
+function pv7DibChispero(){const X=PV7_CHI.x*T,y0=PV7_CHI.y0*T,y1=PV7_CHI.y1*T;if(!pv7Vis(X-40,y0,80,y1-y0))return;const ph=PV7_T%PV7_CHI.per,on=ph>PV7_CHI.per-PV7_CHI.on,av=!on&&ph>PV7_CHI.per-PV7_CHI.on-PV7_CHI.av;
+  ctx.save();ctx.fillStyle='#2a2420';ctx.fillRect(X-10,y0,20,10);ctx.fillStyle='#4a3a2a';ctx.fillRect(X-7,y0+10,14,6);
+  ctx.globalCompositeOperation='lighter';
+  if(av){glow(X,y0+14,18,'#ffb040',.3+.3*Math.random());for(let i=0;i<3;i++){ctx.fillStyle='#ffe0a0';ctx.fillRect(X+rnd(-6,6),y0+14+rnd(0,20),2,2)}}
+  if(on){glow(X,y0+14,30,'#ffb040',.7);for(let i=0;i<34;i++){const y=y0+12+Math.random()*(y1-y0-12);ctx.fillStyle=Math.random()<.5?'#ffd070':'#ff8a30';ctx.fillRect(X+rnd(-10,10),y,2,3+Math.random()*4)}
+    ctx.fillStyle='rgba(255,170,60,.12)';ctx.fillRect(X-10,y0+12,20,y1-y0-12)}
+  ctx.restore()}
+function pv7Dibujar(){ctx.save();
+  for(const C of PV7_CB){if(C.id==='ca'&&!(boss&&boss.kind==='lacradora')&&!beaten.lacradora)continue;pv7DibCable(C)}
+  for(const R of PV7_TOR){if(R.jefe&&!(boss&&boss.kind==='lacradora')&&!beaten.lacradora)continue;pv7DibTor(R)}
+  for(const S of PV7_SACA)pv7DibSaca(S);
+  for(const G of PV7_G){if(G.C.id==='ca'&&!(boss&&boss.kind==='lacradora')&&!beaten.lacradora)continue;pv7DibGar(G)}
+  pv7DibChispero();
+  for(const F of PV7_FX){if(F.k!=='carta')continue;ctx.save();ctx.translate(F.x,F.y);ctx.rotate(Math.sin(F.r)*.8);ctx.globalAlpha=Math.min(1,F.t);ctx.fillStyle='#e8dcc0';ctx.fillRect(-6,-4,12,8);ctx.fillStyle='#c02a2a';ctx.fillRect(-1.5,-1.5,3,3);ctx.restore()}
+  ctx.restore()}
+{const f0=drawEnemies;drawEnemies=function(){try{if(cam.y/T>1270&&cam.y/T<1385&&cam.x/T<160)pv7Dibujar()}catch(e){}return f0.apply(this,arguments)}}
+
+capitulo({
+  id:'pv7',nivel:3.0,H0:1382,
+  tallar(){
+    // La Estación de Arriba (donde se llega) y El Tendido, con su foso de pinchos
+    rect(128,1304,18,10,0);rect(40,1304,88,24,0);for(let x=40;x<=127;x++)set(x,1327,2);
+    // La Caseta de la Recadera, al poniente, y el pozo de su suelo
+    rect(4,1306,36,10,0);rect(5,1316,5,14,0);
+    // Los Contrapesos: galería con zanja de pinchos
+    rect(4,1330,87,16,0);for(let x=24;x<=70;x++)set(x,1345,2);
+    // El Pozo del Montacargas, hasta la Oficina de Lacre
+    rect(86,1346,5,30,0);rect(91,1372,3,4,0);
+    // La Oficina de Lacre
+    rect(94,1356,52,20,0);
+    for(const[x,y,w]of[
+      [92,1312,8],                                     // el poste del Tendido
+      [17,1340,6],[72,1340,6],                         // los andenes de los Contrapesos
+      [5,1319,2],[8,1322,2],[5,1325,2],[8,1328,2],[5,1331,2],[8,1334,2],[5,1337,2],[8,1340,2],[5,1343,2],   // el pozo de la Caseta
+      [86,1349,2],[89,1352,2],[86,1355,2],[89,1358,2],[86,1361,2],[89,1364,2],[86,1367,2],[89,1370,2],[86,1373,2]   // el del Montacargas
+    ])plat(x,y,w)},
+  puertas:[],
+  zonas:[['La Estación de Arriba',128,1302,19,13,'pv7est'],['El Tendido',40,1302,88,27,'pv7tend'],
+    ['La Caseta de la Recadera',2,1304,38,13,'pv7cas'],['Los Contrapesos',2,1317,89,30,'pv7cont'],
+    ['El Pozo del Montacargas',84,1347,9,30,'pv7pozo'],['La Oficina de Lacre',93,1354,54,23,'pv7lac']],
+  temas:{
+    pv7est:{pal:{skyT:'#24201c',skyB:'#080706',far:'#221d18',mid:'#181410',near:'#100d0a',fog:'#e0c8a0',ray:'#fff2d8',dark:'#040302',moss:'#c0a078',rim:'#56402c',acc:'#ffc070'},
+      musica:{root:50,sc:'mix',bpm:88,ch:[[0,2,4],[4,6,8],[3,5,7],[0,2,4]],mel:'pluck',den:.14,bass:'walk',pad:.05},base:'bronce',fam:'cera'},
+    pv7tend:{pal:{skyT:'#1c2028',skyB:'#06070a',far:'#1a1e26',mid:'#12151b',near:'#0b0d11',fog:'#c8d4e8',ray:'#eef4ff',dark:'#020304',moss:'#98a8c0',rim:'#3a4458',acc:'#ffd8a0'},
+      musica:{root:55,sc:'lyd',bpm:96,ch:[[0,2,4],[1,3,5],[4,6,8],[2,4,6]],mel:'flute',den:.15,bass:'ost',pad:.06,echo:1},base:'pozo',fam:'cera'},
+    pv7cas:{pal:{skyT:'#2a2018',skyB:'#0a0705',far:'#281e16',mid:'#1c150f',near:'#130e0a',fog:'#f0d8b0',ray:'#fff6e0',dark:'#050302',moss:'#d0b080',rim:'#604a30',acc:'#ffd890'},
+      musica:{root:53,sc:'ion',bpm:72,ch:[[0,2,4],[3,5,7],[4,6,8],[0,2,4]],mel:'box',den:.11,bass:'drone',pad:.08},base:'archivo',fam:'cera'},
+    pv7cont:{pal:{skyT:'#201a1e',skyB:'#070507',far:'#1e181c',mid:'#151114',near:'#0e0b0d',fog:'#d8c0d0',ray:'#fff0f8',dark:'#030203',moss:'#b098a8',rim:'#4a3a46',acc:'#ffb070'},
+      musica:{root:47,sc:'dor',bpm:82,ch:[[0,2,4],[5,7,9],[6,8,10],[4,6,8]],mel:'saw',den:.13,bass:'pulse',pad:.05},base:'pozo',fam:'cera'},
+    pv7pozo:{pal:{skyT:'#1a1816',skyB:'#060505',far:'#181614',mid:'#11100e',near:'#0b0a09',fog:'#d0c8b8',ray:'#f8f0e0',dark:'#020202',moss:'#a8a090',rim:'#403a32',acc:'#ffc890'},
+      musica:{root:45,sc:'aeo',bpm:66,ch:[[0,2,4],[3,5,7],[5,7,9],[4,6,8]],mel:'bell',den:.1,bass:'drone',pad:.08,echo:1},base:'pozo',fam:'cera'},
+    pv7lac:{pal:{skyT:'#2a1414',skyB:'#0a0404',far:'#281414',mid:'#1c0e0e',near:'#120909',fog:'#f0b8a8',ray:'#ffe8e0',dark:'#050202',moss:'#d09080',rim:'#5a2a24',acc:'#ff6a4a'},
+      musica:{root:52,sc:'phr',bpm:108,ch:[[0,2,4],[1,3,5],[0,2,4],[6,8,10]],mel:'saw',den:.19,bass:'ost',pad:.05},base:'bronce',fam:'cera'}},
+  lant:[[140,1313],[24,1315],[84,1345],[88,1375]],
+  tabs:[[136,1313,'Una tabla de horarios clavada a la pared, con las horas de bajada de cada garrucha. La última línea está tachada con lacre: «Hasta nueva orden del Consejo».'],
+    [34,1315,'Un casillero de madera con un nombre en cada hueco. Muchos huecos están llenos de polvo. En uno, con letra de niña, alguien ha escrito «Pavesa» y lo ha vuelto a borrar.'],
+    [12,1345,'Contrapesos colgados en fila, cada uno con su número pintado. Al lado, una cuenta a tiza: «Si cruje, salta. Si no cruje, espera. Nunca al revés».'],
+    [90,1345,'Una garrucha rota, tirada en el suelo, con el asa envuelta en un pañuelo violeta.']],
+  carteles:[['→ La Estación',139,1312],['← La Caseta',45,1315],['↓ Los Contrapesos',10,1315],['↓ La Oficina',84,1345]],
+  enem:[['f',70,1312],['f',110,1318],['c',28,1315],['f',40,1336],['c',82,1345],['j',12,1345],['c',88,1375]],
+  vecino:{id:'recadera',name:'Recadera, la que repartía el correo',tx:20,ty:1315,voz:{g:'f',e:'adulta'},
+    spec:{e:'cera',cera:'#e8d0b0',ropa:'#5a3a2a',ropa2:'#2e1c14',acc:'pluma',ojo:'#8a6a4a',esc:.86},
+    bark:['(Ordena cartas que no van a ninguna parte.) Primero las de los que esperan. Luego las de los que ya no esperan.','Las garruchas cantan cuando bajan. Hace mucho que no canta ninguna.','Una carta que no llega no deja de estar escrita.'],
+    lineas(){
+      if(dest.f.pv7_fin)return['Desde que la Lacradora calló, por las noches se oye cantar una garrucha allá abajo. Sola. Bajando.',
+        'Tu madre bajó así: colgada de la última, con la saca a la espalda. Cuando cortaron la línea, ella ya iba por el último poste.',
+        'Lo que hay más abajo no lo sé. Sé que la saca no volvió vacía: la garrucha subió con una carta suya. La tengo yo. Ahora es tuya.'];
+      if(beaten.lacradora){dest.f.pv7_fin=1;return['¿Ha callado el sello? (Se queda escuchando.) Hacía años que no se oía este silencio en la línea.',
+        'La Lacradora no era mala. Era obediente. El Consejo le dijo que lo que bajara se sellaba, y ella selló. Hasta lo que bajaba en las manos de la gente.',
+        'Tu madre, Centella, escribía cada noche. A ti, a mí, a los de abajo. Las de abajo las sellaron todas. Las tuyas… ésas las guardé yo.',
+        'La última vez que la vi iba colgada de la garrucha más vieja, con una saca a la espalda. Me dijo: «Si no llegan las cartas, que llegue quien las escribe».',
+        'La línea sigue. Más abajo del último poste ya no hay cable: hay otra cosa. Pero eso te lo contará otro capítulo.']}
+      if(dest.f.pv7_rec)return['Golpea el torno y salta: el cable cruje antes de inclinarse. Si no cruje, no te cuelgues, que no te lleva a ninguna parte.',
+        'Las sacas que se quedaron colgadas se tiran de un golpe al pasar. Desde el suelo no se llega: hay que ir colgada.',
+        'Abajo, en la Oficina, la Lacradora. La aguja le rebota en el lacre… salvo que vaya con todo el impulso de una garrucha.'];
+      dest.f.pv7_rec=1;return['(Levanta la lámpara para verte la cara.) ¿Una llama violeta? Vaya. Vaya, vaya.',
+        'Soy Recadera. Repartía el correo del Faro por los cables: colgada de una garrucha, de poste en poste, hasta abajo del todo.',
+        'Un día el Consejo dijo que con los de abajo no se hablaba. Pararon la línea a medio viaje: las sacas que iban bajando se quedaron colgadas donde estaban.',
+        'Y a la Oficina de Lacre llegó una señora con un sello muy grande. Todo lo que intentaba bajar, lo sellaba.']}},
+  mision:MB('pv7_sacas','recadera',{t:'Las sacas colgadas',cond:()=>pv7Es()&&!!dest.f.pv7_rec,
+    res:'Cuando pararon la línea, tres sacas de cartas se quedaron colgadas a medio viaje. Recadera quiere repartirlas, aunque sea tarde.',
+    of:['Tres sacas se quedaron colgadas cuando pararon la línea. Una sobre el foso del Tendido, otra en los Contrapesos y otra a mitad del cable largo del poniente.',
+      'Desde el suelo no se llega. Cuélgate de una garrucha y dales un golpe al pasar: el cordel está podrido, caerán solas. Tráeme las cartas.'],
+    pasos:[{txt:'Tira las tres sacas colgadas, de un golpe al pasar en garrucha',ok:()=>pv7Sacas()>=3},
+      {txt:'Llévale las cartas a Recadera, a la Caseta',ok:()=>zone==='La Caseta de la Recadera'}],
+    cie:['(Las extiende sobre la mesa. Le tiemblan un poco las manos.) Ésta es de un panadero para su hermano. Ésta, de una abuela. Ésta…',
+      '(Se calla. Te tiende un sobre pequeño, sin sellar, con tu nombre escrito con letra torcida.) Ésta es tuya. Es de ella. Nunca llegó a bajar porque iba hacia arriba.',
+      'No la he abierto. No es mía.'],
+    q:'Recadera te da la carta de tu madre. ¿Qué haces?',
+    fin:[['Ábrela aquí y léesela a Recadera en voz alta','leer',{faro:2},120],
+      ['Que Recadera reparta las demás, aunque sea tarde','repartir',{chispa:2},120],
+      ['Guárdala cerrada: la abrirás cuando la encuentres','guardar',{chispa:1,faro:1},120,1]]}),
+  etapa:{n:'Pavesa · Capítulo VII',t:'La Línea de Garruchas',ep:'«Una carta que no llega no deja de estar escrita.»',au:'Recadera',
+    r:'El Faro mandaba el correo a los de abajo por cables, colgado de garruchas que cantaban al bajar. El Consejo paró la línea a medio viaje y puso a la Lacradora en la Oficina: todo lo que intentara bajar, sellado. Centella escribía cada noche.'},
+  abierto:()=>pv7Es()&&!!dest.f.pv6_fin,
+  hecho:()=>!!dest.f.pv7_fin,
+  objetivo:()=>pv7Objetivo(),
+  entra:1});
+function pv7Objetivo(){
+  if(!dest.f.pv6_fin)return null;
+  if(!dest.f.pv7_baja)return['Al fondo del Pozo de la Mecha, un cable viejo se pierde por un agujero: bájalo',114,1139];
+  if(!dest.f.pv7_c1)return['Golpea el torno de la Estación y, mientras cruje, salta a la garrucha para cruzar al poste',133,1313];
+  if(!dest.f.pv7_c2)return['Cruza el Tendido: colgada de la garrucha, golpea el torno colgado del techo y la del poniente vendrá al poste',112,1310];
+  if(!dest.f.pv7_rec)return['En la Caseta del poniente, alguien ordena cartas a la luz de una lámpara',20,1315];
+  if(!beaten.lacradora)return['Baja por el pozo de la Caseta, cruza los Contrapesos y baja a la Oficina de Lacre',88,1375];
+  if(!dest.f.pv7_fin)return['Sube en el montacargas y vuelve con Recadera, a la Caseta',20,1315];
+  return null}
+{const H=HILOS.pavesa;if(H){const o0=H.objetivo;H.id='pavesa7';H.etapas=[...(H.etapas||[]),'cap_pv7'];H.vecinos=[...(H.vecinos||[]),'recadera'];
+  H.hecho=()=>!!dest.f.pv7_fin;H.objetivo=function(){const r=o0?o0.apply(this,arguments):null;return r||pv7Objetivo()}}}
+if(typeof VECP!=='undefined')VECP.recadera={cuerpo:'chaleco',camisa:'#e8dcc0',tocado:'gorra',tc:'#5a3a2a',tc2:'#2e1c14',marca:['tinta'],cejas:'alta',boca:'sonrisa',
+  acc:'pluma',extra:'bufanda',bufanda:'#8a4a8a',edad:'adulta',gesto:'hojear',react:'saluda',habla:'manos'};
+// el cable viejo del fondo del Pozo de la Mecha: una garrucha con su asa, colgada sobre un agujero
+BAJ_DIB.garrucha=function(X,Y){ctx.save();ctx.fillStyle='#0a0808';ctx.beginPath();ctx.ellipse(X,Y+2,20,5,0,0,TAU);ctx.fill();
+  ctx.strokeStyle='#1a1612';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(X-40,Y-3.2*T);ctx.lineTo(X+6,Y+4);ctx.stroke();
+  const gx=X-14,gy=Y-2*T;ctx.fillStyle='#5a4a3a';ctx.beginPath();ctx.arc(gx,gy,6,0,TAU);ctx.fill();ctx.strokeStyle='#c8a050';ctx.lineWidth=2;ctx.beginPath();ctx.arc(gx,gy,6,0,TAU);ctx.stroke();
+  ctx.fillStyle='#7a5a32';ctx.fillRect(gx-12,gy+10,24,4);ctx.strokeStyle='#3a3028';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(gx-4,gy);ctx.lineTo(gx-4,gy+10);ctx.moveTo(gx+4,gy);ctx.lineTo(gx+4,gy+10);ctx.stroke();
+  ctx.restore()};
+// el montacargas de la Oficina: una jaula de listones con su cadena
+BAJ_DIB.montacargas=function(X,Y){ctx.save();ctx.strokeStyle='#5a4a3a';ctx.lineWidth=2;ctx.strokeRect(X-20,Y-2.4*T,40,2.4*T);
+  for(let i=1;i<4;i++){ctx.beginPath();ctx.moveTo(X-20+i*10,Y-2.4*T);ctx.lineTo(X-20+i*10,Y);ctx.stroke()}
+  ctx.strokeStyle='#8a7a5a';for(let y=Y-2.4*T-60;y<Y-2.4*T;y+=9){ctx.beginPath();ctx.ellipse(X+(Math.floor(y/9)%2?1:-1),y,3,5,0,0,TAU);ctx.stroke()}
+  ctx.fillStyle='#3a2a1c';ctx.fillRect(X-22,Y-2,44,4);ctx.restore()};
+bajada({id:'pv7',x:114,fila:1140,a:[138,1314],abierta:()=>pv7Es()&&!!dest.f.pv6_fin,texto:'bajar colgada del cable viejo',dib:BAJ_DIB.garrucha,son:'dash',
+  llegar(){dest.f.pv7_baja=1},aviso:['La Línea de Garruchas','El correo del Faro bajaba por aquí, de poste en poste']});
+bajada({id:'pv7s',x:143,fila:1314,a:[112,1140],abierta:()=>pv7Es()&&!!dest.f.pv7_baja,texto:'subir por el cable',dib:BAJ_DIB.cadena});
+bajada({id:'pv7m',x:140,fila:1376,a:[30,1316],abierta:()=>pv7Es()&&!!beaten.lacradora,texto:'subir en el montacargas',dib:BAJ_DIB.montacargas,son:'door',
+  aviso:['El montacargas','Sube hasta la Caseta de la Recadera']});
+bajada({id:'pv7mb',x:31,fila:1316,a:[138,1376],abierta:()=>pv7Es()&&!!beaten.lacradora,texto:'bajar en el montacargas',dib:BAJ_DIB.montacargas,son:'door'});
+
+/* ---------- la Lacradora: jefa mediana del capítulo VII de Pavesa ----------
+   Una vela gruesa de lacre rojo, chorreada de goterones, con gorra de visera de oficina y manguitos negros; a un
+   lado una saca de cartas confiscadas, en una mano un sello de latón enorme y en la otra una barra de lacre y su
+   vela. Mecánicas propias (ningún otro jefe las usa):
+   · la capa de lacre: la aguja le rebota. Sólo le hace daño un golpe dado colgada de la garrucha de la Oficina, al
+     pasar con todo su impulso. La garrucha se mueve con dos tornos, uno en cada pared.
+   · «¡Devuelto!»: si la ve llegar de frente sin estar ocupada en otra cosa, le estampa el sello a la garrucha y la
+     manda de vuelta (luego tarda en poder repetirlo). Hay que pasar cuando está atacando o cuando acaba de devolver.
+   · el tachón: pasa la pluma por el aire y marca un renglón de lado a lado, a ras de suelo o a la altura del cable;
+     al poco el renglón se tacha de negro: abajo se salta, arriba se suelta la garrucha.
+   · el lacre: derrite la barra y tira goterones; los que dan en el cable se quedan pegados un rato y paran en seco la
+     garrucha que llegue (y a quien vaya colgada); los que caen al suelo arden un momento.
+   · el matasellos: un sellazo delante de ella.
+   · segunda mitad: el sobre certificado, que sale volando hacia ti y vuelve a su mano como un bumerán.
+   Animaciones propias: la pluma, el sellazo, el lacre derretido, el «¡DEVUELTO!» y el tambaleo cuando le dan. */
+const LCA={x0:94,x1:145,suelo:1376,mesa:[116,124,1372]};
+let LC_BL=[],LC_GO=[],LC_SO=[],LC_CA=[];   // lacre en el cable, goterones, sobres y cartas ardiendo
+const lcDf=()=>pv7Df();
+const lcCerca=b=>{const J=pv7Llamas();return J.length?J.reduce((a,l)=>Math.abs(l.x+l.w/2-b.mx)<Math.abs(a.x+a.w/2-b.mx)?l:a,J[0]):p};
+const lcCuerpo=b=>({x:b.mx-22,y:b.fy-64,w:44,h:64});
+function lcTick(b,dt){const J=pv7Llamas(),FL=LCA.suelo*T,CA=PV7C.ca;
+  for(const B of LC_BL)B.t-=dt;LC_BL=LC_BL.filter(B=>B.t>0);
+  for(const G of LC_GO){G.t+=dt;G.vy+=1300*dt;const ox=G.x,oy=G.y;G.x+=G.vx*dt;G.y+=G.vy*dt;
+    // ¿cruza el cable?
+    const u=(G.x/T-CA.a[0])/(CA.b[0]-CA.a[0]);if(u>0&&u<1&&!G.pis){const cy=pv7Punto(CA,u)[1];if((oy-cy)*(G.y-cy)<=0&&G.vy>0){G.fin=1;LC_BL.push({c:'ca',u,t:[5,6,7][lcDf()]});burst(G.x,cy,'#c02a2a',10,120);sfx(240,.12,'square',.02,160);continue}}
+    for(const l of J)if(ov(l,{x:G.x-7,y:G.y-7,w:14,h:14})){pv7Danar(l,G.x,'goteron');G.fin=1}
+    if(G.y>=FL-4){G.fin=1;LC_CA.push({k:'charco',x:G.x,t:1.6});burst(G.x,FL-4,'#ff6a3a',10,120,-60);sfx(180,.1,'sawtooth',.02,90)}}
+  LC_GO=LC_GO.filter(G=>!G.fin);
+  for(const S of LC_SO){S.t+=dt;const k=S.t/S.dur,a=k*TAU;S.x=S.x0+Math.sin(a/2)*S.alc*S.d;S.y=S.y0-Math.sin(a)*1.4*T;S.r+=dt*14;
+    for(const l of J)if(ov(l,{x:S.x-10,y:S.y-7,w:20,h:14}))pv7Danar(l,S.x,'sobre');
+    if(S.t>=S.dur)S.fin=1}
+  LC_SO=LC_SO.filter(S=>!S.fin);
+  for(const C of LC_CA){C.t-=dt;if(C.k==='charco'){for(const l of J)if(Math.abs(l.x+l.w/2-C.x)<l.w/2+12&&l.y+l.h>FL-6&&C.t>.2)pv7Danar(l,C.x,'charco')}
+    else{C.y+=C.vy*dt;C.x+=Math.sin(C.t*3+C.f)*40*dt;for(const l of J)if(ov(l,{x:C.x-7,y:C.y-5,w:14,h:10})){pv7Danar(l,C.x,'carta');C.t=0}
+      if(C.y>=FL-4){C.t=0;burst(C.x,FL-4,'#ff8a40',6,80,-40)}}}
+  LC_CA=LC_CA.filter(C=>C.t>0)}
+function lcElegir(b,f2,l){const dif=lcDf(),sp=pv7Spd(),dx=l.x+l.w/2-b.mx,J=pv7Llamas();
+  const colg=J.some(q=>q._gar&&q._gar.C.id==='ca'&&Math.abs(q.x+q.w/2-b.mx)>5*T),alto=J.some(q=>!q.onG&&!q._gar&&q.y+q.h<(LCA.suelo-1.6)*T);
+  const op=[['tachon',.32],['lacre',.3],['sello',Math.abs(dx)<4*T?.45:.06]];if(f2)op.push(['sobre',LC_SO.length?0:.3]);
+  const ok=op.filter(([k,w])=>k!==b.ultSt&&w>0);let tot=0;for(const[,w]of ok)tot+=w;let r=Math.random()*tot,el=ok[0][0];for(const[k,w]of ok){if(r<w){el=k;break}r-=w}
+  b.ultSt=el;b.face=dx<0?-1:1;
+  if(el==='tachon'){b.alt=(colg||alto)&&Math.random()<.28?'alto':'suelo';b.st='tach_av';b.k=(b.alt==='alto'?[.95,.8,.66]:[.75,.62,.52])[dif]/sp;sfx(1200,.25,'sine',.012,1500);
+    pv7Aviso('pv7_tach','El renglón','Marca una raya de lado a lado: si está a ras de suelo, salta; si está a la altura del cable, suéltate.',5)}
+  else if(el==='lacre'){b.st='lac_av';b.k=[.6,.52,.45][dif]/sp;sfx(200,.4,'sawtooth',.02,140)}
+  else if(el==='sello'){b.st='sel_av';b.k=[.55,.46,.4][dif]/sp;sfx(400,.2,'square',.02,200)}
+  else{b.st='sob_av';b.k=[.5,.44,.38][dif]/sp;sfx(900,.15,'triangle',.02,1200)}}
+// la capa de lacre: la aguja a pie le rebota
+{const f0=strike;strike=function(e,isBoss){const b=boss;if(isBoss&&b&&b===e&&b.kind==='lacradora'&&b.st!=='muere'){
+    if(!b._tin||time-b._tin>.35){b._tin=time;sfx(1000,.06,'square',.02,1400);flotar(b.mx,b.fy-74,'¡lacrada!','#ff9a80',11);
+      pv7Aviso('pv7_capa','La capa de lacre','A pie, la aguja le rebota. Cuélgate de la garrucha de la Oficina y dale al pasar, con todo el impulso.',5.5)}return false}return f0.apply(this,arguments)}}
+if(typeof F3C!=='undefined'){
+  F3_DICE.lacradora=['«¡Todo lo que baja, se sella!»','Vacía la saca de cartas confiscadas: caen ardiendo desde el techo, meciéndose, con huecos entre ellas'];
+  F3C.lacradora={
+    entra(b){b.saT=1.2;shake=Math.max(shake,7);snd('toll',28);say('La Lacradora','¡Todo lo que baja, se sella!',2)},
+    paso(b,dt){const dif=lcDf();b.saT-=dt;if(b.saT>0)return;b.saT=[6.5,5.5,4.6][dif];
+      const n=[9,11,13][dif],h1=Math.floor(Math.random()*(n-2)),h2=(h1+2+Math.floor(Math.random()*(n-4)))%n;
+      for(let i=0;i<n;i++){if(i===h1||i===h2||i===h1+1)continue;const x=(LCA.x0+1.5+i*(LCA.x1-LCA.x0-3)/(n-1))*T;LC_CA.push({k:'carta',x,y:1357*T,vy:[2.2,2.5,2.8][dif]*T,t:12,f:i})}
+      sfx(700,.4,'sawtooth',.012,300)},
+    limpiar(b){LC_CA=LC_CA.filter(C=>C.k!=='carta')},
+    dibujar(b){}}}
+capJefe('lacradora',{
+  nombre:'la Lacradora',voz:{g:'f',e:'mayor'},
+  arena:{gx:93,gy:1372,gh:4,x0:94,x1:145,y0:1356,y1:1376,name:'La Lacradora, la que sella lo que baja'},
+  intro:['(Detrás de una mesa de clasificar, una vela gruesa de lacre rojo con gorra de visera y manguitos. Calienta una barra de lacre en su vela, sin prisa.)',
+    'Nombre. Remitente. Destinatario. (No levanta la vista.) ¿Hacia arriba o hacia abajo?',
+    '¿Hacia abajo? (Ahora sí te mira.) Hacia abajo no baja nada. Lo dice el Consejo, lo dice el sello y lo digo yo.',
+    'Tú tienes la mecha violeta. Como la de las cartas que más lacre gastaron. Vamos a ver si tú también cabes en un sobre.'],
+  corto:['(Sopla la barra de lacre.)','¿Hacia abajo? Sellado.'],
+  crear(A){return{x:120*T-22,y:LCA.suelo*T-64,w:44,h:64,mx:120*T,fy:LCA.suelo*T,max:40,face:-1,st:'anda',k:1.6,tx:120*T,ult:'',ultSt:'',ventanas:1,muerto:0,
+    devCd:0,tam:0,alt:'suelo',pl:0}},
+  ia(b,dt){const dif=lcDf(),sp=pv7Spd(),f2=b.hp<=b.max/2,J=pv7Llamas(),FL=LCA.suelo*T;b.ventanas=1;
+    if(!b.guia){b.guia=1;if(typeof gtip==='function'&&typeof guideOn==='function'&&guideOn())gtip('boss_lacradora','A pie la aguja le rebota. Golpea un torno, cuélgate de la garrucha y dale al pasar. Si te ve venir sin hacer nada, te la devuelve.')}
+    if(f2&&!b.f2){b.f2=1;say('La Lacradora','¡Correo certificado! ¡Con acuse de recibo!',2.2);shake=Math.max(shake,6);snd('toll',30)}
+    lcTick(b,dt);b.devCd=Math.max(0,b.devCd-dt);b.pl=Math.max(0,b.pl-dt);
+    // el impulso de la garrucha: el único golpe que le entra
+    for(const l of J){if(!l._gar||l._gar.C.id!=='ca')continue;const G=l._gar,cx=l.x+l.w/2,c=lcCuerpo(b);
+      const cerca=Math.abs(cx-b.mx)<1.6*T&&l.y+l.h>c.y&&l.y<c.y+c.h,golpe=(l.atk>0||(l._garAtk&&time-l._garAtk<.22));
+      // ¡devuelto!: si la ve venir de frente y no está ocupada
+      const vien=Math.sign(G.v*(G.C.b[0]-G.C.a[0])),dl=b.mx-cx;
+      if(b.st==='anda'&&b.devCd<=0&&Math.abs(G.v)>4*T&&vien===Math.sign(dl)&&Math.abs(dl)<4.2*T&&Math.abs(dl)>1.4*T){
+        b.st='dev';b.k=.45;b.face=-vien;b.devCd=[5.5,4.8,4.2][dif];G.reb=.7;G.rv=-G.v*.8;G.v=0;sfx(300,.2,'square',.04,150);shake=Math.max(shake,4);
+        flotar(b.mx+b.face*30,b.fy-78,'¡DEVUELTO!','#ff6a4a',14);
+        pv7Aviso('pv7_dev','¡Devuelto!','Si te ve venir sin estar haciendo otra cosa, te devuelve la garrucha. Pasa cuando esté atacando, o justo después de devolverte una.',5.5);continue}
+      if(cerca&&golpe&&!(l._lcG>time)){l._lcG=time+.5;b.hp-=[8,7,6.5][dif];b.fl=.15;snd('hit',true);shake=Math.max(shake,6);burst(b.mx,b.fy-40,'#c02a2a',26,260);burst(b.mx,b.fy-40,'#ffd0a0',10,180);
+        b.st='tam';b.k=[.75,.6,.5][dif];b.tam=0;b.devCd=Math.max(b.devCd,.6);
+        say('La Lacradora',['¡Sin franqueo!','¡Eso no se entrega así!','¡Me ha roto el lacre!'][Math.floor(Math.random()*3)],1.3);
+        pv7Aviso('pv7_lc_ok','¡Con impulso!','Colgada y a toda velocidad, la aguja le atraviesa el lacre.',4);
+        if(b.hp<=0){killBoss();return}}}
+    if(b.st==='tam'){b.k-=dt;b.tam+=dt;if(b.k<=0){b.st='anda';b.k=[1,.85,.7][dif]/sp}}
+    else if(b.st==='dev'){b.k-=dt;if(b.k<=0){b.st='anda';b.k=[.9,.75,.6][dif]/sp}}
+    else if(b.st==='anda'){b.k-=dt;const l=lcCerca(b),lx=l.x+l.w/2;
+      // se queda cerca de la mesa, a unos pasos de ti
+      if(Math.abs(b.tx-b.mx)<6){const c=(LCA.x0+LCA.x1)/2*T,o=lx<b.mx?1:-1;b.tx=Math.max((LCA.x0+3)*T,Math.min((LCA.x1-3)*T,(lx+o*rnd(3,5)*T)*.6+c*.4))}
+      const v=[1.7,2,2.3][dif]*T*sp,d=Math.sign(b.tx-b.mx);if(Math.abs(b.tx-b.mx)>4){b.mx+=d*Math.min(v*dt,Math.abs(b.tx-b.mx))}
+      b.face=lx<b.mx?-1:1;if(b.k<=0)lcElegir(b,f2,l)}
+    else if(b.st==='tach_av'){b.k-=dt;b.pl=1;if(b.k<=0){b.st='tachon';b.k=.3;sfx(150,.3,'sawtooth',.05,60);shake=Math.max(shake,3)}}
+    else if(b.st==='tachon'){b.k-=dt;const y0=b.alt==='suelo'?FL-1.15*T:(PV7C.ca.a[1]+.05)*T,y1=b.alt==='suelo'?FL:(PV7C.ca.a[1]+1.5)*T;
+      for(const l of J){if(l.y+l.h>y0&&l.y<y1){pv7Danar(l,b.mx,'tachon');if(l._gar)pv7Suelta(l,false)}}
+      if(b.k<=0){b.st='anda';b.k=[1,.85,.72][dif]/sp}}
+    else if(b.st==='lac_av'){b.k-=dt;if(b.k<=0){b.st='lacre';b.k=.35;const n=f2?[3,3,4][dif]:[2,3,3][dif];
+        const CA=PV7C.ca,mov=!J.some(q=>q._gar&&q._gar.C===CA);let alCable=mov&&LC_BL.length<[1,1,2][dif];
+        const Ju=J.filter(q=>!q._gar);for(let i=0;i<n;i++){const q=Ju[i%Math.max(1,Ju.length)],x0=b.mx+b.face*18,y0=b.fy-56;let tx=q?q.x+q.w/2+(i?rnd(-4,4)*T:0):b.mx+b.face*rnd(2,7)*T,pis=1;
+          if(alCable){alCable=false;pis=0;const gx=pv7Punto(CA,CA.G.u)[0];tx=Math.max((CA.a[0]+2)*T,Math.min((CA.b[0]-2)*T,(gx+b.mx)/2))}
+          const tt=.75+i*.08,vx=(tx-x0)/tt,vy=(FL-6-y0-.5*1300*tt*tt)/tt;LC_GO.push({x:x0,y:y0,vx,vy,t:0,pis})}
+        sfx(260,.25,'sawtooth',.03,120)}}
+    else if(b.st==='lacre'){b.k-=dt;if(b.k<=0){b.st='anda';b.k=[1,.85,.72][dif]/sp}}
+    else if(b.st==='sel_av'){b.k-=dt;if(b.k<=0){b.st='sello';b.k=.25;shake=Math.max(shake,6);snd('boom');const c={x:b.face>0?b.mx:b.mx-3*T,y:FL-1.5*T,w:3*T,h:1.5*T};
+        burst(b.mx+b.face*1.6*T,FL-6,'#c02a2a',18,220,-80);for(const l of J)if(ov(l,c))pv7Danar(l,b.mx,'sello')}}
+    else if(b.st==='sello'){b.k-=dt;if(b.k<=0){b.st='anda';b.k=[1.1,.95,.8][dif]/sp}}
+    else if(b.st==='sob_av'){b.k-=dt;if(b.k<=0){b.st='sobre';b.k=.3;const l=lcCerca(b),d=l.x+l.w/2<b.mx?-1:1;
+        LC_SO.push({x0:b.mx+d*16,y0:b.fy-40,x:b.mx,y:b.fy-40,d,alc:Math.min(9*T,Math.max(4*T,Math.abs(l.x+l.w/2-b.mx)+1.5*T)),t:0,dur:[2.2,2,1.8][dif],r:0});sfx(800,.2,'triangle',.02,500)}}
+    else if(b.st==='sobre'){b.k-=dt;if(b.k<=0){b.st='anda';b.k=[1,.85,.72][dif]/sp}}
+    b.x=b.mx-22;b.y=b.fy-64},
+  muere(b,dt){b.muerto+=dt;b.st='muere';LC_GO=[];LC_SO=[];LC_BL=[];LC_CA=[];b.x=b.mx-22;b.y=b.fy-64},
+  limpiar(b){LC_GO=[];LC_SO=[];LC_BL=[];LC_CA=[];for(const l of pv7Llamas())if(l._gar&&l._gar.C.id==='ca')pv7Suelta(l,false);const C=PV7C.ca;C.tt=0;C.cr=0;C.G.u=0;C.G.v=0},
+  fin(b){this.limpiar(b);if(typeof ambarSoltar==='function')ambarSoltar(b.mx,b.fy-2*T,50);
+    startTalk('La Lacradora',['(Se le ha caído la gorra. El lacre se le ablanda y gotea sobre la mesa, despacio.)',
+      'Cuarenta años sellando. Cuarenta. Nadie me preguntó nunca qué ponían las cartas. Yo tampoco las leí. Eso era lo bueno: sellar no duele si no lees.',
+      'Las de tu madre… ésas pesaban más. Gastaban más lacre. Una vez una se me abrió y leí una línea sin querer: «Abajo también hay niños».',
+      '(Empuja hacia ti la saca vacía.) El montacargas sube hasta la Caseta. Dile a Recadera que la Oficina está cerrada. Que ya no se sella nada.'],
+      ()=>{flash=.5;say('Pavesa · Capítulo VII','Se abre el montacargas a la Caseta. Recadera querrá saberlo',5);saveGame()})},
+  dibujar(b){lcDibujar(b)},
+  encima(b){}
+});
+function lcDibujar(b){ctx.save();const FL=LCA.suelo*T,X0=LCA.x0*T,X1=(LCA.x1+1)*T;
+  // el renglón: primero a lápiz, luego tachado
+  if(b.st==='tach_av'||b.st==='tachon'){const y0=b.alt==='suelo'?FL-1.15*T:(PV7C.ca.a[1]+.05)*T,y1=b.alt==='suelo'?FL:(PV7C.ca.a[1]+1.5)*T,ym=(y0+y1)/2;
+    if(b.st==='tach_av'){ctx.strokeStyle='rgba(240,220,200,'+(.25+.25*Math.sin(time*20))+')';ctx.lineWidth=2;ctx.setLineDash([10,8]);ctx.beginPath();ctx.moveTo(X0,ym);ctx.lineTo(X1,ym);ctx.stroke();ctx.setLineDash([]);
+      ctx.fillStyle='rgba(240,220,200,.06)';ctx.fillRect(X0,y0,X1-X0,y1-y0)}
+    else{ctx.fillStyle='rgba(10,6,8,.88)';ctx.beginPath();ctx.moveTo(X0,y0+4);for(let x=X0;x<=X1;x+=24)ctx.lineTo(x,y0+Math.sin(x*.07)*4);ctx.lineTo(X1,y1-4);for(let x=X1;x>=X0;x-=24)ctx.lineTo(x,y1+Math.sin(x*.05)*4);ctx.closePath();ctx.fill()}}
+  // lacre pegado al cable
+  for(const B of LC_BL){const[x,y]=pv7Punto(PV7C.ca,B.u);ctx.fillStyle='#a01a1a';ctx.beginPath();ctx.ellipse(x,y+2,9,7,0,0,TAU);ctx.fill();ctx.fillStyle='#d84a3a';ctx.beginPath();ctx.arc(x-2,y,3,0,TAU);ctx.fill();
+    if(B.t<1.2){ctx.globalAlpha=.5+.5*Math.sin(time*16);ctx.strokeStyle='#ffd0a0';ctx.lineWidth=1;ctx.beginPath();ctx.arc(x,y+2,11,0,TAU);ctx.stroke();ctx.globalAlpha=1}}
+  for(const G of LC_GO){ctx.fillStyle='#c02a2a';ctx.beginPath();ctx.arc(G.x,G.y,6,0,TAU);ctx.fill();ctx.fillStyle='#ff8a6a';ctx.beginPath();ctx.arc(G.x-2,G.y-2,2,0,TAU);ctx.fill()}
+  ctx.globalCompositeOperation='lighter';
+  for(const C of LC_CA){if(C.k==='charco'){glow(C.x,FL-4,22,'#ff6a3a',.5*Math.min(1,C.t*2));ctx.fillStyle='rgba(255,120,60,.6)';ctx.fillRect(C.x-12,FL-3,24,3)}
+    else{ctx.save();ctx.translate(C.x,C.y);ctx.rotate(Math.sin(C.t*3+C.f)*.5);ctx.globalCompositeOperation='source-over';ctx.fillStyle='#e8dcc0';ctx.fillRect(-7,-5,14,10);ctx.fillStyle='#c02a2a';ctx.fillRect(-2,-2,4,4);
+      ctx.globalCompositeOperation='lighter';glow(0,4,12,'#ff8a40',.5);ctx.fillStyle='#ffb060';ctx.fillRect(-6,4,12,2);ctx.restore()}}
+  ctx.globalCompositeOperation='source-over';
+  for(const S of LC_SO){ctx.save();ctx.translate(S.x,S.y);ctx.rotate(Math.sin(S.r)*.25);ctx.fillStyle='#f0e4c8';ctx.fillRect(-11,-7,22,14);ctx.strokeStyle='#a08a60';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(-11,-7);ctx.lineTo(0,1);ctx.lineTo(11,-7);ctx.stroke();
+    ctx.fillStyle='#c02a2a';ctx.beginPath();ctx.arc(0,1,3.5,0,TAU);ctx.fill();ctx.fillStyle='#2a4a8a';ctx.fillRect(4,-5,5,4);ctx.restore()}
+  // ella
+  const X=b.mx,Y=b.fy,f=b.face,m=b.st==='muere';ctx.save();ctx.translate(X,Y);if(m){ctx.globalAlpha=Math.max(0,1-b.muerto*.22);ctx.scale(1,Math.max(.5,1-b.muerto*.15))}
+  if(b.st==='tam')ctx.rotate(Math.sin(b.tam*28)*.12*(1-b.tam/.75));
+  ctx.scale(f,1);
+  // la saca de cartas confiscadas, al lado
+  ctx.fillStyle='#8a7050';ctx.beginPath();ctx.moveTo(-34,0);ctx.quadraticCurveTo(-40,-22,-28,-30);ctx.lineTo(-18,-28);ctx.quadraticCurveTo(-14,-14,-18,0);ctx.closePath();ctx.fill();
+  ctx.fillStyle='#e8dcc0';ctx.fillRect(-30,-34,6,6);ctx.fillRect(-24,-36,5,7);ctx.fillStyle='#c02a2a';ctx.beginPath();ctx.arc(-26,-14,4,0,TAU);ctx.fill();
+  // el cuerpo de lacre, chorreado
+  ctx.fillStyle=b.fl>0?'#ff8a7a':'#a8201c';ctx.beginPath();ctx.moveTo(-18,0);ctx.lineTo(-19,-52);ctx.quadraticCurveTo(0,-62,19,-52);ctx.lineTo(18,0);ctx.closePath();ctx.fill();
+  ctx.fillStyle='#d8402e';for(const[x,h]of[[-12,14],[-3,22],[7,10],[14,18]]){ctx.beginPath();ctx.moveTo(x-3,-52);ctx.lineTo(x-3,-52+h);ctx.arc(x,-52+h,3,Math.PI,0,true);ctx.lineTo(x+3,-52);ctx.fill()}
+  ctx.fillStyle='rgba(255,200,180,.22)';ctx.fillRect(-15,-50,4,44);
+  // los manguitos negros
+  ctx.fillStyle='#1a1416';ctx.fillRect(-21,-38,7,14);ctx.fillRect(14,-38,7,14);
+  // la cara
+  ctx.fillStyle='#2a0a0a';ctx.fillRect(2,-48,3,4);ctx.fillRect(10,-48,3,4);ctx.fillRect(4,-40,8,1.5);
+  // la gorra de visera
+  ctx.fillStyle='#1e2430';ctx.fillRect(-14,-62,30,7);ctx.fillStyle='#2e3644';ctx.fillRect(-12,-66,26,5);ctx.fillStyle='#141820';ctx.fillRect(10,-57,14,3);
+  ctx.fillStyle='#c8a050';ctx.fillRect(-2,-64,6,3);
+  // la mecha y su llama
+  ctx.strokeStyle='#2a1a10';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(1,-66);ctx.lineTo(1,-71);ctx.stroke();
+  ctx.save();ctx.globalCompositeOperation='lighter';glow(1,-76,12,'#ff7a4a',.55);ctx.fillStyle='#ffc890';ctx.beginPath();ctx.ellipse(1,-76,3,6.5,0,0,TAU);ctx.fill();ctx.restore();
+  // las manos: el sello y la pluma o la barra de lacre
+  const st=b.st;let sa=-.3,sy=-26;
+  if(st==='sel_av'){sa=-2.4;sy=-50}else if(st==='sello'){sa=.2;sy=-10}else if(st==='dev'){sa=-1.4;sy=-44}else if(st==='tam')sa=.6;
+  ctx.save();ctx.translate(20,sy);ctx.rotate(sa);ctx.fillStyle='#6a4a2a';ctx.fillRect(-3,-18,6,18);ctx.fillStyle='#c8a050';ctx.fillRect(-9,0,18,7);ctx.fillStyle='#8a2020';ctx.fillRect(-8,7,16,3);ctx.restore();
+  if(st==='tach_av'||st==='tachon'){ctx.save();ctx.translate(-20,-40);ctx.rotate(st==='tachon'?1.2:-.6+Math.sin(time*10)*.2);ctx.fillStyle='#f0ece0';ctx.beginPath();ctx.moveTo(0,0);ctx.quadraticCurveTo(-6,-22,-2,-34);ctx.quadraticCurveTo(4,-20,2,0);ctx.fill();ctx.strokeStyle='#2a2028';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(1,0);ctx.lineTo(1,8);ctx.stroke();ctx.restore()}
+  else if(st==='lac_av'||st==='lacre'){ctx.save();ctx.translate(-20,-34);ctx.rotate(st==='lacre'?-1.1:-.2);ctx.fillStyle='#c02a2a';ctx.fillRect(-2.5,-16,5,16);ctx.globalCompositeOperation='lighter';glow(0,-18,12,'#ff7a40',.7);ctx.restore()}
+  else if(st==='sob_av'){ctx.save();ctx.translate(-22,-46);ctx.rotate(-.5);ctx.fillStyle='#f0e4c8';ctx.fillRect(-10,-7,20,14);ctx.fillStyle='#c02a2a';ctx.beginPath();ctx.arc(0,0,3,0,TAU);ctx.fill();ctx.restore()}
+  ctx.restore();
+  if(b.st==='dev'){ctx.save();ctx.translate(X+b.face*34,Y-50);ctx.rotate(-.15);ctx.strokeStyle='#c02a2a';ctx.lineWidth=3;ctx.strokeRect(-36,-12,72,24);ctx.fillStyle='#c02a2a';ctx.font='bold 13px sans-serif';ctx.textAlign='center';ctx.fillText('DEVUELTO',0,5);ctx.restore()}
+  ctx.restore()}
+{const f0=clampCam;clampCam=function(){f0.apply(this,arguments);if(boss&&boss.alive&&boss.kind==='lacradora')cam.y=Math.min(H*T-VH,(LCA.suelo+3.3)*T-VH)}}
 /* ---------- Historia de Tea · Capítulo III: La Turbera ----------
    Desde la Casa de Turba, una raíz vieja se hunde en la tierra; Tea baja agarrada a ella hasta la Turbera: los cortes de
    donde la Raíz sacaba la turba que secaba y mandaba a los hornos de la Ceniza. Por aquí pasaban los carros de turba
@@ -30916,6 +31838,395 @@ function cuDibujar(b){ctx.save();const TY=CUA.techo*T,FL=CUA.suelo*T;
   ctx.fillStyle='#ffffff';for(let i=0;i<9;i++){const a=i*.7+time*.2;ctx.beginPath();ctx.arc(Math.cos(a)*11,-6+Math.sin(a)*9,1.8,0,TAU);ctx.fill()}
   ctx.restore();ctx.restore()}
 {const f0=clampCam;clampCam=function(){f0.apply(this,arguments);if(boss&&boss.alive&&boss.kind==='cuscuta')cam.y=Math.min(H*T-VH,(CUA.suelo+2.9)*T-VH)}}
+/* ---------- Historia de Tea · Capítulo VII: El Mantillo ----------
+   Debajo de los Jardines Colgados está la tierra que Pira buscaba: mantillo negro y blando, hecho de la ceniza de los
+   que se llevaron sin nombre. Por dentro lo cruza una red blanca, fina como pelo: el micelio. Pira lo llamaba «la
+   memoria de la tierra», y enterraba en sus nudos etiquetas de barro con un nombre, para que la red se acordara.
+   La mecánica propia: los nudos del micelio.
+   · Un golpe a un nudo manda un latido por todos los hilos que salen de él. El latido corre por el hilo y, a su paso,
+     brotan setas de repisa: se pisan.
+   · Cada seta dura un rato y luego se pudre, y se pudren en el mismo orden en que brotaron: el puente se hace por
+     delante y se deshace por detrás. Hay que ir con el latido.
+   · Un hilo puede subir por una pared: entonces las setas son escalones.
+   En el Rescoldo vive Yesca, que mantiene caliente el mantillo. Al fondo, en la Cuna, la Micelia: vive dentro de la
+   red y sale a la superficie por sus nudos. Un latido que llegue al nudo por donde ha salido la hace fructificar a la
+   fuerza, y sólo entonces se le puede pegar.
+   Región: x 151–245, filas 1302–1378 (franja de Tea, a la derecha de la Pavesa VII; las columnas 246–255 son de roca). */
+const TE7R={x0:151,x1:245,y0:1302,y1:1378};
+const te7Es=()=>hiloCh==='tea';
+const te7Llamas=()=>typeof jugadores==='function'?jugadores().filter(q=>q&&!q.down):[p];
+const te7Aqui=q=>q&&q.y/T>1299&&q.y/T<1380&&q.x/T>149&&q.x/T<247;
+const te7Df=()=>Math.max(0,Math.min(2,typeof diff==='number'?diff:1));
+const te7Spd=()=>{try{return D().spd||1}catch(e){return 1}};
+const te7Vis=(x,y,w,h)=>x+w>cam.x-60&&x<cam.x+VW+60&&y+h>cam.y-60&&y<cam.y+VH+60;
+function te7Aviso(k,t,s,d){if(dest.f[k])return;dest.f[k]=1;say(t,s,d||4.5)}
+function te7Golpea(l,caja){if(!(l.atk>0))return false;const o=p;p=l;let hb=null;try{hb=atkBox()}catch(e){}finally{p=o}return !!hb&&ov(hb,caja)}
+function te7Danar(l,sx,ult){if(!l||l.inv>0)return false;golpeJ=l;if(boss&&boss.kind==='micelia')boss.ult=ult||'';return hurt(sx)}
+
+/* ---- nudos e hilos ---- */
+// nudos: x, y (la casilla del suelo donde está), jefe: los de la Cuna
+const TE7_NU=[
+  {id:'n1',x:228,y:1315},{id:'n2',x:161,y:1347},{id:'n3',x:168,y:1351},{id:'n4',x:202,y:1347},
+  {id:'na',x:172,y:1378,jefe:1},{id:'nb',x:190,y:1378,jefe:1},{id:'nc',x:212,y:1378,jefe:1},{id:'nd',x:230,y:1378,jefe:1}];
+const TE7N={};for(const N of TE7_NU)TE7N[N.id]=N;
+// hilos: entre dos nudos (o de un nudo a ninguna parte), por unos puntos (casillas); setas: [x, fila, ancho] de repisa
+const TE7_HI=[
+  {id:'h1',a:'n1',b:null,pts:[[228,1314.6],[224,1316.4],[216,1316.8],[210,1315.6],[204,1315.4],[198,1316.8],[192,1316.6],[187,1316.4]],
+    setas:[[223,1315,3],[220,1315,3],[217,1315,3],[214,1314,3],[211,1314,3],[208,1314,3],[205,1315,3],[202,1315,3],[199,1316,3],[196,1316,3],[192,1316,4]]},
+  {id:'h1b',a:'n1',b:null,pts:[[228,1314.6],[231,1312.4],[234,1309.4],[237,1307.4]],setas:[[230,1312,2],[233,1309,2]]},
+  {id:'h2',a:'n2',b:null,pts:[[161,1346.6],[159,1344.4],[163,1341.4],[159,1338.4],[163,1335.4],[159,1332.4],[163,1329.4],[159,1326.4],[163,1323.4],[159,1320.4],[163,1317.4],[166,1316.2]],
+    setas:[[158,1344,3],[163,1341,3],[158,1338,3],[163,1335,3],[158,1332,3],[163,1329,3],[158,1326,3],[163,1323,3],[158,1320,3],[163,1317,3]]},
+  {id:'h3a',a:'n3',b:'n4',pts:[[168,1350.6],[172,1348.6],[180,1348.4],[188,1349],[196,1348.6],[202,1346.6]],
+    setas:[[171,1348,3],[174,1348,3],[177,1348,3],[180,1348,3],[183,1349,3],[186,1349,3],[189,1349,3],[192,1348,3],[195,1348,3],[198,1348,1]]},
+  {id:'h3b',a:'n3',b:null,pts:[[168,1350.6],[171,1347.4],[173,1344.4],[171,1341.4],[169,1339.6]],setas:[[171,1347,2],[173,1344,2]]},
+  {id:'h4',a:'n4',b:null,pts:[[202,1346.6],[208,1348.4],[216,1349.2],[224,1349],[232,1348.4],[237,1350.6]],
+    setas:[[206,1348,3],[209,1348,3],[212,1349,3],[215,1349,3],[218,1349,3],[221,1349,3],[224,1348,3],[227,1348,3],[230,1348,3],[233,1349,3]]},
+  // la Cuna: una red entre sus cuatro nudos (por el suelo y por la pared de atrás)
+  {id:'hab',a:'na',b:'nb',pts:[[172,1378.3],[181,1378.4],[190,1378.3]],setas:[]},
+  {id:'hbc',a:'nb',b:'nc',pts:[[190,1378.3],[201,1378.4],[212,1378.3]],setas:[]},
+  {id:'hcd',a:'nc',b:'nd',pts:[[212,1378.3],[221,1378.4],[230,1378.3]],setas:[]},
+  {id:'hac',a:'na',b:'nc',pts:[[172,1377.4],[176,1370],[186,1365.4],[198,1365.4],[208,1370],[212,1377.4]],setas:[[180,1368,2],[194,1365,2],[205,1368,2]]},
+  {id:'hbd',a:'nb',b:'nd',pts:[[190,1377.4],[194,1371],[204,1366.4],[218,1366.4],[227,1371],[230,1377.4]],setas:[[198,1369,2],[211,1366,2],[223,1369,2]]}];
+const TE7H={};for(const H of TE7_HI){TE7H[H.id]=H;H.L=[0];for(let i=1;i<H.pts.length;i++)H.L.push(H.L[i-1]+Math.hypot(H.pts[i][0]-H.pts[i-1][0],H.pts[i][1]-H.pts[i-1][1]));H.len=H.L[H.L.length-1];
+  // dónde cae cada seta a lo largo del hilo (la distancia desde el extremo a)
+  H.S=H.setas.map(([x,y,w])=>{const cx=x+w/2,cy=y;let best=0,bd=1e9;for(let i=1;i<H.pts.length;i++){const[ax,ay]=H.pts[i-1],[bx,by]=H.pts[i],vx=bx-ax,vy=by-ay,L2=vx*vx+vy*vy||1;
+      let u=((cx-ax)*vx+(cy-ay)*vy)/L2;u=Math.max(0,Math.min(1,u));const d=Math.hypot(ax+u*vx-cx,ay+u*vy-cy);if(d<bd){bd=d;best=H.L[i-1]+u*Math.sqrt(L2)}}
+    return{x,y,w,s:best,on:0,vida:0}})}
+function te7Pt(H,s){s=Math.max(0,Math.min(H.len,s));for(let i=1;i<H.pts.length;i++){if(s<=H.L[i]||i===H.pts.length-1){const k=(s-H.L[i-1])/((H.L[i]-H.L[i-1])||1),[ax,ay]=H.pts[i-1],[bx,by]=H.pts[i];return[ax+(bx-ax)*k,ay+(by-ay)*k]}}return H.pts[0]}
+const te7Hilos=n=>TE7_HI.filter(H=>H.a===n||H.b===n);
+// las etiquetas de barro de Pira
+const TE7_ET=[{k:1,x:169,y:1326.4},{k:2,x:168.5,y:1339.4},{k:3,x:242,y:1306.4}];
+const te7Et=()=>TE7_ET.filter(E=>dest.f['te7_e'+E.k]).length;
+let TE7_LA=[],TE7_FX=[];      // latidos corriendo por los hilos; motas
+const TE7_SC=new Set();       // casillas que son seta ahora mismo
+const te7Vida=()=>[5,4.3,3.6][te7Df()];
+function te7Late(N,l){const dif=te7Df();N.gol=.35;N.lat=1;sfx(160,.45,'sine',.05,320);sfx(620,.2,'triangle',.02,900);burst(N.x*T+T/2,N.y*T-6,'#e8f0d8',14,140,-60);
+  for(const H of te7Hilos(N.id)){if(H.podrido>0)continue;const des=H.a===N.id?'a':'b';TE7_LA.push({H,des,d:0,v:N.jefe?8.5:7.5,hecho:{}})}
+  if(l===p&&!N.jefe)te7Aviso('te7_nudo','Un nudo del micelio','El latido corre por sus hilos y, a su paso, brotan setas que se pisan. Se pudren en el mismo orden: ve con el latido.',6)}
+function te7Limpiar(){TE7_LA=[];TE7_FX=[];for(const H of TE7_HI){H.podrido=0;for(const S of H.S){S.on=0}}for(const N of TE7_NU){N.gol=0;N.lat=0}
+  for(const n of TE7_SC)if(map[n]===3)map[n]=0;TE7_SC.clear()}
+{const f0=buildMap;buildMap=function(){const r=f0.apply(this,arguments);try{TE7_SC.clear();te7Limpiar()}catch(e){}return r}}
+// las setas en el mapa: casillas de repisa que no pinta el mapa (las pinto yo)
+function te7Mapa(){const ya=new Set();
+  for(const H of TE7_HI)for(const S of H.S){if(!(S.on>0))continue;for(let i=0;i<S.w;i++){const n=S.y*W+S.x+i;if(map[n]===0||TE7_SC.has(n)){ya.add(n);if(map[n]!==3)map[n]=3}}}
+  for(const n of TE7_SC)if(!ya.has(n)&&map[n]===3)map[n]=0;TE7_SC.clear();for(const n of ya)TE7_SC.add(n)}
+{const f0=renderChunk;renderChunk=function(){const g=[];for(const n of TE7_SC)if(map[n]){g.push(n);map[n]=0}
+  try{return f0.apply(this,arguments)}finally{for(const n of g)map[n]=3}}}
+{const f0=safeGround;safeGround=function(){const r=f0.apply(this,arguments);if(!r)return r;const ty=Math.floor((p.y+p.h+1)/T);
+  for(const x of[Math.floor(p.x/T),Math.floor((p.x+p.w)/T)])if(TE7_SC.has(ty*W+x))return false;return r}}
+function te7Paso(dt){const L=te7Llamas(),vida=te7Vida();
+  // golpes a los nudos
+  for(const N of TE7_NU){N.gol=Math.max(0,N.gol-dt);N.lat=Math.max(0,N.lat-dt*1.5);if(N.jefe&&!(boss&&boss.alive&&boss.kind==='micelia'))continue;
+    if(N.gol>0)continue;const c={x:N.x*T-12,y:(N.y-1.1)*T,w:T+24,h:1.1*T};for(const l of L){if(te7Golpea(l,c)){te7Late(N,l);break}}}
+  // los latidos: brotan setas a su paso; al llegar al otro nudo, avisan a la Micelia
+  for(const A of TE7_LA){A.d+=A.v*dt;const H=A.H;
+    for(let i=0;i<H.S.length;i++){const S=H.S[i],s=A.des==='a'?S.s:H.len-S.s;if(!A.hecho[i]&&A.d>=s){A.hecho[i]=1;if(!(S.on>0)){sfx(500+i*30,.08,'triangle',.015,700)}S.on=vida;S.vida=vida;
+        const[x,y]=[S.x*T+S.w*T/2,S.y*T];for(let k=0;k<4;k++)TE7_FX.push({x:x+rnd(-12,12),y:y-2,vx:rnd(-20,20),vy:rnd(-60,-20),t:.8})}}
+    if(A.d>=H.len){A.fin=1;const dn=A.des==='a'?H.b:H.a;if(dn){const N=TE7N[dn];N.lat=1;if(typeof mcLlega==='function')mcLlega(N)}}}
+  TE7_LA=TE7_LA.filter(A=>!A.fin);
+  for(const H of TE7_HI){H.podrido=Math.max(0,(H.podrido||0)-dt);for(const S of H.S)if(S.on>0){S.on-=dt;if(S.on<=0){S.on=0;burst(S.x*T+S.w*T/2,S.y*T+4,'#6a5a48',6,60)}}}
+  te7Mapa();
+  // las etiquetas
+  for(const E of TE7_ET){if(dest.f['te7_e'+E.k])continue;const c={x:E.x*T-12,y:E.y*T-14,w:24,h:28};
+    if(L.some(l=>ov(l,c))){dest.f['te7_e'+E.k]=1;snd('item');burst(E.x*T,E.y*T,'#c89a6a',18,160);
+      say('Una etiqueta de barro',te7Et()>=3?'Ya son las tres. Yesca sabrá qué hacer con ellas.':'Un trocito de barro cocido con un nombre rayado a punta de aguja. Al cogerlo, el micelio de alrededor se apaga un poco.',4.5)}}
+  for(const F of TE7_FX){F.t-=dt;F.x+=F.vx*dt;F.y+=F.vy*dt;F.vy+=30*dt}TE7_FX=TE7_FX.filter(F=>F.t>0)}
+{const f0=step;step=function(dt){const r=f0.apply(this,arguments);try{if(state==='play'&&!paused&&(te7Aqui(p)||(boss&&boss.kind==='micelia')))te7Paso(dt)}catch(e){if(!window._te7e){window._te7e=1;console.error(e)}}return r}}
+
+/* ---- el dibujo ---- */
+function te7DibHilo(H){const p0=H.pts[0],xs=H.pts.map(q=>q[0]),ys=H.pts.map(q=>q[1]);if(!te7Vis(Math.min(...xs)*T-20,Math.min(...ys)*T-20,(Math.max(...xs)-Math.min(...xs))*T+40,(Math.max(...ys)-Math.min(...ys))*T+40))return;
+  ctx.save();const pod=H.podrido>0;ctx.strokeStyle=pod?'rgba(70,40,30,.85)':'rgba(220,230,205,.32)';ctx.lineWidth=pod?3:2;ctx.beginPath();ctx.moveTo(p0[0]*T,p0[1]*T);
+  for(let i=1;i<H.pts.length;i++){const[x,y]=H.pts[i],[px,py]=H.pts[i-1];ctx.quadraticCurveTo(px*T+(x-px)*T*.5+Math.sin(i*2.3)*6,py*T+(y-py)*T*.5+Math.cos(i*1.7)*6,x*T,y*T)}ctx.stroke();
+  // pelillos
+  if(!pod){ctx.strokeStyle='rgba(220,230,205,.16)';ctx.lineWidth=1;for(let s=1;s<H.len;s+=1.3){const[x,y]=te7Pt(H,s),a=s*2.1;ctx.beginPath();ctx.moveTo(x*T,y*T);ctx.lineTo(x*T+Math.cos(a)*9,y*T+Math.sin(a)*9);ctx.stroke()}}
+  ctx.restore()}
+function te7DibLatido(A){const H=A.H,s=A.des==='a'?A.d:H.len-A.d,[x,y]=te7Pt(H,s);ctx.save();ctx.globalCompositeOperation='lighter';glow(x*T,y*T,26,'#e8ffd0',.7);
+  for(let k=1;k<6;k++){const s2=A.des==='a'?s-k*.35:s+k*.35;if(s2<0||s2>H.len)continue;const[a,b]=te7Pt(H,s2);ctx.fillStyle='rgba(232,255,208,'+(.5-k*.08)+')';ctx.beginPath();ctx.arc(a*T,b*T,4-k*.5,0,TAU);ctx.fill()}ctx.restore()}
+function te7DibSeta(S){if(!(S.on>0))return;const X=S.x*T,Y=S.y*T,w=S.w*T;if(!te7Vis(X-10,Y-20,w+20,50))return;const nac=Math.min(1,(S.vida-S.on)/.18),pud=S.on<.9?S.on/.9:1;
+  ctx.save();ctx.translate(X+w/2,Y+6);ctx.scale(nac,nac);if(S.on<.9&&Math.sin(time*30)>0)ctx.globalAlpha=.6;
+  ctx.fillStyle=pud<1?'#8a7a5a':'#e8d8b0';ctx.beginPath();ctx.ellipse(0,0,w/2+3,9,0,Math.PI,0);ctx.lineTo(w/2+3,2);ctx.lineTo(-w/2-3,2);ctx.fill();
+  ctx.fillStyle=pud<1?'#5a4a38':'#c8a878';for(let i=-2;i<=2;i++){ctx.fillRect(i*w/6-1,0,2,6)}
+  ctx.fillStyle='rgba(255,255,240,.35)';ctx.beginPath();ctx.ellipse(-w/6,-4,w/6,3,0,0,TAU);ctx.fill();
+  ctx.restore()}
+function te7DibNudo(N){const X=N.x*T+T/2,Y=N.y*T;if(!te7Vis(X-40,Y-50,80,60))return;ctx.save();
+  ctx.fillStyle='#d8dcc8';ctx.beginPath();ctx.ellipse(X,Y-8,14,10,0,0,TAU);ctx.fill();ctx.fillStyle='#a8b098';ctx.beginPath();ctx.ellipse(X+3,Y-6,8,6,0,0,TAU);ctx.fill();
+  ctx.strokeStyle='rgba(220,230,205,.5)';ctx.lineWidth=1;for(let i=0;i<7;i++){const a=Math.PI+i/6*Math.PI;ctx.beginPath();ctx.moveTo(X,Y-8);ctx.lineTo(X+Math.cos(a)*22,Y-8+Math.sin(a)*12+10);ctx.stroke()}
+  ctx.globalCompositeOperation='lighter';glow(X,Y-8,22+N.lat*30,'#e8ffd0',.18+N.lat*.5+.06*Math.sin(time*2+N.x));ctx.restore()}
+function te7DibEt(E){if(dest.f['te7_e'+E.k])return;const X=E.x*T,Y=E.y*T+Math.sin(time*2+E.k)*2;if(!te7Vis(X-20,Y-20,40,40))return;ctx.save();ctx.translate(X,Y);ctx.rotate(-.15);
+  ctx.fillStyle='#a8724a';ctx.fillRect(-9,-6,18,12);ctx.fillStyle='#7a4a2a';ctx.fillRect(-9,4,18,2);ctx.strokeStyle='#4a2a1a';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(-6,-1);ctx.lineTo(5,-1);ctx.moveTo(-6,2);ctx.lineTo(2,2);ctx.stroke();
+  ctx.fillStyle='#2a1a10';ctx.beginPath();ctx.arc(-6,-3,1.5,0,TAU);ctx.fill();ctx.restore();ctx.save();ctx.globalCompositeOperation='lighter';glow(X,Y,18,'#ffd0a0',.15+.1*Math.sin(time*3));ctx.restore()}
+function te7Dibujar(){ctx.save();const enJ=!!(boss&&boss.kind==='micelia')||!!beaten.micelia;
+  for(const H of TE7_HI){if(TE7N[H.a].jefe&&!enJ)continue;te7DibHilo(H)}
+  for(const A of TE7_LA)te7DibLatido(A);
+  for(const H of TE7_HI)for(const S of H.S)te7DibSeta(S);
+  for(const N of TE7_NU){if(N.jefe&&!enJ)continue;te7DibNudo(N)}
+  for(const E of TE7_ET)te7DibEt(E);
+  ctx.globalCompositeOperation='lighter';for(const F of TE7_FX){ctx.fillStyle='rgba(232,255,208,'+Math.min(1,F.t)+')';ctx.fillRect(F.x-1,F.y-1,2,2)}
+  ctx.restore()}
+{const f0=drawEnemies;drawEnemies=function(){try{if(cam.y/T>1270&&cam.y/T<1385&&cam.x/T>130)te7Dibujar()}catch(e){}return f0.apply(this,arguments)}}
+
+capitulo({
+  id:'te7',nivel:3.05,H0:1382,
+  tallar(){
+    // La Boca del Mantillo (donde se llega), con la hornacina alta de la tercera etiqueta
+    rect(226,1304,19,11,0);rect(239,1304,6,3,0);
+    // El Corro: el foso de ortigas que se cruza con el latido
+    rect(192,1306,34,17,0);for(let x=192;x<=225;x++)set(x,1322,2);
+    // El Rescoldo de Yesca
+    rect(158,1306,34,10,0);
+    // Las Láminas: el pozo que baja del Rescoldo, con la hornacina de la primera etiqueta
+    rect(158,1316,8,31,0);rect(166,1324,5,3,0);
+    // La Galería de los Nudos, con su foso de ortigas y el rellano alto de la segunda etiqueta
+    rect(166,1336,80,15,0);for(let x=171;x<=235;x++)if(x<199||x>205)set(x,1350,2);
+    // la bajada a la Cuna
+    rect(241,1351,5,27,0);rect(239,1374,2,4,0);
+    // La Cuna del Micelio
+    rect(162,1360,77,18,0);
+    for(const[x,y,w]of[
+      [239,1307,6],                                    // la hornacina de la Boca
+      [199,1347,7],                                    // la repisa del cuarto nudo
+      [166,1340,5],                                    // el rellano de la segunda etiqueta
+      [241,1354,2],[244,1357,2],[241,1360,2],[244,1363,2],[241,1366,2],[244,1369,2],[241,1372,2],[244,1375,2]   // la bajada a la Cuna
+    ])plat(x,y,w)},
+  puertas:[],
+  zonas:[['La Boca del Mantillo',226,1302,20,13,'te7boca'],['El Corro',192,1304,34,19,'te7corro'],
+    ['El Rescoldo de Yesca',151,1304,41,12,'te7resc'],['Las Láminas',151,1316,20,20,'te7lam'],
+    ['La Galería de los Nudos',151,1336,95,16,'te7gal'],['La Cuna del Micelio',160,1352,86,27,'te7cuna']],
+  temas:{
+    te7boca:{pal:{skyT:'#1e1c16',skyB:'#070605',far:'#1c1a14',mid:'#14120e',near:'#0d0c09',fog:'#d8d4c0',ray:'#f4f8e8',dark:'#030302',moss:'#b8b8a0',rim:'#4a4636',acc:'#e8f0c8'},
+      musica:{root:48,sc:'dor',bpm:76,ch:[[0,2,4],[3,5,7],[5,7,9],[0,2,4]],mel:'flute',den:.13,bass:'drone',pad:.07},base:'pozo',fam:'piedra'},
+    te7corro:{pal:{skyT:'#1a1e16',skyB:'#060705',far:'#181c14',mid:'#11140e',near:'#0b0d09',fog:'#d0e0c0',ray:'#f0ffe8',dark:'#020302',moss:'#a8c098',rim:'#3e5236',acc:'#e8ffd0'},
+      musica:{root:53,sc:'mix',bpm:92,ch:[[0,2,4],[6,8,10],[4,6,8],[3,5,7]],mel:'pluck',den:.16,bass:'walk',pad:.05},base:'pozo',fam:'piedra'},
+    te7resc:{pal:{skyT:'#2a1c14',skyB:'#0a0604',far:'#281a12',mid:'#1c120c',near:'#130c08',fog:'#f0c8a0',ray:'#fff0e0',dark:'#050302',moss:'#d0a070',rim:'#603a22',acc:'#ffb070'},
+      musica:{root:50,sc:'ion',bpm:68,ch:[[0,2,4],[4,6,8],[5,7,9],[3,5,7]],mel:'box',den:.1,bass:'drone',pad:.09},base:'archivo',fam:'piedra'},
+    te7lam:{pal:{skyT:'#1c1a1e',skyB:'#060507',far:'#1a181c',mid:'#121014',near:'#0c0b0d',fog:'#d8d0e0',ray:'#f8f0ff',dark:'#020203',moss:'#b0a8b8',rim:'#46404c',acc:'#e0d8ff'},
+      musica:{root:45,sc:'aeo',bpm:70,ch:[[0,2,4],[5,7,9],[3,5,7],[4,6,8]],mel:'bell',den:.11,bass:'pulse',pad:.07,echo:1},base:'pozo',fam:'piedra'},
+    te7gal:{pal:{skyT:'#181c18',skyB:'#050605',far:'#161a16',mid:'#0f120f',near:'#0a0c0a',fog:'#c8d8c8',ray:'#ecfff0',dark:'#020302',moss:'#98b098',rim:'#384838',acc:'#d8ffd8'},
+      musica:{root:52,sc:'phr',bpm:86,ch:[[0,2,4],[1,3,5],[4,6,8],[0,2,4]],mel:'saw',den:.14,bass:'ost',pad:.05},base:'pozo',fam:'piedra'},
+    te7cuna:{pal:{skyT:'#1e1a1e',skyB:'#070507',far:'#1c181c',mid:'#141014',near:'#0d0b0d',fog:'#e8e0d8',ray:'#fffaf0',dark:'#030203',moss:'#c8c0b0',rim:'#4e4640',acc:'#f0ffe0'},
+      musica:{root:46,sc:'loc',bpm:112,ch:[[0,2,4],[1,3,5],[5,7,9],[4,6,8]],mel:'saw',den:.2,bass:'ost',pad:.04},base:'bronce',fam:'piedra'}},
+  lant:[[236,1314],[176,1315],[161,1345],[243,1377]],
+  tabs:[[240,1314,'Una etiqueta de barro clavada en la tierra blanda: «AQUÍ EMPIEZA LO QUE NO TIENE NOMBRE». Debajo, más pequeño: «Todavía».'],
+    [182,1315,'Un montón de mantillo con la forma de alguien tumbado. Le han puesto encima una flor seca y una piedrecita caliente.'],
+    [196,1350,'Hilos blancos que cruzan la galería de lado a lado, finos como pelo. Si acercas la llama, se apartan despacio, como si les diera vergüenza.'],
+    [238,1350,'Huellas de pies descalzos en el barro, muy pequeñas, que bajan hacia la Cuna. Al lado, las de alguien que arrastraba un saco.']],
+  carteles:[['← El Corro',227,1314],['↓ Las Láminas',164,1315],['→ La Galería',166,1350],['↓ La Cuna',240,1350]],
+  enem:[['f',210,1310],['c',176,1315],['f',160,1330],['j',180,1350],['f',220,1342],['c',238,1350]],
+  vecino:{id:'yesca',name:'Yesca, la que guarda el calor del mantillo',tx:172,ty:1315,voz:{g:'f',e:'menor'},
+    spec:{e:'ceniza',cera:'#d8b898',ropa:'#6a4a2a',ropa2:'#3a2414',acc:'',ojo:'#c87a3a',esc:.78},
+    bark:['(Sopla sobre un montón de mantillo, muy despacio.) Si se enfría, se olvida.','Pira me enseñó a contar hasta mil soplando. Cada soplo, un nombre.','La red escucha. No hables fuerte.'],
+    lineas(){
+      if(dest.f.te7_fin)return['Desde que la Micelia duerme, la red brilla toda la noche. Como si contara.',
+        'Pira bajó por la Cuna, por un nudo que no es como los demás: uno negro, frío, que no late.',
+        'Dijo que más abajo el mantillo se hace piedra. Y que en la piedra los nombres no se borran: se quedan grabados. Llévale los suyos.'];
+      if(beaten.micelia){dest.f.te7_fin=1;return['¿Ya no tira de los hilos? (Se agacha y pone la oreja en el suelo.) Late tranquilo. Hacía mucho.',
+        'La Micelia no era mala, ¿sabes? Era hambre. La red recordaba los nombres y ella se los comía, uno a uno, para ser alguien.',
+        'Pira lo sabía. Por eso enterraba etiquetas: para que hubiera más nombres de los que la Micelia podía comerse.',
+        'Un día se le acabó el barro. Me dio su última etiqueta, una sin nombre, y bajó por la Cuna. «Ponle el mío si no vuelvo», me dijo.',
+        '(Te enseña la etiqueta. Está en blanco.) No se lo he puesto. Todavía no.']}
+      if(dest.f.te7_yes)return['Golpea un nudo y corre con el latido: las setas brotan por delante y se pudren por detrás.',
+        'Las etiquetas de Pira se quedaron donde los hilos suben: en la hornacina del pozo, en el rellano alto de la galería y arriba del todo, en la Boca.',
+        'La Micelia sale por los nudos de la Cuna. Si le llega un latido por donde ha salido, se abre entera. Entonces sí.'];
+      dest.f.te7_yes=1;return['(Una vela chiquita, de mecha gorda, abrazada a un montón de mantillo como a una almohada.) ¡Chist! Está dormido.',
+        'El mantillo, digo. Soy Yesca. Le doy calor para que no se olvide. Si la tierra se enfría, se olvida de lo que le dieron.',
+        '¿Te manda Clavelina? Entonces vienes por Pira. Pira vivía aquí conmigo. Enterraba nombres.',
+        'Hay una que se los come. Vive dentro de la red. Por las noches se oye cómo tira de los hilos.']}},
+  mision:MB('te7_etiq','yesca',{t:'Las etiquetas de Pira',cond:()=>te7Es()&&!!dest.f.te7_yes,
+    res:'Pira enterraba en los nudos etiquetas de barro con un nombre, para que la red se acordara. Tres se quedaron fuera de su sitio.',
+    of:['Tres etiquetas se le quedaron a Pira donde la red sube por las paredes, y la red sin ellas se va olvidando de esos nombres.',
+      'Una en una hornacina del pozo de las Láminas, otra en el rellano alto de la Galería y otra arriba del todo en la Boca. Sube con las setas del latido. Tráemelas.'],
+    pasos:[{txt:'Encuentra las tres etiquetas de barro de Pira',ok:()=>te7Et()>=3},
+      {txt:'Llévaselas a Yesca, al Rescoldo',ok:()=>zone==='El Rescoldo de Yesca'}],
+    cie:['(Las limpia una a una con el borde de la manga.) «Sauce». «Tinta». «La niña del pozo, que no dijo su nombre».',
+      'La tercera no tiene nombre. Pira escribía igual a los que no lo dijeron: «para que alguien se acuerde de que había alguien».',
+      '(Se queda mirando la del medio.) «Tinta»… Ésa era su hermana. No me lo había contado nunca.'],
+    q:'Yesca tiene las tres etiquetas. ¿Qué le dices?',
+    fin:[['Que las entierre en el nudo más grande, como hacía Pira','enterrar',{ceniza:2},120],
+      ['Que las lea en voz alta cada noche, soplando','leer',{cera:2},120],
+      ['Que te las dé: se las llevarás a Pira','llevar',{ceniza:1,cera:1},120,1]]}),
+  etapa:{n:'Tea · Capítulo VII',t:'El Mantillo',ep:'«La tierra se acuerda de todo lo que se le da.»',au:'Pira, en una etiqueta de barro',
+    r:'Debajo de los Jardines está la tierra que Pira buscaba: mantillo hecho de la ceniza de los que se llevaron sin nombre. Una red blanca la cruza por dentro y recuerda lo que se le entierra. Pira enterraba nombres. Algo dentro de la red se los come.'},
+  abierto:()=>te7Es()&&!!dest.f.te6_fin,
+  hecho:()=>!!dest.f.te7_fin,
+  objetivo:()=>te7Obj(),
+  entra:1});
+function te7Obj(){
+  if(!dest.f.te6_fin)return null;
+  if(!dest.f.te7_baja)return['En el Invernadero Ciego, una grieta en el suelo huele a tierra mojada: baja por ella',TE7_BAJA[0],TE7_BAJA[1]-1];
+  if(!dest.f.te7_corro)return['Golpea el nudo blanco de la Boca y cruza el Corro sobre las setas, con el latido',228,1314];
+  if(!dest.f.te7_yes)return['Al otro lado del Corro, en el Rescoldo, alguien abraza un montón de mantillo',172,1315];
+  if(!beaten.micelia)return['Baja por las Láminas, cruza la Galería de los Nudos y baja a la Cuna del Micelio',243,1377];
+  if(!dest.f.te7_fin)return['Sube por la raíz de la Cuna y vuelve con Yesca, al Rescoldo',172,1315];
+  return null}
+{const f0=step;step=function(dt){const r=f0.apply(this,arguments);try{if(!dest.f.te7_corro&&te7Es()&&p.x/T<192&&p.x/T>150&&p.y/T>1300&&p.y/T<1318)dest.f.te7_corro=1}catch(e){}return r}}
+const TE7_BAJA=[50,1212];
+{const H=HILOS.tea;if(H){const o0=H.objetivo;H.id='tea7';H.etapas=[...(H.etapas||[]),'cap_te7'];H.vecinos=[...(H.vecinos||[]),'yesca'];
+  H.hecho=()=>!!dest.f.te7_fin;H.objetivo=function(){const r=o0?o0.apply(this,arguments):null;return r||te7Obj()}}}
+if(typeof VECP!=='undefined')VECP.yesca={cuerpo:'vestido',tocado:'flequillo',pelo:'#6a3a1a',marca:['hollin','pecas'],cejas:'alegre',boca:'o',acc:'',extra:'bufanda',bufanda:'#c86a2a',
+  edad:'menor',gesto:'respirar',react:'chist',habla:'timido',llamaS:.85};
+// la grieta del Invernadero: tierra abierta, con hilos blancos asomando
+BAJ_DIB.grieta=function(X,Y){ctx.save();ctx.fillStyle='#0a0806';ctx.beginPath();ctx.ellipse(X,Y+2,24,6,0,0,TAU);ctx.fill();
+  ctx.strokeStyle='rgba(220,230,205,.55)';ctx.lineWidth=1;for(let i=0;i<9;i++){const a=Math.PI+i/8*Math.PI;ctx.beginPath();ctx.moveTo(X+Math.cos(a)*10,Y);ctx.quadraticCurveTo(X+Math.cos(a)*18,Y-10-i%3*4,X+Math.cos(a)*26,Y-4);ctx.stroke()}
+  ctx.globalCompositeOperation='lighter';glow(X,Y,20,'#e8ffd0',.15+.06*Math.sin(time*2));ctx.restore()};
+bajada({id:'te7',x:TE7_BAJA[0],fila:TE7_BAJA[1],a:[236,1315],abierta:()=>te7Es()&&!!dest.f.te6_fin,texto:'bajar por la grieta',dib:BAJ_DIB.grieta,son:'dash',
+  llegar(){dest.f.te7_baja=1},aviso:['El Mantillo','La tierra que Pira buscaba: blanda, negra y llena de hilos blancos']});
+bajada({id:'te7s',x:243,fila:1315,a:[TE7_BAJA[0]+2,TE7_BAJA[1]],abierta:()=>te7Es()&&!!dest.f.te7_baja,texto:'subir por la grieta',dib:BAJ_DIB.raiz});
+bajada({id:'te7c',x:165,fila:1378,a:[180,1316],abierta:()=>te7Es()&&!!beaten.micelia,texto:'subir por la raíz',dib:BAJ_DIB.raiz,aviso:['La raíz de la Cuna','Sube hasta el Rescoldo de Yesca']});
+bajada({id:'te7cb',x:180,fila:1316,a:[166,1378],abierta:()=>te7Es()&&!!beaten.micelia,texto:'bajar por la raíz a la Cuna',dib:BAJ_DIB.raiz});
+
+/* ---------- la Micelia: jefa mediana del capítulo VII de Tea ----------
+   Vive dentro de la red de la Cuna y sale a la superficie por sus cuatro nudos como una seta enorme y pálida, con
+   una vela torcida por pie y el sombrero lleno de láminas. Mecánicas propias (ningún otro jefe las usa):
+   · fructificar: mientras está fuera, la aguja se le hunde en la carne sin hacerle nada. Un latido que llegue por un
+     hilo al nudo por donde ha salido la hace abrirse entera: se queda con las láminas al aire y entonces sí duele.
+     Hay que golpear otro nudo que esté unido al suyo (por el suelo o por la pared) y que el latido llegue a tiempo.
+   · el trasplante: se hunde y viaja por un hilo (se ve el bulto corriendo por él) hasta otro nudo, y al salir revienta
+     la tierra de alrededor.
+   · el corro de brujas: brotan setas puntiagudas en anillos que se abren desde su pie, de tres en tres latidos.
+   · el látigo de hifa: un hilo sale de su pie a ras de suelo hacia ti (la tierra se abomba antes) y vuelve.
+   · la esporada: suelta una nube de esporas que baja despacio hacia donde estás.
+   · segunda mitad: pudre el hilo más corto que llega a su nudo (se ve negro): hay que llegar por el otro camino.
+   Animaciones propias: salir de la tierra, hundirse, el bulto que viaja, abrirse entera y el temblor de las láminas. */
+const MCA={x0:162,x1:238,suelo:1378};
+let MC_AN=[],MC_LA=[],MC_ES=[],MC_BR=[];   // anillos del corro, látigos, esporas y brotes (tercera fase)
+const mcDf=()=>te7Df();
+const mcCerca=b=>{const J=te7Llamas();return J.length?J.reduce((a,l)=>Math.abs(l.x+l.w/2-b.mx)<Math.abs(a.x+a.w/2-b.mx)?l:a,J[0]):p};
+const mcNudos=()=>TE7_NU.filter(N=>N.jefe);
+function mcFuera(b){return b&&(b.st==='sube'||b.st==='arriba'||b.st==='ataca')}
+// llega un latido a un nudo de la Cuna
+function mcLlega(N){const b=boss;if(!b||!b.alive||b.kind!=='micelia'||typeof jefeGracia!=='undefined'&&jefeGracia>0)return;
+  if(b.nudo===N.id&&mcFuera(b)){const dif=mcDf();b.st='fruto';b.k=[3.8,3.2,2.7][dif];b.hp-=[6,5.5,5][dif];b.fl=.15;snd('hit',true);shake=Math.max(shake,8);
+    burst(b.mx,b.fy-50,'#f0e8d0',34,280);burst(b.mx,b.fy-30,'#c8b898',18,200);MC_AN=[];MC_LA=[];
+    say('La Micelia',['¡Ah! ¡No, no, no! ¡Me abro!','¡Eso es mío! ¡Ese latido es mío!','¡Que me sacas, que me sacas!'][Math.floor(Math.random()*3)],1.4);
+    te7Aviso('te7_fruto','¡Fructifica!','El latido le ha llegado por su nudo: se abre entera. Ahora la aguja sí le hace daño.',4.5);
+    if(b.hp<=0)killBoss()}
+  else if(b.nudo!==N.id&&mcFuera(b))te7Aviso('te7_otro','No era su nudo','El latido tiene que llegar al nudo por donde ha salido. Golpea uno que esté unido al suyo por un hilo.',5)}
+// el camino más corto (en hilos sanos) entre dos nudos de la Cuna
+function mcVecinos(n){return TE7_HI.filter(H=>(H.a===n||H.b===n)&&H.b&&TE7N[H.a].jefe).map(H=>[H,H.a===n?H.b:H.a])}
+function mcTick(b,dt){const J=te7Llamas(),FL=MCA.suelo*T,dif=mcDf();
+  // el corro de brujas: anillos que se abren desde su pie
+  for(const A of MC_AN){A.t+=dt;if(A.t>=A.av&&!A.hecho){A.hecho=1;sfx(220,.15,'square',.03,140);shake=Math.max(shake,2);
+      for(const x of[A.x-A.r,A.x+A.r]){burst(x,FL-4,'#e8d8b0',8,140,-100);for(const l of J)if(Math.abs(l.x+l.w/2-x)<l.w/2+12&&l.y+l.h>FL-1.3*T)te7Danar(l,x,'corro')}}}
+  MC_AN=MC_AN.filter(A=>A.t<A.av+.35);
+  for(const L of MC_LA){L.t+=dt;const k=L.t<L.av?0:Math.min(1,(L.t-L.av)/.18),ret=L.t>L.av+.35?Math.max(0,1-(L.t-L.av-.35)/.25):1,len=L.max*k*ret;L.len=len;
+    if(L.t>=L.av&&L.t<L.av+.45)for(const l of J){const cx=l.x+l.w/2;if(l.y+l.h>FL-.8*T&&(L.d>0?cx>L.x&&cx<L.x+len:cx<L.x&&cx>L.x-len))te7Danar(l,cx,'hifa')}}
+  MC_LA=MC_LA.filter(L=>L.t<L.av+.65);
+  for(const E of MC_ES){E.t+=dt;const q=mcCerca(b),tx=q.x+q.w/2;E.x+=Math.sign(tx-E.x)*Math.min(Math.abs(tx-E.x),[1.3,1.6,1.9][dif]*T*dt);E.y=Math.min(FL-1.4*T,E.y+[1.6,1.9,2.2][dif]*T*dt);E.r=Math.min(2*T,E.r+dt*40);
+    for(const l of J){const dx=l.x+l.w/2-E.x,dy=l.y+l.h/2-E.y;if(dx*dx+dy*dy<(E.r*.75)*(E.r*.75))te7Danar(l,E.x,'esporas')}}
+  MC_ES=MC_ES.filter(E=>E.t<4.2);
+  for(const B of MC_BR){B.t+=dt;const c={x:B.x-12,y:FL-B.h,w:24,h:B.h};B.h=Math.min(1.6*T,10+B.t*14);
+    if(J.some(l=>te7Golpea(l,c))){B.fin=1;burst(B.x,FL-B.h,'#e8d8b0',12,150);sfx(600,.08,'square',.02,300);continue}
+    if(B.t>3.2){B.fin=1;MC_ES.push({x:B.x,y:FL-1.6*T,t:1.4,r:T});sfx(160,.3,'sine',.04,90);burst(B.x,FL-B.h,'#c8c0a0',20,200)}}
+  MC_BR=MC_BR.filter(B=>!B.fin)}
+function mcElegir(b,f2){const dif=mcDf(),sp=te7Spd(),l=mcCerca(b),dx=l.x+l.w/2-b.mx;
+  const op=[['corro',.34],['hifa',Math.abs(dx)<9*T?.38:.1],['esporada',MC_ES.length<2?.28:0]];
+  const ok=op.filter(([k,w])=>k!==b.ultSt&&w>0);let tot=0;for(const[,w]of ok)tot+=w;let r=Math.random()*tot,el=ok[0][0];for(const[k,w]of ok){if(r<w){el=k;break}r-=w}
+  b.ultSt=el;b.face=dx<0?-1:1;b.st='ataca';b.at=el;b.k=[1.4,1.2,1]['corro'===el?dif:dif]/sp;
+  if(el==='corro'){const n=3;for(let i=0;i<n;i++)MC_AN.push({x:b.mx,r:(2.2+i*2.1)*T,t:0,av:([.7,.6,.5][dif]+i*[.5,.42,.36][dif])/sp});sfx(140,.5,'sawtooth',.02,90)}
+  else if(el==='hifa'){MC_LA.push({x:b.mx,d:dx<0?-1:1,t:0,av:[.62,.52,.44][dif]/sp,max:Math.min(10*T,Math.abs(dx)+2.5*T),len:0});sfx(300,.4,'sawtooth',.015,180)}
+  else{MC_ES.push({x:b.mx,y:b.fy-80,t:0,r:12});sfx(200,.5,'sine',.03,120);b.k=[1,.9,.8][dif]/sp}}
+{const f0=strike;strike=function(e,isBoss){const b=boss;if(isBoss&&b&&b===e&&b.kind==='micelia'&&b.st!=='fruto'&&b.st!=='muere'){
+    if(!mcFuera(b))return false;
+    if(!b._tin||time-b._tin>.35){b._tin=time;sfx(140,.08,'sine',.03,100);flotar(b.mx,b.fy-90,'¡blanda!','#e8e0c8',11);
+      te7Aviso('te7_blanda','La aguja se hunde','Sin abrirse, la aguja no le hace nada. Golpea otro nudo de la Cuna unido al suyo y que el latido le llegue.',5.5)}return false}return f0.apply(this,arguments)}}
+if(typeof F3C!=='undefined'){
+  F3_DICE.micelia=['«¡Que brote todo!»','Siembra esporas por el suelo y brotan setitas que crecen: córtalas de un golpe antes de que revienten en una nube'];
+  F3C.micelia={
+    entra(b){b.brT=1.4;shake=Math.max(shake,7);snd('toll',28);say('La Micelia','¡Que brote todo!',2)},
+    paso(b,dt){const dif=mcDf();b.brT-=dt;if(b.brT>0)return;b.brT=[5.2,4.4,3.7][dif];const J=te7Llamas(),n=[2,2,3][dif];
+      for(let i=0;i<n;i++){const q=J[i%J.length]||p;const x=Math.max((MCA.x0+1.5)*T,Math.min((MCA.x1-1)*T,q.x+q.w/2+rnd(-5,5)*T));MC_BR.push({x,t:0,h:10})}sfx(500,.2,'triangle',.02,800)},
+    limpiar(b){MC_BR=[]},
+    dibujar(b){}}}
+capJefe('micelia',{
+  nombre:'la Micelia',voz:{g:'f',e:'mayor'},
+  arena:{gx:239,gy:1374,gh:4,x0:162,x1:238,y0:1360,y1:1378,name:'La Micelia, la que se come los nombres'},
+  intro:['(La tierra de la Cuna respira. Los hilos blancos del suelo se tensan todos a la vez, y por un nudo asoma algo pálido, blando, enorme.)',
+    'Mmm. Un nombre. Un nombre que anda. (Le tiembla el sombrero.) ¿Sabes a qué saben? A ceniza dulce.',
+    'Me llamaban «nadie». Nadie se acordaba de nadie aquí abajo. Así que me hice con lo que la red recordaba: un nombre, y otro, y otro.',
+    'Pira me los quería quitar enterrando más. Tú me los vas a quitar golpeando. Ven a ver cómo late.'],
+  corto:['(Asoma por un nudo, temblando.)','Un nombre que anda…'],
+  crear(A){const N=TE7N.nc;return{x:N.x*T+T/2-23,y:MCA.suelo*T-70,w:46,h:70,mx:N.x*T+T/2,fy:MCA.suelo*T,max:40,face:-1,st:'sube',k:.8,nudo:'nc',fuera:0,ult:'',ultSt:'',ventanas:1,muerto:0,
+    via:null,ab:0}},
+  ia(b,dt){const dif=mcDf(),sp=te7Spd(),f2=b.hp<=b.max/2;b.ventanas=1;
+    if(!b.guia){b.guia=1;if(typeof gtip==='function'&&typeof guideOn==='function'&&guideOn())gtip('boss_micelia','Fuera de la tierra la aguja no le hace nada. Golpea otro nudo unido al suyo: si el latido llega a su nudo mientras está fuera, se abre.')}
+    if(f2&&!b.f2){b.f2=1;say('La Micelia','¡Os cierro los caminos! ¡Todos!',2.2);shake=Math.max(shake,6);snd('toll',30)}
+    mcTick(b,dt);
+    if(b.st==='sube'){b.k-=dt;b.ab=Math.min(1,b.ab+dt*2);if(b.k<=0){b.st='arriba';b.fuera=[7,6,5][dif]/sp;b.k=[.9,.75,.6][dif]/sp;
+        // en la segunda mitad pudre el hilo más corto que llega a su nudo
+        if(f2){const V=mcVecinos(b.nudo).sort((a,c)=>a[0].len-c[0].len);if(V.length>1){V[0][0].podrido=b.fuera+2;sfx(90,.5,'sawtooth',.03,50);
+            te7Aviso('te7_podrido','Un hilo podrido','Por un hilo negro no pasa el latido. Llega a su nudo por otro camino.',5)}}}}
+    else if(b.st==='arriba'||b.st==='ataca'){b.fuera-=dt;b.k-=dt;
+      if(b.st==='ataca'&&b.k<=0){b.st='arriba';b.k=[.8,.65,.5][dif]/sp}
+      else if(b.st==='arriba'&&b.k<=0&&b.fuera>.8)mcElegir(b,f2);
+      if(b.fuera<=0&&b.st==='arriba'){b.st='baja';b.k=.6;sfx(120,.5,'sine',.03,70)}}
+    else if(b.st==='fruto'){b.k-=dt;if(b.k<=0){b.st='baja';b.k=.6}}
+    else if(b.st==='baja'){b.k-=dt;b.ab=Math.max(0,b.ab-dt*1.8);if(b.k<=0){
+        // viaja por un hilo sano a otro nudo (nunca el mismo dos veces seguidas)
+        const V=mcVecinos(b.nudo).filter(([H])=>!(H.podrido>0));const el=V.length?V[Math.floor(Math.random()*V.length)]:null;
+        if(el){b.via={H:el[0],de:b.nudo,a:el[1],d:0};b.st='viaja'}else{b.st='sube';b.k=.8}}}
+    else if(b.st==='viaja'){const V=b.via;V.d+=[9,10.5,12][dif]*T/T*dt*sp;const s=V.H.a===V.de?V.d:V.H.len-V.d,[x,y]=te7Pt(V.H,s);b.mx=x*T;b.vy0=y;
+      if(V.d>=V.H.len){b.nudo=V.a;const N=TE7N[V.a];b.mx=N.x*T+T/2;b.st='sube';b.k=[.8,.7,.6][dif]/sp;b.via=null;b.ab=0;
+        // al salir revienta la tierra de alrededor
+        shake=Math.max(shake,5);snd('boom');burst(b.mx,b.fy-6,'#6a5a48',26,240,-140);for(const l of te7Llamas())if(Math.abs(l.x+l.w/2-b.mx)<1.6*T&&l.y+l.h>b.fy-1.6*T)te7Danar(l,b.mx,'sale')}}
+    b.x=b.mx-23;b.y=b.fy-70;if(b.st==='viaja'){b.y=-9999}
+    if(b.st!=='viaja'&&b.st!=='fruto'){const l=mcCerca(b);b.face=l.x+l.w/2<b.mx?-1:1}},
+  muere(b,dt){b.muerto+=dt;b.st='muere';MC_AN=[];MC_LA=[];MC_ES=[];MC_BR=[];if(!b.mx)b.mx=TE7N.nc.x*T;b.x=b.mx-23;b.y=b.fy-70},
+  limpiar(b){MC_AN=[];MC_LA=[];MC_ES=[];MC_BR=[];for(const H of TE7_HI)H.podrido=0;TE7_LA=TE7_LA.filter(A=>!TE7N[A.H.a].jefe)},
+  fin(b){this.limpiar(b);if(typeof ambarSoltar==='function')ambarSoltar(b.mx,b.fy-2*T,50);
+    startTalk('La Micelia',['(Se queda abierta sobre la tierra, quieta. De las láminas le caen motas blancas, despacio, como nieve al revés.)',
+      'Sauce. Tinta. Brasa. Lumbre. Niña del pozo. Abuelo de las manos. (Los dice muy bajito.) Me los sé todos. Me los comí todos.',
+      'No los quería para mí. Quería que alguien dijera uno y que fuera el mío.',
+      'Pira bajó por el nudo negro, el que no late. Ahí abajo la tierra ya no recuerda: graba. La raíz de la Cuna sube hasta Yesca. Díselo.'],
+      ()=>{flash=.5;say('Tea · Capítulo VII','Se abre la raíz de la Cuna, que sube hasta el Rescoldo. Yesca querrá saberlo',5);saveGame()})},
+  dibujar(b){mcDibujar(b)},
+  encima(b){}
+});
+function mcDibujar(b){ctx.save();const FL=MCA.suelo*T;
+  // el corro: grietas que avisan y setas puntiagudas
+  for(const A of MC_AN){for(const x of[A.x-A.r,A.x+A.r]){if(x<MCA.x0*T||x>(MCA.x1+1)*T)continue;
+      if(A.t<A.av){const k=A.t/A.av;ctx.strokeStyle='rgba(232,216,176,'+(.25+k*.5)+')';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x-10,FL-1);ctx.lineTo(x-3,FL-3-k*3);ctx.lineTo(x+4,FL-1);ctx.lineTo(x+10,FL-3);ctx.stroke()}
+      else{const u=Math.min(1,(A.t-A.av)/.08),h=1.3*T*u*(A.t>A.av+.25?Math.max(0,1-(A.t-A.av-.25)/.1):1);ctx.fillStyle='#e8d8b0';ctx.beginPath();ctx.moveTo(x-8,FL);ctx.lineTo(x-2,FL-h);ctx.lineTo(x+1,FL-h+6);ctx.lineTo(x+8,FL);ctx.fill();
+        ctx.fillStyle='#a89070';ctx.beginPath();ctx.ellipse(x-1,FL-h+4,7,4,0,0,TAU);ctx.fill()}}}
+  // los látigos de hifa
+  for(const L of MC_LA){if(L.t<L.av){const k=L.t/L.av,len=L.max;ctx.fillStyle='rgba(120,100,80,'+(.3+k*.4)+')';for(let s=0;s<len;s+=10){const x=L.x+L.d*s;ctx.beginPath();ctx.ellipse(x,FL-1,5,2+k*2*Math.abs(Math.sin(s*.1+time*8)),0,0,TAU);ctx.fill()}}
+    else if(L.len>0){ctx.strokeStyle='#f0ecd8';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(L.x,FL-6);for(let s=0;s<=L.len;s+=8)ctx.lineTo(L.x+L.d*s,FL-6-Math.sin(s*.12+time*30)*4);ctx.stroke();
+      ctx.strokeStyle='rgba(240,236,216,.4)';ctx.lineWidth=1;for(let s=8;s<L.len;s+=14){ctx.beginPath();ctx.moveTo(L.x+L.d*s,FL-6);ctx.lineTo(L.x+L.d*(s+6),FL-14);ctx.stroke()}}}
+  // las esporas
+  for(const E of MC_ES){const a=Math.min(1,E.t*2)*Math.min(1,(4.2-E.t)*1.5);ctx.fillStyle='rgba(200,190,150,'+(.28*a)+')';for(let i=0;i<6;i++){ctx.beginPath();ctx.arc(E.x+Math.cos(i*1.7+E.t*2)*E.r*.45,E.y+Math.sin(i*2.3+E.t*1.6)*E.r*.35,E.r*.55,0,TAU);ctx.fill()}
+    ctx.fillStyle='rgba(240,230,190,'+(.7*a)+')';for(let i=0;i<14;i++)ctx.fillRect(E.x+Math.cos(i*2.1+E.t*3)*E.r*.8,E.y+Math.sin(i*1.3+E.t*2.4)*E.r*.6,2,2)}
+  // los brotes de la tercera fase
+  for(const B of MC_BR){const u=B.t/3.2;ctx.fillStyle='#d8c8a0';ctx.fillRect(B.x-3,FL-B.h,6,B.h);ctx.fillStyle=u>.7&&Math.sin(time*24)>0?'#fff0c0':'#b8a070';ctx.beginPath();ctx.ellipse(B.x,FL-B.h,6+u*8,4+u*4,0,0,TAU);ctx.fill()}
+  // el bulto que viaja por el hilo
+  if(b.st==='viaja'&&b.via){const V=b.via,s=V.H.a===V.de?V.d:V.H.len-V.d,[x,y]=te7Pt(V.H,s);ctx.fillStyle='#d8d0b8';ctx.beginPath();ctx.ellipse(x*T,y*T,14,9,0,0,TAU);ctx.fill();
+    ctx.globalCompositeOperation='lighter';glow(x*T,y*T,26,'#e8ffd0',.4);ctx.restore();return}
+  // ella: una seta enorme y pálida con una vela torcida por pie
+  const X=b.mx,Y=b.fy,m=b.st==='muere',fr=b.st==='fruto';let sal=b.st==='sube'?1-Math.max(0,b.k)/.8:b.st==='baja'?Math.max(0,b.k)/.6:1;if(m||fr)sal=1;sal=Math.max(0,Math.min(1,sal));
+  ctx.save();ctx.beginPath();ctx.rect(X-80,Y-130,160,130);ctx.clip();ctx.translate(X,Y+(1-sal)*80);if(m)ctx.globalAlpha=Math.max(0,1-b.muerto*.22);
+  ctx.scale(b.face,1);
+  // el pie: una vela torcida, cerosa
+  ctx.fillStyle='#e0d4bc';ctx.beginPath();ctx.moveTo(-10,0);ctx.quadraticCurveTo(-14,-24,-6,-44);ctx.lineTo(8,-44);ctx.quadraticCurveTo(2,-22,10,0);ctx.closePath();ctx.fill();
+  ctx.fillStyle='rgba(255,255,240,.3)';ctx.fillRect(-6,-40,3,36);
+  // el anillo
+  ctx.fillStyle='#c8bca0';ctx.beginPath();ctx.ellipse(1,-36,13,4,0,0,TAU);ctx.fill();
+  // el sombrero (abierto si fructifica)
+  const ab=fr?1:.25,w=fr?40:32;ctx.fillStyle=b.fl>0?'#fff6e0':'#d8ccb0';ctx.beginPath();ctx.ellipse(0,-50,w,14+(1-ab)*8,0,Math.PI,0);ctx.lineTo(w,-48);ctx.quadraticCurveTo(0,-40+ab*6,-w,-48);ctx.closePath();ctx.fill();
+  ctx.fillStyle='#a89878';for(const[x,y,r]of[[-14,-58,4],[6,-60,3],[18,-54,3],[-4,-52,2]]){ctx.beginPath();ctx.arc(x,y,r,0,TAU);ctx.fill()}
+  // las láminas: se ven al abrirse, y tiemblan
+  if(fr){ctx.strokeStyle='#8a6a58';ctx.lineWidth=1.5;for(let i=-8;i<=8;i++){const x=i*4.6+Math.sin(time*30+i)*1.2;ctx.beginPath();ctx.moveTo(x*.3,-44);ctx.lineTo(x,-48);ctx.stroke()}
+    ctx.fillStyle='rgba(255,240,210,.8)';for(let i=0;i<6;i++)ctx.fillRect(rnd(-30,30),-44+rnd(0,30),2,2)}
+  // la cara, en el pie
+  ctx.fillStyle='#2a2018';if(fr){ctx.fillRect(-2,-30,3,1.5);ctx.fillRect(5,-30,3,1.5);ctx.beginPath();ctx.ellipse(3,-23,3,4,0,0,TAU);ctx.fill()}else{ctx.fillRect(-2,-32,3,4);ctx.fillRect(5,-32,3,4);ctx.fillRect(0,-24,7,1.5)}
+  // la mecha, pequeña, encima del sombrero
+  ctx.strokeStyle='#2a1a10';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(0,-64);ctx.lineTo(1,-70);ctx.stroke();
+  ctx.globalCompositeOperation='lighter';glow(1,-75,12,'#e8ffd0',.55);ctx.fillStyle='#f0ffd8';ctx.beginPath();ctx.ellipse(1,-75,3,6,0,0,TAU);ctx.fill();
+  ctx.restore();
+  // la tierra removida al pie
+  ctx.fillStyle='#2a2018';ctx.beginPath();ctx.ellipse(X,Y,30*Math.max(.4,sal),5,0,Math.PI,0);ctx.fill();
+  ctx.restore()}
+{const f0=clampCam;clampCam=function(){f0.apply(this,arguments);if(boss&&boss.alive&&boss.kind==='micelia'){cam.y=Math.min(H*T-VH,(MCA.suelo+3)*T-VH);
+  // la arena es más ancha que la pantalla: la cámara se va hacia ella sin perderte (con su bulto si viaja)
+  const b=boss,pc=p.x+p.w/2;let bx=b.mx;if(b.st==='viaja'&&b.via){const V=b.via,s=V.H.a===V.de?V.d:V.H.len-V.d;bx=te7Pt(V.H,s)[0]*T}
+  const t=Math.max(pc-VW+3*T,Math.min(pc-3*T,(pc+bx)/2-VW/2)),c=Math.max(0,Math.min(W*T-VW,t));b._cx=b._cx==null?cam.x:b._cx+(c-b._cx)*.07;cam.x=b._cx}}}
 /* ---------- El Rellano de las Tres: el primer cruce de las tres historias ----------
    Un ensanche del pozo que baja de La Rejilla a la Hullera (cap. XI, x 166–167), justo en la roca que separa la sala del
    Sin Destino (Pavesa) del Semillero (Tea). La misma escena se ve desde las tres historias, cada una a su manera:

@@ -15,6 +15,11 @@ Las versiones para descargar están en [Releases](https://github.com/ComandersX/
 
 Cambios que ya se pueden probar en la web y que entrarán en la próxima versión para Windows y móvil.
 
+**Cambiado (el motor por dentro, fase 1)**
+- Ningún error se pierde ya en silencio: los más de 400 sitios que se tragaban los fallos sin decir nada ahora los apuntan en un registro (cuántas veces y dónde). El juego sigue igual de estable, pero lo que falla ya se ve y se puede arreglar.
+- Capas de dibujo con un orden fijo: mapa, escenario, enemigos, guardián, llamas, chispas, brillos, textos del mundo, marcador y lo que va encima de todo. Cada dibujo va en su capa y aislado del resto, así que uno que se deja la transparencia puesta ya no estropea lo que viene después. Los capítulos XX, VIII de Pavesa y VIII de Tea ya dibujan así (la toba ahora es parte de la roca y la piedra de los pies sale encima de la llama).
+- Medidor de rendimiento: con F3 sale abajo a la izquierda (fotogramas por segundo, lo que tardan la lógica y el dibujo, el peor fotograma, chispas, lo que tarda cada capa y los últimos fallos). Se queda puesto hasta volver a pulsar F3.
+
 **Añadido (capítulo XX de la historia principal: El Desmechadero)**
 - Al vencer al Ropavejero se abre una trampilla en el suelo de El Pasillo de los Lotes. Por ella bajaban, dormidas, las velas que ya no soñaban, y abajo el Desmechador les sacaba la mecha de un tirón y la colgaba del techo.
 - Mecánica propia, las mechas colgantes: saltando se agarra una mecha y, colgada, se coge impulso con el vaivén, se sube y se baja por ella y se suelta saltando con toda la velocidad que lleves. Las secas prenden con tu llama y el fuego sube hasta el nudo que las sujeta, y entonces caen. Las enceradas no prenden pero resbalan, y las de plomada se mecen solas. Soltarse muy deprisa aviva la llama un momento, y avivada la aguja funde los sellos de sebo que tapan el paso.

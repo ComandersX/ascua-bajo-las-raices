@@ -15,6 +15,31 @@ Las versiones para descargar están en [Releases](https://github.com/ComandersX/
 
 Cambios que ya se pueden probar en la web y que entrarán en la próxima versión para Windows y móvil.
 
+**Añadido (capítulo XX de la historia principal: El Desmechadero)**
+- Al vencer al Ropavejero se abre una trampilla en el suelo de El Pasillo de los Lotes. Por ella bajaban, dormidas, las velas que ya no soñaban, y abajo el Desmechador les sacaba la mecha de un tirón y la colgaba del techo.
+- Mecánica propia, las mechas colgantes: saltando se agarra una mecha y, colgada, se coge impulso con el vaivén, se sube y se baja por ella y se suelta saltando con toda la velocidad que lleves. Las secas prenden con tu llama y el fuego sube hasta el nudo que las sujeta, y entonces caen. Las enceradas no prenden pero resbalan, y las de plomada se mecen solas. Soltarse muy deprisa aviva la llama un momento, y avivada la aguja funde los sellos de sebo que tapan el paso.
+- Ocho zonas, cada una con su música: El Tiro de las Carretillas, La Rampa de las Carretillas, El Bosque de Pabilos, La Cámara de los Sellos, La Caída Encerada, La Galería de las Plomadas, El Pozo de la Cuba y La Cuba.
+- Trenza, la que no dejó que le quitaran la mecha, tiene su misión: desatar tres nudos de mecha, tres sueños que alguien no soltó.
+- El Desmechador, jefe nuevo con su música. Está metido hasta la cintura en una cuba de sebo y cubierto de una costra que la aguja no atraviesa: sólo le duele si la llama va avivada. Engancha con el garfio la mecha de la que cuelgas y tira, salpica gotas de sebo que enceran las mechas, prende las mechas por la punta y voltea las natas de sebo que flotan en la Cuba. En la segunda mitad enrolla todas las mechas y, al final, llueve sebo a chorros desde los nudos del techo.
+- Al vencerlo, el carrete de la Cuba sube hasta la Rampa.
+
+**Añadido (historia de Pavesa, capítulo VIII: El Telégrafo de Brazos)**
+- Se baja por el último poste de la Oficina de Lacre, al acabar el capítulo VII de Pavesa.
+- Mecánica propia, las líneas de brazos: cada torre tiene un brazo de madera que se pone arriba, llano o abajo, y en cada latido de la línea cada torre copia a la anterior. Lo que marcas con la manivela de la emisora viaja torre a torre. Los brazos se pisan y te llevan cuando giran, una compuerta se abre cuando la línea dice su clave, y en el Tendido una cinta perforada manda señales sola, también la ✕, que pliega el brazo a plomo. El freno para la línea un rato.
+- Seis zonas, cada una con su música: El Último Poste, La Línea de Señales, La Cabina de Banderola, El Tendido de la Cinta, El Pozo de la Garita y La Garita de la Semaforista.
+- Banderola, la que contestaba, tiene su misión: volver a encender tres fanales de respuesta donde sólo llega un brazo del telégrafo.
+- La Semaforista, jefa nueva con su música. Dice una pose con sus banderas y la aguja no le entra hasta que las dos torres de su Garita la copian, cada una con su manivela. Su cometa tiembla y se lanza en picado por una curva, silba «¡Cambio!» y mueve una torre, y cruza las banderas si te arrimas. En la segunda mitad lleva dos cometas, la pose caduca y los faroles de las torres echan fogonazos; al final las cometas arden y sueltan chispas.
+- Al vencerla, un montacargas sube de la Garita al Último Poste.
+
+**Añadido (historia de Tea, capítulo VIII: La Toba)**
+- Se baja por el nudo negro de la Cuna del Micelio, al acabar el capítulo VII de Tea.
+- Mecánica propia, la toba que se cierra: es una piedra blanda que la aguja saca a trozos, una casilla por golpe, de lado, hacia arriba o hacia abajo (en el suelo, con ↓). Así se abren túneles y pozos, pero lo cavado rezuma y al rato se vuelve a cerrar, y si te pilla dentro aprieta. Bajo los goteros de agua de cal se cierra mucho antes.
+- Siete zonas, cada una con su música: El Nudo Negro, La Sala de los Nombres, El Taller de Grava, La Galería de los Goteros, La Cantera, El Pasillo de las Figuras y El Sarcófago de la Lapidaria.
+- Grava, la que pule los nombres, tiene su misión: destapar tres lápidas que la toba ha enterrado y calcar sus nombres.
+- La Lapidaria, jefa nueva con su música. Vive dentro de un sarcófago de toba y la aguja sólo le llega por un hueco cavado hasta ella, por un lado o desde arriba, antes de que se cierre. Graba tu nombre en el suelo y, si sigues encima, la piedra te sube por los pies y te quedas quieta hasta romperla; hace subir estalagmitas debajo de ti y saca el cincel por el hueco abierto. En la segunda mitad la toba cierra antes y, al final, una fila de columnas avanza hacia ti.
+- Al vencerla se abre una raíz que sube hasta el Nudo Negro.
+- Los tres capítulos tienen sus voces grabadas.
+
 **Añadido (capítulo XIX de la historia principal: El Trastero de las Ausentes)**
 - Al vencer a la Adormidera se abre una trampilla en el suelo de La Alcoba. Debajo está el trastero donde se apilan las cosas de las velas de la lista: sus baúles bajaron con un resguardo atado al asa, y alguien los sube otra vez, uno a uno, para vestir a los dobles de arriba.
 - Mecánica propia, los bultos: los baúles se empujan andando contra ellos y caen si no tienen nada debajo, y las maletas salen deslizando de un golpe de aguja hasta que topan con algo. Sirven para rellenar fosos de pinchos, pisar básculas que abren puertas y bajar por huecos por donde una llama no pasa. Una campanilla devuelve los bultos de cada sala a su sitio.

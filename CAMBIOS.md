@@ -15,6 +15,26 @@ Las versiones para descargar están en [Releases](https://github.com/ComandersX/
 
 Cambios que ya se pueden probar en la web y que entrarán en la próxima versión para Windows y móvil.
 
+**Cambiado (en el móvil: una cosa a la vez)**
+- Cada menú tapa del todo lo que hay debajo (el juego, el HUD y el menú anterior): ya no se ve letra encima de letra. También en el PC.
+- Los botones táctiles sólo salen jugando. En los menús se toca la opción, se desliza para recorrer listas o pasar hojas del cuaderno, se arrastra el mapa, y arriba a la izquierda hay un botón para volver.
+- Hablar, descansar, entrar o abrir la tienda ya no salen al empujar el joystick hacia arriba mientras andas: aparece un botón de acción a la derecha con lo que puedes hacer, y sobre la cosa late una marca.
+- Sólo sale un aviso del mundo a la vez, el de lo que tienes más cerca (antes, junto al farol y la tienda salían los dos). También en el PC.
+- Los avisos grandes ya no se pisan: el rótulo de la etapa va primero, el aviso espera su turno sin gastar su tiempo, y el título de la zona espera a que acabe una charla o un aviso. Mientras tanto callan el objetivo, los carteles y el globo de práctica.
+- En el móvil, el aviso grande y la cinta de «Nueva habilidad» salen arriba, sin tapar el joystick ni los botones; el «Guardado» sale arriba en el centro y sólo si no hay otra cosa.
+- En el móvil, el objetivo se ve entero unos segundos cuando cambia y luego se pliega en una pestaña «▸ Objetivo» que se toca para verlo otra vez.
+- Botones que no se confunden: Sanar es un botiquín con su cruz, la Chispa Errante un cometa, la definitiva un sol y la habilidad una estrella, sin rótulos encima. En el HUD, los círculos de la habilidad y la definitiva llevan el mismo icono que su botón.
+- En el móvil, el cuaderno y Opciones › Controles enseñan sólo los botones de la pantalla (las láminas se empiezan tocándolas); en el PC siguen el teclado y el mando.
+
+**Cambiado (rendimiento)**
+- Se acabó un tirón cada 4 segundos: el contador de mapa explorado de los logros recorría el mapa entero (unas 400 000 casillas) y en los móviles el juego se paraba un momento. Ahora prepara la lista una sola vez, a trozos, y luego sólo cuenta.
+- Si el móvil no llega, la imagen baja de nitidez antes (en segundo y medio, no en diez) y puede bajar un poco más que antes, para ir fluido.
+- Los halos de luz se pintan desde una imagen ya preparada en vez de rehacer el degradado cada vez, y la comprobación de los corros de los vecinos es más ligera.
+- Si el navegador del teléfono es demasiado antiguo para el juego, en vez de una pantalla negra sale un aviso que dice cómo actualizarlo («Android System WebView» en Google Play).
+
+**Cambiado (APK de Android, en el próximo paquete)**
+- La app se anuncia como juego: los lanzadores de juegos del teléfono (Game Turbo, Game Launcher, los modos de juego de Android) la reconocen solos.
+
 ## 1.22.0 · El Dormidero — 21-12-2026
 
 > Si tienes la 1.21.0, el botón Actualizar descarga el instalador completo, porque las voces nuevas sólo viajan en él.

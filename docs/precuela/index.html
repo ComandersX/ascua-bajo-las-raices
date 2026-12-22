@@ -3193,7 +3193,7 @@ function motorFallo(e,donde){try{
     if(MOT.dev&&typeof console!=='undefined')console.warn('[Ascua] fallo'+(donde?' en '+donde:'')+': '+msg+(lin?' · '+lin:''))}
   F.n++;F.t=typeof time==='number'?time:0}catch(_e){/* el registro nunca puede fallar */}}
 function motorFallos(){return MOT_FALLOS?[...MOT_FALLOS.values()].sort((a,b)=>b.n-a.n):[]}
-var MOT={on:false,dev:false,fr:new Float32Array(240),st:new Float32Array(240),dr:new Float32Array(240),i:0,n:0,capas:new Map(),pasos:0,ultT:0};
+var MOT={on:false,dev:false,ganchos:new Map(),fr:new Float32Array(240),st:new Float32Array(240),dr:new Float32Array(240),i:0,n:0,capas:new Map(),pasos:0,ultT:0};
 try{MOT.dev=/^(127\.0\.0\.1|localhost)$/.test(location.hostname)||/[?&]medidor/.test(location.search);
   MOT.on=/[?&]medidor/.test(location.search)||localStorage.getItem('ascua_medidor')==='1'}catch(e){motorFallo(e)}
 addEventListener('error',ev=>motorFallo(ev.error||ev.message,'ventana'));
@@ -3211,6 +3211,29 @@ function capaDibuja(capa){const L=CAPAS[capa];if(!L||!L.length)return;const med=
     try{c.fn()}catch(e){motorFallo(e,'capa '+capa+' · '+c.id)}
     ctx.restore();if(med){const k=capa+' · '+c.id;MOT.capas.set(k,(MOT.capas.get(k)||0)+(performance.now()-t))}}}
 
+/* ---- ganchos: lo que un capítulo hace en cada paso, al construir el mapa o al colocar la cámara ----
+   Antes cada capítulo envolvía step, buildMap o clampCam («const f0=step;step=function(){…f0…}»): más de 70 capas una
+   dentro de otra, el orden dependía del nombre de los archivos y un error en una cortaba todas las de fuera. Ahora se
+   apuntan en una lista con nombre y se llaman en el orden en que se cargaron, cada uno aislado (si falla se apunta en
+   el registro y los demás siguen) y medido (el medidor dice cuánto cuesta cada uno).
+     alPaso(id, fn)       después de cada paso de la lógica, con dt
+     antesDeConstruir(id, fn)  antes de construir el mapa (para limpiar lo de la partida anterior)
+     alConstruir(id, fn)  después de construir el mapa (nueva partida, cargar, reiniciar)
+     alaCamara(id, fn)    después de colocar la cámara (para encuadrar una sala o un guardián)
+   Las compuertas (menús que paran el juego, el cuaderno, el inventario…) siguen envolviendo step a propósito: deciden
+   si el paso ocurre o no. */
+var GANCHO_N=0;const GANCHOS={paso:[],antes:[],construir:[],camara:[]};
+function ganchoPon(L,id,fn){const i=L.findIndex(g=>g.id===id);const g={id,fn};if(i>=0)L[i]=g;else L.push(g)}
+function alPaso(id,fn){ganchoPon(GANCHOS.paso,id,fn)}
+function alConstruir(id,fn){ganchoPon(GANCHOS.construir,id,fn)}
+// los de antes se llaman del último apuntado al primero, como hacían los envoltorios (el de fuera iba primero)
+function antesDeConstruir(id,fn){ganchoPon(GANCHOS.antes,id,fn)}
+function alaCamara(id,fn){ganchoPon(GANCHOS.camara,id,fn)}
+function ganchosCorre(L,tipo,args,alReves){const med=MOT.on,n=L.length;
+  for(let j=0;j<n;j++){const g=L[alReves?n-1-j:j],t=med?performance.now():0;
+    try{g.fn.apply(undefined,args)}catch(e){motorFallo(e,tipo+' · '+g.id)}
+    if(med){const k=tipo+' · '+g.id;MOT.ganchos.set(k,(MOT.ganchos.get(k)||0)+(performance.now()-t))}}}
+
 /* ---- se engancha al final, cuando ya está todo cargado (lo llama el bucle antes de la primera partida) ---- */
 function motorInstalar(){if(motorInstalar.ok)return;motorInstalar.ok=1;
   {const f0=drawTiles;drawTiles=function(){const r=f0.apply(this,arguments);chunksUsados();capaDibuja('mapa');return r}}
@@ -3220,6 +3243,9 @@ function motorInstalar(){if(motorInstalar.ok)return;motorInstalar.ok=1;
   {const f0=drawSigns;drawSigns=function(){const r=f0.apply(this,arguments);capaDibuja('mundo_texto');return r}}
   {const f0=hud;hud=function(){const r=f0.apply(this,arguments);capaDibuja('hud');return r}}
   {const f0=overlays;overlays=function(){const r=f0.apply(this,arguments);capaDibuja('encima');return r}}
+  {const f0=step;step=function(){const r=f0.apply(this,arguments);ganchosCorre(GANCHOS.paso,'paso',arguments);return r}}
+  {const f0=buildMap;buildMap=function(){ganchosCorre(GANCHOS.antes,'antes de construir',arguments,true);const r=f0.apply(this,arguments);ganchosCorre(GANCHOS.construir,'construir',arguments);return r}}
+  {const f0=clampCam;clampCam=function(){const r=f0.apply(this,arguments);ganchosCorre(GANCHOS.camara,'camara',arguments);return r}}
   // lo que tardan la lógica y el dibujo
   {const f0=step;step=function(){if(!MOT.on)return f0.apply(this,arguments);const t=performance.now();try{return f0.apply(this,arguments)}finally{MOT.pasoMs=(MOT.pasoMs||0)+performance.now()-t;MOT.pasos++}}}
   {const f0=draw;draw=function(){if(!MOT.on)return f0.apply(this,arguments);const t=performance.now();try{return f0.apply(this,arguments)}finally{motorApunta(performance.now()-t)}}}
@@ -3227,7 +3253,8 @@ function motorInstalar(){if(motorInstalar.ok)return;motorInstalar.ok=1;
 function motorApunta(drMs){const now=performance.now(),i=MOT.i;MOT.fr[i]=MOT.ultT?now-MOT.ultT:16.7;MOT.ultT=now;MOT.dr[i]=drMs;MOT.st[i]=MOT.pasoMs||0;MOT.pasoMs=0;
   MOT.i=(i+1)%240;MOT.n=Math.min(240,MOT.n+1);
   // lo de las capas se promedia cada 60 fotogramas
-  MOT.cn=(MOT.cn||0)+1;if(MOT.cn>=60){MOT.capasMed=[...MOT.capas.entries()].map(([k,v])=>[k,v/MOT.cn]).sort((a,b)=>b[1]-a[1]);MOT.capas.clear();MOT.cn=0}}
+  MOT.cn=(MOT.cn||0)+1;if(MOT.cn>=60){MOT.capasMed=[...MOT.capas.entries()].map(([k,v])=>[k,v/MOT.cn]).sort((a,b)=>b[1]-a[1]);MOT.capas.clear();
+    MOT.ganchosMed=[...MOT.ganchos.entries()].map(([k,v])=>[k,v/MOT.cn]).sort((a,b)=>b[1]-a[1]);MOT.ganchos.clear();MOT.cn=0}}
 function motQ(a,n,k){const v=Array.from(a.slice(0,n)).sort((x,y)=>x-y);return v.length?v[Math.min(v.length-1,Math.floor(v.length*k))]:0}
 function medidorDibujar(){if(!MOT.on||MOT.n<2)return;const n=MOT.n;
   // las cuentas se rehacen cada 15 imágenes (ordenar 240 tiempos en cada una cuesta más que lo que se mide)
@@ -3239,6 +3266,8 @@ function medidorDibujar(){if(!MOT.on||MOT.n<2)return;const n=MOT.n;
     [`lógica ${R.st50.toFixed(1)} ms (peor ${R.st99.toFixed(1)}) · dibujo ${R.dr50.toFixed(1)} ms (peor ${R.dr99.toFixed(1)})`,'#e8e0d0'],
     [`nitidez ${(typeof RS==='number'?RS:1).toFixed(2)}× · chispas ${typeof parts!=='undefined'?parts.length:0} · enemigos ${typeof enemies!=='undefined'?enemies.length:0}`+(typeof boss!=='undefined'&&boss&&boss.alive?` · jefe ${boss.kind}`:''),'#e8e0d0']];
   if(capas.length)lin.push(['capas: '+capas.map(([k,v])=>k.split(' · ')[1]+' '+v.toFixed(2)).join(' · '),'#c8d8f0']);
+  {const G=MOT.ganchosMed||[],tot=G.reduce((t,c)=>t+c[1],0),N=GANCHOS.paso.length+GANCHOS.antes.length+GANCHOS.construir.length+GANCHOS.camara.length;
+   if(N)lin.push([`ganchos ${N} · ${tot.toFixed(2)} ms`+G.filter(c=>c[1]>.005).slice(0,3).map(([k,v])=>' · '+k.split(' · ')[1]+' '+v.toFixed(2)).join(''),'#d8c8f0'])}
   lin.push([F.length?`fallos: ${F.length} distintos, ${MOT_FN} en total`:'sin fallos','#'+(F.length?'ffb090':'b8f0b0')]);
   for(const f of F.slice(0,3))lin.push([`  ×${f.n} ${f.msg.slice(0,70)}${f.donde?' ('+f.donde+')':''}`,'#ffcfb8']);
   const h=14*lin.length+44,y0=VH-h-8,w=470;
@@ -18250,7 +18279,7 @@ function pqEngranillos(dt){const L=pqLlamas(),q0=L.find(pqAqui);
   pqEng=pqEng.filter(e=>!e.muerto&&e.y<PQR.y1*T+200)}
 
 function pqPaso(dt){pqRuedas(dt);pqEngranillos(dt)}
-{const f0=step;step=function(dt){const r=f0.apply(this,arguments);try{if(state==='play'&&!paused&&pqLlamas().some(pqAqui))pqPaso(dt)}catch(e){console.error(e)}return r}}
+alPaso('p_pavesa_pre#1',function(dt){try{if(state==='play'&&!paused&&pqLlamas().some(pqAqui))pqPaso(dt)}catch(e){console.error(e)}});
 function pqLimpiar(){for(const R of PQ_RUEDAS){R.i=R.i0;R.anim=0;R.jin=[];R.celdas=[]}pqEng=[]}
 {const f0=respawn;respawn=function(){const r=f0.apply(this,arguments);pqEng=[];return r}}
 
@@ -18289,7 +18318,7 @@ function pqDibujar(){const vis=(x,y,m)=>x>cam.x-m&&x<cam.x+VW+m&&y>cam.y-m&&y<ca
   for(const R of PQ_RUEDAS)if(vis((R.cx+.5)*T,(R.cy+.5)*T,160))pqDibRueda(R);
   for(const g of PQ_GRIETAS)if(vis(g[0]*T,g[1]*T,60))pqGrieta(g[0],g[1]);
   for(const e of pqEng)if(vis(e.x,e.y,40))pqDibEng(e)}
-{const f0=drawEnemies;drawEnemies=function(){try{if(cam.y/T>PQR.y0-20&&cam.x/T<PQR.x1+6)pqDibujar()}catch(e){motorFallo(e)}return f0.apply(this,arguments)}}
+enCapa('escenario','p_pavesa_pre#2',function(){try{if(cam.y/T>PQR.y0-20&&cam.x/T<PQR.x1+6)pqDibujar()}catch(e){motorFallo(e)}},-(++GANCHO_N));
 
 /* ---------- el capítulo ---------- */
 capitulo({
@@ -18388,7 +18417,7 @@ VOZ_PERFIL.centella=VOZ_PERFIL.centella||{g:'f',e:'adulta'};
   return['(La linterna está cerrada. Dentro, muy pequeña, duerme una llama violeta.)']}}
 // el final empieza cuando se cierra la charla con Centella
 let pqFinPend=0;
-{const f0=step;step=function(dt){const r=f0.apply(this,arguments);if(pqFinPend&&state==='play'&&!talk){pqFinPend=0;pqFinal()}return r}}
+alPaso('p_pavesa_pre#3',function(dt){if(pqFinPend&&state==='play'&&!talk){pqFinPend=0;pqFinal()}});
 function pqFinal(){if(dest.f.pq_fin)return;dest.f.pq_fin=1;saveGame();
   const S=['El reloj vuelve a andar: tic, tac. La lente gira otra vez, y allá abajo, en la nieve, los faroles de la Marcha se paran un momento, miran arriba y siguen subiendo.',
     'Centella abre la linterna grande, la del Faro Mayor, la que se ve desde todas partes. Dentro huele a aceite caliente y a cristal.',
@@ -18605,7 +18634,7 @@ function plDibujar(b){const fl=plSuelo(),T0=PLA.techo*T;ctx.save();
     const cal=!e.suelo||e.vida>.6;if(cal){ctx.globalCompositeOperation='lighter';glow(e.x,e.y,14,'#ff9040',.5);ctx.globalCompositeOperation='source-over'}
     ctx.fillStyle=cal?'#ffb070':'#7a7a80';ctx.beginPath();ctx.arc(e.x,e.y,6,0,TAU);ctx.fill()}
   ctx.restore()}
-{const f0=clampCam;clampCam=function(){f0.apply(this,arguments);if(boss&&boss.alive&&boss.kind==='plomada'){cam.y=Math.min(H*T-VH,(PLA.suelo+1)*T-VH+70)}}}
+alaCamara('p_pavesa_pre#4',function(){if(boss&&boss.alive&&boss.kind==='plomada'){cam.y=Math.min(H*T-VH,(PLA.suelo+1)*T-VH+70)}});
 /* ---------- La víspera de Tea: La noche del registro ----------
    La precuela de Tea, con su mapa propio (sólo se llega jugando con Tea; Ascua sigue con la víspera de Pábilo).
    Es la noche antes de la Marcha de las Brasas, en el Vivero de la Raíz. Tea es un pabilo recién prendido: hija de
@@ -18770,7 +18799,7 @@ function tqDibujar(){const vis=(x,y,m)=>x>cam.x-m&&x<cam.x+VW+m&&y>cam.y-m&&y<ca
   for(const r of tqRat)if(vis(r.x,r.y,40))tqDibRaton(r);
   tqDibPajasSuelo();
   if(tqEs()&&vis(TQS.x,TQS.y,60))tqDibSaco()}
-{const f0=drawEnemies;drawEnemies=function(){try{if(cam.y/T>TQR.y0-20&&(cam.x+VW)/T>TQR.x0-6)tqDibujar()}catch(e){motorFallo(e)}return f0.apply(this,arguments)}}
+enCapa('escenario','p_tea_pre#1',function(){try{if(cam.y/T>TQR.y0-20&&(cam.x+VW)/T>TQR.x0-6)tqDibujar()}catch(e){motorFallo(e)}},-(++GANCHO_N));
 function tqLimpiar(){TQ_PODRIDAS.forEach(G=>{G.rota=0;G.k=0});TQL.f=TQL.arriba;TQL.mov=0;TQL.jin=[];tqRat=[];tqPaja=[];tqSacoInicio()}
 
 /* ---------- el capítulo ---------- */
@@ -18866,11 +18895,11 @@ VOZ_PERFIL.pira=VOZ_PERFIL.pira||{g:'f',e:'adulta'};
     'Ese saco lleva los pabilos que aún no han prendido. Trece. Si los apuntan, se los llevan. Si no los encuentran, no existen. Y lo que no existe, crece tranquilo.',
     'Bájalo al Semillero Hondo. Por el Vivero, por los Bancales y por la bodega. Pesa más que tú, ya lo sé. Tú puedes con más de lo que pesas.',
     'Y no te fíes de nada que tenga la cara de papel.']}}
-{const f0=step;step=function(dt){const r=f0.apply(this,arguments);
+alPaso('p_tea_pre#2',function(dt){
   if(beaten.espantalistas){const P=NPCS.find(n=>n.id==='pirahornos');if(P&&P.x>0){P.x=-99*T;P.y=-99*T}
     const Tu=NPCS.find(n=>n.id==='turbavivero');if(Tu&&Tu.tx!==88){Tu.tx=88;Tu.ty=132;Tu.x=88*T+T/2;Tu.y=133*T}}
   if(tqFinPend&&state==='play'&&!talk){tqFinPend=0;tqFinal()}
-  return r}}
+  });
 // el final: hablar con Turba en el Semillero Hondo, con el Espantalistas vencido
 let tqFinPend=0;
 {const f0=npcLines;npcLines=function(id){const r=f0.apply(this,arguments);if(id==='turbavivero'&&beaten.espantalistas&&!dest.f.tq_fin&&tqEs())tqFinPend=1;return r}}
@@ -19087,7 +19116,7 @@ function esDibujar(b){const fl=esSuelo();ctx.save();
   // escribiendo en el suelo (agachado)
   if(ag){ctx.strokeStyle='rgba(60,60,70,.7)';ctx.lineWidth=1.5;ctx.beginPath();for(let i=0;i<5;i++){ctx.moveTo(b.face*(12+i*5),-3);ctx.lineTo(b.face*(14+i*5)+Math.sin(time*20+i)*2,-6)}ctx.stroke()}
   flashOff();ctx.restore()}
-{const f0=clampCam;clampCam=function(){f0.apply(this,arguments);if(boss&&boss.alive&&boss.kind==='espantalistas'){cam.y=Math.min(H*T-VH,(ESA.suelo+1)*T-VH+70)}}}
+alaCamara('p_tea_pre#3',function(){if(boss&&boss.alive&&boss.kind==='espantalistas'){cam.y=Math.min(H*T-VH,(ESA.suelo+1)*T-VH+70)}});
 /* ---------- bucle ---------- */
 motorInstalar();
 newGame();state='title';syncAudioUI();

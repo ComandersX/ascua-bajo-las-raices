@@ -3150,7 +3150,7 @@ function motorFallo(e,donde){try{
     if(MOT.dev&&typeof console!=='undefined')console.warn('[Ascua] fallo'+(donde?' en '+donde:'')+': '+msg+(lin?' · '+lin:''))}
   F.n++;F.t=typeof time==='number'?time:0}catch(_e){/* el registro nunca puede fallar */}}
 function motorFallos(){return MOT_FALLOS?[...MOT_FALLOS.values()].sort((a,b)=>b.n-a.n):[]}
-var MOT={on:false,dev:false,fr:new Float32Array(240),st:new Float32Array(240),dr:new Float32Array(240),i:0,n:0,capas:new Map(),pasos:0,ultT:0};
+var MOT={on:false,dev:false,ganchos:new Map(),fr:new Float32Array(240),st:new Float32Array(240),dr:new Float32Array(240),i:0,n:0,capas:new Map(),pasos:0,ultT:0};
 try{MOT.dev=/^(127\.0\.0\.1|localhost)$/.test(location.hostname)||/[?&]medidor/.test(location.search);
   MOT.on=/[?&]medidor/.test(location.search)||localStorage.getItem('ascua_medidor')==='1'}catch(e){motorFallo(e)}
 addEventListener('error',ev=>motorFallo(ev.error||ev.message,'ventana'));
@@ -3168,6 +3168,29 @@ function capaDibuja(capa){const L=CAPAS[capa];if(!L||!L.length)return;const med=
     try{c.fn()}catch(e){motorFallo(e,'capa '+capa+' · '+c.id)}
     ctx.restore();if(med){const k=capa+' · '+c.id;MOT.capas.set(k,(MOT.capas.get(k)||0)+(performance.now()-t))}}}
 
+/* ---- ganchos: lo que un capítulo hace en cada paso, al construir el mapa o al colocar la cámara ----
+   Antes cada capítulo envolvía step, buildMap o clampCam («const f0=step;step=function(){…f0…}»): más de 70 capas una
+   dentro de otra, el orden dependía del nombre de los archivos y un error en una cortaba todas las de fuera. Ahora se
+   apuntan en una lista con nombre y se llaman en el orden en que se cargaron, cada uno aislado (si falla se apunta en
+   el registro y los demás siguen) y medido (el medidor dice cuánto cuesta cada uno).
+     alPaso(id, fn)       después de cada paso de la lógica, con dt
+     antesDeConstruir(id, fn)  antes de construir el mapa (para limpiar lo de la partida anterior)
+     alConstruir(id, fn)  después de construir el mapa (nueva partida, cargar, reiniciar)
+     alaCamara(id, fn)    después de colocar la cámara (para encuadrar una sala o un guardián)
+   Las compuertas (menús que paran el juego, el cuaderno, el inventario…) siguen envolviendo step a propósito: deciden
+   si el paso ocurre o no. */
+var GANCHO_N=0;const GANCHOS={paso:[],antes:[],construir:[],camara:[]};
+function ganchoPon(L,id,fn){const i=L.findIndex(g=>g.id===id);const g={id,fn};if(i>=0)L[i]=g;else L.push(g)}
+function alPaso(id,fn){ganchoPon(GANCHOS.paso,id,fn)}
+function alConstruir(id,fn){ganchoPon(GANCHOS.construir,id,fn)}
+// los de antes se llaman del último apuntado al primero, como hacían los envoltorios (el de fuera iba primero)
+function antesDeConstruir(id,fn){ganchoPon(GANCHOS.antes,id,fn)}
+function alaCamara(id,fn){ganchoPon(GANCHOS.camara,id,fn)}
+function ganchosCorre(L,tipo,args,alReves){const med=MOT.on,n=L.length;
+  for(let j=0;j<n;j++){const g=L[alReves?n-1-j:j],t=med?performance.now():0;
+    try{g.fn.apply(undefined,args)}catch(e){motorFallo(e,tipo+' · '+g.id)}
+    if(med){const k=tipo+' · '+g.id;MOT.ganchos.set(k,(MOT.ganchos.get(k)||0)+(performance.now()-t))}}}
+
 /* ---- se engancha al final, cuando ya está todo cargado (lo llama el bucle antes de la primera partida) ---- */
 function motorInstalar(){if(motorInstalar.ok)return;motorInstalar.ok=1;
   {const f0=drawTiles;drawTiles=function(){const r=f0.apply(this,arguments);chunksUsados();capaDibuja('mapa');return r}}
@@ -3177,6 +3200,9 @@ function motorInstalar(){if(motorInstalar.ok)return;motorInstalar.ok=1;
   {const f0=drawSigns;drawSigns=function(){const r=f0.apply(this,arguments);capaDibuja('mundo_texto');return r}}
   {const f0=hud;hud=function(){const r=f0.apply(this,arguments);capaDibuja('hud');return r}}
   {const f0=overlays;overlays=function(){const r=f0.apply(this,arguments);capaDibuja('encima');return r}}
+  {const f0=step;step=function(){const r=f0.apply(this,arguments);ganchosCorre(GANCHOS.paso,'paso',arguments);return r}}
+  {const f0=buildMap;buildMap=function(){ganchosCorre(GANCHOS.antes,'antes de construir',arguments,true);const r=f0.apply(this,arguments);ganchosCorre(GANCHOS.construir,'construir',arguments);return r}}
+  {const f0=clampCam;clampCam=function(){const r=f0.apply(this,arguments);ganchosCorre(GANCHOS.camara,'camara',arguments);return r}}
   // lo que tardan la lógica y el dibujo
   {const f0=step;step=function(){if(!MOT.on)return f0.apply(this,arguments);const t=performance.now();try{return f0.apply(this,arguments)}finally{MOT.pasoMs=(MOT.pasoMs||0)+performance.now()-t;MOT.pasos++}}}
   {const f0=draw;draw=function(){if(!MOT.on)return f0.apply(this,arguments);const t=performance.now();try{return f0.apply(this,arguments)}finally{motorApunta(performance.now()-t)}}}
@@ -3184,7 +3210,8 @@ function motorInstalar(){if(motorInstalar.ok)return;motorInstalar.ok=1;
 function motorApunta(drMs){const now=performance.now(),i=MOT.i;MOT.fr[i]=MOT.ultT?now-MOT.ultT:16.7;MOT.ultT=now;MOT.dr[i]=drMs;MOT.st[i]=MOT.pasoMs||0;MOT.pasoMs=0;
   MOT.i=(i+1)%240;MOT.n=Math.min(240,MOT.n+1);
   // lo de las capas se promedia cada 60 fotogramas
-  MOT.cn=(MOT.cn||0)+1;if(MOT.cn>=60){MOT.capasMed=[...MOT.capas.entries()].map(([k,v])=>[k,v/MOT.cn]).sort((a,b)=>b[1]-a[1]);MOT.capas.clear();MOT.cn=0}}
+  MOT.cn=(MOT.cn||0)+1;if(MOT.cn>=60){MOT.capasMed=[...MOT.capas.entries()].map(([k,v])=>[k,v/MOT.cn]).sort((a,b)=>b[1]-a[1]);MOT.capas.clear();
+    MOT.ganchosMed=[...MOT.ganchos.entries()].map(([k,v])=>[k,v/MOT.cn]).sort((a,b)=>b[1]-a[1]);MOT.ganchos.clear();MOT.cn=0}}
 function motQ(a,n,k){const v=Array.from(a.slice(0,n)).sort((x,y)=>x-y);return v.length?v[Math.min(v.length-1,Math.floor(v.length*k))]:0}
 function medidorDibujar(){if(!MOT.on||MOT.n<2)return;const n=MOT.n;
   // las cuentas se rehacen cada 15 imágenes (ordenar 240 tiempos en cada una cuesta más que lo que se mide)
@@ -3196,6 +3223,8 @@ function medidorDibujar(){if(!MOT.on||MOT.n<2)return;const n=MOT.n;
     [`lógica ${R.st50.toFixed(1)} ms (peor ${R.st99.toFixed(1)}) · dibujo ${R.dr50.toFixed(1)} ms (peor ${R.dr99.toFixed(1)})`,'#e8e0d0'],
     [`nitidez ${(typeof RS==='number'?RS:1).toFixed(2)}× · chispas ${typeof parts!=='undefined'?parts.length:0} · enemigos ${typeof enemies!=='undefined'?enemies.length:0}`+(typeof boss!=='undefined'&&boss&&boss.alive?` · jefe ${boss.kind}`:''),'#e8e0d0']];
   if(capas.length)lin.push(['capas: '+capas.map(([k,v])=>k.split(' · ')[1]+' '+v.toFixed(2)).join(' · '),'#c8d8f0']);
+  {const G=MOT.ganchosMed||[],tot=G.reduce((t,c)=>t+c[1],0),N=GANCHOS.paso.length+GANCHOS.antes.length+GANCHOS.construir.length+GANCHOS.camara.length;
+   if(N)lin.push([`ganchos ${N} · ${tot.toFixed(2)} ms`+G.filter(c=>c[1]>.005).slice(0,3).map(([k,v])=>' · '+k.split(' · ')[1]+' '+v.toFixed(2)).join(''),'#d8c8f0'])}
   lin.push([F.length?`fallos: ${F.length} distintos, ${MOT_FN} en total`:'sin fallos','#'+(F.length?'ffb090':'b8f0b0')]);
   for(const f of F.slice(0,3))lin.push([`  ×${f.n} ${f.msg.slice(0,70)}${f.donde?' ('+f.donde+')':''}`,'#ffcfb8']);
   const h=14*lin.length+44,y0=VH-h-8,w=470;
@@ -18129,7 +18158,7 @@ function psDibujar(){const vis=(x,y,m)=>x>cam.x-m&&x<cam.x+VW+m&&y>cam.y-m&&y<ca
   for(const G of psHielosTodos()){const[x,y]=G.c[0];if(vis(x*T,y*T,420))psDibHielo(G)}
   for(const n of PS_NIDOS)if(vis(n[0]*T,n[1]*T,60))psDibNido(n);
   for(const e of psEsc)if(vis(e.x,e.y,40))psDibEscarcho(e)}
-{const f0=drawEnemies;drawEnemies=function(){try{if(psEs()&&cam.y/T>PSR.y0-20&&cam.x/T<PSR.x1+4)psDibujar()}catch(e){motorFallo(e)}return f0.apply(this,arguments)}}
+enCapa('escenario','p_pavesa_sec#1',function(){try{if(psEs()&&cam.y/T>PSR.y0-20&&cam.x/T<PSR.x1+4)psDibujar()}catch(e){motorFallo(e)}},-(++GANCHO_N));
 function psLimpiar(){for(const G of PS_HIELO){G.st='hielo';G.k=0;G.t=0;G.tr=G.tr0;G.usada=0}psEstacas=[];psEsc=[];psNidoT=PS_NIDOS.map(()=>3)}
 
 /* ---------- el capítulo ---------- */
@@ -18203,7 +18232,7 @@ capitulo({
   entra:1});
 ECHO.carambanera=[38,127];
 // las cosas de la región se reponen con el mapa (este envoltorio va por fuera del del capítulo)
-{const f0=buildMap;buildMap=function(){psLimpiar();return f0.apply(this,arguments)}}
+antesDeConstruir('p_pavesa_sec#2',function(){psLimpiar()});
 function psObjetivo(){
   if(!dest.f.ps_sal)return['Ve al muelle, al este, cruzando los témpanos: no te pares encima',63,157];
   if(!beaten.carambanera){if(zone==='La Cámara de la Lente')return['Algo cuelga de las tres columnas. Apóyate en una para derretirla',38,127];
@@ -18415,7 +18444,7 @@ function cbDibujar(b){const fl=cbSuelo();ctx.save();
   ctx.beginPath();for(let i=0;i<6;i++){const a=i*TAU/6-TAU/4,r=i%2?11:15;ctx.lineTo(Math.cos(a)*r,Math.sin(a)*r)}ctx.closePath();ctx.fill();ctx.stroke();
   ctx.fillStyle='#2a4a70';ctx.beginPath();ctx.arc(-4,-2,1.8,0,TAU);ctx.arc(4,-2,1.8,0,TAU);ctx.fill();ctx.restore();
   flashOff();ctx.restore()}
-{const f0=clampCam;clampCam=function(){f0.apply(this,arguments);if(boss&&boss.alive&&boss.kind==='carambanera'){cam.y=(CBA.techo+CBA.suelo+1)*T/2-VH/2+40;cam.x=Math.max(CBA.x0*T-T,Math.min((CBA.x1+1)*T-VW+T,cam.x))}}}
+alaCamara('p_pavesa_sec#3',function(){if(boss&&boss.alive&&boss.kind==='carambanera'){cam.y=(CBA.techo+CBA.suelo+1)*T/2-VH/2+40;cam.x=Math.max(CBA.x0*T-T,Math.min((CBA.x1+1)*T-VW+T,cam.x))}});
 /* ---------- Tea · Después: El pozo de las vetas ----------
    La secuela de Tea, con su mapa propio (sólo se llega jugando con Tea; Ascua sigue con la secuela de siempre).
    Después de su historia bajo las raíces, Tea baja por fin por el pozo de las vetas, por donde los grises se llevaron
@@ -18541,7 +18570,7 @@ function tsDibujar(){const vis=(x,y,m)=>x>cam.x-m&&x<cam.x+VW+m&&y>cam.y-m&&y<ca
   for(const R of TS_BALSAS)if(vis(R.x0*T,R.P.lvl*T,200))tsDibBalsa(R);
   for(const Lv of tsLlaves())if(vis(Lv.x*T,Lv.y*T,60))tsDibLlave(Lv);
   for(const t of tsTap)if(vis(t.x,t.y,40))tsDibTapon(t)}
-{const f0=drawEnemies;drawEnemies=function(){try{if(tsEs()&&cam.y/T>TSR.y0-20&&(cam.x+VW)/T>TSR.x0-6)tsDibujar()}catch(e){motorFallo(e)}return f0.apply(this,arguments)}}
+enCapa('escenario','p_tea_sec#1',function(){try{if(tsEs()&&cam.y/T>TSR.y0-20&&(cam.x+VW)/T>TSR.x0-6)tsDibujar()}catch(e){motorFallo(e)}},-(++GANCHO_N));
 function tsLimpiar(){for(const P of TS_POZAS)P.lvl=P.lvl0;for(const E of TS_ESC){E.dir=0;E.ult=-1}for(const R of TS_BALSAS){R.fila=null;R.fila0=null}tsTap=[];anLimpia()}
 
 /* ---------- el capítulo ---------- */
@@ -18798,7 +18827,7 @@ function anDibujar(b){const fl=anSuelo(),cx=ANA.cx*T,S=TS_SALA;ctx.save();
   const seca=S.lvl>=ANA.suelo-.3;ctx.save();ctx.globalCompositeOperation='lighter';glow(cx,fl-T*.6,seca?40:22,seca?'#ffb060':'#406080',seca?.5:.25);ctx.restore();
   ctx.fillStyle=seca?'#1a0e06':'#0a0c10';ctx.beginPath();ctx.ellipse(cx,fl-T*.55,24,T*.5,0,0,TAU);ctx.fill();ctx.strokeStyle=seca?'#e09040':'#3a4a5a';ctx.lineWidth=3;ctx.stroke();
   flashOff();ctx.restore()}
-{const f0=clampCam;clampCam=function(){f0.apply(this,arguments);if(boss&&boss.alive&&boss.kind==='anegadora'){cam.y=(ANA.techo+ANA.suelo+1)*T/2-VH/2+40;cam.x=Math.max(ANA.x0*T-T,Math.min((ANA.x1+1)*T-VW+T,cam.x))}}}
+alaCamara('p_tea_sec#2',function(){if(boss&&boss.alive&&boss.kind==='anegadora'){cam.y=(ANA.techo+ANA.suelo+1)*T/2-VH/2+40;cam.x=Math.max(ANA.x0*T-T,Math.min((ANA.x1+1)*T-VW+T,cam.x))}});
 
 /* ---------- los escondites de la secuela de Ascua no cambian ----------
    capSecretos siembra los escondites de la ampliación con los faroles y las puertas de los capítulos que hay; las

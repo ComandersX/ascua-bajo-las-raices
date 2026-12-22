@@ -15,6 +15,12 @@ Las versiones para descargar están en [Releases](https://github.com/ComandersX/
 
 Cambios que ya se pueden probar en la web y que entrarán en la próxima versión para Windows y móvil.
 
+**Cambiado (el motor por dentro, fase 3: ganchos)**
+- Lo que cada capítulo hace en cada paso del juego, al construir el mapa o al colocar la cámara ya no se mete como una capa más alrededor de las anteriores (había más de 70 una dentro de otra): ahora cada capítulo se apunta en una lista con su nombre y se llama en orden. Si uno falla, se apunta en el registro de fallos y los demás siguen funcionando; antes un fallo podía cortar todo lo que iba por fuera.
+- Lo que los capítulos dibujan detrás o delante de los enemigos va en las capas de dibujo de la fase 1.
+- El medidor (F3) dice cuántos ganchos hay y cuánto cuestan los más caros.
+- Comprobado jugando con el mismo azar y las mismas teclas en las 324 zonas de las tres historias: la partida y la imagen salen iguales que antes del cambio.
+
 **Cambiado (el motor por dentro, fase 2: fluidez)**
 - Entrar en una zona nueva ya no da tirones: averiguar en qué zona está cada casilla recorría las más de 260 zonas de la historia principal cada vez, miles de veces por imagen, y ahora cada casilla lo recuerda. El peor momento al entrar en una zona baja de unos 33 ms por imagen a unos 9 (el límite para ir a 60 por segundo es 16,7), y El Hogar Frío pasa de 8 ms de lógica a poco más de 1.
 - Las chispas que quedan muy lejos de la cámara se quitan y las que no se ven no se dibujan. El polvo de las polillas de todo el mapa llenaba siempre el tope de 900 chispas; ahora suele haber unas decenas. En el móvil el tope es 450.

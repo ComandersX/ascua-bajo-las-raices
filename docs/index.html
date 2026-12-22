@@ -3223,7 +3223,7 @@ function motorFallo(e,donde){try{
     if(MOT.dev&&typeof console!=='undefined')console.warn('[Ascua] fallo'+(donde?' en '+donde:'')+': '+msg+(lin?' · '+lin:''))}
   F.n++;F.t=typeof time==='number'?time:0}catch(_e){/* el registro nunca puede fallar */}}
 function motorFallos(){return MOT_FALLOS?[...MOT_FALLOS.values()].sort((a,b)=>b.n-a.n):[]}
-var MOT={on:false,dev:false,fr:new Float32Array(240),st:new Float32Array(240),dr:new Float32Array(240),i:0,n:0,capas:new Map(),pasos:0,ultT:0};
+var MOT={on:false,dev:false,ganchos:new Map(),fr:new Float32Array(240),st:new Float32Array(240),dr:new Float32Array(240),i:0,n:0,capas:new Map(),pasos:0,ultT:0};
 try{MOT.dev=/^(127\.0\.0\.1|localhost)$/.test(location.hostname)||/[?&]medidor/.test(location.search);
   MOT.on=/[?&]medidor/.test(location.search)||localStorage.getItem('ascua_medidor')==='1'}catch(e){motorFallo(e)}
 addEventListener('error',ev=>motorFallo(ev.error||ev.message,'ventana'));
@@ -3241,6 +3241,29 @@ function capaDibuja(capa){const L=CAPAS[capa];if(!L||!L.length)return;const med=
     try{c.fn()}catch(e){motorFallo(e,'capa '+capa+' · '+c.id)}
     ctx.restore();if(med){const k=capa+' · '+c.id;MOT.capas.set(k,(MOT.capas.get(k)||0)+(performance.now()-t))}}}
 
+/* ---- ganchos: lo que un capítulo hace en cada paso, al construir el mapa o al colocar la cámara ----
+   Antes cada capítulo envolvía step, buildMap o clampCam («const f0=step;step=function(){…f0…}»): más de 70 capas una
+   dentro de otra, el orden dependía del nombre de los archivos y un error en una cortaba todas las de fuera. Ahora se
+   apuntan en una lista con nombre y se llaman en el orden en que se cargaron, cada uno aislado (si falla se apunta en
+   el registro y los demás siguen) y medido (el medidor dice cuánto cuesta cada uno).
+     alPaso(id, fn)       después de cada paso de la lógica, con dt
+     antesDeConstruir(id, fn)  antes de construir el mapa (para limpiar lo de la partida anterior)
+     alConstruir(id, fn)  después de construir el mapa (nueva partida, cargar, reiniciar)
+     alaCamara(id, fn)    después de colocar la cámara (para encuadrar una sala o un guardián)
+   Las compuertas (menús que paran el juego, el cuaderno, el inventario…) siguen envolviendo step a propósito: deciden
+   si el paso ocurre o no. */
+var GANCHO_N=0;const GANCHOS={paso:[],antes:[],construir:[],camara:[]};
+function ganchoPon(L,id,fn){const i=L.findIndex(g=>g.id===id);const g={id,fn};if(i>=0)L[i]=g;else L.push(g)}
+function alPaso(id,fn){ganchoPon(GANCHOS.paso,id,fn)}
+function alConstruir(id,fn){ganchoPon(GANCHOS.construir,id,fn)}
+// los de antes se llaman del último apuntado al primero, como hacían los envoltorios (el de fuera iba primero)
+function antesDeConstruir(id,fn){ganchoPon(GANCHOS.antes,id,fn)}
+function alaCamara(id,fn){ganchoPon(GANCHOS.camara,id,fn)}
+function ganchosCorre(L,tipo,args,alReves){const med=MOT.on,n=L.length;
+  for(let j=0;j<n;j++){const g=L[alReves?n-1-j:j],t=med?performance.now():0;
+    try{g.fn.apply(undefined,args)}catch(e){motorFallo(e,tipo+' · '+g.id)}
+    if(med){const k=tipo+' · '+g.id;MOT.ganchos.set(k,(MOT.ganchos.get(k)||0)+(performance.now()-t))}}}
+
 /* ---- se engancha al final, cuando ya está todo cargado (lo llama el bucle antes de la primera partida) ---- */
 function motorInstalar(){if(motorInstalar.ok)return;motorInstalar.ok=1;
   {const f0=drawTiles;drawTiles=function(){const r=f0.apply(this,arguments);chunksUsados();capaDibuja('mapa');return r}}
@@ -3250,6 +3273,9 @@ function motorInstalar(){if(motorInstalar.ok)return;motorInstalar.ok=1;
   {const f0=drawSigns;drawSigns=function(){const r=f0.apply(this,arguments);capaDibuja('mundo_texto');return r}}
   {const f0=hud;hud=function(){const r=f0.apply(this,arguments);capaDibuja('hud');return r}}
   {const f0=overlays;overlays=function(){const r=f0.apply(this,arguments);capaDibuja('encima');return r}}
+  {const f0=step;step=function(){const r=f0.apply(this,arguments);ganchosCorre(GANCHOS.paso,'paso',arguments);return r}}
+  {const f0=buildMap;buildMap=function(){ganchosCorre(GANCHOS.antes,'antes de construir',arguments,true);const r=f0.apply(this,arguments);ganchosCorre(GANCHOS.construir,'construir',arguments);return r}}
+  {const f0=clampCam;clampCam=function(){const r=f0.apply(this,arguments);ganchosCorre(GANCHOS.camara,'camara',arguments);return r}}
   // lo que tardan la lógica y el dibujo
   {const f0=step;step=function(){if(!MOT.on)return f0.apply(this,arguments);const t=performance.now();try{return f0.apply(this,arguments)}finally{MOT.pasoMs=(MOT.pasoMs||0)+performance.now()-t;MOT.pasos++}}}
   {const f0=draw;draw=function(){if(!MOT.on)return f0.apply(this,arguments);const t=performance.now();try{return f0.apply(this,arguments)}finally{motorApunta(performance.now()-t)}}}
@@ -3257,7 +3283,8 @@ function motorInstalar(){if(motorInstalar.ok)return;motorInstalar.ok=1;
 function motorApunta(drMs){const now=performance.now(),i=MOT.i;MOT.fr[i]=MOT.ultT?now-MOT.ultT:16.7;MOT.ultT=now;MOT.dr[i]=drMs;MOT.st[i]=MOT.pasoMs||0;MOT.pasoMs=0;
   MOT.i=(i+1)%240;MOT.n=Math.min(240,MOT.n+1);
   // lo de las capas se promedia cada 60 fotogramas
-  MOT.cn=(MOT.cn||0)+1;if(MOT.cn>=60){MOT.capasMed=[...MOT.capas.entries()].map(([k,v])=>[k,v/MOT.cn]).sort((a,b)=>b[1]-a[1]);MOT.capas.clear();MOT.cn=0}}
+  MOT.cn=(MOT.cn||0)+1;if(MOT.cn>=60){MOT.capasMed=[...MOT.capas.entries()].map(([k,v])=>[k,v/MOT.cn]).sort((a,b)=>b[1]-a[1]);MOT.capas.clear();
+    MOT.ganchosMed=[...MOT.ganchos.entries()].map(([k,v])=>[k,v/MOT.cn]).sort((a,b)=>b[1]-a[1]);MOT.ganchos.clear();MOT.cn=0}}
 function motQ(a,n,k){const v=Array.from(a.slice(0,n)).sort((x,y)=>x-y);return v.length?v[Math.min(v.length-1,Math.floor(v.length*k))]:0}
 function medidorDibujar(){if(!MOT.on||MOT.n<2)return;const n=MOT.n;
   // las cuentas se rehacen cada 15 imágenes (ordenar 240 tiempos en cada una cuesta más que lo que se mide)
@@ -3269,6 +3296,8 @@ function medidorDibujar(){if(!MOT.on||MOT.n<2)return;const n=MOT.n;
     [`lógica ${R.st50.toFixed(1)} ms (peor ${R.st99.toFixed(1)}) · dibujo ${R.dr50.toFixed(1)} ms (peor ${R.dr99.toFixed(1)})`,'#e8e0d0'],
     [`nitidez ${(typeof RS==='number'?RS:1).toFixed(2)}× · chispas ${typeof parts!=='undefined'?parts.length:0} · enemigos ${typeof enemies!=='undefined'?enemies.length:0}`+(typeof boss!=='undefined'&&boss&&boss.alive?` · jefe ${boss.kind}`:''),'#e8e0d0']];
   if(capas.length)lin.push(['capas: '+capas.map(([k,v])=>k.split(' · ')[1]+' '+v.toFixed(2)).join(' · '),'#c8d8f0']);
+  {const G=MOT.ganchosMed||[],tot=G.reduce((t,c)=>t+c[1],0),N=GANCHOS.paso.length+GANCHOS.antes.length+GANCHOS.construir.length+GANCHOS.camara.length;
+   if(N)lin.push([`ganchos ${N} · ${tot.toFixed(2)} ms`+G.filter(c=>c[1]>.005).slice(0,3).map(([k,v])=>' · '+k.split(' · ')[1]+' '+v.toFixed(2)).join(''),'#d8c8f0'])}
   lin.push([F.length?`fallos: ${F.length} distintos, ${MOT_FN} en total`:'sin fallos','#'+(F.length?'ffb090':'b8f0b0')]);
   for(const f of F.slice(0,3))lin.push([`  ×${f.n} ${f.msg.slice(0,70)}${f.donde?' ('+f.donde+')':''}`,'#ffcfb8']);
   const h=14*lin.length+44,y0=VH-h-8,w=470;
@@ -18214,8 +18243,8 @@ function avCandeleros(est,b){
     else{ctx.fillStyle='#1a1418';ctx.fillRect(c.x-1,c.y-77,2,5);
       if(b&&Math.random()<.08)parts.push({x:c.x,y:c.y-78,vx:rnd(-8,8),vy:-30,life:1,max:1,col:'#4a4450',s:2,g:-10})}
     ctx.restore()}}
-{const f0=drawEnemies;drawEnemies=function(){const r=f0.apply(this,arguments);
-  try{if(!(boss&&boss.kind==='apagavelas'&&!boss.dormido))avCandeleros([1,1,1,1],null);else avCandeleros(boss.cand||[1,1,1,1],boss)}catch(e){motorFallo(e)}return r}}
+enCapa('enemigos','c01_capitulo#1',function(){
+  try{if(!(boss&&boss.kind==='apagavelas'&&!boss.dormido))avCandeleros([1,1,1,1],null);else avCandeleros(boss.cand||[1,1,1,1],boss)}catch(e){motorFallo(e)}},(++GANCHO_N));
 // la caperuza: cono de latón con una chimenea, velo de hollín, ojos en la boca y el asa por la grieta del techo
 function avCaperuza(b,ox,oy){
   const cx=b.x+b.w/2+ox,top=b.y+oy,st=b.st,est=st==='cae'?1.22:st==='acecha'?.94:1,
@@ -18523,8 +18552,8 @@ function cpDecorado(b){
     ctx.fillStyle=c?'#ffd070':'#a08050';ctx.fillRect(x+(lado<0?11:2),y+11,3,6);
     if(c&&Math.random()<.4)parts.push({x:x+8,y:y+rnd(0,28),vx:-lado*rnd(10,60),vy:rnd(-20,30),life:.5,max:.5,col:'#8a7a60',s:2,g:200})}
   ctx.restore()}
-{const f0=drawEnemies;drawEnemies=function(){const r=f0.apply(this,arguments);
-  try{const b=boss&&boss.kind==='copista'?boss:null;cpDecorado(b);if(!b)cpEscaleraQuieta()}catch(e){motorFallo(e)}return r}}
+enCapa('enemigos','c02_capitulo#1',function(){
+  try{const b=boss&&boss.kind==='copista'?boss:null;cpDecorado(b);if(!b)cpEscaleraQuieta()}catch(e){motorFallo(e)}},(++GANCHO_N));
 // fuera del combate: la escalera vacía, aparcada en el centro
 function cpEscaleraQuieta(){const cx=26.5*T;if(cx<cam.x-120||cx>cam.x+VW+120||CPFL<cam.y-40||CPRIEL>cam.y+VH+40)return;cpEscalera(cx,0,!beaten.copista?.6:1)}
 function cpEscalera(cx,rod,a){
@@ -18641,7 +18670,7 @@ function c2Decorado(){
   ctx.font='italic 10px "Alegreya Sans",serif';ctx.fillStyle='rgba(200,208,240,.38)';
   C2_ESC.forEach(([x,y,w],i)=>{const X=x*T,Y=y*T;if(!vis(X,Y,w*T,12))return;for(let k=0;k<3;k++)ctx.fillText(C2_NOMBRES[(i*3+k)%C2_NOMBRES.length],X+10+k*w*T/3,Y+11)});
   ctx.restore()}
-{const f0=drawEnemies;drawEnemies=function(){try{c2Decorado()}catch(e){motorFallo(e)}return f0.apply(this,arguments)}}
+enCapa('escenario','c02_capitulo#2',function(){try{c2Decorado()}catch(e){motorFallo(e)}},-(++GANCHO_N));
 /* ---------- Capítulo III: La Casa del Peso ----------
    Al caer el Copista tiembla todo el Archivo, y al pie de la Escalera de los Nombres se suelta una losa con un aro.
    Por ahí bajaban las llamas de las listas: a la Casa del Peso, donde el Fiel las pesaba una a una.
@@ -18933,8 +18962,8 @@ function fiQuieta(){if(FICX<cam.x-260||FICX>cam.x+VW+260||FIFL<cam.y-40||FI_VIGA
     for(const i of[0,1]){ctx.save();ctx.translate(fiPanX(i)+fiLado(i)*30,FIFL-8);ctx.rotate(fiLado(i)*.5);fiPlatillo(0,0,.9);ctx.restore()}}
   else{fiAstil(0,1);for(const i of[0,1])fiCadenas(i,FI_VIGA,FI_REST,0),fiPlatillo(fiPanX(i),FI_REST,1)}
   ctx.restore()}
-{const f0=drawEnemies;drawEnemies=function(){const r=f0.apply(this,arguments);
-  try{if(!(boss&&boss.kind==='fiel'))fiQuieta()}catch(e){motorFallo(e)}return r}}
+enCapa('enemigos','c03_capitulo#1',function(){
+  try{if(!(boss&&boss.kind==='fiel'))fiQuieta()}catch(e){motorFallo(e)}},(++GANCHO_N));
 function fiAstil(tau,a){const dy=tau*FI_D,ang=Math.atan2(dy,FI_BRAZO);ctx.save();ctx.globalAlpha=a;ctx.translate(FICX,FI_VIGA);ctx.rotate(ang);
   ctx.fillStyle='#7a6030';ctx.strokeStyle='#1a140a';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-FI_BRAZO-8,-4);ctx.lineTo(0,-9);ctx.lineTo(FI_BRAZO+8,-4);ctx.lineTo(FI_BRAZO+8,4);ctx.lineTo(0,7);ctx.lineTo(-FI_BRAZO-8,4);ctx.closePath();ctx.fill();ctx.stroke();
   ctx.fillStyle='#c8a050';for(const s of[-1,1]){ctx.beginPath();ctx.arc(s*FI_BRAZO,0,6,0,TAU);ctx.fill();ctx.stroke()}
@@ -19031,7 +19060,7 @@ function c3Decorado(){
     ctx.fillStyle='#120e0a';ctx.beginPath();ctx.moveTo(X,Y);ctx.lineTo(X,Y-30);ctx.quadraticCurveTo(X+8,Y-40,X+16,Y-30);ctx.lineTo(X+16,Y);ctx.closePath();ctx.fill();
     if(h<.6){ctx.fillStyle=['#c8b0d8','#e0c890','#a8c8d8','#d8a0a0'][(h*7|0)%4];ctx.fillRect(X+3,Y-26,10,26)}}
   ctx.restore()}
-{const f0=drawEnemies;drawEnemies=function(){try{c3Decorado()}catch(e){motorFallo(e)}return f0.apply(this,arguments)}}
+enCapa('escenario','c03_capitulo#2',function(){try{c3Decorado()}catch(e){motorFallo(e)}},-(++GANCHO_N));
 /* ---------- Capítulo III, secreto: la Balsa de Enfriado y el rescate de Chigüira ----------
    En la Casa del Peso, la cera que salía de los crisoles se enfriaba en una balsa, debajo del Canal de la Colada. Lo que
    flotaba (sebo, hollín, impurezas) lo quitaba la Espumadera, un cucharón agujereado que colgaba de un riel. Allí abajo
@@ -19062,7 +19091,7 @@ function baTallar(){const antes=map.slice();
   rect(62,145,1,3,0);                                     // la puerta de la balsa
   rect(BA.x0,BA.y0,BA.x1-BA.x0,BA.suelo-BA.y0,0);          // La Balsa de Enfriado (suelo en la fila 148)
   BA_CEL.length=0;for(let i=0;i<map.length;i++)if(map[i]!==antes[i])BA_CEL.push(i,antes[i])}
-{const f0=buildMap;buildMap=function(){f0.apply(this,arguments);try{baTallar();baLosa()}catch(e){console.error(e)}chunks.clear();chunkLights.clear()}}
+alConstruir('c03b_balsa#1',function(){try{baTallar();baLosa()}catch(e){console.error(e)}chunks.clear();chunkLights.clear()});
 const baTapar=f0=>function(){const L=BA_CEL,ahora=[];for(let j=0;j<L.length;j+=2){ahora.push(map[L[j]]);map[L[j]]=L[j+1]}
   try{return f0.apply(this,arguments)}finally{for(let j=0;j<L.length;j+=2)map[L[j]]=ahora[j/2]}};
 if(typeof ocultosCrear==='function')ocultosCrear=baTapar(ocultosCrear);
@@ -19223,9 +19252,9 @@ function baGoteoPaso(dt){
   for(const g of baGot){g.vy=Math.min(800,g.vy+1300*dt);g.y+=g.vy*dt;if(g.y>137*T-4){g.fin=1;burst(g.x,137*T-4,'#ffd8a0',4,90,-60)}else if(ovP({x:g.x-3,y:g.y-6,w:6,h:10})){g.fin=1;hurt(g.x)}}
   baGot=baGot.filter(g=>!g.fin)}
 setTimeout(()=>{
-  {const f0=step;step=function(dt){const r=f0.apply(this,arguments);if(state==='play'&&!paused&&!(typeof mapOpen!=='undefined'&&mapOpen))try{baLosaPaso(dt);
-    const cx=p.x/T,cy=p.y/T;if(cx>56&&cx<106&&cy>131&&cy<138)baGoteoPaso(dt);else baGot=[];if(baDesp)baDesp.t+=dt}catch(e){console.error(e)}return r}}
-  {const f0=drawEnemies;drawEnemies=function(){try{baDibujarMundo()}catch(e){console.error(e)}return f0.apply(this,arguments)}}
+  alPaso('c03b_balsa#2',function(dt){if(state==='play'&&!paused&&!(typeof mapOpen!=='undefined'&&mapOpen))try{baLosaPaso(dt);
+    const cx=p.x/T,cy=p.y/T;if(cx>56&&cx<106&&cy>131&&cy<138)baGoteoPaso(dt);else baGot=[];if(baDesp)baDesp.t+=dt}catch(e){console.error(e)}});
+  enCapa('escenario','c03b_balsa#3',function(){try{baDibujarMundo()}catch(e){console.error(e)}},-(++GANCHO_N));
   {const f0=newGame;newGame=function(){const r=f0.apply(this,arguments);try{baGolpes=0;baDesp=null;baLosa()}catch(e){motorFallo(e)}return r}}
   {const f0=loadGame;loadGame=function(){const r=f0.apply(this,arguments);try{baGolpes=0;baDesp=null;baLosa();chunks.clear();chunkLights.clear()}catch(e){motorFallo(e)}return r}}
   const tema=(k,pal,mus)=>{PAL[k]=pal;PR[k]={};for(const c in pal)PR[k][c]=h2r(pal[c]);
@@ -19615,8 +19644,8 @@ function hiQuieta(){if(HICX<cam.x-700||HICX>cam.x+VW+700||HIFL<cam.y-40||HITECHO
     // la rueca, volcada
     ctx.translate(HICX+30,HIFL-14);ctx.rotate(.3);ctx.strokeStyle='#6a5030';ctx.lineWidth=3;ctx.beginPath();ctx.arc(0,0,14,0,TAU);ctx.stroke();
     for(let k=0;k<6;k++){const a=k/6*TAU;ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(Math.cos(a)*14,Math.sin(a)*14);ctx.stroke()}ctx.restore()}}
-{const f0=drawEnemies;drawEnemies=function(){const r=f0.apply(this,arguments);
-  try{if(!(boss&&boss.kind==='hilandera'))hiQuieta()}catch(e){motorFallo(e)}return r}}
+enCapa('enemigos','c04_capitulo#1',function(){
+  try{if(!(boss&&boss.kind==='hilandera'))hiQuieta()}catch(e){motorFallo(e)}},(++GANCHO_N));
 // El Hilado se ve como una hilandería: madejas tendidas a secar, devanaderas en las paredes y telares viejos
 function c4Decorado(){
   if(!(cam.x<298*T&&cam.x+VW>150*T&&cam.y<139*T&&cam.y+VH>92*T))return;
@@ -19638,7 +19667,7 @@ function c4Decorado(){
     for(let i=6;i<60;i+=5){ctx.beginPath();ctx.moveTo(X+i,Y-84);ctx.lineTo(X+i,Y-4);ctx.stroke()}
     const h=hr(x*1.3)*50;ctx.fillStyle='rgba(200,190,220,.3)';ctx.fillRect(X+3,Y-4-h,54,h)}
   ctx.restore()}
-{const f0=drawEnemies;drawEnemies=function(){try{c4Decorado()}catch(e){motorFallo(e)}return f0.apply(this,arguments)}}
+enCapa('escenario','c04_capitulo#2',function(){try{c4Decorado()}catch(e){motorFallo(e)}},-(++GANCHO_N));
 /* ---------- Capítulo V: La Cerería de los Iguales ----------
    Las mechas que salían del Hilado, ya sin memoria, bajaban por el pozo del gran ovillo a la Cerería de los Iguales.
    Allí se bañaban en cera blanca, capa sobre capa, hasta que ninguna se distinguía de la de al lado, y se contaban
@@ -19760,9 +19789,9 @@ capitulo({
 ECHO.docena=[176,173];
 NPC_BARK.rebaba=NPC_BARK.rebaba||[];
 // el atajo: la losa de arriba sólo cede empujándola desde abajo
-{const f0=step;step=function(dt){f0.apply(this,arguments);
+alPaso('c05_capitulo#1',function(dt){
   try{if(!dest.f.c5_atajo)for(const l of(typeof jugadores==='function'?jugadores():[p])){if(!l)continue;const cx=(l.x+l.w/2)/T,fy=(l.y+l.h)/T;
-    if(cx>206.5&&cx<212.5&&fy<133.8&&fy>130){dest.f.c5_atajo=1;shake=Math.max(shake,6);snd('boom');burst(209.5*T,131.5*T,'#8a7a60',18,220);break}}}catch(e){motorFallo(e)}}}
+    if(cx>206.5&&cx<212.5&&fy<133.8&&fy>130){dest.f.c5_atajo=1;shake=Math.max(shake,6);snd('boom');burst(209.5*T,131.5*T,'#8a7a60',18,220);break}}}catch(e){motorFallo(e)}});
 
 /* ---------- la Docena: jefe mediano del capítulo V ----------
    Una fila de velas blancas, todas iguales; sólo una es la Docena. Mecánicas propias (ningún otro jefe las usa):
@@ -19987,8 +20016,8 @@ function doQuieta(){const cx=(DOX0+DOX1)/2;if(cx<cam.x-700||cx>cam.x+VW+700||DOF
   if(beaten.docena){ctx.save();for(const x of doFila(7)){ctx.fillStyle='rgba(244,238,224,.55)';ctx.beginPath();ctx.ellipse(x,DOFL-2,18,4,0,0,TAU);ctx.fill()}
     ctx.restore();doVela({x:doFila(7)[3],real:true,th:0,st:'pie',hund:.55},{alive:false,sw:0,pulso:0,f2:0},false);return}
   for(const x of doFila(7))doVela({x,real:false,th:0,st:'pie'},null,true)}
-{const f0=drawEnemies;drawEnemies=function(){const r=f0.apply(this,arguments);
-  try{if(!(boss&&boss.kind==='docena'))doQuieta()}catch(e){motorFallo(e)}return r}}
+enCapa('enemigos','c05_capitulo#2',function(){
+  try{if(!(boss&&boss.kind==='docena'))doQuieta()}catch(e){motorFallo(e)}},(++GANCHO_N));
 // la Cerería se ve como tal: tinas humeantes, varas con velas colgadas a secar y hornos encendidos
 function c5Decorado(){
   if(!(cam.x<298*T&&cam.x+VW>158*T&&cam.y<183*T&&cam.y+VH>130*T))return;
@@ -20012,7 +20041,7 @@ function c5Decorado(){
     const g=.5+.2*Math.sin(time*3+x);ctx.fillStyle='rgba(20,8,4,1)';ctx.beginPath();ctx.moveTo(X-14,Y);ctx.lineTo(X-14,Y-24);ctx.quadraticCurveTo(X,Y-42,X+14,Y-24);ctx.lineTo(X+14,Y);ctx.closePath();ctx.fill();
     ctx.globalCompositeOperation='lighter';glow(X,Y-12,30,'#ff7a30',g*.6);ctx.globalCompositeOperation='source-over';light(X,Y-16,120,.5*g,'#ff9040')}
   ctx.restore()}
-{const f0=drawEnemies;drawEnemies=function(){try{c5Decorado()}catch(e){motorFallo(e)}return f0.apply(this,arguments)}}
+enCapa('escenario','c05_capitulo#3',function(){try{c5Decorado()}catch(e){motorFallo(e)}},-(++GANCHO_N));
 /* ---------- Capítulo V: el Recuento, el camino largo hasta la Docena ----------
    Prueba de mapas más grandes (la autora: «llegar a los jefes es demasiado fácil»). Antes, de Las Tinas a la Sala de la
    Docena se bajaba en línea recta por la Bajada de los Cabos, y había un farol a dos casillas de la puerta.
@@ -20045,7 +20074,7 @@ function recTallar(){const antes=map.slice();
   for(let i=0;i<map.length;i++)if(map[i]!==antes[i]){REC_CEL.push(i,antes[i]);ya.add(i)}
   for(const D of REC_P){const[x,y,w,h]=D.r;for(let j=y;j<y+h;j++)for(let i=x;i<x+w;i++){const n=j*W+i;if(!ya.has(n)){REC_CEL.push(n,antes[n]);ya.add(n)}}}
   recNuevas()}
-{const f0=buildMap;buildMap=function(){f0.apply(this,arguments);try{recTallar()}catch(e){console.error(e)}chunks.clear();chunkLights.clear()}}
+alConstruir('c05b_recuento#1',function(){try{recTallar()}catch(e){console.error(e)}chunks.clear();chunkLights.clear()});
 // lo tallado aquí no existe para escondites, pasadizos y llaves
 const recTapar=f0=>function(){const L=REC_CEL,ahora=[];for(let j=0;j<L.length;j+=2){ahora.push(map[L[j]]);map[L[j]]=L[j+1]}
   try{return f0.apply(this,arguments)}finally{for(let j=0;j<L.length;j+=2)map[L[j]]=ahora[j/2]}};
@@ -20142,8 +20171,8 @@ function recDibujar(){if(!REC)return;
       ctx.strokeStyle='#7a6a58';ctx.lineWidth=3;ctx.beginPath();ctx.ellipse(X+Wp/2,Yp+Hp*.5,9,Math.min(5,Hp*.3),0,0,TAU);ctx.stroke()}
     ctx.restore()}}
 setTimeout(()=>{
-  {const f0=step;step=function(dt){const r=f0.apply(this,arguments);if(state==='play'&&!paused&&!mapOpen)try{recPaso(dt)}catch(e){console.error(e)}return r}}
-  {const f0=drawEnemies;drawEnemies=function(){try{recDibujar()}catch(e){console.error(e)}return f0.apply(this,arguments)}}
+  alPaso('c05b_recuento#2',function(dt){if(state==='play'&&!paused&&!mapOpen)try{recPaso(dt)}catch(e){console.error(e)}});
+  enCapa('escenario','c05b_recuento#3',function(){try{recDibujar()}catch(e){console.error(e)}},-(++GANCHO_N));
   // el farol del guardián mide los caminos como si rejillas y losas ya estuvieran abiertas: si no, el farol de la Bajada
   // quedaría aislado mientras están cerradas, se libraría de la regla y prendería antes de vencer a la Docena
   if(typeof gfCalcular==='function'){const f0=gfCalcular;gfCalcular=function(){const g=[];
@@ -20291,9 +20320,9 @@ capitulo({
 ECHO.horaria=[22,173];
 NPC_BARK.destiempo=NPC_BARK.destiempo||[];
 // el atajo: la losa de arriba sólo cede empujándola desde abajo
-{const f0=step;step=function(dt){f0.apply(this,arguments);
+alPaso('c06_capitulo#1',function(dt){
   try{if(!dest.f.c6_atajo)for(const l of(typeof jugadores==='function'?jugadores():[p])){if(!l)continue;const cx=(l.x+l.w/2)/T,fy=(l.y+l.h)/T;
-    if(cx>140.5&&cx<146.5&&fy<133.8&&fy>130){dest.f.c6_atajo=1;shake=Math.max(shake,6);snd('boom');burst(143.5*T,131.5*T,'#8a7a60',18,220);break}}}catch(e){motorFallo(e)}}}
+    if(cx>140.5&&cx<146.5&&fy<133.8&&fy>130){dest.f.c6_atajo=1;shake=Math.max(shake,6);snd('boom');burst(143.5*T,131.5*T,'#8a7a60',18,220);break}}}catch(e){motorFallo(e)}});
 
 /* ---------- la Horaria: jefe mediano del capítulo VI ----------
    Una vela graduada, con las horas marcadas en la cera, sentada en el eje de un gran reloj. Desde el suelo no se la
@@ -20537,8 +20566,8 @@ function hoQuieta(){if(HOX<cam.x-700||HOX>cam.x+VW+700||HOFL<cam.y-40||HOFL-560>
     ctx.strokeStyle='#3a3438';ctx.lineWidth=8;ctx.beginPath();ctx.moveTo(HOX+40,HOFL-14);ctx.lineTo(HOX+170,HOFL-6);ctx.stroke();
     ctx.fillStyle='#9a7a3a';ctx.beginPath();ctx.arc(HOX,HOY,22,0,TAU);ctx.fill();ctx.fillStyle='rgba(240,226,190,.7)';ctx.beginPath();ctx.ellipse(HOX,HOHUB+2,20,5,0,0,TAU);ctx.fill();ctx.restore();return}
   hoDibujar({dormido:1,th:Math.PI*1.05,thH:Math.PI*.4,anillo:0,hp:1,max:1})}
-{const f0=drawEnemies;drawEnemies=function(){const r=f0.apply(this,arguments);
-  try{if(!(boss&&boss.kind==='horaria'))hoQuieta()}catch(e){motorFallo(e)}return r}}
+enCapa('enemigos','c06_capitulo#2',function(){
+  try{if(!(boss&&boss.kind==='horaria'))hoQuieta()}catch(e){motorFallo(e)}},(++GANCHO_N));
 // el Horario se ve como tal: el gran cuadrante con sus rayas y nombres, velones graduados y cabos con su clavo
 function c6Decorado(){
   if(!(cam.x<158*T&&cam.x+VW>10*T&&cam.y<184*T&&cam.y+VH>128*T))return;
@@ -20561,7 +20590,7 @@ function c6Decorado(){
   for(let x=63*T;x<119*T;x+=58){const X=x+hr(x)*20,Y=182*T;if(!vis(X-20,Y-30,40,30))continue;
     for(let k=0;k<4;k++){const dx=(k-1.5)*8,hh=8+hr(X+k)*10;ctx.fillStyle='rgba(200,184,150,.45)';ctx.fillRect(X+dx-3,Y-hh,6,hh);ctx.fillStyle='rgba(110,106,98,.7)';ctx.fillRect(X+dx+2,Y-hh+2,5,1.6)}}
   ctx.restore()}
-{const f0=drawEnemies;drawEnemies=function(){try{c6Decorado()}catch(e){motorFallo(e)}return f0.apply(this,arguments)}}
+enCapa('escenario','c06_capitulo#3',function(){try{c6Decorado()}catch(e){motorFallo(e)}},-(++GANCHO_N));
 /* ---------- Capítulo VII: Los Fanales ----------
    Las llamas que no se apagaban a su hora no se podían dejar sueltas. Debajo del gran reloj estaba el Encierro: la
    Carcelera las tapaba con un fanal de vidrio y, bajo el fanal, sin aire, cada una se iba apagando sola, sin que nadie
@@ -20691,9 +20720,9 @@ capitulo({
 ECHO.carcelera=[46,226];
 NPC_BARK.resuello=NPC_BARK.resuello||[];
 // el atajo: la losa del patio sólo cede empujándola desde abajo
-{const f0=step;step=function(dt){f0.apply(this,arguments);
+alPaso('c07_capitulo#1',function(dt){
   try{if(!dest.f.c7_atajo)for(const l of(typeof jugadores==='function'?jugadores():[p])){if(!l)continue;const cx=(l.x+l.w/2)/T,fy=(l.y+l.h)/T;
-    if(cx>103.3&&cx<107.7&&fy<186.5&&fy>184.5){dest.f.c7_atajo=1;shake=Math.max(shake,6);snd('boom');burst(105.5*T,183.5*T,'#7a6a58',18,220);break}}}catch(e){motorFallo(e)}}}
+    if(cx>103.3&&cx<107.7&&fy<186.5&&fy>184.5){dest.f.c7_atajo=1;shake=Math.max(shake,6);snd('boom');burst(105.5*T,183.5*T,'#7a6a58',18,220);break}}}catch(e){motorFallo(e)}});
 
 /* ---------- la Carcelera: jefe mediano del capítulo VII ----------
    Una vela alta y flaca, con los ojos vendados y una trompetilla en la oreja. No ve: oye. Mecánicas propias (ningún
@@ -20804,7 +20833,7 @@ function crMolinete(b,l,f2,sp){b.st='molinete';b.k=(f2?.5:.65)/sp;b.giro=0;b.gir
   if(l)b.face=(l.x+l.w/2)>(b.x+b.w/2)?1:-1;sfx(200,.5,'sawtooth',.03,90);
   if(!b.dijoM){b.dijoM=1;say('El molinete','Al sentir los golpes hace girar el manojo: apártate',2)}}
 // la sala es baja: la cámara sube el suelo para que el nombre del guardián no la tape
-{const f0=clampCam;clampCam=function(){f0.apply(this,arguments);if(boss&&boss.alive&&boss.kind==='carcelera')cam.y=Math.min(H*T-VH,CRFL-452)}}
+alaCamara('c07_capitulo#2',function(){if(boss&&boss.alive&&boss.kind==='carcelera')cam.y=Math.min(H*T-VH,CRFL-452)});
 // andar por el suelo de la sala (las rejas la paran)
 function crAndar(b,dt,v){const ox=b.x+b.w/2,d=b.tx-ox;if(Math.abs(d)<2)return;b.face=d>0?1:-1;let nx=b.x+Math.sign(d)*Math.min(Math.abs(d),v*dt);
   nx=Math.max(CRX0+2,Math.min(CRX1-b.w-2,nx));
@@ -20920,8 +20949,8 @@ function crQuieta(){if(CRX1<cam.x-40||CRX0>cam.x+VW+40||CRFL<cam.y-20||CRTE>cam.
     ctx.save();ctx.translate(35*T,CRFL);ctx.rotate(-.1);ctx.fillStyle='#3a3a40';ctx.fillRect(-34,-10,68,10);ctx.fillStyle='#14141a';ctx.fillRect(-8,-8,14,6);ctx.restore();
     ctx.strokeStyle='#b89048';ctx.lineWidth=3;ctx.beginPath();ctx.arc(41*T,CRFL-5,8,0,TAU);ctx.stroke();return}
   crDibujar({dormido:1,x:CRX0+(CRX1-CRX0)*.5-22,y:CRFL-84,w:44,h:84,face:1,fan,anillas:[{x:CRX0+8,y:CRFL-34},{x:CRX1-8,y:CRFL-34}],ruidos:[],gr:[],rejas:[]})}
-{const f0=drawEnemies;drawEnemies=function(){const r=f0.apply(this,arguments);
-  try{if(!(boss&&boss.kind==='carcelera'))crQuieta()}catch(e){motorFallo(e)}return r}}
+enCapa('enemigos','c07_capitulo#3',function(){
+  try{if(!(boss&&boss.kind==='carcelera'))crQuieta()}catch(e){motorFallo(e)}},(++GANCHO_N));
 // el Encierro se ve como tal: baldas de fanales vacíos, barrotes en Las Celdas y cadenas en la Ronda
 function c7Decorado(){
   if(!(cam.x<152*T&&cam.x+VW>10*T&&cam.y<239*T&&cam.y+VH>174*T))return;
@@ -20944,7 +20973,7 @@ function c7Decorado(){
   for(const[x0,x1,y]of[[52,132,222],[105,139,185]])for(let x=x0*T+30;x<x1*T;x+=140){const L=40+hr(x+y)*50;if(!vis(x-6,y*T,12,L+10))continue;
     ctx.strokeStyle='rgba(120,118,128,.55)';ctx.lineWidth=1.5;for(let k=0;k<L;k+=7){ctx.beginPath();ctx.ellipse(x+Math.sin(time*.7+x)*k*.02,y*T+k,2.5,3.5,(k/7)%2?0:1.3,0,TAU);ctx.stroke()}}
   ctx.restore()}
-{const f0=drawEnemies;drawEnemies=function(){try{c7Decorado()}catch(e){motorFallo(e)}return f0.apply(this,arguments)}}
+enCapa('escenario','c07_capitulo#4',function(){try{c7Decorado()}catch(e){motorFallo(e)}},-(++GANCHO_N));
 /* ---------- Capítulo VIII: El Azogue ----------
    Detrás de la puerta del fondo del Encierro estaba el Censo. Cada llama nueva se ponía delante de un espejo de azogue
    y la Espejera apuntaba su color. Nunca miraba a la llama: miraba su reflejo. En el azogue, las hijas de dos fuegos
@@ -21091,9 +21120,9 @@ const C8_MIS=capitulo({
 ECHO.espejera=[255,226];
 NPC_BARK.tornasol=NPC_BARK.tornasol||[];
 // el atajo: la losa de La Hornada sólo cede empujándola desde abajo
-{const f0=step;step=function(dt){f0.apply(this,arguments);
+alPaso('c08_capitulo#1',function(dt){
   try{if(!dest.f.c8_atajo)for(const l of(typeof jugadores==='function'?jugadores():[p])){if(!l)continue;const cx=(l.x+l.w/2)/T,fy=(l.y+l.h)/T;
-    if(cx>214.3&&cx<218.7&&fy<177&&fy>175.4){dest.f.c8_atajo=1;shake=Math.max(shake,6);snd('boom');burst(216.5*T,174.5*T,'#8a8090',18,220);break}}}catch(e){motorFallo(e)}}}
+    if(cx>214.3&&cx<218.7&&fy<177&&fy>175.4){dest.f.c8_atajo=1;shake=Math.max(shake,6);snd('boom');burst(216.5*T,174.5*T,'#8a8090',18,220);break}}}catch(e){motorFallo(e)}});
 
 /* ---------- la Espejera: jefe mediano del capítulo VIII ----------
    Un espejo de cuerpo entero, con patas, y un farolito en lo alto. Nunca mira de frente: mira en sus espejos. Mecánicas
@@ -21269,7 +21298,7 @@ function esVidrios(b,dt,J){
   p._esRev-=dt;const l=down.l,r=down.r,hl=hit.l,hr2=hit.r;down.l=r;down.r=l;hit.l=hr2;hit.r=hl;
   try{return f0.apply(this,arguments)}finally{down.l=l;down.r=r;hit.l=hl;hit.r=hr2}}}
 // la sala es baja: la cámara sube el suelo para que el nombre de la jefa no la tape
-{const f0=clampCam;clampCam=function(){f0.apply(this,arguments);if(boss&&boss.alive&&boss.kind==='espejera')cam.y=Math.min(H*T-VH,ESFL-462)}}
+alaCamara('c08_capitulo#2',function(){if(boss&&boss.alive&&boss.kind==='espejera')cam.y=Math.min(H*T-VH,ESFL-462)});
 /* --- dibujo --- */
 function esEspejoDib(m,roto){ctx.save();
   // el soporte: brazo en la pared o cadena del techo
@@ -21342,9 +21371,9 @@ function esDibujar(b){const dorm=b.dormido;
       ctx.beginPath();ctx.moveTo(0,-7);ctx.lineTo(5,5);ctx.lineTo(-4,3);ctx.closePath();ctx.fill();ctx.stroke();ctx.restore()}}
   esCuerpoDib(b,dorm)}
 // del revés: unas flechas cambiadas sobre la cabeza
-{const f0=drawEnemies;drawEnemies=function(){const r=f0.apply(this,arguments);
+enCapa('enemigos','c08_capitulo#3',function(){
   try{for(const l of esJug()){if(!l||!(l._esRev>0))continue;const x=l.x+l.w/2,y=l.y-16+Math.sin(time*6)*2;ctx.save();ctx.strokeStyle='rgba(225,225,255,.9)';ctx.lineWidth=2;
-    ctx.beginPath();ctx.moveTo(x-10,y-3);ctx.lineTo(x+8,y-3);ctx.lineTo(x+4,y-7);ctx.moveTo(x+10,y+3);ctx.lineTo(x-8,y+3);ctx.lineTo(x-4,y+7);ctx.stroke();ctx.restore()}}catch(e){motorFallo(e)}return r}}
+    ctx.beginPath();ctx.moveTo(x-10,y-3);ctx.lineTo(x+8,y-3);ctx.lineTo(x+4,y-7);ctx.moveTo(x+10,y+3);ctx.lineTo(x-8,y+3);ctx.lineTo(x-4,y+7);ctx.stroke();ctx.restore()}}catch(e){motorFallo(e)}},(++GANCHO_N));
 // fuera del combate: los espejos y el prisma; vencida, rotos, y el marco tirado
 function esQuieta(){if(ESX1<cam.x-40||ESX0>cam.x+VW+40||ESFL<cam.y-20||ESTE>cam.y+VH)return;
   if(beaten.espejera){for(const m of ES_ESP)esEspejoDib({...m,a:m.a+.5,vib:0},true);esPrismaDib(true);
@@ -21352,8 +21381,8 @@ function esQuieta(){if(ESX1<cam.x-40||ESX0>cam.x+VW+40||ESFL<cam.y-20||ESTE>cam.
     ctx.fillStyle='#4a4a54';ctx.beginPath();ctx.ellipse(0,-30,17,28,0,0,TAU);ctx.fill();ctx.restore();
     ctx.fillStyle='rgba(220,230,245,.7)';for(let i=0;i<9;i++)ctx.fillRect(250*T+hr(i*3.1)*300,ESFL-3,5,2);return}
   esDibujar({dormido:1,x:ESX0+(ESX1-ESX0)/2-27,y:ESFL-114,w:54,h:108,face:-1,esp:ES_ESP.map(m=>({...m,vib:0}))})}
-{const f0=drawEnemies;drawEnemies=function(){const r=f0.apply(this,arguments);
-  try{if(!(boss&&boss.kind==='espejera'))esQuieta()}catch(e){motorFallo(e)}return r}}
+enCapa('enemigos','c08_capitulo#4',function(){
+  try{if(!(boss&&boss.kind==='espejera'))esQuieta()}catch(e){motorFallo(e)}},(++GANCHO_N));
 // el Censo se ve como tal: espejos tapados, retratos de un color, vitrinas, azogue y la Cámara Oscura
 function c8Decorado(){
   if(!(cam.x<298*T&&cam.x+VW>134*T&&cam.y<239*T&&cam.y+VH>172*T))return;
@@ -21383,7 +21412,7 @@ function c8Decorado(){
     ctx.fillStyle='#d8b890';ctx.fillRect(-120,0,240,6);for(let k=0;k<6;k++){ctx.fillRect(-110+k*42,6,10,28+hr(k)*20);flame(ctx,-105+k*42,40+hr(k)*20,.12,.5,['#ffd090','#ff9a40','#fff0c8'])}
     ctx.restore()}}
   ctx.restore()}
-{const f0=drawEnemies;drawEnemies=function(){try{c8Decorado()}catch(e){motorFallo(e)}return f0.apply(this,arguments)}}
+enCapa('escenario','c08_capitulo#5',function(){try{c8Decorado()}catch(e){motorFallo(e)}},-(++GANCHO_N));
 /* ---------- Capítulo IX: El Soplo ----------
    Debajo del Censo había un buzón de latón. Por él bajaban las listas de las «sin era», y abajo, en las galerías del
    aire, las leía la Sopladora. No hacía falta fuego ni agua para apagar a una llama que no contaba: bastaba un soplo.
@@ -21709,7 +21738,7 @@ function soRemolino(b,dt,J){const R=b.remo;if(!R)return;R.t+=dt;R.x+=R.dir*R.v*d
   for(const l of J)if(!R.hit.has(l)&&soToca(l,R.x-20,SOFL-66,R.x+20,SOFL)){R.hit.add(l);if(soDanar(b,l,R.x,'remolino')){l.vy=-760;l.kbv=R.dir*200}}
   if(Math.random()<.7)parts.push({x:R.x+rnd(-20,20),y:SOFL-rnd(0,60),vx:rnd(-80,80),vy:-rnd(80,200),life:.4,max:.4,col:'#b8a890',s:2,g:0,add:0})}
 // la sala es baja: la cámara sube el suelo para que el nombre de la jefa no la tape
-{const f0=clampCam;clampCam=function(){f0.apply(this,arguments);if(boss&&boss.alive&&boss.kind==='sopladora')cam.y=Math.min(H*T-VH,SOFL-462)}}
+alaCamara('c09_capitulo#1',function(){if(boss&&boss.alive&&boss.kind==='sopladora')cam.y=Math.min(H*T-VH,SOFL-462)});
 /* --- dibujo --- */
 function soCuerpoDib(b,dorm,roto){const cx=b.x+b.w/2,f=b.face||-1,mu=b.muerto||0,inf=dorm?0:(b.inf||0);
   const resp=dorm?.03*Math.sin(time*1.2):.03*Math.sin(time*3);
@@ -21782,8 +21811,8 @@ function soQuieta(){if(SOX1<cam.x-40||SOX0>cam.x+VW+40||SOFL<cam.y-20||SOTE>cam.
   soCuerpoDib(b,true,false);
   // ronca: polvillo por la boquilla
   if(Math.sin(time*1.2)>.6&&Math.random()<.2)parts.push({x:b.x+b.w/2-82,y:SOFL-28,vx:-rnd(40,90),vy:-rnd(5,20),life:.8,max:.8,col:'#9a9088',s:2,g:0,add:0})}
-{const f0=drawEnemies;drawEnemies=function(){const r=f0.apply(this,arguments);
-  try{if(!(boss&&boss.kind==='sopladora'))soQuieta()}catch(e){motorFallo(e)}return r}}
+enCapa('enemigos','c09_capitulo#2',function(){
+  try{if(!(boss&&boss.kind==='sopladora'))soQuieta()}catch(e){motorFallo(e)}},(++GANCHO_N));
 // la región se ve como tal: el buzón, el viento, los pabilos colgados, la chimenea, el hogar y los respiraderos
 function c9Decorado(){
   if(!(cam.x<298*T&&cam.x+VW>148*T&&cam.y<298*T&&cam.y+VH>228*T))return;
@@ -21810,7 +21839,7 @@ function c9Decorado(){
   // el Respiradero: rejillas en el techo
   for(let x=252*T;x<290*T;x+=160){const Y=266*T;if(!vis(x,Y,80,20))continue;ctx.fillStyle='rgba(60,58,66,.7)';ctx.fillRect(x,Y,70,10);ctx.strokeStyle='rgba(150,145,160,.6)';ctx.lineWidth=2;for(let k=6;k<70;k+=10){ctx.beginPath();ctx.moveTo(x+k,Y);ctx.lineTo(x+k,Y+10);ctx.stroke()}}
   ctx.restore()}
-{const f0=drawEnemies;drawEnemies=function(){try{c9Decorado()}catch(e){motorFallo(e)}return f0.apply(this,arguments)}}
+enCapa('escenario','c09_capitulo#3',function(){try{c9Decorado()}catch(e){motorFallo(e)}},-(++GANCHO_N));
 /* ---------- Capítulo X: La Ceniza ----------
    La ceniza de los pabilos apagados bajaba por El Tiro hasta una cueva sin aire. Allí la cribaba la Cernedora en su
    artesa: lo que pasaba por el cedazo era ceniza y nada más; lo que se quedaba arriba, todavía rojo, lo enterraba en el
@@ -22121,7 +22150,7 @@ function cnQuema(b,J){for(const l of J){if(!l._enA)continue;const cx=l.x+l.w/2;i
   const baja=C10A.ang>0?CNX1:CNX0;cnDanar(b,l,baja,'ceniza');l.vy=-600;l._arV=0;l.onG=false;l._enA=0;l._cnEmpT=.5;l._cnEmpD=Math.sign(CNPX-cx)||1;
   burst(cx,l.y+l.h,'#ff8a40',12,220)}}
 // la sala es baja: la cámara deja ver el cenicero
-{const f0=clampCam;clampCam=function(){f0.apply(this,arguments);if(boss&&boss.alive&&boss.kind==='cernedora')cam.y=Math.min(H*T-VH,CNPY-290)}}
+alaCamara('c10_capitulo#1',function(){if(boss&&boss.alive&&boss.kind==='cernedora')cam.y=Math.min(H*T-VH,CNPY-290)});
 /* --- dibujo --- */
 // el cenicero y la artesa: siempre (dormida, en combate y vencida)
 function cnCenicero(){ctx.save();
@@ -22211,8 +22240,8 @@ function cnDibujar(b){const dorm=b.dormido;
 function cnQuieta(){if(CNX1<cam.x-60||CNX0>cam.x+VW+60||CNFO<cam.y-20||CNTE>cam.y+VH)return;
   const b={dormido:1,x:CNPX-38,y:CNPY-152,w:76,h:58};cnCenicero();
   if(beaten.cernedora)cnFigura(b,true,true);else cnFigura(b,true,false);cnArtesaDib()}
-{const f0=drawEnemies;drawEnemies=function(){const r=f0.apply(this,arguments);
-  try{if(!(boss&&boss.kind==='cernedora'))cnQuieta()}catch(e){motorFallo(e)}return r}}
+enCapa('enemigos','c10_capitulo#2',function(){
+  try{if(!(boss&&boss.kind==='cernedora'))cnQuieta()}catch(e){motorFallo(e)}},(++GANCHO_N));
 // la región se ve como tal: ceniza que cae por la rejilla, cedazos colgados, dunas que humean
 function c10Decorado(){
   if(!(cam.x<186*T&&cam.x+VW>14*T&&cam.y<299*T&&cam.y+VH>236*T))return;
@@ -22232,7 +22261,7 @@ function c10Decorado(){
   // El Refugio: tibio
   if(vis(42*T,247*T,44*T,9*T))glow(50*T,253*T,220,'#ff9a50',.05);
   ctx.restore()}
-{const f0=drawEnemies;drawEnemies=function(){try{c10Decorado()}catch(e){motorFallo(e)}return f0.apply(this,arguments)}}
+enCapa('escenario','c10_capitulo#3',function(){try{c10Decorado()}catch(e){motorFallo(e)}},-(++GANCHO_N));
 /* ---------- Capítulo XI: La Hullera ----------
    Los rescoldos que la Cernedora enterraba no se apagaban: bajaban, prensados por la ceniza, hasta volverse carbón. En la
    Hullera los picaban para los hornos del Consejo. Y del carbón sale un aire que nadie ve, el grisú, que estalla al ver
@@ -22547,7 +22576,7 @@ function grEntibos(b,dt,J){for(const e of b.ent){if(!e.roto||e.hecho)continue;e.
       for(const l of J)if(Math.abs(l.x+l.w/2-e.x)<104)grDanar(b,l,e.x,'derrumbe');
       if(boss===b&&b.alive&&b.st!=='veta'){const[cx]=grCentro(b);if(Math.abs(cx-e.x)<104+b.w/3){grHerir(b,5);say('¡El techo!','Se le ha venido encima',1.6)}}}}}
 // la sala es baja: la cámara deja ver el suelo por encima del nombre del jefe
-{const f0=clampCam;clampCam=function(){f0.apply(this,arguments);if(boss&&boss.alive&&boss.kind==='grisu')cam.y=Math.min(H*T-VH,GRFL-460)}}
+alaCamara('c11_capitulo#1',function(){if(boss&&boss.alive&&boss.kind==='grisu')cam.y=Math.min(H*T-VH,GRFL-460)});
 /* --- dibujo --- */
 function grEntiboDib(e,quieta){const x=e.x;ctx.save();
   if(!e.roto){ctx.fillStyle='#5a3e24';ctx.fillRect(x-7,GRTE,14,GRFL-GRTE);ctx.fillStyle='#3a2814';ctx.fillRect(x-7,GRTE,3,GRFL-GRTE);
@@ -22602,7 +22631,7 @@ function grDibujar(b){const dorm=b.dormido;
 // fuera del combate: los entibos, y la nube dormida (o nada, si ya se ha deshecho)
 function grQuieta(){if(GRX1<cam.x-60||GRX0>cam.x+VW+60||GRFL<cam.y-20||GRTE>cam.y+VH)return;
   if(beaten.grisu){for(const x of GR_ENT)grEntiboDib({x:x*T+T/2,roto:0});return}}
-{const f0=drawEnemies;drawEnemies=function(){const r=f0.apply(this,arguments);try{if(!(boss&&boss.kind==='grisu'))grQuieta()}catch(e){motorFallo(e)}return r}}
+enCapa('enemigos','c11_capitulo#2',function(){try{if(!(boss&&boss.kind==='grisu'))grQuieta()}catch(e){motorFallo(e)}},(++GANCHO_N));
 // la región se ve como tal: entibos en las galerías, vetas de carbón que brillan, el cabrestante del pozo
 function c11Decorado(){
   if(!(cam.x<294*T&&cam.x+VW>120*T&&cam.y<412*T&&cam.y+VH>294*T))return;
@@ -22622,7 +22651,7 @@ function c11Decorado(){
   // el Refugio: tibio
   if(vis(212*T,373*T,40*T,8*T))glow(222*T,378*T,200,'#ff9050',.05);
   ctx.restore()}
-{const f0=drawEnemies;drawEnemies=function(){try{c11Decorado()}catch(e){motorFallo(e)}return f0.apply(this,arguments)}}
+enCapa('escenario','c11_capitulo#3',function(){try{c11Decorado()}catch(e){motorFallo(e)}},-(++GANCHO_N));
 {const f0=updatePlayer;updatePlayer=function(dt){const r=f0.apply(this,arguments);try{c11Atajos(p)}catch(e){motorFallo(e)}return r}}
 /* ---------- Capítulo XII: La Brea ----------
    El carbón de la Hullera no iba a los hornos tal cual: abajo, en la Destilería, lo cocían en alambiques hasta sacarle
@@ -22931,7 +22960,7 @@ function cfMarea(b,dt,J){if(b.marea<=0)return;const s=cfSup(b);
     ctx.beginPath();ctx.ellipse(p.x+a,yy,3,4,0,0,TAU);ctx.fill();ctx.beginPath();ctx.ellipse(p.x+a,yy+4+g*6,1.4,2.4,0,0,TAU);ctx.fill()}
   ctx.restore()}}catch(e){motorFallo(e)}return r}}
 // la cámara: todo pasa a ras de suelo, así que el suelo queda por encima de los avisos y del nombre del jefe
-{const f0=clampCam;clampCam=function(){f0.apply(this,arguments);if(boss&&boss.alive&&boss.kind==='calafate')cam.y=Math.min(H*T-VH,CFFL-350)}}
+alaCamara('c12_capitulo#1',function(){if(boss&&boss.alive&&boss.kind==='calafate')cam.y=Math.min(H*T-VH,CFFL-350)});
 {const f0=respawn;respawn=function(){for(const l of cfJug())if(l){l._brea=0;l._breaT=0}return f0.apply(this,arguments)}}
 /* --- dibujo --- */
 function cfCasco(){// el casco a medio hacer, en su grada, debajo de la repisa de en medio
@@ -23008,7 +23037,7 @@ function cfDibujar(b){cfCasco();
 // fuera del combate: el casco, y el Calafate sentado (o nada, si ya está vencido: sólo el casco)
 function cfQuieta(){if(CFX1<cam.x-60||CFX0>cam.x+VW+60||CFFL<cam.y-20||CFTE>cam.y+VH)return;cfCasco();
   if(beaten.calafate){ctx.save();ctx.fillStyle='#0a0806';ctx.fillRect(223*T,550*T,12,22);ctx.fillStyle='#6a4a2a';ctx.fillRect(222*T,549*T+18,60,4);ctx.restore()}}
-{const f0=drawEnemies;drawEnemies=function(){const r=f0.apply(this,arguments);try{if(!(boss&&boss.kind==='calafate'))cfQuieta()}catch(e){motorFallo(e)}return r}}
+enCapa('enemigos','c12_capitulo#2',function(){try{if(!(boss&&boss.kind==='calafate'))cfQuieta()}catch(e){motorFallo(e)}},(++GANCHO_N));
 // la región se ve como tal: alambiques, la brea del lago con sus barcas, el pecio, cascos en el varadero
 function c12Decorado(){
   if(!(cam.x<297*T&&cam.x+VW>3*T&&cam.y<557*T&&cam.y+VH>410*T))return;
@@ -23037,7 +23066,7 @@ function c12Decorado(){
     for(let i=0;i<5;i++){ctx.beginPath();ctx.moveTo(X-70+i*35,Y-6);ctx.quadraticCurveTo(X-70+i*35+6,Y-70,X-70+i*35+18,Y-82);ctx.stroke()}
     ctx.beginPath();ctx.moveTo(X-80,Y-78);ctx.lineTo(X+90,Y-78);ctx.stroke()}
   ctx.restore()}
-{const f0=drawEnemies;drawEnemies=function(){try{c12Decorado()}catch(e){motorFallo(e)}return f0.apply(this,arguments)}}
+enCapa('escenario','c12_capitulo#3',function(){try{c12Decorado()}catch(e){motorFallo(e)}},-(++GANCHO_N));
 /* ---------- Capítulo XIII: La Vía Negra ----------
    Las barcas del Calafate no eran el único camino. Debajo del Dique Seco el Consejo tendió una vía: vagonetas que
    bajaban cargadas de carbón, de brea… y de llamas embreadas, cuesta abajo hasta sus hornos. Subían vacías. Un
@@ -23187,7 +23216,7 @@ function vnLlama(l,dt){const fy=l.y+l.h,cx=l.x+l.w/2;
     golpeJ=l;if(typeof vnAtropello==='function'&&vnAtropello(c,l))break;hurt(c.sx);break}
   l._vnPb=l.y+l.h}
 // los mandos de las llamas que no son la tuya (en compañía): se leen de sus propias teclas si las hay
-{const f0=step;step=function(dt){f0.apply(this,arguments);try{if(state==='play'&&VN_C.length)vnTick(dt)}catch(e){console.error(e)}}}
+alPaso('c13_capitulo#1',function(dt){try{if(state==='play'&&VN_C.length)vnTick(dt)}catch(e){console.error(e)}});
 {const f0=respawn;respawn=function(){for(const l of(typeof jugadores==='function'?jugadores():[p]))if(l)l._vn=null;return f0.apply(this,arguments)}}
 /* dibujo de la vía, las agujas y los coches */
 function vnVis(x,y,w,h){return x+w>cam.x-40&&x<cam.x+VW+40&&y+h>cam.y-40&&y<cam.y+VH+40}
@@ -23249,7 +23278,7 @@ function vnDibCoche(c){if(!c.vis||!vnVis(c.sx-c.w,c.sy-90,c.w*2,110))return;cons
   if(Math.abs(c.v)>260&&c.k!=='jaula'){ctx.globalCompositeOperation='lighter';for(const x of[-w/2+16,w/2-16])if(Math.random()<.6)parts.push({x:c.sx+x*Math.sign(sx||1),y:c.sy-2,vx:-c.v*c.d*.2+rnd(-40,40),vy:-rnd(40,140),life:.3,max:.3,col:'#ffc060',s:2,g:300,add:1})}
   ctx.restore()}
 function vnDibujar(){for(const V of Object.values(VN_T))if(V.id!=='monta'||VN_JAULA.vis)vnDibVia(V);for(const S of Object.values(VN_SW))vnDibAguja(S);for(const c of VN_C)vnDibCoche(c)}
-{const f0=drawEnemies;drawEnemies=function(){try{if(VN_C.length)vnDibujar()}catch(e){motorFallo(e)}return f0.apply(this,arguments)}}
+enCapa('escenario','c13_capitulo#2',function(){try{if(VN_C.length)vnDibujar()}catch(e){motorFallo(e)}},-(++GANCHO_N));
 
 /* --- la red de la Vía Negra --- */
 // La Vía Alta: del tope del Apeadero, por el viaducto, hasta el borde de la Rampa de las Agujas
@@ -23292,7 +23321,7 @@ function c13Entregas(){for(const c of VN_SELL){if(c.entregado||c.t!=='muerta'||c
   // y los aparcados hacen de tope para los que llegan
   const n=c13Entregados();if(n){const lim=VN_T.muerta.L-50-(n-1)*(90+8)-(90+8);
     for(const c of VN_C){if(c.entregado||c.t!=='muerta')continue;if(c.s>lim){for(const q of c.tren){q.s-=c.s-lim}const vi=c.v;for(const q of c.tren){q.v=-q.v*.25;vnPonPos(q)}if(Math.abs(vi)>120)snd('boom')}}}}
-{const f0=step;step=function(dt){f0.apply(this,arguments);try{if(state==='play')c13Entregas()}catch(e){motorFallo(e)}}}
+alPaso('c13_capitulo#3',function(dt){try{if(state==='play')c13Entregas()}catch(e){motorFallo(e)}});
 
 const C13_MIS=capitulo({
   id:'c13',nivel:3.3,H0:716,
@@ -23535,7 +23564,7 @@ function gaCopos(b,dt,J){for(const q of b.cop){q.av-=dt;if(q.av>0)continue;q.t+=
     if(q.y>=GAFL-4){q.fin=1;burst(q.x,GAFL-4,'#ff8a30',8,160)}}
   b.cop=b.cop.filter(q=>!q.fin)}
 // la cámara: todo pasa a ras de la vía, las garitas arriba
-{const f0=clampCam;clampCam=function(){f0.apply(this,arguments);if(boss&&boss.alive&&boss.kind==='guardagujas')cam.y=Math.min(H*T-VH,GAFL-430)}}
+alaCamara('c13_capitulo#4',function(){if(boss&&boss.alive&&boss.kind==='guardagujas')cam.y=Math.min(H*T-VH,GAFL-430)});
 /* --- dibujo --- */
 function gaGaritaDib(lado,activa){const g=gaGarita(lado),x0=g[0],x1=g[1],y=GAG;ctx.save();
   // patas, escalerilla y la caseta
@@ -23600,7 +23629,7 @@ function gaDibujar(b){gaCable();gaGaritaDib(-1,b.lado<0);gaGaritaDib(1,b.lado>0)
 // fuera del combate: las garitas y la placa (y él dormido en la suya, si no está vencido)
 // (dormido, lo dibuja su molde: aquí sólo la Placa cuando ya está vencido)
 function gaQuieta(){if(!beaten.guardagujas||GAX1<cam.x-60||GAX0>cam.x+VW+60||GAFL<cam.y-20||690*T>cam.y+VH)return;gaCable();gaGaritaDib(-1,false);gaGaritaDib(1,false);gaPlaca()}
-{const f0=drawEnemies;drawEnemies=function(){const r=f0.apply(this,arguments);try{if(!(boss&&boss.kind==='guardagujas'))gaQuieta()}catch(e){motorFallo(e)}return r}}
+enCapa('enemigos','c13_capitulo#5',function(){try{if(!(boss&&boss.kind==='guardagujas'))gaQuieta()}catch(e){motorFallo(e)}},(++GANCHO_N));
 // la región se ve como tal: el foso del viaducto ardiendo, los vagones viejos de las cocheras, las señales
 function c13Decorado(){
   if(!(cam.x<297*T&&cam.x+VW>3*T&&cam.y<713*T&&cam.y+VH>550*T))return;
@@ -23616,7 +23645,7 @@ function c13Decorado(){
   for(const[x,y]of[[200,651],[100,651],[66,697],[220,697]]){const X=x*T,Y=y*T;if(!vis(X-20,Y-130,40,130))continue;
     ctx.fillStyle='#2a2422';ctx.fillRect(X-2,Y-110,4,110);ctx.fillStyle='#1a1614';ctx.fillRect(X-8,Y-120,16,16);ctx.fillStyle='rgba(255,80,40,.25)';ctx.beginPath();ctx.arc(X,Y-112,4,0,TAU);ctx.fill()}
   ctx.restore()}
-{const f0=drawEnemies;drawEnemies=function(){try{c13Decorado()}catch(e){motorFallo(e)}return f0.apply(this,arguments)}}
+enCapa('escenario','c13_capitulo#6',function(){try{c13Decorado()}catch(e){motorFallo(e)}},-(++GANCHO_N));
 /* ---------- Capítulo XIII: el Ramal de Socorro, el camino largo hasta el Guardagujas ----------
    Mapas más grandes (la autora: «llegar a los jefes es demasiado fácil»). Antes, del farol de Las Cocheras a la Placa
    Giratoria se bajaba en línea recta, a 32 casillas. Ahora la bajada tiene la losa echada hasta vencer al Guardagujas, y
@@ -23647,7 +23676,7 @@ function soTallar(){const antes=map.slice();
   SO_CEL.length=0;const ya=new Set();
   for(let i=0;i<map.length;i++)if(map[i]!==antes[i]){SO_CEL.push(i,antes[i]);ya.add(i)}
   for(const D of SO_P){const[x,y,w,h]=D.r;for(let j=y;j<y+h;j++)for(let i=x;i<x+w;i++){const n=j*W+i;if(!ya.has(n)){SO_CEL.push(n,antes[n]);ya.add(n)}}}}
-{const f0=buildMap;buildMap=function(){f0.apply(this,arguments);try{soTallar()}catch(e){console.error(e)}chunks.clear();chunkLights.clear()}}
+alConstruir('c13b_socorro#1',function(){try{soTallar()}catch(e){console.error(e)}chunks.clear();chunkLights.clear()});
 const soTapar=f0=>function(){const L=SO_CEL,ahora=[];for(let j=0;j<L.length;j+=2){ahora.push(map[L[j]]);map[L[j]]=L[j+1]}
   try{return f0.apply(this,arguments)}finally{for(let j=0;j<L.length;j+=2)map[L[j]]=ahora[j/2]}};
 if(typeof ocultosCrear==='function')ocultosCrear=soTapar(ocultosCrear);
@@ -23692,8 +23721,8 @@ function soDibujar(){if(cam.y>715*T||cam.y+VH<694*T||cam.x>236*T||cam.x+VW<134*T
   // el resplandor del foso de carbonilla
   if(cam.y+VH>705*T){ctx.save();ctx.globalCompositeOperation='lighter';for(let x=170;x<220;x+=4){const f=.5+.5*Math.sin(time*2.3+x*.7);glow(x*T+16,712*T,46,'#ff5a18',.1+.08*f)}ctx.restore()}}
 setTimeout(()=>{
-  {const f0=step;step=function(dt){const r=f0.apply(this,arguments);if(state==='play'&&!paused&&!mapOpen)try{soPaso(dt)}catch(e){console.error(e)}return r}}
-  {const f0=drawEnemies;drawEnemies=function(){try{soDibujar()}catch(e){console.error(e)}return f0.apply(this,arguments)}}
+  alPaso('c13b_socorro#2',function(dt){if(state==='play'&&!paused&&!mapOpen)try{soPaso(dt)}catch(e){console.error(e)}});
+  enCapa('escenario','c13b_socorro#3',function(){try{soDibujar()}catch(e){console.error(e)}},-(++GANCHO_N));
   const tema=(k,pal,mus)=>{PAL[k]=pal;PR[k]={};for(const c in pal)PR[k][c]=h2r(pal[c]);
     if(PR[k].dark&&PR[k].fog){const d=PR[k].dark,fg=PR[k].fog;PR[k].dark=[0,1,2].map(i=>Math.round(d[i]*.72+fg[i]*.28))}
     THEMES[k]=mus;if(typeof ZSIG!=='undefined')ZSIG[k]=ZSIG.raiz||ZSIG.umbral;if(typeof FAM_Z!=='undefined')FAM_Z[k]='piedra'};
@@ -23846,7 +23875,7 @@ function mgTick(dt){const J=mgJug();
       if(Math.abs(l.x-x0)<Math.abs(l._mgVx*dt)*.5)l._mgVx=0;l.vx=vx;l.vy=vy;l.onG=g}}
   // olvidar las piedras ignoradas
   for(const l of J)if(l._mgIgn)for(const[S,t]of l._mgIgn)if(t<time)l._mgIgn.delete(S)}
-{const f0=step;step=function(dt){f0.apply(this,arguments);try{if(state==='play'&&MG.length)mgTick(dt)}catch(e){console.error(e)}}}
+alPaso('c14_capitulo#1',function(dt){try{if(state==='play'&&MG.length)mgTick(dt)}catch(e){console.error(e)}});
 {const f0=respawn;respawn=function(){for(const l of mgJug())if(l){l._peg=null;l._pol=0;l._mgVx=0}return f0.apply(this,arguments)}}
 
 /* --- las virutas: limaduras rojas o azules pegadas a la roca --- */
@@ -23874,7 +23903,7 @@ function vrTick(dt){const J=mgJug();
     for(const l of J){if(!(l.atk>0))continue;const o=p;p=l;let hb=null;try{hb=atkBox()}catch(e){motorFallo(e)}finally{p=o}
       if(hb&&ov(hb,{x:v.x-12,y:v.y-12,w:24,h:24})){v.st='muerta';v.mu=18;burst(v.x,v.y,MG_COL[v.pol],12,200);burst(v.x,v.y,'#8a8a92',8,160);snd('hit');
         if(typeof ganarBrillo==='function')try{ganarBrillo(2)}catch(e){motorFallo(e)}break}}}}
-{const f0=step;step=function(dt){f0.apply(this,arguments);try{if(state==='play'&&VR.length)vrTick(dt)}catch(e){console.error(e)}}}
+alPaso('c14_capitulo#2',function(dt){try{if(state==='play'&&VR.length)vrTick(dt)}catch(e){console.error(e)}});
 
 /* --- las almas: tres que Herrumbre quiere recoger --- */
 const C14_ALMAS=[{k:1,x:64,y:733.2},{k:2,x:17,y:733.2},{k:3,x:152.6,y:764.4}];
@@ -23884,7 +23913,7 @@ function c14AlmasTick(){for(const a of C14_ALMAS){if(dest.f['c14_a'+a.k])continu
       const n=c14Almas();flotar(X,Y-20,'Un alma de plomo ('+n+'/3)','#d8d8e0',15);
       if(n===1)say('Un alma de plomo','Un hilo de plomo, doblado, todavía tibio. Herrumbre las guarda en su casilla.',3.4);
       if(n>=3)say('Las tres almas','Ya las tienes. Herrumbre espera en su casilla, al este del Muelle.',3.6);saveGame();break}}}
-{const f0=step;step=function(dt){f0.apply(this,arguments);try{if(state==='play')c14AlmasTick()}catch(e){motorFallo(e)}}}
+alPaso('c14_capitulo#3',function(dt){try{if(state==='play')c14AlmasTick()}catch(e){motorFallo(e)}});
 
 /* --- dibujo: piedras, virutas, almas y el polo de cada llama --- */
 const mgVis=(x,y,w,h)=>x+w>cam.x-60&&x<cam.x+VW+60&&y+h>cam.y-60&&y<cam.y+VH+60;
@@ -23927,7 +23956,7 @@ function mgDibujar(){
     ctx.globalAlpha=.9;ctx.fillStyle=c;ctx.beginPath();ctx.arc(x,l.y-10,4,0,TAU);ctx.fill();
     if(l._mgVe&&!l._peg){const S=l._mgVe.S;ctx.setLineDash([4,6]);ctx.lineDashOffset=-time*40;ctx.globalAlpha=.4;ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(S.cx,S.cy);ctx.stroke();ctx.setLineDash([])}
     ctx.restore()}}
-{const f0=drawEnemies;drawEnemies=function(){try{if(MG.length)mgDibujar()}catch(e){motorFallo(e)}return f0.apply(this,arguments)}}
+enCapa('escenario','c14_capitulo#4',function(){try{if(MG.length)mgDibujar()}catch(e){motorFallo(e)}},-(++GANCHO_N));
 
 /* --- las piedras del capítulo --- */
 // La Galería de las Almas: un bolardo azul en la orilla este y dos piedras rojas colgadas del techo del foso
@@ -24064,7 +24093,7 @@ const C14_MIS=capitulo({
 ECHO.desalmador=[226,787];
 NPC_BARK.herrumbre=NPC_BARK.herrumbre||[];
 // pasar el foso de la Galería cuenta para la guía
-{const f0=step;step=function(dt){f0.apply(this,arguments);try{if(!dest.f.c14_g1&&p.onG&&p.x/T<139.5&&p.x/T>112&&p.y/T>725&&p.y/T<732)dest.f.c14_g1=1}catch(e){motorFallo(e)}}}
+alPaso('c14_capitulo#5',function(dt){try{if(!dest.f.c14_g1&&p.onG&&p.x/T<139.5&&p.x/T>112&&p.y/T>725&&p.y/T<732)dest.f.c14_g1=1}catch(e){motorFallo(e)}});
 
 /* ---------- el Desalmador: jefe mediano del capítulo XIV ----------
    Un cirio sin cera, todo pabilo retorcido, con un guante de cuero, en la cabina de una grúa que corre por un raíl del
@@ -24173,9 +24202,9 @@ function dsElegir(b,f2){
   else if(el==='chatarra'){b.st='chatarra_av';b.k=(f2?.6:.75)/sp}
   else if(el==='barrido'){b.st='barrido_av';b.k=(f2?.75:.95)/sp;b.lado=b.tx<(DSX0+DSX1)/2?-1:1}
   else if(el==='suelo'){b.st='suelo_av';b.k=1/sp;b.sueloPol=Math.random()<.5?1:-1}}
-{const f0=clampCam;clampCam=function(){f0.apply(this,arguments);if(boss&&boss.alive&&boss.kind==='desalmador')cam.y=Math.min(H*T-VH,DSFL-500)}}
+alaCamara('c14_capitulo#6',function(){if(boss&&boss.alive&&boss.kind==='desalmador')cam.y=Math.min(H*T-VH,DSFL-500)});
 // el disco cuenta como piedra imán sólo mientras se pelea
-{const f0=step;step=function(dt){f0.apply(this,arguments);try{if(!(boss&&boss.kind==='desalmador'&&boss.alive)){DS_DISCO.off=1}}catch(e){motorFallo(e)}}}
+alPaso('c14_capitulo#7',function(dt){try{if(!(boss&&boss.kind==='desalmador'&&boss.alive)){DS_DISCO.off=1}}catch(e){motorFallo(e)}});
 function dsDibujar(b){const dor=b.dormido;
   ctx.save();
   // el raíl del techo
@@ -24214,7 +24243,7 @@ function dsDibujar(b){const dor=b.dormido;
 function dsQuieta(){if(!beaten.desalmador)return;const X=251.5*T;if(!mgVis(DSX0,DSTE,DSX1-DSX0,DSFL-DSTE))return;ctx.save();
   ctx.fillStyle='#2a2630';ctx.fillRect(DSX0,DSTE+2,DSX1-DSX0,8);ctx.fillStyle='#34303a';ctx.fillRect(X-40,DSTE+12,80,26);
   ctx.fillStyle='#16141a';ctx.beginPath();ctx.ellipse(X+60,DSFL-12,40,12,0,0,TAU);ctx.fill();ctx.restore()}
-{const f0=drawEnemies;drawEnemies=function(){const r=f0.apply(this,arguments);try{if(!(boss&&boss.kind==='desalmador'))dsQuieta()}catch(e){motorFallo(e)}return r}}
+enCapa('enemigos','c14_capitulo#8',function(){try{if(!(boss&&boss.kind==='desalmador'))dsQuieta()}catch(e){motorFallo(e)}},(++GANCHO_N));
 /* el decorado de la región: almas pegadas a las paredes, el final de la vía y la Calamita que zumba */
 function c14Decorado(){if(!mgVis(C14.x0*T,C14.y0*T,(C14.x1-C14.x0)*T,(C14.y1-C14.y0)*T))return;ctx.save();
   // el final de la vía, en El Muelle: raíles, un tope y dos vagonetas volcadas
@@ -24232,7 +24261,7 @@ function c14Decorado(){if(!mgVis(C14.x0*T,C14.y0*T,(C14.x1-C14.x0)*T,(C14.y1-C14
       ctx.strokeStyle='#6a6a72';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x,y-14);ctx.lineTo(x,y);ctx.arc(x+4,y,4,Math.PI,0,true);ctx.stroke();
       ctx.fillStyle='#d8c8a0';ctx.fillRect(x-14,y+8,28,10);ctx.fillStyle='#3a2a1a';ctx.fillText(n,x,y+16)}}
   ctx.restore()}
-{const f0=drawEnemies;drawEnemies=function(){try{c14Decorado()}catch(e){motorFallo(e)}return f0.apply(this,arguments)}}
+enCapa('escenario','c14_capitulo#9',function(){try{c14Decorado()}catch(e){motorFallo(e)}},-(++GANCHO_N));
 /* ---------- Capítulo XV: La Fundición ----------
    Las almas de plomo que el Desalmador despegaba no se perdían: bajaban a la Fundición. Allí las fundían y las
    vaciaban en tipos de imprenta, letra a letra, y con esas letras el Consejo componía las Listas: las de las apagadas,
@@ -24430,9 +24459,9 @@ function pbDibCazo(K){
   ctx.fillStyle='#4a423a';ctx.fillRect(-34,-22,68,6);ctx.beginPath();ctx.moveTo(-K.lado*34,-22);ctx.lineTo(-K.lado*46,-28);ctx.lineTo(-K.lado*44,-18);ctx.closePath();ctx.fill();
   const q=K.u/K.cap;if(q>0){ctx.globalCompositeOperation='lighter';ctx.fillStyle=`rgba(255,140,40,${.45+.3*Math.sin(time*5)})`;ctx.fillRect(-28,-18,56,5);ctx.globalCompositeOperation='source-over'}
   ctx.restore();if(K.u<K.cap&&K.vierte<=0){ctx.fillStyle='#ffb050';ctx.globalAlpha=.5+.4*Math.sin(time*6);ctx.fillRect(cx-2,B.y-60,4,30);ctx.globalAlpha=1}}
-{const f0=drawEnemies;drawEnemies=function(){try{pbDibujar()}catch(e){motorFallo(e)}return f0.apply(this,arguments)}}
-{const f0=step;step=function(dt){f0.apply(this,arguments);try{if(state==='play'&&!paused&&!(typeof talk!=='undefined'&&talk)&&capZona('c15')){pbTick(dt);pbTickCazos(dt);pbChorros();pbQuema();pbGotasTick(dt);c15TiposTick()}
-  else if(state==='play'&&(PB_LIQ.size||PB_SOL.size))pbTick(dt)}catch(e){motorFallo(e)}}}
+enCapa('escenario','c15_capitulo#1',function(){try{pbDibujar()}catch(e){motorFallo(e)}},-(++GANCHO_N));
+alPaso('c15_capitulo#2',function(dt){try{if(state==='play'&&!paused&&!(typeof talk!=='undefined'&&talk)&&capZona('c15')){pbTick(dt);pbTickCazos(dt);pbChorros();pbQuema();pbGotasTick(dt);c15TiposTick()}
+  else if(state==='play'&&(PB_LIQ.size||PB_SOL.size))pbTick(dt)}catch(e){motorFallo(e)}});
 // al descansar en un farol o al caer, el plomo vaciado se vuelve a fundir y los cazos se llenan
 {const f0=rest;rest=function(){const r=f0.apply(this,arguments);try{pbFunde()}catch(e){motorFallo(e)}return r}}
 {const f0=respawn;respawn=function(){const r=f0.apply(this,arguments);try{pbFunde()}catch(e){motorFallo(e)}return r}}
@@ -24552,7 +24581,7 @@ const C15_MIS=capitulo({
 ECHO.vaciadora=[202,c15y(44)];
 NPC_BARK.minio=NPC_BARK.minio||[];
 // cruzar la escoria de La Colada cuenta para la guía
-{const f0=step;step=function(dt){f0.apply(this,arguments);try{if(!dest.f.c15_colada&&p.onG&&p.x/T<191.5&&p.x/T>186&&Math.abs(p.y/T-c15y(9))<1.5)dest.f.c15_colada=1}catch(e){motorFallo(e)}}}
+alPaso('c15_capitulo#3',function(dt){try{if(!dest.f.c15_colada&&p.onG&&p.x/T<191.5&&p.x/T>186&&Math.abs(p.y/T-c15y(9))<1.5)dest.f.c15_colada=1}catch(e){motorFallo(e)}});
 
 /* ---------- la Vaciadora: jefa mediana del capítulo XV ----------
    Una vela gruesa de cera roja, con un mandil de cuero y la mecha recogida en un moño, en un púlpito de piedra en lo
@@ -24646,7 +24675,7 @@ function vcElegir(b,f2,blanco){
     for(let x=x0;x<x0+w;x++){const y=vcSuelo(x);if(y!=null)yb=Math.min(yb,y)}
     if(yb<c15y(41))yb=c15y(41);b.molde={x:x0,y:yb-1,w,h:2};b.st='lingote_av';b.k=[1.1,.95,.8][dif]/sp}
   else if(el==='refu'){b.refuL=(blanco.x+blanco.w/2)<228*T?-1:1;b.st='refu_av';b.k=[1.6,1.4,1.2][dif]/sp;sfx(120,1.2,'sawtooth',.05,60)}}
-{const f0=clampCam;clampCam=function(){f0.apply(this,arguments);if(boss&&boss.alive&&boss.kind==='vaciadora')cam.y=Math.min(H*T-VH,VCFL-VH+40)}}
+alaCamara('c15_capitulo#4',function(){if(boss&&boss.alive&&boss.kind==='vaciadora')cam.y=Math.min(H*T-VH,VCFL-VH+40)});
 function vcDibujar(b){ctx.save();
   // la boca del horno, detrás del púlpito
   const hx=228*T,hy=VCPY-120,pu=b.puertaT||0,ab=b.puerta>0?1:pu*.3;
@@ -24684,7 +24713,7 @@ function vcDibujar(b){ctx.save();
 function vcQuieta(){if(!beaten.vaciadora)return;const hx=228*T;if(!c15Vis(VCX0,c15y(30)*T,VCX1-VCX0,VCFL-c15y(30)*T))return;ctx.save();
   ctx.fillStyle='#1e120c';ctx.beginPath();ctx.ellipse(hx,VCPY-80,110,90,0,Math.PI,0);ctx.fill();
   ctx.strokeStyle='#3a3230';ctx.lineWidth=12;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(hx,VCPY-30);ctx.lineTo(hx+8*T,VCPY-2);ctx.stroke();ctx.restore()}
-{const f0=drawEnemies;drawEnemies=function(){const r=f0.apply(this,arguments);try{if(!(boss&&boss.kind==='vaciadora'))vcQuieta()}catch(e){motorFallo(e)}return r}}
+enCapa('enemigos','c15_capitulo#5',function(){try{if(!(boss&&boss.kind==='vaciadora'))vcQuieta()}catch(e){motorFallo(e)}},(++GANCHO_N));
 // el plomo de la Vaciadora se funde al empezar y al acabar (también si caes)
 {const f0=startBoss;startBoss=function(k){if(k==='vaciadora')try{pbFunde(true)}catch(e){motorFallo(e)}return f0.apply(this,arguments)}}
 /* ---------- Capítulo XVI: El Teatro de Sombras ----------
@@ -24827,13 +24856,13 @@ function c16Dibujar(){if(!c16Vis(C16.x0*T,C16.y0*T,(C16.x1-C16.x0)*T,(C16.y1-C16
     ctx.fillStyle='#a88a50';ctx.fillRect(-11,-8,22,16);ctx.fillStyle='rgba(220,235,240,.85)';ctx.fillRect(-8,-5,16,10);
     ctx.fillStyle=a.col;ctx.fillRect(-2,-3,4,7);ctx.beginPath();ctx.arc(0,-4,2,0,TAU);ctx.fill();ctx.restore()}
   ctx.restore()}
-{const f0=drawEnemies;drawEnemies=function(){try{c16Dibujar()}catch(e){motorFallo(e)}return f0.apply(this,arguments)}}
-{const f0=step;step=function(dt){f0.apply(this,arguments);try{if(state==='play'&&!paused&&!(typeof talk!=='undefined'&&talk)&&capZona('c16')){smTick(dt);c16PlacasTick()}}catch(e){motorFallo(e)}}}
+enCapa('escenario','c16_capitulo#1',function(){try{c16Dibujar()}catch(e){motorFallo(e)}},-(++GANCHO_N));
+alPaso('c16_capitulo#2',function(dt){try{if(state==='play'&&!paused&&!(typeof talk!=='undefined'&&talk)&&capZona('c16')){smTick(dt);c16PlacasTick()}}catch(e){motorFallo(e)}});
 // fuera del combate la linterna cuelga quieta del telar, encendida: mientras la Linternista duerme y después de vencerla,
 // el foso tiene su suelo de sombra fijo, con sus rendijas de luz
-{const f0=step;step=function(dt){f0.apply(this,arguments);try{if(boss&&boss.kind==='linternista'&&!boss.dormido&&(boss.alive||boss.muerto<1.3)){SM_J.reposo=0;return}
+alPaso('c16_capitulo#3',function(dt){try{if(boss&&boss.kind==='linternista'&&!boss.dormido&&(boss.alive||boss.muerto<1.3)){SM_J.reposo=0;return}
   if(SM_J.reposo||!c16Vis(LNX0-8*T,c16y(30)*T,LNX1-LNX0+16*T,30*T))return;SM_J.reposo=1;
-  SM_J_L.on=true;SM_J_L.px=233;SM_J_L.py=c16y(45.5);for(const R of SM_J.R){R.px=R.px0;R.py=R.y;R.ltFuera=0}smCalcula(SM_J)}catch(e){motorFallo(e)}}}
+  SM_J_L.on=true;SM_J_L.px=233;SM_J_L.py=c16y(45.5);for(const R of SM_J.R){R.px=R.px0;R.py=R.y;R.ltFuera=0}smCalcula(SM_J)}catch(e){motorFallo(e)}});
 {const f0=rest;rest=function(){const r=f0.apply(this,arguments);try{smReinicia()}catch(e){motorFallo(e)}return r}}
 {const f0=respawn;respawn=function(){const r=f0.apply(this,arguments);try{smReinicia()}catch(e){motorFallo(e)}return r}}
 
@@ -24858,7 +24887,7 @@ const SM_F=C16_FOSOS.map(([x,w],i)=>{const S=smSala('foso'+i,i===2?[[x,c16y(53),
   if(i===2)smRecPara(S,L,c16y(48),177.8,184.2,c16y(50),.5,'llave');return S});
 function c16Duracion(){return[4.2,3.6,3][c16Df()]}
 for(const S of SM_F)S.L[0].dur=c16Duracion();
-{const f0=step;step=function(dt){f0.apply(this,arguments);try{const d=c16Duracion();for(const S of SM_F)S.L[0].dur=d}catch(e){motorFallo(e)}}}
+alPaso('c16_capitulo#4',function(dt){try{const d=c16Duracion();for(const S of SM_F)S.L[0].dur=d}catch(e){motorFallo(e)}});
 
 const C16_MIS=capitulo({
   id:'c16',nivel:3.8,H0:c16y(60),
@@ -24963,7 +24992,7 @@ const C16_MIS=capitulo({
 ECHO.linternista=[208,c16y(52)];
 NPC_BARK.bambalina=NPC_BARK.bambalina||[];
 // cruzar el foso de Los Biombos cuenta para la guía
-{const f0=step;step=function(dt){f0.apply(this,arguments);try{if(!dest.f.c16_biombo&&p.onG&&p.x/T<164&&p.x/T>156&&Math.abs(p.y/T-c16y(9))<1.6)dest.f.c16_biombo=1}catch(e){motorFallo(e)}}}
+alPaso('c16_capitulo#5',function(dt){try{if(!dest.f.c16_biombo&&p.onG&&p.x/T<164&&p.x/T>156&&Math.abs(p.y/T-c16y(9))<1.6)dest.f.c16_biombo=1}catch(e){motorFallo(e)}});
 
 /* ---------- la Linternista: jefa mediana del capítulo XVI ----------
    Una vela alta y negra, envuelta en un velo de tul, con una linterna mágica de latón en lo alto de una pértiga. Anda
@@ -25049,7 +25078,7 @@ function lnElegir(b,f2,blanco){const dif=lnDf(),sp=c16Spd();
   else if(el==='fiera'){b.st='fiera_av';b.k=[1,.85,.7][dif]/sp;sfx(520,.3,'triangle',.03,700)}
   else if(el==='apagon'){b.st='apagon_av';b.k=[1.1,1,.9][dif]/sp;b.parpa=0}
   else if(el==='telar'){b.telar=[4,4.5,5][dif];b.st='anda';b.k=1/sp;sfx(200,.6,'square',.03,260)}}
-{const f0=clampCam;clampCam=function(){f0.apply(this,arguments);if(boss&&boss.alive&&boss.kind==='linternista')cam.y=Math.min(H*T-VH,LNFL-VH+3*T)}}
+alaCamara('c16_capitulo#6',function(){if(boss&&boss.alive&&boss.kind==='linternista')cam.y=Math.min(H*T-VH,LNFL-VH+3*T)});
 // al empezar el combate, la linterna arranca encendida en el centro
 {const f0=startBoss;startBoss=function(k){const r=f0.apply(this,arguments);if(k==='linternista')try{SM_J_L.on=true;SM_J_L.px=233;SM_J_L.py=c16y(45.5);smCalcula(SM_J)}catch(e){motorFallo(e)}return r}}
 function lnDibujar(b){ctx.save();
@@ -25094,7 +25123,7 @@ function lnQuieta(){if(!c16Vis(LNX0,c16y(36)*T,LNX1-LNX0,LNFL-c16y(36)*T+2*T))re
     ctx.globalCompositeOperation='lighter';const lx=SM_J_L.px*T,ly=SM_J_L.py*T,g=ctx.createRadialGradient(lx,ly,6,lx,ly,15*T);g.addColorStop(0,'rgba(255,232,180,.3)');g.addColorStop(1,'rgba(255,200,140,0)');
     ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(lx,ly);ctx.lineTo(lx-16*T,LNFL+T);ctx.lineTo(lx+16*T,LNFL+T);ctx.closePath();ctx.fill();ctx.globalCompositeOperation='source-over';smDibSala(SM_J)}
   ctx.restore()}
-{const f0=drawEnemies;drawEnemies=function(){const r=f0.apply(this,arguments);try{if(!(boss&&boss.kind==='linternista'))lnQuieta()}catch(e){motorFallo(e)}return r}}
+enCapa('enemigos','c16_capitulo#7',function(){try{if(!(boss&&boss.kind==='linternista'))lnQuieta()}catch(e){motorFallo(e)}},(++GANCHO_N));
 /* ---------- Capítulo XVII: El Obrador de los Dobles ----------
    Los pedidos seguían bajando por el tubo, más abajo del teatro. Al final había un obrador de cera. Allí la Ceroplasta
    vaciaba dobles de las apagadas: les sacaba la cara en un molde de escayola mientras dormían y, cuando se apagaban,
@@ -25255,16 +25284,16 @@ function c17Tick(dt){dbGolpes();dbTickMoldes(dt);dbTickDobles(dt);for(const l of
   if(!dest.f.c17_g2&&p.x/T<253.5&&p.y/T>1045&&p.y/T<1056)dest.f.c17_g2=1;
   if(!dest.f.c17_g3&&p.x/T<151.5&&p.y/T>1089&&p.y/T<1101)dest.f.c17_g3=1;
   for(const k of ['c17_g1','c17_g2','c17_g3','c17_g4'])if(dest.f[k]&&!dest.f[k+'c']){dest.f[k+'c']=1;dbAviso('c17_cuna','Calzada','La compuerta se queda abierta con una cuña de madera: ya puedes volver por aquí.',3.2)}}
-{const f0=step;step=function(dt){f0.apply(this,arguments);try{if(state==='play'&&!paused&&!(typeof talk!=='undefined'&&talk)&&(c17Aqui()||DB_DOBLES.length||DB_COMP.some(G=>G.k)))c17Tick(dt)}catch(e){motorFallo(e)}}}
+alPaso('c17_capitulo#1',function(dt){try{if(state==='play'&&!paused&&!(typeof talk!=='undefined'&&talk)&&(c17Aqui()||DB_DOBLES.length||DB_COMP.some(G=>G.k)))c17Tick(dt)}catch(e){motorFallo(e)}});
 {const f0=rest;rest=function(){const r=f0.apply(this,arguments);try{dbReinicia();C17_GOTAS.length=0;CQ_ALF.length=0;for(const l of c17Jug())l._alf=null}catch(e){motorFallo(e)}return r}}
 {const f0=respawn;respawn=function(){const r=f0.apply(this,arguments);try{dbReinicia();C17_GOTAS.length=0;CQ_ALF.length=0;for(const l of c17Jug())l._alf=null}catch(e){motorFallo(e)}return r}}
 
 /* --- la concha del apuntador: en la orilla este de El Escenario, una trampilla que se abre con ↓ --- */
-{const f0=step;step=function(dt){f0.apply(this,arguments);try{
+alPaso('c17_capitulo#2',function(dt){try{
   if(dest.f.c17_concha||!beaten.linternista||state!=='play'||talk)return;
   const cx=(p.x+p.w/2)/T;if(!(p.onG&&cx>249.6&&cx<252.4&&Math.abs((p.y+p.h)/T-993)<.3))return;
   if(!dest.f.c17_cvio){dest.f.c17_cvio=1;say('La concha del apuntador','Debajo del escenario hay una trampilla. ↓ para abrirla.',3.4)}
-  if(down.d){dest.f.c17_concha=1;snd('door');shake=Math.max(shake,4)}}catch(e){motorFallo(e)}}}
+  if(down.d){dest.f.c17_concha=1;snd('door');shake=Math.max(shake,4)}}catch(e){motorFallo(e)}});
 
 /* --- el dibujo --- */
 function dbDibFigura(x,y,w,h,f,col,alto){// una llama de cera, sin llama: la mecha cortada
@@ -25334,7 +25363,7 @@ function c17Dibujar(){if(!c17Vis(C17.x0*T,C17.y0*T,(C17.x1-C17.x0)*T,(C17.y1-C17
     ctx.fillStyle='#eae4d8';ctx.beginPath();ctx.ellipse(0,0,9,12,0,0,TAU);ctx.fill();ctx.strokeStyle='#9a9284';ctx.lineWidth=1;ctx.stroke();
     ctx.strokeStyle='#7a7264';ctx.beginPath();ctx.moveTo(-5,-2);ctx.lineTo(-2,-2);ctx.moveTo(2,-2);ctx.lineTo(5,-2);ctx.moveTo(-3,5);ctx.quadraticCurveTo(0,7,3,5);ctx.stroke();ctx.restore()}
   ctx.restore()}
-{const f0=drawEnemies;drawEnemies=function(){try{c17Dibujar()}catch(e){motorFallo(e)}return f0.apply(this,arguments)}}
+enCapa('escenario','c17_capitulo#3',function(){try{c17Dibujar()}catch(e){motorFallo(e)}},-(++GANCHO_N));
 
 const C17_MIS=capitulo({
   id:'c17',nivel:4,H0:1144,
@@ -25577,7 +25606,7 @@ function cqElegir(b,f2,blanco){const dif=cqDf(),sp=c17Spd();
     // hileras de alfileres cada casilla y media, con dos huecos de tres casillas
     const cols=[];const h1=211+Math.random()*12,h2=228+Math.random()*12;for(let x=210.5;x<245;x+=1.5)if(Math.abs(x-h1)>1.6&&Math.abs(x-h2)>1.6)cols.push(x*T);
     b.lluvia={cols};sfx(1500,.3,'triangle',.02,1900)}}
-{const f0=clampCam;clampCam=function(){f0.apply(this,arguments);if(boss&&boss.alive&&boss.kind==='ceroplasta')cam.y=Math.min(H*T-VH,CQFL-VH+3*T)}}
+alaCamara('c17_capitulo#4',function(){if(boss&&boss.alive&&boss.kind==='ceroplasta')cam.y=Math.min(H*T-VH,CQFL-VH+3*T)});
 function cqDibHorno(){const X=244*T,Y=CQFL-3.2*T,on=cqHorno();ctx.save();
   // el horno de recocer, en la pared del este, sobre la losa
   ctx.fillStyle='#4a2a1c';ctx.fillRect(X-2.6*T,Y-.6*T,2.6*T,2.2*T);ctx.strokeStyle='#2a160c';ctx.lineWidth=2;for(let j=0;j<3;j++)for(let i=0;i<4;i++)ctx.strokeRect(X-2.6*T+i*.65*T+(j%2)*10,Y-.6*T+j*.7*T,.65*T,.7*T);
@@ -25631,7 +25660,7 @@ function cqDibujar(b){ctx.save();cqDibHorno();
   else{ctx.moveTo(14,-28+bal);ctx.lineTo(19,-14+bal);ctx.stroke()}
   ctx.restore();ctx.restore()}
 // fuera del combate se ve el horno (frío) en la pared del taller
-{const f0=drawEnemies;drawEnemies=function(){const r=f0.apply(this,arguments);try{if(!(boss&&boss.kind==='ceroplasta')&&c17Vis(CQX0,CQTE,CQX1-CQX0,CQFL-CQTE))cqDibHorno()}catch(e){motorFallo(e)}return r}}
+enCapa('enemigos','c17_capitulo#5',function(){try{if(!(boss&&boss.kind==='ceroplasta')&&c17Vis(CQX0,CQTE,CQX1-CQX0,CQFL-CQTE))cqDibHorno()}catch(e){motorFallo(e)}},(++GANCHO_N));
 /* ---------- Capítulo XVIII: El Dormidero ----------
    La Ceroplasta no subía los dobles: venían a buscarlos de más abajo, de noche, en carretillas que no hacían ruido.
    Debajo de La Antesala del Vaciado hay una rampa forrada de fieltro, y al fondo, el Dormidero. Las de la lista no
@@ -25751,7 +25780,7 @@ function c18Tick(dt){suTick(dt);
   // al vencer a la Adormidera, repisas para subir por el atajo
   if(beaten.adormidera&&typeof capCelda==='function')for(const[x,y]of C18_ATAJO)for(let i=0;i<2;i++)if(get(x+i,y)===0)capCelda(x+i,y,3)}
 const C18_ATAJO=[[198,1209],[196,1206],[198,1203],[196,1200],[198,1197],[196,1194],[198,1191],[196,1188],[198,1185],[196,1182]];
-{const f0=step;step=function(dt){f0.apply(this,arguments);try{if(state==='play'&&!paused&&!(typeof talk!=='undefined'&&talk)&&(c18Aqui()||SU.dorm||(boss&&boss.kind==='adormidera')))c18Tick(dt)}catch(e){motorFallo(e)}}}
+alPaso('c18_capitulo#1',function(dt){try{if(state==='play'&&!paused&&!(typeof talk!=='undefined'&&talk)&&(c18Aqui()||SU.dorm||(boss&&boss.kind==='adormidera')))c18Tick(dt)}catch(e){motorFallo(e)}});
 {const f0=rest;rest=function(){const r=f0.apply(this,arguments);try{suReinicia()}catch(e){motorFallo(e)}return r}}
 {const f0=respawn;respawn=function(){const r=f0.apply(this,arguments);try{suReinicia()}catch(e){motorFallo(e)}return r}}
 // dormida, todo se tiñe de lila y se oye bajito
@@ -25867,7 +25896,7 @@ function c18Dibujar(){if(!c18Vis(C18.x0*T,C18.y0*T,(C18.x1-C18.x0)*T,(C18.y1-C18
   // dormida, a cada llama le salen zetas
   if(SU.dorm)for(const l of c18Jug()){const t=(time*.7+(l===p?0:.5))%1;ctx.fillStyle=`rgba(220,210,255,${1-t})`;ctx.font='bold 12px sans-serif';ctx.fillText('z',l.x+l.w+t*10,l.y-6-t*22)}
   ctx.restore()}
-{const f0=drawEnemies;drawEnemies=function(){try{c18Dibujar()}catch(e){motorFallo(e)}return f0.apply(this,arguments)}}
+enCapa('escenario','c18_capitulo#2',function(){try{c18Dibujar()}catch(e){motorFallo(e)}},-(++GANCHO_N));
 
 const C18_MIS=capitulo({
   id:'c18',nivel:4.2,H0:1218,
@@ -26131,7 +26160,7 @@ function adElegir(b,f2){const dif=adDf(),sp=c18Spd();
   else if(el==='ovejas'){b.st='ovejas_av';b.k=[.9,.8,.7][dif]/sp;b.ovLado=Math.random()<.5?-1:1;say('La Adormidera','Contemos ovejitas…',1.4)}
   else if(el==='manta'){const J=c18Jug(),iz=J.filter(l=>l.x+l.w/2<ADX).length,de=J.length-iz,lado=iz>=de?-1:1;
     b.manta={st:'av',x0:lado<0?AD_X0:ADX+T*.5,x1:lado<0?ADX-T*.5:AD_X1,y:1196*T};b.st='manta_av';b.k=[1,.9,.8][dif]/sp;sfx(150,.5,'sine',.03,110)}}
-{const f0=clampCam;clampCam=function(){f0.apply(this,arguments);if(boss&&boss.alive&&boss.kind==='adormidera')cam.y=Math.min(H*T-VH,AD_FL+1.2*T-VH)}}
+alaCamara('c18_capitulo#3',function(){if(boss&&boss.alive&&boss.kind==='adormidera')cam.y=Math.min(H*T-VH,AD_FL+1.2*T-VH)});
 function adDibujar(b){ctx.save();
   if(b.despCae>0){const u=1-b.despCae/1.2,X=ADX+14+u*40,Y=ADFL-30+Math.min(1,u*1.6)*(AD_FL-ADFL+18)-Math.sin(Math.min(1,u*1.6)*Math.PI)*30;
     ctx.save();ctx.translate(X,Y);ctx.rotate(u*9);ctx.fillStyle='#c8a050';ctx.beginPath();ctx.arc(0,0,8,0,TAU);ctx.fill();ctx.fillStyle='#fff6e0';ctx.beginPath();ctx.arc(0,0,5.5,0,TAU);ctx.fill();
@@ -26314,7 +26343,7 @@ function c19Objetos(dt){const J=c19Jug();
         snd('chime');burst(N.x*T+T/2,N.y*T+8,'#f0d8a0',16,160);say(N.t,'Dentro: '+N.o+'. '+(c19Nb()>=3?'Ya tienes las tres cosas.':'Van '+c19Nb()+' de 3.'),3.6)}}}
   for(const C of CAMP){C.son=Math.max(0,(C.son||0)-dt);C.cd=Math.max(0,(C.cd||0)-dt)}}
 function c19Tick(dt){buTick(dt);puTick(dt);c19Objetos(dt)}
-{const f0=step;step=function(dt){f0.apply(this,arguments);try{if(state==='play'&&!paused&&!(typeof talk!=='undefined'&&talk)&&(c19Aqui()||(boss&&boss.kind==='ropavejero')))c19Tick(dt)}catch(e){if(!window._c19e){window._c19e=1;console.error(e)}}}}
+alPaso('c19_capitulo#1',function(dt){try{if(state==='play'&&!paused&&!(typeof talk!=='undefined'&&talk)&&(c19Aqui()||(boss&&boss.kind==='ropavejero')))c19Tick(dt)}catch(e){if(!window._c19e){window._c19e=1;console.error(e)}}});
 // al cargar partida o empezar, los bultos se colocan donde estaban
 {const f0=rest;rest=function(){const r=f0.apply(this,arguments);try{buSync()}catch(e){motorFallo(e)}return r}}
 
@@ -26366,7 +26395,7 @@ function c19Dibujar(){if(!(cam.y/T>1180&&cam.y/T<1320&&cam.x/T>60))return;ctx.sa
     if(!ab){ctx.globalCompositeOperation='lighter';glow(X+16,Y+16,24,'#ffd890',.12+.06*Math.sin(time*3+N.x));ctx.globalCompositeOperation='source-over'}}
   for(const B of BU)buDib(B);
   ctx.restore()}
-{const f0=drawEnemies;drawEnemies=function(){try{c19Dibujar()}catch(e){motorFallo(e)}return f0.apply(this,arguments)}}
+enCapa('escenario','c19_capitulo#2',function(){try{c19Dibujar()}catch(e){motorFallo(e)}},-(++GANCHO_N));
 
 /* ---------- el capítulo ---------- */
 const C19_MIS=capitulo({
@@ -26587,7 +26616,7 @@ capJefe('ropavejero',{
 // los bultos de las estanterías al empezar cada combate
 const RV_EST=[['e1',174,1290],['e2',177,1290],['e3',224,1290],['e4',227,1290]];
 function rvPrepara(){for(const[id,x,y]of RV_EST){if(BU.find(q=>q.id===id))continue;if(buLibre(x,y,null))buNuevo(id,'baul',x,y,'sub',1).vida=1e9}}
-{const f0=step;step=function(dt){f0.apply(this,arguments);try{if(state==='play'&&!beaten.ropavejero&&c19Aqui()&&zone==='La Sala de Subastas'&&!(boss&&boss.alive))rvPrepara()}catch(e){motorFallo(e)}}}
+alPaso('c19_capitulo#3',function(dt){try{if(state==='play'&&!beaten.ropavejero&&c19Aqui()&&zone==='La Sala de Subastas'&&!(boss&&boss.alive))rvPrepara()}catch(e){motorFallo(e)}});
 function rvElegir(b,f2,l){const dif=rvDf(),sp=c19Spd(),dx=l.x+l.w/2-b.mx;
   const op=[['subasta',[.3,.4,.45][dif]],['saco',Math.abs(dx)<4*T?.4:.08],['gancho',Math.abs(dx)<4.4*T&&Math.abs(dx)>1.6*T?.35:.05]];
   // si estás en una estantería, el saco y el gancho no llegan: subasta
@@ -26607,7 +26636,7 @@ function rvElegir(b,f2,l){const dif=rvDf(),sp=c19Spd(),dx=l.x+l.w/2-b.mx;
     say('El Ropavejero',n>2?'¡Lotes uno, dos y tres!':'¡Lote uno! ¡Lote dos!',1.2)}
   else if(el==='saco'){b.st='saco_av';b.k=[.62,.54,.46][dif]/sp;sfx(180,.3,'sine',.02,140)}
   else{b.st='gan_av';b.gl=l;b.k=[.6,.52,.44][dif]/sp;sfx(500,.2,'triangle',.02,700)}}
-{const f0=clampCam;clampCam=function(){f0.apply(this,arguments);if(boss&&boss.alive&&boss.kind==='ropavejero')cam.y=Math.min(H*T-VH,RV_FL+2.6*T-VH)}}
+alaCamara('c19_capitulo#4',function(){if(boss&&boss.alive&&boss.kind==='ropavejero')cam.y=Math.min(H*T-VH,RV_FL+2.6*T-VH)});
 function rvDibujar(b){ctx.save();
   // las sombras de los lotes que van a caer, con su número
   for(const L of RV_LO){const X=L.x*T,FY=L.fy*T;if(L.t<L.av){const a=.25+.25*Math.sin(time*18);ctx.fillStyle=`rgba(20,10,5,${a+.2})`;ctx.beginPath();ctx.ellipse(X+T/2,FY-2,T*.6,5,0,0,TAU);ctx.fill();
@@ -26917,7 +26946,7 @@ capJefe('sindestino',{
   dibujar(b){sdDibujar(b)}
 });
 // en el combate, la cámara sube: el nombre del jefe no tapa el suelo de la sala
-{const f0=clampCam;clampCam=function(){f0.apply(this,arguments);if(boss&&boss.alive&&boss.kind==='sindestino')cam.y=Math.min(H*T-VH,sdSuelo()-440)}}
+alaCamara('h_pavesa_1#1',function(){if(boss&&boss.alive&&boss.kind==='sindestino')cam.y=Math.min(H*T-VH,sdSuelo()-440)});
 function sdSimbolo(f,x,y,s,col){ctx.save();ctx.translate(x,y);ctx.scale(s,s);ctx.fillStyle=col;ctx.strokeStyle=col;ctx.lineWidth=1.6;
   if(f===0){ctx.beginPath();ctx.moveTo(0,-6);ctx.quadraticCurveTo(5,1,0,5);ctx.quadraticCurveTo(-5,1,0,-6);ctx.fill()}            // la gota de la Cera
   else if(f===1){ctx.beginPath();ctx.moveTo(0,-8);ctx.quadraticCurveTo(4,-1,2,5);ctx.lineTo(-2,5);ctx.quadraticCurveTo(-4,-1,0,-8);ctx.fill()}   // la llama alta del Faro
@@ -26997,7 +27026,7 @@ function rpTallar(){const antes=map.slice();
   RP_CEL.length=0;const ya=new Set();
   for(let i=0;i<map.length;i++)if(map[i]!==antes[i]){RP_CEL.push(i,antes[i]);ya.add(i)}
   for(const D of RP_P){const[x,y,w,h]=D.r;for(let j=y;j<y+h;j++)for(let i=x;i<x+w;i++){const n=j*W+i;if(!ya.has(n)){RP_CEL.push(n,antes[n]);ya.add(n)}}}}
-{const f0=buildMap;buildMap=function(){f0.apply(this,arguments);try{rpTallar()}catch(e){console.error(e)}chunks.clear();chunkLights.clear()}}
+alConstruir('h_pavesa_1b_reparto#1',function(){try{rpTallar()}catch(e){console.error(e)}chunks.clear();chunkLights.clear()});
 const rpTapar=f0=>function(){const L=RP_CEL,ahora=[];for(let j=0;j<L.length;j+=2){ahora.push(map[L[j]]);map[L[j]]=L[j+1]}
   try{return f0.apply(this,arguments)}finally{for(let j=0;j<L.length;j+=2)map[L[j]]=ahora[j/2]}};
 if(typeof ocultosCrear==='function')ocultosCrear=rpTapar(ocultosCrear);
@@ -27098,8 +27127,8 @@ function rpDibujar(){if(cam.y>Y(38)*T||cam.y+VH<Y(4)*T||cam.x>136*T||cam.x+VW<98
 // al caer, la carta en el aire y el correo devuelto se deshacen (las placas se quedan como estaban)
 {const f0=respawn;respawn=function(){const r=f0.apply(this,arguments);try{for(const S of RP_S){S.st.cert=null;S.st.dev=[];S.st.cd=1.2}}catch(e){motorFallo(e)}return r}}
 setTimeout(()=>{
-  {const f0=step;step=function(dt){const r=f0.apply(this,arguments);if(state==='play'&&!paused&&!mapOpen)try{rpPaso(dt)}catch(e){console.error(e)}return r}}
-  {const f0=drawEnemies;drawEnemies=function(){try{rpDibujar()}catch(e){console.error(e)}return f0.apply(this,arguments)}}
+  alPaso('h_pavesa_1b_reparto#2',function(dt){if(state==='play'&&!paused&&!mapOpen)try{rpPaso(dt)}catch(e){console.error(e)}});
+  enCapa('escenario','h_pavesa_1b_reparto#3',function(){try{rpDibujar()}catch(e){console.error(e)}},-(++GANCHO_N));
   const tema=(k,pal,mus)=>{PAL[k]=pal;PR[k]={};for(const c in pal)PR[k][c]=h2r(pal[c]);
     if(PR[k].dark&&PR[k].fog){const d=PR[k].dark,fg=PR[k].fog;PR[k].dark=[0,1,2].map(i=>Math.round(d[i]*.72+fg[i]*.28))}
     THEMES[k]=mus;if(typeof ZSIG!=='undefined')ZSIG[k]=ZSIG.raiz||ZSIG.umbral;if(typeof FAM_Z!=='undefined')FAM_Z[k]='nido'};
@@ -27400,7 +27429,7 @@ capJefe('glotona',{
   dibujar(b){glDibujar(b)}
 });
 // en el combate, la cámara sube: el nombre del jefe no tapa el suelo de la sala
-{const f0=clampCam;clampCam=function(){f0.apply(this,arguments);if(boss&&boss.alive&&boss.kind==='glotona')cam.y=Math.min(H*T-VH,glSuelo()-440)}}
+alaCamara('h_tea_1#1',function(){if(boss&&boss.alive&&boss.kind==='glotona')cam.y=Math.min(H*T-VH,glSuelo()-440)});
 // la baba resbala: en el suelo, sobre el rastro, la llama tarda en arrancar y en frenar
 function glResbala(l,dt){const b=boss;
   if(!b||!b.alive||b.dormido||b.kind!=='glotona'||state!=='play'||!l.onG||l.dash>0||l.kb>0){l._glV=null;return}
@@ -27741,8 +27770,8 @@ function cnlCerrarPaso(){if(pv2Es()&&!hiloViejo)return;for(let y=340;y<=344;y++)
 {const f0=loadGame;loadGame=function(){const r=f0.apply(this,arguments);try{cnlCerrarPaso();if(dest.f.rl_adios_pavesa==='hablando')dest.f.rl_adios_pavesa=1}catch(e){motorFallo(e)}return r}}
 // al empezar o cargar, sin puentes
 function cnlVelasLimpiar(){for(const v of cnlVelas){v.t=-1;v.ext=0;v.cd=0}}
-{const f0=buildMap;buildMap=function(){cnlVelasLimpiar();return f0.apply(this,arguments)}}
-{const f0=step;step=function(dt){const r=f0.apply(this,arguments);try{if(state==='play'&&!paused&&Math.abs(p.y/T-370)<70&&p.x/T<170)cnlVelasPaso(dt)}catch(e){motorFallo(e)}return r}}
+antesDeConstruir('j_pavesa_2#1',function(){cnlVelasLimpiar()});
+alPaso('j_pavesa_2#2',function(dt){try{if(state==='play'&&!paused&&Math.abs(p.y/T-370)<70&&p.x/T<170)cnlVelasPaso(dt)}catch(e){motorFallo(e)}});
 function cnlVelasDibujar(){
   for(const v of cnlVelas){const cx=v.x*T+T/2,fl=v.y*T;if(cx<cam.x-80||cx>cam.x+VW+80||fl<cam.y-80||fl>cam.y+VH+120)continue;
     ctx.save();
@@ -27764,17 +27793,17 @@ function cnlFosoDibujar(){const y=391*T;if(y<cam.y-40||y>cam.y+VH+40)return;ctx.
   for(let x=44;x<=98;x++){const X=x*T;if(X<cam.x-T||X>cam.x+VW+T)continue;ctx.fillStyle='#ff9a3a';ctx.fillRect(X,y+6,T,T-6);ctx.fillStyle='#ffd070';ctx.fillRect(X,y+6,T,4);
     const u=(time*.8+x*.37)%1;ctx.globalAlpha=1-u;ctx.strokeStyle='#ffe0a0';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(X+T/2+Math.sin(x)*8,y+4-u*14,2+u*3,0,TAU);ctx.stroke();ctx.globalAlpha=1}
   ctx.globalCompositeOperation='lighter';for(let x=48;x<=96;x+=8)glow(x*T,y,70,'#ff8030',.12);ctx.restore()}
-{const f0=drawEnemies;drawEnemies=function(){try{cnlFosoDibujar();cnlVelasDibujar()}catch(e){motorFallo(e)}return f0.apply(this,arguments)}}
+enCapa('escenario','j_pavesa_2#3',function(){try{cnlFosoDibujar();cnlVelasDibujar()}catch(e){motorFallo(e)}},-(++GANCHO_N));
 
 /* ---------- Tea acompaña a Pavesa por el Bajante del Lacre y se despide al llegar al pozo ---------- */
-{const f0=step;step=function(dt){const r=f0.apply(this,arguments);try{
+alPaso('j_pavesa_2#4',function(dt){try{
   if(state==='play'&&!paused&&!talk&&pv2Es()&&dest.f.rl_pavesa===1&&!dest.f.rl_adios_pavesa&&p.x/T<113&&p.y/T<346&&zone==='El Bajante del Lacre'){
     dest.f.rl_adios_pavesa='hablando';
     const lin=[['Tea','Hasta aquí.'],['Pavesa','¿Ya? ¡Pero si íbamos genial! Bueno, tú ibas genial. Yo iba hablando.'],
       ['Tea','Huele a cera de la tuya. Lo mío huele a tierra, y está al otro lado de la reja. Vuelvo.'],
       ['Pavesa','¿Nos volveremos a ver?'],['Tea','Las tres somos pocas. Seguro.']];
     rlCharla(lin,()=>{dest.f.rl_adios_pavesa=1;const s=iaDe('tea');if(s){const q=s.q;burst(q.x+q.w/2,q.y+q.h/2,'#ffb070',26,220,-60);snd('dash');iaDejar('tea')}
-      say('Tea se vuelve','Pavesa sigue sola hacia la Candelería',4);saveGame()})}}catch(e){motorFallo(e)}return r}}
+      say('Tea se vuelve','Pavesa sigue sola hacia la Candelería',4);saveGame()})}}catch(e){motorFallo(e)}});
 
 /* ---------- la Cortamechas: jefe mediano del capítulo II de Pavesa ----------
    Unas despabiladeras gigantes: las tijeras con cajita que recortaban y apagaban las mechas torcidas.
@@ -27937,7 +27966,7 @@ function dpCono(x,y){ctx.save();ctx.fillStyle='#5a5460';ctx.beginPath();ctx.move
   ctx.save();for(const s of[-1,1]){ctx.translate(0,0);ctx.fillStyle='#6a6a72';ctx.beginPath();ctx.moveTo(x+s*20,fl-4);ctx.lineTo(x+s*170,fl-2);ctx.lineTo(x+s*20,fl-12);ctx.closePath();ctx.fill();
     ctx.strokeStyle='#8a6a38';ctx.lineWidth=5;ctx.beginPath();ctx.ellipse(x-s*30,fl-10,18,8,0,0,TAU);ctx.stroke()}ctx.restore()}}catch(e){motorFallo(e)}return r}}
 // en la sala, el suelo (y lo que la Cortamechas raya en él) queda por encima de la barra del jefe
-{const f0=clampCam;clampCam=function(){f0.apply(this,arguments);if(boss&&boss.alive&&boss.kind==='despabiladera')cam.y=Math.min(H*T-VH,DPA.suelo*T-445)}}
+alaCamara('j_pavesa_2#5',function(){if(boss&&boss.alive&&boss.kind==='despabiladera')cam.y=Math.min(H*T-VH,DPA.suelo*T-445)});
 /* ---------- Pavesa II: una repisa más en el camino alto de la Candelería ----------
    El camino alto (opcional, hasta el nicho del cofre) tenía un salto de diez casillas entre la repisa de la x 78 y la de
    la x 64: sólo se pasaba con el doble salto y la embestida muy medidos. Ahora hay una repisa en medio (x 71–73, fila 367).
@@ -27946,7 +27975,7 @@ const CNR_CEL=[];
 function cnrTallar(){const antes=map.slice();
   plat(71,367,3);
   CNR_CEL.length=0;for(let i=0;i<map.length;i++)if(map[i]!==antes[i])CNR_CEL.push(i,antes[i])}
-{const f0=buildMap;buildMap=function(){f0.apply(this,arguments);try{cnrTallar()}catch(e){console.error(e)}chunks.clear();chunkLights.clear()}}
+alConstruir('j_pavesa_2b_repisa#1',function(){try{cnrTallar()}catch(e){console.error(e)}chunks.clear();chunkLights.clear()});
 const cnrTapar=f0=>function(){const L=CNR_CEL,ahora=[];for(let j=0;j<L.length;j+=2){ahora.push(map[L[j]]);map[L[j]]=L[j+1]}
   try{return f0.apply(this,arguments)}finally{for(let j=0;j<L.length;j+=2)map[L[j]]=ahora[j/2]}};
 if(typeof ocultosCrear==='function')ocultosCrear=cnrTapar(ocultosCrear);
@@ -28091,8 +28120,8 @@ function rzPaso(dt){
     while(s.ext<n){s.ext++;if(s.ext%2===0){const i=s.ext/2-1,y=s.fila-s.ext,c=i%2?[s.x,s.x+1]:[s.x-1,s.x];for(const x of c)if(get(x,y)===0){rzCelda(x,y,3);s.hojas.push([x,y])}}}
     if(s.que==='nudo'&&s.ext>=s.alto&&!dest.f.rz_nudo){dest.f.rz_nudo=1;shake=8;snd('break');burst(RZ_NUDO[0]*T,RZ_NUDO[1]*T,'#a8d070',30,260);saveGame()}}}
 function rzLimpiar(){for(const s of rzPlantas){s.ext=0;s.t=-1;s.hojas=[];s.estr=0}for(const v of rzVainas)v.t=0}
-{const f0=buildMap;buildMap=function(){rzLimpiar();return f0.apply(this,arguments)}}
-{const f0=step;step=function(dt){const r=f0.apply(this,arguments);try{if(state==='play'&&!paused&&p.y/T>338&&p.x/T>100)rzPaso(dt)}catch(e){motorFallo(e)}return r}}
+antesDeConstruir('j_tea_2#1',function(){rzLimpiar()});
+alPaso('j_tea_2#2',function(dt){try{if(state==='play'&&!paused&&p.y/T>338&&p.x/T>100)rzPaso(dt)}catch(e){motorFallo(e)}});
 // plantar: arriba, sobre la tierra blanda, con una semilla
 {const f0=interact;interact=function(){try{if(state==='play'&&!talk&&hit.u&&p._rzSem){const s=rzTierraDe(p);if(s){delete hit.u;p._rzSem=0;rzPlantar(s)}}}catch(e){motorFallo(e)}return f0.apply(this,arguments)}}
 function rzDibujar(){
@@ -28118,17 +28147,17 @@ function rzDibujar(){
   for(const q of(typeof jugadores==='function'?jugadores():[p])){if(!q||!q._rzSem)continue;const x=q.x+q.w/2,y=q.y-12+Math.sin(time*4)*2;
     ctx.fillStyle='#c8f080';ctx.beginPath();ctx.ellipse(x,y,4,6,.3,0,TAU);ctx.fill();ctx.globalCompositeOperation='lighter';glow(x,y,16,'#c8f080',.3);ctx.globalCompositeOperation='source-over'}
   if(p._rzSem&&state==='play'){const s=rzTierraDe(p);if(s)prompts.push([(s.x+.5)*T,(s.fila-2.6)*T,'↑  plantar'])}}
-{const f0=drawEnemies;drawEnemies=function(){try{if(Math.abs(cam.y/T-450)<80)rzDibujar()}catch(e){motorFallo(e)}return f0.apply(this,arguments)}}
+enCapa('escenario','j_tea_2#3',function(){try{if(Math.abs(cam.y/T-450)<80)rzDibujar()}catch(e){motorFallo(e)}},-(++GANCHO_N));
 
 /* ---------- Pavesa acompaña a Tea por la Galería de las Raíces y se despide en el pozo ---------- */
-{const f0=step;step=function(dt){const r=f0.apply(this,arguments);try{
+alPaso('j_tea_2#4',function(dt){try{
   if(state==='play'&&!paused&&!talk&&te2Es()&&dest.f.rl_tea===1&&!dest.f.rl_adios_tea&&p.x/T>292&&p.y/T<346&&zone==='La Galería de las Raíces'){
     dest.f.rl_adios_tea='hablando';
     const lin=[['Pavesa','¡Uf! ¿Ahí abajo? Eso es un agujero. Un agujero muy, muy hondo.'],['Tea','Huele a raíz vieja. Es lo mío.'],
       ['Pavesa','Pues lo mío es el aire. Y las cartas. Y hablar. Me vuelvo antes de que me entre tierra en la mecha.'],
       ['Pavesa','¡No te caigas! Bueno, sí, cáete, pero con cuidado.'],['Tea','Vete ya. …Y gracias.']];
     rlCharla(lin,()=>{dest.f.rl_adios_tea=1;const s=iaDe('pavesa');if(s){const q=s.q;burst(q.x+q.w/2,q.y+q.h/2,'#ffd070',26,220,-60);snd('dash');iaDejar('pavesa')}
-      say('Pavesa se vuelve','Tea baja sola por el Pozo de la Raíz',4);saveGame()})}}catch(e){motorFallo(e)}return r}}
+      say('Pavesa se vuelve','Tea baja sola por el Pozo de la Raíz',4);saveGame()})}}catch(e){motorFallo(e)}});
 
 /* ---------- el Rizoma: jefe mediano del capítulo II de Tea ----------
    Un tubérculo enorme que cuelga del techo de la Bóveda y se arrastra por una raíz madre de un lado a otro.
@@ -28299,7 +28328,7 @@ function rzJefeDibujar(b){const fl=RZA.suelo*T,top=RZA.techo*T;ctx.save();
   ctx.save();ctx.fillStyle='#5a3e22';ctx.beginPath();ctx.ellipse(x-30,fl-14,40,16,-.2,0,TAU);ctx.fill();ctx.beginPath();ctx.ellipse(x+34,fl-12,36,14,.25,0,TAU);ctx.fill();
   ctx.fillStyle='#d8cca8';ctx.beginPath();ctx.ellipse(x-30,fl-22,30,6,-.2,0,TAU);ctx.fill();ctx.restore()}}catch(e){motorFallo(e)}return r}}
 // en el combate, la cámara sube: el nombre del jefe no tapa el suelo de la Bóveda
-{const f0=clampCam;clampCam=function(){f0.apply(this,arguments);if(boss&&boss.alive&&boss.kind==='rizoma')cam.y=Math.min(H*T-VH,RZA.suelo*T-445)}}
+alaCamara('j_tea_2#5',function(){if(boss&&boss.alive&&boss.kind==='rizoma')cam.y=Math.min(H*T-VH,RZA.suelo*T-445)});
 // cambiar una casilla en pleno juego y que se vuelva a pintar (lo usan los capítulos de Pavesa y Tea)
 function capCelda(x,y,v){if(get(x,y)===v)return;set(x,y,v);for(const dx of[-1,0,1])for(const dy of[-1,0,1]){const k=Math.floor((x+dx*2)/CH)+','+Math.floor((y+dy*2)/CH);chunks.delete(k);if(chunkLights.delete)chunkLights.delete(k)}mapDirty=true}
 /* ---------- las bajadas: de los capítulos II de Pavesa y Tea a sus capítulos de más abajo ----------
@@ -28323,7 +28352,7 @@ function bajTick(dt){
     for(const q of bajLlamas()){q.vx=0;if(!E.hecho)q.vy=Math.min(q.vy,0)}
     if(E.t>=1){bajEsc=null;if(E.B.aviso&&!dest.f['baj_'+E.B.id]){dest.f['baj_'+E.B.id]=1;say(E.B.aviso[0],E.B.aviso[1],5)}}
     return}}
-{const f0=step;step=function(dt){f0.apply(this,arguments);try{if(state==='play')bajTick(dt)}catch(e){motorFallo(e)}}}
+alPaso('k_bajadas#1',function(dt){try{if(state==='play')bajTick(dt)}catch(e){motorFallo(e)}});
 {const f0=interact;interact=function(){try{if(state==='play'&&!talk&&!bajEsc&&hit.u&&!(boss&&boss.alive)){
       const B=BAJ.find(b=>b.abierta()&&bajCerca(b,p));
       if(B){delete hit.u;bajEsc={B,t:0};snd(B.son||'door');return}}}catch(e){motorFallo(e)}
@@ -28333,7 +28362,7 @@ function bajDibujar(){for(const B of BAJ){if(!B.abierta())continue;const X=(B.x+
     if(X<cam.x-120||X>cam.x+VW+120||Y<cam.y-200||Y>cam.y+VH+120)continue;
     try{B.dib&&B.dib(X,Y,B)}catch(e){motorFallo(e)}
     if(state==='play'&&!bajEsc&&bajCerca(B,p))prompts.push([X,Y-2.6*T,'↑  '+B.texto])}}
-{const f0=drawEnemies;drawEnemies=function(){try{bajDibujar()}catch(e){motorFallo(e)}return f0.apply(this,arguments)}}
+enCapa('escenario','k_bajadas#2',function(){try{bajDibujar()}catch(e){motorFallo(e)}},-(++GANCHO_N));
 {const f0=drawAmbiente;drawAmbiente=function(){f0.apply(this,arguments);if(!bajEsc)return;const t=bajEsc.t,a=t<.45?t/.45:Math.max(0,1-(t-.45)/.55);
   ctx.fillStyle=`rgba(4,3,3,${Math.min(1,a)})`;ctx.fillRect(0,0,VW,VH)}}
 // dibujos de serie
@@ -28484,8 +28513,8 @@ function c20NudosPaso(){for(const N of NU20){if(dest.f['c20_n'+N.k])continue;con
 function c20Paso(dt){mxPaso(dt);c20SellosPaso();c20NudosPaso();
   if(!dest.f.c20_cai&&p.x/T>134&&p.y/T>1425&&p.y/T<1442&&p.x/T<160)dest.f.c20_cai=1;
   if(((c20Paso.t=(c20Paso.t||0)+dt))>1){c20Paso.t=0;c20Sellos()}}
-{const f0=buildMap;buildMap=function(){const r=f0.apply(this,arguments);try{mxIni();if(typeof dcLimpia==='function')dcLimpia()}catch(e){motorFallo(e)}return r}}
-{const f0=step;step=function(dt){const r=f0.apply(this,arguments);try{if(state==='play'&&!paused&&(c20Aqui()||(boss&&boss.kind==='desmechador')))c20Paso(dt)}catch(e){if(!window._c20e){window._c20e=1;console.error(e)}}return r}}
+alConstruir('k_c20_capitulo#1',function(){try{mxIni();if(typeof dcLimpia==='function')dcLimpia()}catch(e){motorFallo(e)}});
+alPaso('k_c20_capitulo#2',function(dt){try{if(state==='play'&&!paused&&(c20Aqui()||(boss&&boss.kind==='desmechador')))c20Paso(dt)}catch(e){if(!window._c20e){window._c20e=1;console.error(e)}}});
 {const f0=safeGround;safeGround=function(){const r=f0.apply(this,arguments);if(!r)return r;if(p._mx||p._nata)return false;return r}}
 
 /* --- el dibujo --- */
@@ -28806,8 +28835,8 @@ function dcDibujar(b){ctx.save();const FL=DCA.suelo*T;dcDibNatas();
   ctx.restore();
   // el sebo de la Cuba le tapa de cintura abajo
   ctx.fillStyle='#e0862a';ctx.fillRect(X-44,FL-2,88,8);ctx.globalCompositeOperation='lighter';glow(X,FL,50,'#ff9a3c',.22);ctx.restore()}
-{const f0=clampCam;clampCam=function(){f0.apply(this,arguments);if(boss&&boss.alive&&boss.kind==='desmechador'){cam.y=Math.min(H*T-VH,(DCA.suelo+3)*T-VH);
-    const pc=p.x+p.w/2,bx=boss.mx,t=Math.max(pc-VW+3*T,Math.min(pc-3*T,(pc+bx)/2-VW/2)),c=Math.max(0,Math.min(W*T-VW,t));boss._cx=boss._cx==null?cam.x:boss._cx+(c-boss._cx)*.07;cam.x=boss._cx}}}
+alaCamara('k_c20_capitulo#3',function(){if(boss&&boss.alive&&boss.kind==='desmechador'){cam.y=Math.min(H*T-VH,(DCA.suelo+3)*T-VH);
+    const pc=p.x+p.w/2,bx=boss.mx,t=Math.max(pc-VW+3*T,Math.min(pc-3*T,(pc+bx)/2-VW/2)),c=Math.max(0,Math.min(W*T-VW,t));boss._cx=boss._cx==null?cam.x:boss._cx+(c-boss._cx)*.07;cam.x=boss._cx}});
 /* ---------- Historia de Pavesa · Capítulo III: La Vía del Lampadario ----------
    Desde el Cuarto del Farolero, Moco abre la trampilla del candelero grande y Pavesa baja por su cadena a la Vía del
    Lampadario: el camino por donde el Faro mandaba el fuego hacia abajo, de una vez, a toda la nación. No se llevaba en
@@ -28909,9 +28938,9 @@ function pv3Grillos(m,dt){
     if(g.vy>0&&pv3GrSolido(g.x,g.y)){g.y=Math.floor(g.y/T)*T;g.vy=0;g.suelo=1;g.t=0}
     if(g.vy<0&&pv3GrSolido(g.x,g.y-14))g.vy=0}
   m.grillos=m.grillos.filter(g=>!(g.muerto>.5)&&!(g.huye>2.5))}
-{const f0=step;step=function(dt){const r=f0.apply(this,arguments);try{if(state==='play'&&!paused&&p.y/T>556&&p.x/T<146)pv3Paso(dt)}catch(e){motorFallo(e)}return r}}
+alPaso('k_pavesa_3#1',function(dt){try{if(state==='play'&&!paused&&p.y/T>556&&p.x/T<146)pv3Paso(dt)}catch(e){motorFallo(e)}});
 function pv3Limpiar(){for(const m of pv3M){m.s=-1;m.cortes=[];m.grillos=[];m.abre=0;m.cd=0}}
-{const f0=buildMap;buildMap=function(){pv3Limpiar();return f0.apply(this,arguments)}}
+antesDeConstruir('k_pavesa_3#2',function(){pv3Limpiar()});
 function pv3Dibujar(){
   for(const m of pv3M){const[yx,yy]=m.y,X=(yx+.5)*T,Y=yy*T;if(X<cam.x-VW&&X>cam.x+2*VW)continue;
     const vis=(x,y)=>x>cam.x-60&&x<cam.x+VW+60&&y>cam.y-60&&y<cam.y+VH+60;
@@ -28944,7 +28973,7 @@ function pv3Dibujar(){
       ctx.beginPath();ctx.moveTo(g.x+g.face*10,g.y-11);ctx.lineTo(g.x+g.face*20,g.y-20+Math.sin(g.sp*9)*3);ctx.stroke();
       if(g.st==='roe'){ctx.fillStyle='#ffd070';ctx.fillRect(g.x-1,g.y-16,2,2)}ctx.globalAlpha=1}
     ctx.restore()}}
-{const f0=drawEnemies;drawEnemies=function(){try{if(Math.abs(cam.y/T-600)<60)pv3Dibujar()}catch(e){motorFallo(e)}return f0.apply(this,arguments)}}
+enCapa('escenario','k_pavesa_3#3',function(){try{if(Math.abs(cam.y/T-600)<60)pv3Dibujar()}catch(e){motorFallo(e)}},-(++GANCHO_N));
 
 /* ---------- el capítulo ---------- */
 capitulo({
@@ -29260,7 +29289,7 @@ function yqCaja(b){const ks=b.w/70,f=b.face||1,W=70,Hb=b.h/ks,ch=b.st==='chamusc
   if(ch||mu){ctx.fillStyle='rgba(40,34,30,.5)';for(let i=0;i<6;i++){const u=(time*.5+i/6)%1;ctx.globalAlpha=.6*(1-u);ctx.beginPath();ctx.arc(Math.sin(i*1.9+time*.7)*10,top-6-u*(mu?110:60),6+u*16,0,TAU);ctx.fill()}ctx.globalAlpha=1}
   ctx.filter='none';ctx.restore()}
 // en el Polvorín, la cámara baja un poco para que se vea el suelo con sus mechas
-{const f0=clampCam;clampCam=function(){f0.apply(this,arguments);if(boss&&boss.alive&&boss.kind==='yesquera')cam.y=Math.min(H*T-VH,YQA.suelo*T-430)}}
+alaCamara('k_pavesa_3#4',function(){if(boss&&boss.alive&&boss.kind==='yesquera')cam.y=Math.min(H*T-VH,YQA.suelo*T-430)});
 /* ---------- Historia de Pavesa · Capítulo IV: Los Globos de Sebo ----------
    Desde el Polvorín, la Vía sigue hacia abajo por una cuerda de globo; Pavesa baja al Secadero: donde el Faro hacía
    sus globos de aviso. Papel de seda, un cabo de sebo encendido debajo, y arriba: subían por los pozos y llevaban la
@@ -29357,9 +29386,9 @@ function pv4Polillas(dt){
 function pv4Paso(dt){pv4Globos(dt);pv4Polillas(dt);
   // fuera de la Cúpula, una polilla posada en un globo de la pelea se va
   if(!(boss&&boss.alive&&boss.kind==='abanicador'))for(const m of pv4Pol)if(m.g&&m.g.cu){m.g=null;m.st='vuela'}}
-{const f0=step;step=function(dt){const r=f0.apply(this,arguments);try{if(state==='play'&&!paused&&pv4Aqui(p))pv4Paso(dt)}catch(e){console.error(e)}return r}}
+alPaso('k_pavesa_4#1',function(dt){try{if(state==='play'&&!paused&&pv4Aqui(p))pv4Paso(dt)}catch(e){console.error(e)}});
 function pv4Limpiar(){for(const g of PV4_G){g.y=g.r*T;g.h=0;g.vy=0;g.pol=0;g.frio=0;g.roto=0}pv4Pol=[];try{for(const q of pv4Llamas())q._g=null}catch(e){motorFallo(e)}}
-{const f0=buildMap;buildMap=function(){pv4Limpiar();return f0.apply(this,arguments)}}
+antesDeConstruir('k_pavesa_4#2',function(){pv4Limpiar()});
 
 function pv4DibGlobo(g){const X=g.x*T,Y=g.y,S=pv4Seda(g),h=g.h,cx=S.x+S.w/2,cy=S.y+S.h/2;
   // cuerdas
@@ -29385,7 +29414,7 @@ function pv4Dibujar(){const vis=(x,y)=>x>cam.x-140&&x<cam.x+VW+140&&y>cam.y-200&
     ctx.fillStyle='#8a8478';for(const s of[-1,1]){ctx.save();ctx.translate(m.x,m.y);ctx.scale(s,1);ctx.rotate(a*(m.st==='posada'?.3:1));ctx.beginPath();ctx.ellipse(8,-2,10,6,-.4,0,TAU);ctx.fill();ctx.fillStyle='#4a463e';ctx.beginPath();ctx.arc(9,-3,2.5,0,TAU);ctx.fill();ctx.fillStyle='#8a8478';ctx.restore()}
     ctx.fillStyle='#5a564c';ctx.beginPath();ctx.ellipse(m.x,m.y,4,7,0,0,TAU);ctx.fill();ctx.globalAlpha=1}
   ctx.restore()}
-{const f0=drawEnemies;drawEnemies=function(){try{if(cam.y/T>780&&cam.x/T<160)pv4Dibujar()}catch(e){motorFallo(e)}return f0.apply(this,arguments)}}
+enCapa('escenario','k_pavesa_4#3',function(){try{if(cam.y/T>780&&cam.x/T<160)pv4Dibujar()}catch(e){motorFallo(e)}},-(++GANCHO_N));
 
 /* ---------- el capítulo ---------- */
 capitulo({
@@ -29616,7 +29645,7 @@ function abaDibujar(b){const fl=ABA.suelo*T,cx=abaCX(b),cy=b.cl*T;ctx.save();
     ctx.globalCompositeOperation='lighter';glow(0,0,36,'#c8e0ff',.25+.15*Math.sin(time*8));ctx.globalCompositeOperation='source-over'}
   ctx.restore()}
 // en la Cúpula, la cámara se queda con el suelo abajo, para que se vea el abanico y los globos
-{const f0=clampCam;clampCam=function(){f0.apply(this,arguments);if(boss&&boss.alive&&boss.kind==='abanicador')cam.y=Math.min(H*T-VH,(ABA.suelo+2.2)*T-VH)}}
+alaCamara('k_pavesa_4#4',function(){if(boss&&boss.alive&&boss.kind==='abanicador')cam.y=Math.min(H*T-VH,(ABA.suelo+2.2)*T-VH)});
 /* ---------- Historia de Pavesa · Capítulo V: La Imprenta de Avisos ----------
    Desde el Taller de Calada, un tubo de avisos baja a la Imprenta: allí el Faro imprimía los avisos que los globos
    llevaban a los barrios («Viene el frío», «Cerrad las mechas», «Se busca a…»). El Consejo se quedó la imprenta y
@@ -29715,9 +29744,9 @@ function pv5Erratas(dt){const L=pv5Llamas();
       break}}
   pv5Err=pv5Err.filter(e=>!(e.muerta>1.2))}
 function pv5Paso(dt){pv5Teclas(dt);pv5Imprime(dt);pv5Erratas(dt)}
-{const f0=step;step=function(dt){const r=f0.apply(this,arguments);try{if(state==='play'&&!paused&&pv5Aqui(p))pv5Paso(dt)}catch(e){console.error(e)}return r}}
+alPaso('k_pavesa_5#1',function(dt){try{if(state==='play'&&!paused&&pv5Aqui(p))pv5Paso(dt)}catch(e){console.error(e)}});
 function pv5Limpiar(){for(const P of PV5_PL){P.comp=[];P.imp=-1;P.hecho=0;P.celdas=[];P.cd=0;P.toca=0}for(const t of PV5_TIPOS){t.l=t.orig;t.toc=0}pv5Err=[];cmLimpiaLetras()}
-{const f0=buildMap;buildMap=function(){pv5Limpiar();return f0.apply(this,arguments)}}
+antesDeConstruir('k_pavesa_5#2',function(){pv5Limpiar()});
 
 // dibujo de un tipo de imprenta (una placa de plomo con su letra; hundida un poco al pisarla)
 function pv5DibTipo(t,x0,w,f,resalta){const X=x0*T,Y=f*T,W=w*T,h=t.hund>0?3:0;
@@ -29748,7 +29777,7 @@ function pv5Dibujar(){const vis=(x,y)=>x>cam.x-200&&x<cam.x+VW+200&&y>cam.y-200&
     ctx.strokeStyle='#15151c';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(e.x-4,e.y-8);ctx.lineTo(e.x-6+pa,e.y);ctx.moveTo(e.x+4,e.y-8);ctx.lineTo(e.x+6-pa,e.y);ctx.stroke();
     ctx.font='bold 22px serif';ctx.textAlign='center';ctx.fillStyle='#15151c';ctx.fillText(e.l,e.x,e.y-8);ctx.fillStyle='#e85a4a';ctx.fillRect(e.x-5,e.y-26,3,3);ctx.fillRect(e.x+2,e.y-26,3,3);ctx.globalAlpha=1}
   ctx.restore()}
-{const f0=drawEnemies;drawEnemies=function(){try{if(cam.y/T>920&&cam.x/T<160)pv5Dibujar()}catch(e){motorFallo(e)}return f0.apply(this,arguments)}}
+enCapa('escenario','k_pavesa_5#3',function(){try{if(cam.y/T>920&&cam.x/T<160)pv5Dibujar()}catch(e){motorFallo(e)}},-(++GANCHO_N));
 
 /* ---------- el capítulo ---------- */
 capitulo({
@@ -29997,7 +30026,7 @@ function cmDibujar(b){const fl=CMA.suelo*T;ctx.save();
       if(e.t>=e.av){ctx.fillStyle='#12121a';ctx.beginPath();ctx.ellipse(e.x,e.y-8,6,10,0,0,TAU);ctx.fill()}}}
   ctx.restore()}
 // en la sala, la cámara deja el suelo abajo, para que se vean los tipos y la mano
-{const f0=clampCam;clampCam=function(){f0.apply(this,arguments);if(boss&&boss.alive&&boss.kind==='componedora')cam.y=Math.min(H*T-VH,(CMA.suelo+2)*T-VH)}}
+alaCamara('k_pavesa_5#4',function(){if(boss&&boss.alive&&boss.kind==='componedora')cam.y=Math.min(H*T-VH,(CMA.suelo+2)*T-VH)});
 /* ---------- Historia de Pavesa · Capítulo VI: El Mirador de Dos Alturas ----------
    Tilde le habló de un mirador de dos alturas, más abajo de la imprenta: desde allí se ve la luz de arriba y la de
    abajo a la vez. Era el puesto de señales del Faro: cuando no llegaban ni las mechas ni los globos, se hablaba con
@@ -30127,11 +30156,11 @@ function pv6Paso(dt){const L=pv6Llamas();
 let PV6_CH=[];
 function pv6Pisos(){let c=0;for(const[x0,y,ok]of[[38,1102,dest.f.pv6_g1],[110,1096,beaten.bengalero]]){if(!ok)continue;for(let x=x0;x<x0+4;x++)if(get(x,y)===0){map[y*W+x]=3;c=1}}
   if(c){chunks.clear();mapDirty=true}}
-{const f0=step;step=function(dt){const r=f0.apply(this,arguments);try{pv6Pisos()}catch(e){motorFallo(e)}try{if(state==='play'&&!paused&&(pv6Aqui(p)||(boss&&boss.kind==='bengalero')))pv6Paso(dt)}catch(e){console.error(e)}return r}}
+alPaso('k_pavesa_6#1',function(dt){try{pv6Pisos()}catch(e){motorFallo(e)}try{if(state==='play'&&!paused&&(pv6Aqui(p)||(boss&&boss.kind==='bengalero')))pv6Paso(dt)}catch(e){console.error(e)}});
 function pv6Limpiar(){for(const A of PV6_ATR){A.st='lista';A.t=0;A.R=null}PV6_R=[];PV6_EST=[];PV6_CH=[];
   for(const F of PV6_FAR){F.on=F.dur?0:(F.id==='f1'?(dest.f.pv6_f1?1:0):(dest.f.pv6_f4?1:0));F.t=F.dur?0:1e9}for(const V of PV6_VID)V.vis=0;
   for(const l of pv6Llamas()){l._bg=null;l._bgEsp=null}}
-{const f0=buildMap;buildMap=function(){const r=f0.apply(this,arguments);try{pv6Limpiar()}catch(e){motorFallo(e)}return r}}
+alConstruir('k_pavesa_6#2',function(){try{pv6Limpiar()}catch(e){motorFallo(e)}});
 {const f0=respawn;respawn=function(){for(const l of pv6Llamas()){l._bg=null;l._bgEsp=null}return f0.apply(this,arguments)}}
 
 /* ---------- dibujo ---------- */
@@ -30187,7 +30216,7 @@ function pv6Dibujar(){ctx.save();
     const g=ctx.createLinearGradient(0,Y,0,Y+8*T);g.addColorStop(0,'rgba(255,190,110,.35)');g.addColorStop(.5,'rgba(40,40,60,.05)');g.addColorStop(1,'rgba(120,170,255,.3)');
     ctx.fillStyle=g;ctx.fillRect(X+T,Y+T,18*T,7*T);ctx.strokeStyle='rgba(30,26,24,.9)';ctx.lineWidth=4;ctx.strokeRect(X+T,Y+T,18*T,7*T);
     for(let i=1;i<6;i++){ctx.beginPath();ctx.moveTo(X+T+i*3*T,Y+T);ctx.lineTo(X+T+i*3*T,Y+8*T);ctx.stroke()}ctx.restore()}}
-{const f0=drawEnemies;drawEnemies=function(){try{if(cam.y/T>1050&&cam.y/T<1150&&cam.x/T<140)pv6Dibujar()}catch(e){motorFallo(e)}return f0.apply(this,arguments)}}
+enCapa('escenario','k_pavesa_6#3',function(){try{if(cam.y/T>1050&&cam.y/T<1150&&cam.x/T<140)pv6Dibujar()}catch(e){motorFallo(e)}},-(++GANCHO_N));
 
 /* ---------- el capítulo ---------- */
 capitulo({
@@ -30484,7 +30513,7 @@ function bgDibujar(b){ctx.save();const FL=BGA.suelo*T;
   if(at&&Math.sin(b.tos*7)>.6){ctx.fillStyle='rgba(40,34,30,.55)';ctx.beginPath();ctx.arc(X+f*16,Y-42-(b.tos*20)%20,6,0,TAU);ctx.fill();
     ctx.fillStyle='#e8e0d8';ctx.font='bold 11px sans-serif';ctx.textAlign='center';ctx.fillText('¡cof!',X+f*22,Y-64)}
   ctx.restore()}
-{const f0=clampCam;clampCam=function(){f0.apply(this,arguments);if(boss&&boss.alive&&boss.kind==='bengalero')cam.y=Math.min(H*T-VH,(BGA.suelo+2.9)*T-VH)}}
+alaCamara('k_pavesa_6#4',function(){if(boss&&boss.alive&&boss.kind==='bengalero')cam.y=Math.min(H*T-VH,(BGA.suelo+2.9)*T-VH)});
 /* ---------- Historia de Pavesa · Capítulo VII: La Línea de Garruchas ----------
    El Pozo de la Mecha sigue bajando, más hondo que el Palco. Abajo está lo que queda del correo del Faro: cables
    tendidos de poste a poste sobre un vacío de pinchos, y en ellos garruchas, unas ruedas con asa donde se colgaban las
@@ -30540,7 +30569,7 @@ function pv7Limpiar(){PV7_G=[];PV7_FX=[];
   for(const C of PV7_CB){C.tt=0;C.cr=0;C.inc=C.rest==='a'?1:-1;const G={C,u:C.rest==='a'?0:1,v:0,pegado:0,reb:0};C.G=G;PV7_G.push(G)}
   for(const R of PV7_TOR){R.gol=0;R.gir=0}
   for(const l of pv7Llamas()){l._gar=null;l._garCd=0}}
-{const f0=buildMap;buildMap=function(){const r=f0.apply(this,arguments);try{pv7Limpiar()}catch(e){motorFallo(e)}return r}}
+alConstruir('k_pavesa_7#1',function(){try{pv7Limpiar()}catch(e){motorFallo(e)}});
 // golpe a un torno: cruje y, al poco, el cable se inclina al otro lado un rato
 function pv7Torno(R){const C=PV7C[R.c];R.gol=.3;R.gir=1;
   // inclinado: otro golpe suelta el contrapeso y el cable vuelve enseguida a su reposo
@@ -30595,7 +30624,7 @@ function pv7Paso(dt){const L=pv7Llamas();PV7_T+=dt;
   const ph=PV7_T%PV7_CHI.per;const ch=ph>PV7_CHI.per-PV7_CHI.on;
   if(ch)for(const l of L){const X=PV7_CHI.x*T;if(Math.abs(l.x+l.w/2-X)<l.w/2+10&&l.y+l.h>PV7_CHI.y0*T&&l.y<PV7_CHI.y1*T){pv7Danar(l,X,'chispero');if(l._gar)pv7Suelta(l,false)}}
   for(const F of PV7_FX){F.t-=dt;F.x+=F.vx*dt;F.y+=F.vy*dt;F.vy+=260*dt;F.vx*=Math.pow(.4,dt);F.r+=dt*4}PV7_FX=PV7_FX.filter(F=>F.t>0)}
-{const f0=step;step=function(dt){const r=f0.apply(this,arguments);try{if(state==='play'&&!paused&&(pv7Aqui(p)||(boss&&boss.kind==='lacradora')))pv7Paso(dt)}catch(e){if(!window._pv7e){window._pv7e=1;console.error(e)}}return r}}
+alPaso('k_pavesa_7#2',function(dt){try{if(state==='play'&&!paused&&(pv7Aqui(p)||(boss&&boss.kind==='lacradora')))pv7Paso(dt)}catch(e){if(!window._pv7e){window._pv7e=1;console.error(e)}}});
 {const f0=safeGround;safeGround=function(){const r=f0.apply(this,arguments);if(!r)return r;if(p._gar)return false;return r}}
 
 /* ---- el dibujo ---- */
@@ -30648,7 +30677,7 @@ function pv7Dibujar(){ctx.save();
   pv7DibChispero();
   for(const F of PV7_FX){if(F.k!=='carta')continue;ctx.save();ctx.translate(F.x,F.y);ctx.rotate(Math.sin(F.r)*.8);ctx.globalAlpha=Math.min(1,F.t);ctx.fillStyle='#e8dcc0';ctx.fillRect(-6,-4,12,8);ctx.fillStyle='#c02a2a';ctx.fillRect(-1.5,-1.5,3,3);ctx.restore()}
   ctx.restore()}
-{const f0=drawEnemies;drawEnemies=function(){try{if(cam.y/T>1270&&cam.y/T<1385&&cam.x/T<160)pv7Dibujar()}catch(e){motorFallo(e)}return f0.apply(this,arguments)}}
+enCapa('escenario','k_pavesa_7#3',function(){try{if(cam.y/T>1270&&cam.y/T<1385&&cam.x/T<160)pv7Dibujar()}catch(e){motorFallo(e)}},-(++GANCHO_N));
 
 capitulo({
   id:'pv7',nivel:3.0,H0:1382,
@@ -30934,7 +30963,7 @@ function lcDibujar(b){ctx.save();const FL=LCA.suelo*T,X0=LCA.x0*T,X1=(LCA.x1+1)*
   ctx.restore();
   if(b.st==='dev'){ctx.save();ctx.translate(X+b.face*34,Y-50);ctx.rotate(-.15);ctx.strokeStyle='#c02a2a';ctx.lineWidth=3;ctx.strokeRect(-36,-12,72,24);ctx.fillStyle='#c02a2a';ctx.font='bold 13px sans-serif';ctx.textAlign='center';ctx.fillText('DEVUELTO',0,5);ctx.restore()}
   ctx.restore()}
-{const f0=clampCam;clampCam=function(){f0.apply(this,arguments);if(boss&&boss.alive&&boss.kind==='lacradora')cam.y=Math.min(H*T-VH,(LCA.suelo+3.3)*T-VH)}}
+alaCamara('k_pavesa_7#4',function(){if(boss&&boss.alive&&boss.kind==='lacradora')cam.y=Math.min(H*T-VH,(LCA.suelo+3.3)*T-VH)});
 /* ---------- Historia de Pavesa · Capítulo VIII: El Telégrafo de Brazos ----------
    Más abajo del último poste de la Línea de Garruchas ya no hay cable: hay torres. Es el telégrafo óptico con el que
    el Faro hablaba con los de abajo: cada torre tiene un brazo largo de madera que se pone arriba, llano o abajo, y la
@@ -30992,7 +31021,7 @@ function pv8Limpiar(){PV8_FX=[];for(const E of PV8_E){E.n=E.n0;E.a=PV8_ANG[E.n0]
   for(const k in PV8_LIN){const L=PV8_LIN[k];L.t=0;L.ci=0;L.freno=0;L.late=0}
   for(const M of PV8_MAN){M.gol=0;M.gir=0}for(const F of PV8_FRE){F.gol=0}
   for(const l of pv8Llamas()){l._br=null}}
-{const f0=buildMap;buildMap=function(){const r=f0.apply(this,arguments);try{pv8Limpiar()}catch(e){motorFallo(e)}return r}}
+alConstruir('k_pavesa_8#1',function(){try{pv8Limpiar()}catch(e){motorFallo(e)}});
 pv8Limpiar();
 // el latido de una línea: cada torre copia a la anterior
 function pv8Late(id){const L=PV8_LIN[id],Ls=pv8Lin(id);L.late=.35;
@@ -31038,7 +31067,7 @@ function pv8Paso(dt){const L=pv8Llamas(),dif=pv8Df();PV8_T+=dt;
       l.y=ny;l.vy=0;l.onG=true;l._br=el;l._pfy=ey;if(l.coy!=null)l.coy=Math.max(l.coy||0,.08)}
     else if(l._br){l._br=null}}
   for(const F of PV8_FX){F.t-=dt;F.x+=F.vx*dt;F.y+=F.vy*dt;F.vy+=120*dt}PV8_FX=PV8_FX.filter(F=>F.t>0)}
-{const f0=step;step=function(dt){const r=f0.apply(this,arguments);try{if(state==='play'&&!paused&&(pv8Aqui(p)||(boss&&boss.kind==='semaforista')))pv8Paso(dt)}catch(e){if(!window._pv8e){window._pv8e=1;console.error(e)}}return r}}
+alPaso('k_pavesa_8#2',function(dt){try{if(state==='play'&&!paused&&(pv8Aqui(p)||(boss&&boss.kind==='semaforista')))pv8Paso(dt)}catch(e){if(!window._pv8e){window._pv8e=1;console.error(e)}}});
 {const f0=safeGround;safeGround=function(){const r=f0.apply(this,arguments);if(!r)return r;if(p._br)return false;return r}}
 
 /* ---- el dibujo ---- */
@@ -31354,7 +31383,7 @@ function sfDibujar(b){ctx.save();const FL=SFA.suelo*T;
     [[b.pose.l,JL,-1],[b.pose.r,JR,1]].forEach(([n,E,s])=>{const ok=E.n===n;ctx.save();ctx.translate(s*4,2);ctx.rotate(s<0?Math.PI-PV8_ANG[n]:PV8_ANG[n]);ctx.fillStyle=ok?'#b8f0a0':'#f0e0c0';ctx.fillRect(0,-2,24,4);ctx.fillStyle=ok?'#8ad080':'#c83a2a';ctx.fillRect(16,-6,8,8);ctx.restore()});
     ctx.fillStyle='#d8e0f0';ctx.beginPath();ctx.arc(0,2,3,0,TAU);ctx.fill();ctx.restore()}
   ctx.restore()}
-{const f0=clampCam;clampCam=function(){f0.apply(this,arguments);if(boss&&boss.alive&&boss.kind==='semaforista')cam.y=Math.min(H*T-VH,(SFA.suelo+3)*T-VH)}}
+alaCamara('k_pavesa_8#3',function(){if(boss&&boss.alive&&boss.kind==='semaforista')cam.y=Math.min(H*T-VH,(SFA.suelo+3)*T-VH)});
 /* ---------- Historia de Tea · Capítulo III: La Turbera ----------
    Desde la Casa de Turba, una raíz vieja se hunde en la tierra; Tea baja agarrada a ella hasta la Turbera: los cortes de
    donde la Raíz sacaba la turba que secaba y mandaba a los hornos de la Ceniza. Por aquí pasaban los carros de turba
@@ -31447,10 +31476,10 @@ function tr3Paso(dt){tr3Placas(dt);tr3Vainas(dt);tr3Sanguijuelas(dt);tr3Seguro()
   if(p.inv>0&&p.safe&&p.hp>0&&spikeIn({x:p.x+3,y:p.y+4,w:p.w-6,h:p.h-4})){p.x=p.safe.x;p.y=p.safe.y;p.vx=p.vy=0;p.kb=0;fade=Math.max(fade,.5)}
   // fuera de la pelea, el suelo del Ojo vuelve a estar entero (si se murió a medias, por ejemplo)
   if(ciCol&&!(boss&&boss.kind==='cienaga')){ciCol.fill(1);ciAplicar();ciCol=null;tr3Sang=tr3Sang.filter(s=>s.A.fondo!==CIA.fila+1)}}
-{const f0=step;step=function(dt){const r=f0.apply(this,arguments);try{if(state==='play'&&!(p.y/T>556&&p.x/T>148&&p.x/T<246))for(const q of tr3Llamas())if(q._sang){q._sang.muerta=.01;q._sang=null}}catch(e){motorFallo(e)}return r}}
-{const f0=step;step=function(dt){const r=f0.apply(this,arguments);try{if(state==='play'&&!paused&&p.y/T>556&&p.x/T>148&&p.x/T<246)tr3Paso(dt)}catch(e){motorFallo(e)}return r}}
+alPaso('k_tea_3#1',function(dt){try{if(state==='play'&&!(p.y/T>556&&p.x/T>148&&p.x/T<246))for(const q of tr3Llamas())if(q._sang){q._sang.muerta=.01;q._sang=null}}catch(e){motorFallo(e)}});
+alPaso('k_tea_3#2',function(dt){try{if(state==='play'&&!paused&&p.y/T>556&&p.x/T>148&&p.x/T<246)tr3Paso(dt)}catch(e){motorFallo(e)}});
 function tr3Limpiar(){tr3PlacasLimpiar();tr3Sang=[];for(const v of TR3_VAINAS)v.t=0;try{for(const q of tr3Llamas()){q._sang=null;q._trSem=0}}catch(e){motorFallo(e)}}
-{const f0=buildMap;buildMap=function(){tr3Limpiar();return f0.apply(this,arguments)}}
+antesDeConstruir('k_tea_3#3',function(){tr3Limpiar()});
 function tr3Dibujar(){
   const vis=(x,y)=>x>cam.x-80&&x<cam.x+VW+80&&y>cam.y-80&&y<cam.y+VH+80;ctx.save();
   // el cieno: pardo, espeso, con burbujas lentas (tapa las púas del fondo)
@@ -31479,7 +31508,7 @@ function tr3Dibujar(){
     const w=s.st==='pegada'?8:12+Math.sin(time*8+s.x)*3;ctx.fillStyle='#3a6a28';ctx.beginPath();ctx.ellipse(s.x,s.y,w,5,s.st==='salta'?Math.atan2(s.vy,s.vx):0,0,TAU);ctx.fill();
     ctx.fillStyle='#9ae060';ctx.fillRect(s.x-2,s.y-2,4,2);if(s.st==='pegada'&&s.golpes){ctx.fillStyle='#ffe0a0';ctx.fillRect(s.x-1,s.y-8,2,4)}ctx.globalAlpha=1}
   ctx.restore()}
-{const f0=drawEnemies;drawEnemies=function(){try{if(Math.abs(cam.y/T-600)<60&&cam.x/T>130)tr3Dibujar()}catch(e){motorFallo(e)}return f0.apply(this,arguments)}}
+enCapa('escenario','k_tea_3#4',function(){try{if(Math.abs(cam.y/T-600)<60&&cam.x/T>130)tr3Dibujar()}catch(e){motorFallo(e)}},-(++GANCHO_N));
 
 /* ---------- el capítulo ---------- */
 capitulo({
@@ -31726,7 +31755,7 @@ function ciDibujar(b){const fl=CIA.fila*T;
     if(!b.hidden){ctx.globalCompositeOperation='lighter';glow(cx,by,70,'#c8d090',.18+.08*Math.sin(time*6));ctx.globalCompositeOperation='source-over'}}
   ctx.restore()}
 // en el Ojo, la cámara baja para que se vea el suelo entero
-{const f0=clampCam;clampCam=function(){f0.apply(this,arguments);if(boss&&boss.alive&&boss.kind==='cienaga')cam.y=Math.min(H*T-VH,CIA.fila*T-370)}}
+alaCamara('k_tea_3#5',function(){if(boss&&boss.alive&&boss.kind==='cienaga')cam.y=Math.min(H*T-VH,CIA.fila*T-370)});
 /* ---------- Historia de Tea · Capítulo IV: El Injertal ----------
    Desde el Ojo de la Ciénaga, un esqueje viejo hunde su raíz en la turba; Tea baja con él al Injertal: el vivero donde
    Sarmiento injertaba. Juntaba dos plantas y salía una tercera, con lo de las dos. El Consejo quería plantas iguales,
@@ -31841,9 +31870,9 @@ function te4Pulgones(dt){const L=te4Llamas();
 function te4Paso(dt){te4Esquejeras(dt);te4Plantas(dt);te4Pulgones(dt);
   // fuera de la pelea, los patrones del Tronco se quedan pelados
   if(!(boss&&boss.alive&&boss.kind==='patron'))for(const P of TE4_PAT)if(P.cu&&P.hib)te4Quitar(P)}
-{const f0=step;step=function(dt){const r=f0.apply(this,arguments);try{if(state==='play'&&!paused&&te4Aqui(p))te4Paso(dt)}catch(e){console.error(e)}return r}}
+alPaso('k_tea_4#1',function(dt){try{if(state==='play'&&!paused&&te4Aqui(p))te4Paso(dt)}catch(e){console.error(e)}});
 function te4Limpiar(){for(const P of TE4_PAT){P.hib=null;P.celdas=[];P.come=0}te4Fil=[];try{for(const q of te4Llamas()){q._pua=null;q._t4R=null}}catch(e){motorFallo(e)}}
-{const f0=buildMap;buildMap=function(){te4Limpiar();return f0.apply(this,arguments)}}
+antesDeConstruir('k_tea_4#2',function(){te4Limpiar()});
 function te4Dibujar(){const vis=(x,y)=>x>cam.x-160&&x<cam.x+VW+160&&y>cam.y-360&&y<cam.y+VH+160;ctx.save();
   // las esquejeras: muelle (cañas amarillas en espiral) y zarcillo (mata verde de rizos)
   for(const E of TE4_ESQ){const X=(E.x+.5)*T,Y=E.f*T;if(!vis(X,Y))continue;const al=E.t>0?.4:1;ctx.globalAlpha=al;
@@ -31875,7 +31904,7 @@ function te4Dibujar(){const vis=(x,y)=>x>cam.x-160&&x<cam.x+VW+160&&y>cam.y-360&
     if(q._pua==='muelle'){for(let k=0;k<=8;k++)ctx.lineTo(x+(k%2?4:-4),y+6-k*1.6)}else{ctx.moveTo(x,y+6);ctx.quadraticCurveTo(x+6,y,x,y-6);ctx.arc(x+2,y-8,3,0,4.5)}ctx.stroke()}
   if(p._pua&&state==='play'){const P=te4PatronDe(p);if(P)prompts.push([(P.x+.5)*T,P.f*T-2.2*T,'↑  injertar: '+TE4_NOM[P.tipo+'_'+p._pua].toLowerCase()])}
   ctx.restore()}
-{const f0=drawEnemies;drawEnemies=function(){try{if(cam.y/T>780&&cam.x/T>130)te4Dibujar()}catch(e){motorFallo(e)}return f0.apply(this,arguments)}}
+enCapa('escenario','k_tea_4#3',function(){try{if(cam.y/T>780&&cam.x/T>130)te4Dibujar()}catch(e){motorFallo(e)}},-(++GANCHO_N));
 
 /* ---------- el capítulo ---------- */
 capitulo({
@@ -32117,7 +32146,7 @@ function ptDibujar(b){const fl=PTA.suelo*T,cx=PTA.cx*T;ctx.save();
   if(cae){ctx.fillStyle=`rgba(10,12,8,${.4*cae})`;ctx.fillRect(cx-tw,top,tw*2,fl-top)}
   ctx.restore()}
 // en el Tronco, la cámara baja para que se vea todo el tronco y el suelo
-{const f0=clampCam;clampCam=function(){f0.apply(this,arguments);if(boss&&boss.alive&&boss.kind==='patron')cam.y=Math.min(H*T-VH,(PTA.suelo+2)*T-VH)}}
+alaCamara('k_tea_4#4',function(){if(boss&&boss.alive&&boss.kind==='patron')cam.y=Math.min(H*T-VH,(PTA.suelo+2)*T-VH)});
 /* ---------- Historia de Tea · Capítulo V: El Secadero de Pira ----------
    Desde el Banco de Esqueje, una raíz quemada baja al Secadero: donde Pira secaba hierbas sobre rescoldo y guardaba la
    ceniza buena. Del techo cuelgan zarandas (cribas redondas) llenas de ceniza fértil.
@@ -32217,9 +32246,9 @@ function te5Escarabajos(dt){const L=te5Llamas();
         if(!dest.f.te5_esc&&q===p){dest.f.te5_esc=1;say('Escarabajo de rescoldo','Aviva lo apagado y prende lo seco. Mátalo antes de que llegue',4.5)}break}}}
   te5Esc=te5Esc.filter(e=>!(e.muerto>.6))}
 function te5Paso(dt){te5Zarandas(dt);te5Crecen(dt);te5Escarabajos(dt)}
-{const f0=step;step=function(dt){const r=f0.apply(this,arguments);try{if(state==='play'&&!paused&&te5Aqui(p))te5Paso(dt)}catch(e){console.error(e)}return r}}
+alPaso('k_tea_5#1',function(dt){try{if(state==='play'&&!paused&&te5Aqui(p))te5Paso(dt)}catch(e){console.error(e)}});
 function te5Limpiar(){for(const Z of TE5_ZAR){Z.pos=0;Z.t=0;Z.col=null;Z.ash=0}te5Matas=[];te5Apag=new Map();te5Esc=[]}
-{const f0=buildMap;buildMap=function(){te5Limpiar();return f0.apply(this,arguments)}}
+antesDeConstruir('k_tea_5#2',function(){te5Limpiar()});
 
 function te5DibZar(Z){const X=Z.x*T,Y=Z.r*T+T/2,a=Z.pos*.32,R=2.2*T;
   ctx.strokeStyle='#6a5a40';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(X-R*.8,Y-T*1.4);ctx.lineTo(X-R*.8*Math.cos(a),Y-R*.8*Math.sin(a));ctx.moveTo(X+R*.8,Y-T*1.4);ctx.lineTo(X+R*.8*Math.cos(a),Y+R*.8*Math.sin(a));ctx.stroke();
@@ -32255,7 +32284,7 @@ function te5Dibujar(){const vis=(x,y)=>x>cam.x-200&&x<cam.x+VW+200&&y>cam.y-260&
     ctx.strokeStyle='#1a1410';ctx.lineWidth=1.5;for(const o of[-6,0,6]){ctx.beginPath();ctx.moveTo(e.x+o,y-4);ctx.lineTo(e.x+o+Math.sin(time*20+o)*2,y);ctx.stroke()}
     if(e.st==='aviva'){ctx.globalCompositeOperation='lighter';glow(e.x+e.dir*12,y-6,14,'#ff8030',.4);ctx.globalCompositeOperation='source-over'}ctx.globalAlpha=1}
   ctx.restore()}
-{const f0=drawEnemies;drawEnemies=function(){try{if(cam.y/T>920&&cam.x/T>130)te5Dibujar()}catch(e){motorFallo(e)}return f0.apply(this,arguments)}}
+enCapa('escenario','k_tea_5#3',function(){try{if(cam.y/T>920&&cam.x/T>130)te5Dibujar()}catch(e){motorFallo(e)}},-(++GANCHO_N));
 
 /* ---------- el capítulo ---------- */
 capitulo({
@@ -32501,7 +32530,7 @@ function hgDibujar(b){const fl=HGA.suelo*T,cx=HGA.cx*T;ctx.save();
     ctx.strokeStyle='#ff8a30';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(e.x-6,y-12);ctx.lineTo(e.x,y-8);ctx.lineTo(e.x+5,y-13);ctx.stroke();ctx.globalAlpha=1}
   ctx.restore()}
 // en la sala, la cámara deja el suelo abajo, para que se vean el montón y las zarandas
-{const f0=clampCam;clampCam=function(){f0.apply(this,arguments);if(boss&&boss.alive&&boss.kind==='hogueralenta')cam.y=Math.min(H*T-VH,(HGA.suelo+2)*T-VH)}}
+alaCamara('k_tea_5#4',function(){if(boss&&boss.alive&&boss.kind==='hogueralenta')cam.y=Math.min(H*T-VH,(HGA.suelo+2)*T-VH)});
 /* ---------- Historia de Tea · Capítulo VI: Los Jardines Colgados ----------
    Pira bajó con un saco de ceniza «hacia donde no hay tierra, porque habría que hacerla». Aquí está lo que hizo: sobre
    un vacío de espinos colgó macetas de la roca, las llenó de ceniza buena y sembró. Lo que creció no tenía suelo: tenía
@@ -32588,7 +32617,7 @@ function te6Paso(dt){const L=te6Llamas();
   for(const V of TE6_VIL){if(dest.f['te6_v'+V.k])continue;const X=V.x*T+Math.sin(time*1.3+V.k)*6,Y=V.y*T+Math.sin(time*.9+V.k*2)*5,c={x:X-12,y:Y-12,w:24,h:24};
     if(L.some(l=>ov(l,c))){dest.f['te6_v'+V.k]=1;snd('item');burst(X,Y,'#f4f0e8',18,120,-30);
       say('Un vilano',te6Vil()>=3?'Ya tienes los tres. Clavelina los está esperando.':'Una semilla con paracaídas de pelusa. Lleva atada una hebra de rafia: la ató alguien.',4)}}}
-{const f0=step;step=function(dt){const r=f0.apply(this,arguments);try{te6Pisos()}catch(e){motorFallo(e)}try{if(state==='play'&&!paused&&te6Aqui(p))te6Paso(dt)}catch(e){console.error(e)}return r}}
+alPaso('k_tea_6#1',function(dt){try{te6Pisos()}catch(e){motorFallo(e)}try{if(state==='play'&&!paused&&te6Aqui(p))te6Paso(dt)}catch(e){console.error(e)}});
 {const f0=renderChunk;renderChunk=function(){const g=[];for(const n of TE6_VC)if(map[n]){g.push(n);map[n]=0}
   try{return f0.apply(this,arguments)}finally{for(const n of g)map[n]=3}}}
 {const f0=safeGround;safeGround=function(){const r=f0.apply(this,arguments);if(!r)return r;const ty=Math.floor((p.y+p.h+1)/T);
@@ -32642,7 +32671,7 @@ function te6Dibujar(){ctx.save();te6DibMaceta(54,4);te6DibMaceta(38,4);
   for(const C of TE6_CE)te6DibTallo(C);for(const C of TE6_CE)te6DibCepa(C);for(const F of TE6_FR)te6DibFr(F);for(const V of TE6_VIL)te6DibVil(V);
   // los espinos del fondo: un vacío de ramas secas
   ctx.restore()}
-{const f0=drawEnemies;drawEnemies=function(){try{if(cam.y/T>1110&&cam.y/T<1230&&cam.x/T<110)te6Dibujar()}catch(e){motorFallo(e)}return f0.apply(this,arguments)}}
+enCapa('escenario','k_tea_6#2',function(){try{if(cam.y/T>1110&&cam.y/T<1230&&cam.x/T<110)te6Dibujar()}catch(e){motorFallo(e)}},-(++GANCHO_N));
 
 /* ---------- el capítulo ---------- */
 capitulo({
@@ -32862,7 +32891,7 @@ function cuDibujar(b){ctx.save();const TY=CUA.techo*T,FL=CUA.suelo*T;
   // las florecillas sueltas por el cáliz
   ctx.fillStyle='#ffffff';for(let i=0;i<9;i++){const a=i*.7+time*.2;ctx.beginPath();ctx.arc(Math.cos(a)*11,-6+Math.sin(a)*9,1.8,0,TAU);ctx.fill()}
   ctx.restore();ctx.restore()}
-{const f0=clampCam;clampCam=function(){f0.apply(this,arguments);if(boss&&boss.alive&&boss.kind==='cuscuta')cam.y=Math.min(H*T-VH,(CUA.suelo+2.9)*T-VH)}}
+alaCamara('k_tea_6#3',function(){if(boss&&boss.alive&&boss.kind==='cuscuta')cam.y=Math.min(H*T-VH,(CUA.suelo+2.9)*T-VH)});
 /* ---------- Historia de Tea · Capítulo VII: El Mantillo ----------
    Debajo de los Jardines Colgados está la tierra que Pira buscaba: mantillo negro y blando, hecho de la ceniza de los
    que se llevaron sin nombre. Por dentro lo cruza una red blanca, fina como pelo: el micelio. Pira lo llamaba «la
@@ -32930,7 +32959,7 @@ function te7Late(N,l){const dif=te7Df();N.gol=.35;N.lat=1;sfx(160,.45,'sine',.05
   if(l===p&&!N.jefe)te7Aviso('te7_nudo','Un nudo del micelio','El latido corre por sus hilos y, a su paso, brotan setas que se pisan. Se pudren en el mismo orden: ve con el latido.',6)}
 function te7Limpiar(){TE7_LA=[];TE7_FX=[];for(const H of TE7_HI){H.podrido=0;for(const S of H.S){S.on=0}}for(const N of TE7_NU){N.gol=0;N.lat=0}
   for(const n of TE7_SC)if(map[n]===3)map[n]=0;TE7_SC.clear()}
-{const f0=buildMap;buildMap=function(){const r=f0.apply(this,arguments);try{TE7_SC.clear();te7Limpiar()}catch(e){motorFallo(e)}return r}}
+alConstruir('k_tea_7#1',function(){try{TE7_SC.clear();te7Limpiar()}catch(e){motorFallo(e)}});
 // las setas en el mapa: casillas de repisa que no pinta el mapa (las pinto yo)
 function te7Mapa(){const ya=new Set();
   for(const H of TE7_HI)for(const S of H.S){if(!(S.on>0))continue;for(let i=0;i<S.w;i++){const n=S.y*W+S.x+i;if(map[n]===0||TE7_SC.has(n)){ya.add(n);if(map[n]!==3)map[n]=3}}}
@@ -32956,7 +32985,7 @@ function te7Paso(dt){const L=te7Llamas(),vida=te7Vida();
     if(L.some(l=>ov(l,c))){dest.f['te7_e'+E.k]=1;snd('item');burst(E.x*T,E.y*T,'#c89a6a',18,160);
       say('Una etiqueta de barro',te7Et()>=3?'Ya son las tres. Yesca sabrá qué hacer con ellas.':'Un trocito de barro cocido con un nombre rayado a punta de aguja. Al cogerlo, el micelio de alrededor se apaga un poco.',4.5)}}
   for(const F of TE7_FX){F.t-=dt;F.x+=F.vx*dt;F.y+=F.vy*dt;F.vy+=30*dt}TE7_FX=TE7_FX.filter(F=>F.t>0)}
-{const f0=step;step=function(dt){const r=f0.apply(this,arguments);try{if(state==='play'&&!paused&&(te7Aqui(p)||(boss&&boss.kind==='micelia')))te7Paso(dt)}catch(e){if(!window._te7e){window._te7e=1;console.error(e)}}return r}}
+alPaso('k_tea_7#2',function(dt){try{if(state==='play'&&!paused&&(te7Aqui(p)||(boss&&boss.kind==='micelia')))te7Paso(dt)}catch(e){if(!window._te7e){window._te7e=1;console.error(e)}}});
 
 /* ---- el dibujo ---- */
 function te7DibHilo(H){const p0=H.pts[0],xs=H.pts.map(q=>q[0]),ys=H.pts.map(q=>q[1]);if(!te7Vis(Math.min(...xs)*T-20,Math.min(...ys)*T-20,(Math.max(...xs)-Math.min(...xs))*T+40,(Math.max(...ys)-Math.min(...ys))*T+40))return;
@@ -32988,7 +33017,7 @@ function te7Dibujar(){ctx.save();const enJ=!!(boss&&boss.kind==='micelia')||!!be
   for(const E of TE7_ET)te7DibEt(E);
   ctx.globalCompositeOperation='lighter';for(const F of TE7_FX){ctx.fillStyle='rgba(232,255,208,'+Math.min(1,F.t)+')';ctx.fillRect(F.x-1,F.y-1,2,2)}
   ctx.restore()}
-{const f0=drawEnemies;drawEnemies=function(){try{if(cam.y/T>1270&&cam.y/T<1385&&cam.x/T>130)te7Dibujar()}catch(e){motorFallo(e)}return f0.apply(this,arguments)}}
+enCapa('escenario','k_tea_7#3',function(){try{if(cam.y/T>1270&&cam.y/T<1385&&cam.x/T>130)te7Dibujar()}catch(e){motorFallo(e)}},-(++GANCHO_N));
 
 capitulo({
   id:'te7',nivel:3.05,H0:1382,
@@ -33083,7 +33112,7 @@ function te7Obj(){
   if(!beaten.micelia)return['Baja por las Láminas, cruza la Galería de los Nudos y baja a la Cuna del Micelio',243,1377];
   if(!dest.f.te7_fin)return['Sube por la raíz de la Cuna y vuelve con Yesca, al Rescoldo',172,1315];
   return null}
-{const f0=step;step=function(dt){const r=f0.apply(this,arguments);try{if(!dest.f.te7_corro&&te7Es()&&p.x/T<192&&p.x/T>150&&p.y/T>1300&&p.y/T<1318)dest.f.te7_corro=1}catch(e){motorFallo(e)}return r}}
+alPaso('k_tea_7#4',function(dt){try{if(!dest.f.te7_corro&&te7Es()&&p.x/T<192&&p.x/T>150&&p.y/T>1300&&p.y/T<1318)dest.f.te7_corro=1}catch(e){motorFallo(e)}});
 const TE7_BAJA=[50,1212];
 {const H=HILOS.tea;if(H){const o0=H.objetivo;H.id='tea7';H.etapas=[...(H.etapas||[]),'cap_te7'];H.vecinos=[...(H.vecinos||[]),'yesca'];
   H.hecho=()=>!!dest.f.te7_fin;H.objetivo=function(){const r=o0?o0.apply(this,arguments):null;return r||te7Obj()}}}
@@ -33248,10 +33277,10 @@ function mcDibujar(b){ctx.save();const FL=MCA.suelo*T;
   // la tierra removida al pie
   ctx.fillStyle='#2a2018';ctx.beginPath();ctx.ellipse(X,Y,30*Math.max(.4,sal),5,0,Math.PI,0);ctx.fill();
   ctx.restore()}
-{const f0=clampCam;clampCam=function(){f0.apply(this,arguments);if(boss&&boss.alive&&boss.kind==='micelia'){cam.y=Math.min(H*T-VH,(MCA.suelo+3)*T-VH);
+alaCamara('k_tea_7#5',function(){if(boss&&boss.alive&&boss.kind==='micelia'){cam.y=Math.min(H*T-VH,(MCA.suelo+3)*T-VH);
   // la arena es más ancha que la pantalla: la cámara se va hacia ella sin perderte (con su bulto si viaja)
   const b=boss,pc=p.x+p.w/2;let bx=b.mx;if(b.st==='viaja'&&b.via){const V=b.via,s=V.H.a===V.de?V.d:V.H.len-V.d;bx=te7Pt(V.H,s)[0]*T}
-  const t=Math.max(pc-VW+3*T,Math.min(pc-3*T,(pc+bx)/2-VW/2)),c=Math.max(0,Math.min(W*T-VW,t));b._cx=b._cx==null?cam.x:b._cx+(c-b._cx)*.07;cam.x=b._cx}}}
+  const t=Math.max(pc-VW+3*T,Math.min(pc-3*T,(pc+bx)/2-VW/2)),c=Math.max(0,Math.min(W*T-VW,t));b._cx=b._cx==null?cam.x:b._cx+(c-b._cx)*.07;cam.x=b._cx}});
 /* ---------- Historia de Tea · Capítulo VIII: La Toba ----------
    Por el nudo negro de la Cuna se baja a donde el mantillo se hace piedra: la toba, una piedra porosa y blanda que
    el agua de cal va dejando, gota a gota. En la toba los nombres no se borran: se quedan grabados. Pira bajó aquí.
@@ -33483,7 +33512,7 @@ function te8Obj(){
   if(!beaten.lapidaria)return['Cruza la Galería de los Goteros, cava el tapón del fondo, cruza la Cantera y baja por el Pasillo de las Figuras al Sarcófago',234,1537];
   if(!dest.f.te8_fin)return['Sube por la raíz del Sarcófago y vuelve con Grava, al Taller',180,1491];
   return null}
-{const f0=step;step=function(dt){const r=f0.apply(this,arguments);try{if(!dest.f.te8_costra&&te8Es()&&p.x/T<211.5&&p.x/T>178&&p.y/T>1464&&p.y/T<1475)dest.f.te8_costra=1}catch(e){motorFallo(e)}return r}}
+alPaso('k_tea_8#1',function(dt){try{if(!dest.f.te8_costra&&te8Es()&&p.x/T<211.5&&p.x/T>178&&p.y/T>1464&&p.y/T<1475)dest.f.te8_costra=1}catch(e){motorFallo(e)}});
 {const H=HILOS.tea;if(H){const o0=H.objetivo;H.id='tea8';H.etapas=[...(H.etapas||[]),'cap_te8'];H.vecinos=[...(H.vecinos||[]),'grava'];
   H.hecho=()=>!!dest.f.te8_fin;H.objetivo=function(){const r=o0?o0.apply(this,arguments):null;return r||te8Obj()}}}
 if(typeof VECP!=='undefined')VECP.grava={cuerpo:'mono',tocado:'moño',pelo:'#c8c4cc',marca:['polvo','arrugas'],cejas:'seria',boca:'recta',acc:'',extra:'delantal',
@@ -33639,7 +33668,7 @@ function lpDibujar(b){ctx.save();const F=LPA.suelo*T;
   if(b.st==='cincel'&&b.cinBox){const c=b.cinBox;ctx.fillStyle='#c8c8d0';ctx.fillRect(c.x,c.y+c.h/2-3,c.w,6);ctx.globalCompositeOperation='lighter';glow(c.x+(b.cin.h==='i'?0:c.w),c.y+c.h/2,20,'#ffffff',.6);ctx.globalCompositeOperation='source-over'}
   if(b.st==='cin_av'&&b.cin&&b.cin.h!=='a'){const x=b.cin.h==='i'?197*T:203*T,y=(b.cin.y+.5)*T;ctx.globalCompositeOperation='lighter';glow(x,y,18+Math.sin(time*40)*4,'#fff8e0',.6);ctx.globalCompositeOperation='source-over'}
   ctx.restore()}
-{const f0=clampCam;clampCam=function(){f0.apply(this,arguments);if(boss&&boss.alive&&boss.kind==='lapidaria')cam.y=Math.min(H*T-VH,(LPA.suelo+3)*T-VH)}}
+alaCamara('k_tea_8#2',function(){if(boss&&boss.alive&&boss.kind==='lapidaria')cam.y=Math.min(H*T-VH,(LPA.suelo+3)*T-VH)});
 // la piedra en los pies de quien está grabada
 enCapa('llamas','tea8 piedra',()=>{for(const l of te8Llamas()){if(!(l._pet>0))continue;const X=l.x+l.w/2,Y=l.y+l.h,h=Math.min(1,l._pet)*16+6;
       ctx.save();ctx.fillStyle='#d4c8a8';ctx.beginPath();ctx.moveTo(X-14,Y);ctx.lineTo(X-10,Y-h);ctx.lineTo(X-2,Y-h-4);ctx.lineTo(X+8,Y-h+2);ctx.lineTo(X+14,Y);ctx.closePath();ctx.fill();
@@ -33774,12 +33803,12 @@ function rlGuionPeb(){const L=rlLlama(),c=RL_COMP[L];if(!c||dest.f['rl_'+L]!==1|
   if(!enRellano){if(s.ia.guion&&s.ia.guion.peb)s.ia.guion=null;return}
   const mio=L==='pavesa'?1:0,otro=1-mio;
   if(!s.ia.guion)s.ia.guion={peb:1,tx:RL.peb[mio]*T+(mio?-14:14),cara:mio?1:-1,golpe:()=>rlPeb[otro].t>0&&rlPeb[mio].t<.5||Math.random()<.004}}
-{const f0=step;step=function(dt){const r=f0.apply(this,arguments);try{
+alPaso('r_rellano#1',function(dt){try{
   if(rlPozoT>0)rlPozoT=Math.max(0,rlPozoT-dt*1.6);
   if(state==='play'&&!paused){rlPebetero(dt);rlGuionPeb();if(rlEsc)rlSigue(dt);
     else{const L=rlLlama(),ok=L==='ascua'?!!beaten.cernedora:L==='pavesa'?!!dest.f.pv_fin:L==='tea'?!!dest.f.te_fin:false;
       if(ok&&!dest.f['rl_'+L]&&zone==='El Rellano de las Tres'&&p.onG&&!boss&&!talk)rlEmpezar();
-      if(dest.f['rl_'+L]==='viendo'&&!rlEsc)rlEmpezar()}}}catch(e){motorFallo(e)}return r}}
+      if(dest.f['rl_'+L]==='viendo'&&!rlEsc)rlEmpezar()}}}catch(e){motorFallo(e)}});
 // la guía de Pavesa y de Tea, después de su capítulo I: al rellano, y luego a la reja
 function rlGuia(L){const c=RL_COMP[L];
   if(!dest.f['rl_'+L])return L==='pavesa'?['Cruza el muro de lacre, al este del Palomar Hundido',165,338]:['Pasa por las raíces del fondo del Semillero, al oeste',169,329];
@@ -33813,7 +33842,7 @@ function rlDibujar(){
       if(b.t>0||ab){const k=ab?1:Math.min(1,b.t/.4);ctx.globalCompositeOperation='lighter';glow(cx,fl-46,46*k,'#ff9a40',.35*k);flame(ctx,cx,fl-40,.9*k+.2,time*8+b.x)}
       else{ctx.fillStyle='rgba(120,110,100,.5)';for(let i=0;i<3;i++){const u=(time*.5+i/3)%1;ctx.globalAlpha=.4*(1-u);ctx.beginPath();ctx.arc(cx+Math.sin(time+i)*3,fl-44-u*18,2+u*3,0,TAU);ctx.fill()}}
       ctx.restore()}}}
-{const f0=drawEnemies;drawEnemies=function(){try{rlDibujar()}catch(e){motorFallo(e)}return f0.apply(this,arguments)}}
+enCapa('escenario','r_rellano#2',function(){try{rlDibujar()}catch(e){motorFallo(e)}},-(++GANCHO_N));
 /* ---------- bucle ---------- */
 motorInstalar();
 newGame();state='title';syncAudioUI();

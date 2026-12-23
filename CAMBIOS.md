@@ -15,6 +15,22 @@ Las versiones para descargar están en [Releases](https://github.com/ComandersX/
 
 Cambios que ya se pueden probar en la web y que entrarán en la próxima versión para Windows y móvil.
 
+**Añadido (historia de Pavesa, capítulo XVII: El Cuarto de los Balones)**
+- Se baja por una portezuela del suelo del Patio Grande al acabar el capítulo XVI de Pavesa. Debajo está el cuarto donde se guardaban los balones del recreo, y detrás, las canchas.
+- Mecánica propia, los balones: botan, ruedan y se quedan donde caen. Un golpe de aguja hacia arriba los manda por alto, hacia abajo los clava en el suelo (y Pavesa rebota) y de frente salen rasos y fuertes. Con ellos se tiran latas para abrir cancelas, se encesta en una canasta para abrir una trampilla y se hacen sonar campanas que levantan las rejas un rato, justo lo que se tarda en llegar corriendo.
+- Cinco zonas, cada una con su música: El Cuarto de los Balones, La Cancha de las Latas, El Pozo de la Canasta, El Pasillo de las Campanas y La Cancha Grande.
+- Pelusa, la utilera, tiene su misión: tres cromos de Centella colgados donde sólo llega un balón bien tirado.
+- La Capitana del Balón Prisionero, jefa nueva, juega al balón prisionero: tira rectos, globos que marcan dónde caen y botes. Los balones que le llegan a la altura del pecho los coge y los devuelve más fuertes; los demás le dan y la hacen tropezar. Si pisas su campo, tira a bocajarro. En la segunda mitad remata y tira de dos en dos, y al final saca «El balón medicinal»: una bola enorme que se devuelve a golpes y que, si le llega, la tumba.
+- Al vencerla, un montacargas sube de la Cancha Grande al Cuarto de los Balones.
+
+**Añadido (historia de Tea, capítulo XVII: El Aljibe)**
+- Se baja por un desagüe del suelo de la Madriguera al acabar el capítulo XVI de Tea. Debajo hay un aljibe viejo, con canales en el techo, compuertas y ruedas de agua.
+- Mecánica propia, las compuertas: un golpe de aguja a la rueda de una compuerta manda el agua a otro sitio, y algunas vuelven solas al rato porque el agua empuja. Donde cae el agua hay un chorro que quema la llama y empuja; las ruedas abren sus puertas mientras les llega agua, y el estanque se llena y sube los corchos, que se hunden si te quedas quieta encima.
+- Cuatro zonas, cada una con su música: La Boca del Aljibe, El Estanque, Los Saltos y La Esclusa.
+- Llovizna, la del aljibe, tiene su misión: tres conchas de río que dejó la madre de Tea, una detrás de un chorro, otra en un corcho del estanque y otra en un sumidero que sólo la saca si le llega el agua.
+- La Esclusera, jefa nueva, guarda la Esclusa desde una caseta encima de un poste: gira la manivela con las dos manos para soltar una riada que barre el suelo de lado a lado, y sólo mientras gira le entra la aguja. Si te subes a la caseta cuando no gira, para el golpe con la pértiga y te tira abajo. Tira cubos de agua, de dos en dos en la segunda mitad, y al final abre «La esclusa abierta»: las dos riadas chocan en medio y la ola sube hasta la caseta.
+- Al vencerla, un montacargas sube de la Esclusa a la Boca del Aljibe.
+
 **Añadido (historia de Pavesa, capítulo XVI: El Patio de la Rayuela)**
 - Se baja por una trampilla del suelo de la Carpa al acabar el capítulo XV de Pavesa. Debajo está el patio de recreo donde jugaban los niños de la cesta mientras las mayores dormían: un guardarropa con los abrigos colgados y unos patios hondos con rayuelas pintadas sobre fosos.
 - Mecánica propia, la rayuela: las casillas se pisan en orden, saltándose la del tejo, y cuando se llega al cielo se abre la verja. Si pisas una casilla que no toca, se hunde y la rayuela vuelve a empezar. Un golpe de aguja manda el tejo a la casilla siguiente, y a veces conviene llevarlo a la casilla a la que no se llega. Las casillas dobles se pisan cayendo justo en la raya, con un pie en cada una.

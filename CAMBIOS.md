@@ -15,6 +15,22 @@ Las versiones para descargar están en [Releases](https://github.com/ComandersX/
 
 Cambios que ya se pueden probar en la web y que entrarán en la próxima versión para Windows y móvil.
 
+**Añadido (historia de Pavesa, capítulo XVI: El Patio de la Rayuela)**
+- Se baja por una trampilla del suelo de la Carpa al acabar el capítulo XV de Pavesa. Debajo está el patio de recreo donde jugaban los niños de la cesta mientras las mayores dormían: un guardarropa con los abrigos colgados y unos patios hondos con rayuelas pintadas sobre fosos.
+- Mecánica propia, la rayuela: las casillas se pisan en orden, saltándose la del tejo, y cuando se llega al cielo se abre la verja. Si pisas una casilla que no toca, se hunde y la rayuela vuelve a empezar. Un golpe de aguja manda el tejo a la casilla siguiente, y a veces conviene llevarlo a la casilla a la que no se llega. Las casillas dobles se pisan cayendo justo en la raya, con un pie en cada una.
+- Seis zonas, cada una con su música: El Guardarropa, El Patio de la Entrada, El Patio del Tejo, La Rayuela del Pozo, El Pasillo de los Abrigos y El Patio Grande.
+- Tejuela, la del patio, tiene su misión: tres canicas de Centella que se quedaron en sitios a los que sólo se llega jugando bien.
+- La Celadora, jefa nueva, juega al escondite inglés: cuenta de cara a la pared, y sólo mientras cuenta le entra la aguja. Si te ve moverte cuando se da la vuelta, te pita y te devuelve hacia la raya, y si le tocas la espalda manda a todas a la raya. Mientras cuenta ruedan canicas, que se paran cuando mira; en la segunda mitad cuenta más deprisa y hace amagos, y al final suena el timbre del recreo y juega al pilla-pilla.
+- Al vencerla, un montacargas sube del Patio Grande al Guardarropa.
+
+**Añadido (historia de Tea, capítulo XVI: La Tierra Ciega)**
+- Se baja por la boca de una rejilla del Lecho de Moldeo al acabar el capítulo XV de Tea. Debajo, la tierra es blanda y oscura y está llena de lombrices ciegas.
+- Mecánica propia, las lombrices ciegas: no ven, pero oyen. Un golpe hacia abajo contra el suelo hace temblar la tierra, y caer de alto también; la lombriz va hacia el temblor cavando en línea recta desde su nido, se come la tierra blanda que encuentra y asoma mordiendo en el primer hueco. La roca no la pasa. El túnel se queda, así que hay que hacer temblar la tierra desde el sitio justo para que el camino pase por donde hace falta.
+- Seis zonas, cada una con su música: La Galería de las Raíces, La Tierra Blanda, La Cueva Ciega, Los Nidos, El Pozo de las Lombrices y La Madriguera.
+- Greda, la que oye, tiene su misión: tres bellotas talladas que dejó la madre de Tea, enterradas donde sólo llega una lombriz.
+- La Cavadora, jefa nueva: una vela enorme y ciega que nada bajo la tierra de la Madriguera y sale donde oye algo, sea un golpe, una caída o unos pasos. Si te quedas quieta en la tierra, oye tu mecha; arriba de los pilares, no. Sale mordiendo, y fuera, mientras olisquea, le entra la aguja. Tira terrones; en la segunda mitad corre por debajo levantando un surco, y al final hace temblar toda la tierra y sólo se libra quien está en el aire o encima de un pilar.
+- Al vencerla, un montacargas sube de la Madriguera a la Galería de las Raíces.
+
 **Añadido (historia de Pavesa, capítulo XV: El Taller de los Muelles)**
 - Se baja por una trampilla del Garito de las Fichas al acabar el capítulo XIV de Pavesa. Abajo hay un taller viejo de colchones y de muelles, con la borra por el suelo.
 - Mecánica propia, los muelles: al caer sobre uno, Pavesa sale despedida, y cuanto más alto cae, más alto rebota; con un golpe hacia abajo al tocarlo, aún más. Los muelles de pared la lanzan de lado si embiste contra ellos. Un muelle flojo o lleno de borra no bota: tres golpes de lado se la quitan.

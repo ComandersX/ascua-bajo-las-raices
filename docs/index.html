@@ -158,7 +158,7 @@ footer{color:#5d6a7c;font-size:14px;margin-top:18px}
 <script>
 {
 const cv=document.getElementById('c'),ctx=cv.getContext('2d',{alpha:false});
-const VW=960,VH=540,T=32,W=300,H=2174,OCU_H0=185,MAZ_Y0=2132;
+const VW=960,VH=540,T=32,W=300,H=2258,OCU_H0=185,MAZ_Y0=2216;
 const MOVIL=matchMedia('(pointer:coarse)').matches;
 if(MOVIL)document.body.classList.add('movil');
 let RS=1,hiRes=true;try{if(localStorage.getItem('ascua-nitidez')==='0')hiRes=false}catch(e){motorFallo(e)}
@@ -4941,7 +4941,17 @@ function avisoIconoEn(m,yT,ySub){
        delantal para la aguja. Hay que atraerla bajo una de las tres tolvas y tirar de su cadena: la arena la entierra
        y, enterrada, sí le entra. Tira terrones con la pala que dejan montones, sacude el cedazo y cae una cortina de
        arena donde estás, y lanza un abanico de grava; en la segunda mitad, la polvareda si te pegas a ella; al final,
-       «La tormenta de arena»: columnas de arena que caen del techo donde marca el polvo, y que también la entierran. */
+       «La tormenta de arena»: columnas de arena que caen del techo donde marca el polvo, y que también la entierran.
+     · la Celadora (Pavesa XVI): una vela alta y seca con bata de rayas y silbato, que juega al escondite inglés en el
+       Patio Grande: cuenta de cara a la pared y sólo de espaldas le entra la aguja; si te ve moverte cuando se da la
+       vuelta, el silbatazo te devuelve hacia la raya, y si le tocas la espalda manda a todos a la raya. Las canicas
+       que ruedan mientras cuenta y se paran cuando mira; en la segunda mitad, cuenta más deprisa y hace amagos; al
+       final, «El timbre del recreo»: el pilla-pilla, y sin aliento sí le entra.
+     · la Cavadora (Tea XVI): una vela enorme y ciega de cera parda, con palas por manos y hocico de estrella, que nada
+       bajo la tierra blanda de la Madriguera y sale donde oye algo: un golpe contra el suelo, una caída de alto, unos
+       pasos; quieta en la tierra, oye tu mecha. Sale mordiendo, y fuera, olisqueando, le entra la aguja; tira terrones
+       y, en la segunda mitad, corre por debajo levantando un surco; al final, «El temblor de la Madriguera»: tiembla
+       toda la tierra y sólo se libra quien está en el aire o encima de un pilar. */
 const CAPS=[];
 const capEn=(C,z)=>C.zonas.some(q=>q[0]===z);
 const capZona=id=>{const C=CAPS.find(c=>c.id===id);return!!(C&&capEn(C,zone))};
@@ -31334,6 +31344,373 @@ function traDibujar(b){ctx.save();const muerto=b.st==='muere',B=traBarra(b);
   ctx.restore();ctx.restore()}
 alaCamara('k_pavesa_15#3',function(){if(!(boss&&boss.alive&&boss.kind==='trapecista'))return;
   const b=boss,ly=p.y+p.h/2,my=Math.max(ly-VH*.3,Math.min(ly+VH*.3,(ly+b.by)/2));cam.y=Math.max((TRA.techo-1)*T,Math.min((TRA.suelo+1.5)*T-VH,my-VH/2))});
+/* ---------- Historia de Pavesa · Capítulo XVI: El Patio de la Rayuela ----------
+   En el suelo de la carpa de la Trapecista, Centella dejó una flecha que apuntaba hacia abajo y una palabra: «Casi».
+   Debajo de la carpa está el patio donde jugaban los niños de la cesta mientras las mayores dormían: un patio de
+   recreo hondo, con rayuelas pintadas sobre fosos, y una celadora que no deja salir a nadie hasta que suene el timbre.
+   La mecánica propia: las rayuelas.
+   · Las casillas de una rayuela se pisan en orden: uno, dos, tres… Pisar una casilla es caer en ella; pasar por
+     encima, saltando, no cuenta.
+   · La casilla donde está el tejo no se pisa nunca: se salta, y se sigue por la siguiente.
+   · Si pisas la que no toca, la casilla se hunde, la rayuela vuelve a empezar y el tejo vuelve a su sitio.
+   · Un golpe de aguja al tejo lo manda a la casilla siguiente. A veces conviene llevarlo hasta la casilla a la que
+     no se llega.
+   · Las casillas dobles se pisan con un pie en cada una: hay que caer justo en la raya.
+   · Al acabar en el cielo, la rayuela abre su verja y ya no se hunde.
+   En el Guardarropa vive Tejuela, la del patio. Abajo del todo, en el Patio Grande, la Celadora.
+   Región: x 2–147, filas 2136–2212 (franja de Pavesa, debajo de su capítulo XV). */
+const ry16Es=()=>hiloCh==='pavesa';
+const ry16Llamas=()=>typeof jugadores==='function'?jugadores().filter(q=>q&&!q.down):[p];
+const ry16Aqui=q=>q&&q.y/T>2133&&q.y/T<2214&&q.x/T<149;
+const ry16Df=()=>Math.max(0,Math.min(2,typeof diff==='number'?diff:1));
+const ry16Spd=()=>{try{return D().spd||1}catch(e){return 1}};
+const ry16Vis=(x,y,w,h)=>x+w>cam.x-80&&x<cam.x+VW+80&&y+h>cam.y-80&&y<cam.y+VH+80;
+function ry16Aviso(k,t,s,d){if(dest.f[k])return;dest.f[k]=1;say(t,s,d||4.5)}
+function ry16Caja(l){if(!(l.atk>0))return null;const o=p;p=l;let hb=null;try{hb=atkBox()}catch(e){motorFallo(e)}finally{p=o}return hb}
+function ry16Danar(l,sx,ult){if(!l||l.inv>0)return false;golpeJ=l;if(boss&&boss.kind==='celadora')boss.ult=ult||'';return hurt(sx)}
+
+/* ---- las rayuelas: casillas [número, x, fila, ancho]; una doble lleva dos números y la raya en x+2 ----
+   El cielo es la última. La verja (x, fila de arriba, alto) se abre al acabar. */
+const RY16_DEF=[
+  {id:'ent',zona:'El Patio de la Entrada',tejo:3,cielo:[62,2143,2],verja:[68,2140,3],
+    cas:[[1,44,2143],[2,47,2143],[3,50,2143],[4,53,2143],[5,56,2143],[6,59,2143]]},
+  {id:'tej',zona:'El Patio del Tejo',tejo:1,cielo:[103,2143,3],verja:[110,2140,3],
+    cas:[[1,76,2143],[2,79,2143],[3,82,2143],[4,97,2135],[5,86,2143],[6,90,2141],[7,94,2143],[8,99,2141]]},
+  {id:'poz',zona:'La Rayuela del Pozo',tejo:6,cielo:[114,2180,3],verja:[113,2177,3],
+    cas:[[1,117,2147],[2,124,2151],[3,118,2155],[4,125,2160],[5,120,2165],[6,116,2159],[7,127,2169],[[8,9],119,2174,4]]}];
+const RY16={};
+// prepara cada rayuela: sus casillas como objetos, el orden y el estado
+function ry16Prep(){for(const D of RY16_DEF){const R=RY16[D.id]||(RY16[D.id]={});R.D=D;R.cas=D.cas.map((c,i)=>({i,n:Array.isArray(c[0])?c[0]:[c[0]],x:c[1],y:c[2],w:c[3]||2,doble:Array.isArray(c[0])}));
+    R.cielo={i:R.cas.length,n:['cielo'],x:D.cielo[0],y:D.cielo[1],w:D.cielo[2]||2,cielo:1};R.todas=[...R.cas,R.cielo];
+    R.k=0;R.pis=new Set();R.tejo=D.tejo;R.salto=null;R.hund={};R.hecha=!!dest.f['ry16_'+D.id]}}
+const ry16Num=c=>c.n[0];
+// la casilla del tejo (por su número; si cae en una doble, salta a la siguiente sencilla)
+function ry16CasTejo(R){return R.cas.find(c=>!c.doble&&c.n[0]===R.tejo)}
+// el orden en que se pisan: por número, sin la del tejo; el cielo al final
+function ry16Orden(R){const t=ry16CasTejo(R);return[...R.cas.filter(c=>c!==t).sort((a,b)=>ry16Num(a)-ry16Num(b)),R.cielo]}
+function ry16Siguiente(R){const s=R.cas.filter(c=>!c.doble).map(ry16Num).sort((a,b)=>a-b);const i=s.indexOf(R.tejo);return s[(i+1)%s.length]}
+function ry16Pon(R){for(const c of R.todas){if(R.hund[c.i])continue;for(let i=c.x;i<c.x+c.w;i++)capCelda(i,c.y,5)}
+  const V=R.D.verja;for(let j=V[1];j<V[1]+V[2];j++)capCelda(V[0],j,R.hecha?0:5)}
+function ry16Limpia(){ry16Prep();for(const k in RY16)ry16Pon(RY16[k])}
+alConstruir('k_pavesa_16#1',function(){try{ry16Limpia()}catch(e){motorFallo(e)}});
+// la rayuela vuelve a empezar (y el tejo, a su sitio)
+function ry16Reinicia(R,tejo){R.k=0;R.pis=new Set();if(tejo&&R.tejo!==R.D.tejo){R.tejo=R.D.tejo;R.salto=null}}
+function ry16Hunde(R,c){if(R.hund[c.i])return;R.hund[c.i]={t:0,cae:0};snd('hit');shake=Math.max(shake,2);
+  ry16Reinicia(R,1);burst((c.x+c.w/2)*T,c.y*T,'#e8d8b0',10,140)}
+function ry16Acaba(R){R.hecha=1;dest.f['ry16_'+R.D.id]=1;const V=R.D.verja;for(let j=V[1];j<V[1]+V[2];j++)capCelda(V[0],j,0);
+  snd('item');flash=.25;burst((R.cielo.x+R.cielo.w/2)*T,R.cielo.y*T,'#fff0c0',30,240);
+  say('¡Cielo!',R.D.id==='ent'?'Se abre la verja. La rayuela ya no se hunde.':'Se abre la verja.',3);saveGame&&saveGame()}
+// la casilla que pisa una llama (o null): la que tiene debajo de los pies, si está en el suelo
+function ry16Pisa(R,l){if(!l.onG)return null;const ty=Math.floor((l.y+l.h+1)/T);for(const c of R.todas){if(R.hund[c.i]||c.y!==ty)continue;if(l.x+l.w>c.x*T&&l.x<(c.x+c.w)*T)return c}return null}
+function ry16Paso(R,l,c){if(R.hecha)return;const O=ry16Orden(R);
+  if(c===ry16CasTejo(R)){ry16Hunde(R,c);if(l===p)ry16Aviso('ry16_tej','La casilla del tejo','La del tejo no se pisa nunca: se salta.',4);return}
+  if(c===O[R.k]){if(c.doble&&!(l.x<(c.x+2)*T&&l.x+l.w>(c.x+2)*T)){ry16Hunde(R,c);if(l===p)ry16Aviso('ry16_dob','Las casillas dobles','Un pie en cada una: hay que caer justo en la raya.',4.5);return}
+    R.pis.add(c.i);R.k++;sfx(520+R.k*60,.12,'triangle',.03,0);burst((c.x+c.w/2)*T,c.y*T,'#fff4d0',6,90);
+    if(c.cielo)ry16Acaba(R);return}
+  if(R.k>0&&c===O[R.k-1])return;
+  ry16Hunde(R,c);if(l===p)ry16Aviso('ry16_mal','No toca esa','En orden: uno, dos, tres… Si pisas la que no toca, se hunde y la rayuela vuelve a empezar.',5)}
+// el tejo: un golpe lo manda a la casilla siguiente, saltando por el aire
+function ry16TejoPos(R){const c=ry16CasTejo(R);let x=(c.x+c.w/2)*T,y=c.y*T-5;
+  if(R.salto){const u=Math.min(1,R.salto.t/.4),[x0,y0]=R.salto.de;x=x0+(x-x0)*u;y=y0+(y-y0)*u-Math.sin(u*Math.PI)*(40+Math.abs(x-x0)*.25)}return[x,y]}
+function ry16TejoGolpe(R,hb){if(R.hecha||(R.cdT||0)>time)return;const[x,y]=ry16TejoPos(R);if(!ov(hb,{x:x-14,y:y-12,w:28,h:20}))return;
+  R.cdT=time+.35;R.salto={t:0,de:[x,y]};R.tejo=ry16Siguiente(R);sfx(900,.05,'square',.03,1400);burst(x,y,'#d0c0a0',6,120);
+  // si el tejo cae en una casilla ya pisada, la rayuela sigue: lo que cuenta es lo que falta
+  const O=ry16Orden(R);let k=0;while(k<O.length&&R.pis.has(O[k].i))k++;R.k=k;
+  if(ry16Aqui(p))ry16Aviso('ry16_gol','El tejo salta','Cada golpe lo manda a la casilla siguiente. La del tejo se salta.',4)}
+// la llama no se queda "a salvo" encima de una casilla (que se puede hundir)
+function ry16Salvo(l){const ty=Math.floor((l.y+l.h+1)/T);let enCas=0;for(const k in RY16)for(const c of RY16[k].todas)if(c.y===ty&&l.x+l.w>c.x*T&&l.x<(c.x+c.w)*T)enCas=1;
+  if(enCas){if(l._rySafe)l.safe=l._rySafe}else if(l.onG&&l.safe)l._rySafe=l.safe}
+// las canicas de Centella (misión)
+const RY16_CAN=[{k:1,x:50.6,y:2138.9},{k:2,x:97.8,y:2134.2},{k:3,x:129.3,y:2164.5}];
+const ry16CanN=()=>[1,2,3].filter(k=>dest.f['ry16_c'+k]).length;
+let RY16_T=0;
+function ry16Paso16(dt){RY16_T+=dt;const L=ry16Llamas();
+  for(const k in RY16){const R=RY16[k];if(R.salto){R.salto.t+=dt;if(R.salto.t>=.4)R.salto=null}
+    // las casillas hundidas: primero tiemblan, luego caen, y vuelven
+    for(const i in R.hund){const H=R.hund[i],c=R.todas[i];H.t+=dt;
+      if(!H.cae&&H.t>=.22){H.cae=1;for(let x=c.x;x<c.x+c.w;x++)capCelda(x,c.y,0)}
+      if(H.cae&&H.t>=2.6&&!L.some(l=>ov(l,{x:c.x*T,y:(c.y-1)*T,w:c.w*T,h:2*T}))){for(let x=c.x;x<c.x+c.w;x++)capCelda(x,c.y,5);delete R.hund[i]}}
+    for(const l of L){const hb=ry16Caja(l);if(hb)ry16TejoGolpe(R,hb);
+      const c=ry16Pisa(R,l),prev=l['_ry'+k];
+      if(c!==prev){l['_ry'+k]=c;if(c)ry16Paso(R,l,c);
+        // de vuelta al suelo de la entrada: se empieza otra vez
+        else if(l.onG&&!R.hecha&&zone===R.D.zona&&R.k>0)ry16Reinicia(R,0)}}}
+  for(const l of L)ry16Salvo(l);
+  if(dest.f.ry16_tju)for(const l of L){const hb=ry16Caja(l);for(const C of RY16_CAN){if(dest.f['ry16_c'+C.k])continue;const b={x:C.x*T-12,y:C.y*T-12,w:24,h:24};
+    if(ov(l,b)||(hb&&ov(hb,b))){dest.f['ry16_c'+C.k]=1;snd('item');burst(C.x*T,C.y*T,'#a0d0ff',20,200);
+      say('Una canica de Centella',ry16CanN()>=3?'Las tres. Tejuela querrá verlas.':['De cristal, con una espiral de colores dentro. Lleva una C rayada con la uña.','Otra canica, de las gordas, de las que valen por tres.'][ry16CanN()-1]||'Una canica.',4.5)}}}}
+alPaso('k_pavesa_16#2',function(dt){try{if(state==='play'&&!paused&&(ry16Aqui(p)||(boss&&boss.kind==='celadora')))ry16Paso16(dt)}catch(e){if(!window._ry16e){window._ry16e=1;console.error(e)}}});
+
+/* ---- el dibujo: las casillas pintadas en tablas, sus números, el cielo, el tejo, las verjas y las canicas ---- */
+function ry16DibCas(R,c){const X=c.x*T,Y=c.y*T,w=c.w*T;if(!ry16Vis(X,Y-T,w,2*T))return;const H=R.hund[c.i];if(H&&H.cae)return;
+  ctx.save();if(H)ctx.translate(Math.sin(H.t*80)*2,0);
+  ctx.fillStyle='#5a4632';ctx.fillRect(X,Y,w,T);ctx.fillStyle='#6e583e';ctx.fillRect(X+1,Y+1,w-2,8);
+  ctx.strokeStyle='rgba(40,28,18,.6)';ctx.lineWidth=1;for(let k=1;k<c.w;k++){ctx.beginPath();ctx.moveTo(X+k*T,Y+10);ctx.lineTo(X+k*T,Y+T);ctx.stroke()}
+  const pis=R.pis.has(c.i)||R.hecha;ctx.strokeStyle=pis?'#fff4c8':'#efe6d2';ctx.lineWidth=2;ctx.strokeRect(X+3,Y-1,w-6,9);
+  if(c.doble){ctx.beginPath();ctx.moveTo(X+2*T,Y-1);ctx.lineTo(X+2*T,Y+8);ctx.stroke()}
+  ctx.font='bold 15px Georgia,serif';ctx.textAlign='center';ctx.textBaseline='bottom';ctx.fillStyle=pis?'#fff0b0':'#f4ecd8';
+  if(c.cielo){ctx.font='bold 13px Georgia,serif';ctx.fillText('cielo',X+w/2,Y-3);ctx.strokeStyle='rgba(255,240,180,.6)';ctx.beginPath();ctx.arc(X+w/2,Y-22,7,Math.PI,0);ctx.stroke()}
+  else if(c.doble){ctx.fillText(c.n[0],X+T,Y-3);ctx.fillText(c.n[1],X+3*T,Y-3)}else ctx.fillText(c.n[0],X+w/2,Y-3);
+  if(pis){ctx.globalCompositeOperation='lighter';glow(X+w/2,Y,18,'#ffe8a0',.18);ctx.globalCompositeOperation='source-over'}
+  ctx.restore()}
+function ry16Dibujar(){ctx.save();
+  for(const k in RY16){const R=RY16[k];for(const c of R.todas)ry16DibCas(R,c);
+    if(!R.hecha){const[x,y]=ry16TejoPos(R);if(ry16Vis(x-20,y-20,40,40)){ctx.fillStyle='#8a8a86';ctx.beginPath();ctx.ellipse(x,y,8,4.5,0,0,TAU);ctx.fill();ctx.fillStyle='#b4b4ae';ctx.beginPath();ctx.ellipse(x-2,y-1.5,4,2,0,0,TAU);ctx.fill()}}
+    const V=R.D.verja;if(!R.hecha){const X=V[0]*T,Y=V[1]*T;if(ry16Vis(X,Y,T,V[2]*T)){ctx.fillStyle='#3a3a42';for(let i=0;i<4;i++)ctx.fillRect(X+3+i*7,Y,3,V[2]*T);ctx.fillRect(X,Y+6,T,3);ctx.fillRect(X,Y+V[2]*T-10,T,3);
+      ctx.fillStyle='#a08040';ctx.beginPath();ctx.arc(X+T/2,Y+V[2]*T/2,4,0,TAU);ctx.fill()}}}
+  if(dest.f.ry16_tju)for(const C of RY16_CAN){if(dest.f['ry16_c'+C.k])continue;const X=C.x*T,Y=C.y*T+Math.sin(RY16_T*2+C.k)*2;if(!ry16Vis(X-20,Y-20,40,40))continue;
+    ctx.save();ctx.globalCompositeOperation='lighter';glow(X,Y,16,'#a0d0ff',.3);ctx.restore();const g=ctx.createRadialGradient(X-3,Y-3,1,X,Y,8);g.addColorStop(0,'#ffffff');g.addColorStop(.5,'#8ac4f0');g.addColorStop(1,'#2a5a8a');
+    ctx.fillStyle=g;ctx.beginPath();ctx.arc(X,Y,8,0,TAU);ctx.fill();ctx.strokeStyle='#f0a060';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(X,Y,4,RY16_T,RY16_T+3);ctx.stroke()}
+  ctx.restore()}
+enCapa('escenario','pavesa16',()=>{if(cam.y/T>2124&&cam.x/T<150)ry16Dibujar()});
+// el patio: percheros con abrigos pequeños, pelotas olvidadas, rayuelas viejas pintadas en las paredes
+function ry16Deco(){if(!ry16Vis(2*T,2133*T,146*T,80*T))return;ctx.save();
+  for(const x of[10,14,18]){const X=x*T,Y=2143*T;if(!ry16Vis(X-20,Y-90,40,90))continue;ctx.fillStyle='#4a3828';ctx.fillRect(X-2,Y-80,4,80);ctx.fillRect(X-12,Y-78,24,3);
+    for(const[d,c]of[[-10,'#7a4a5a'],[8,'#4a5a7a']]){ctx.fillStyle=c;ctx.beginPath();ctx.moveTo(X+d,Y-74);ctx.lineTo(X+d-7,Y-44);ctx.lineTo(X+d+7,Y-44);ctx.closePath();ctx.fill()}}
+  for(const[x,y,c]of[[28,2143,'#c05050'],[66,2143,'#5080c0'],[108,2143,'#d0a040'],[60,2180,'#60a060'],[24,2208,'#c05050']]){const X=x*T,Y=y*T-7;if(!ry16Vis(X-10,Y-10,20,20))continue;ctx.fillStyle=c;ctx.beginPath();ctx.arc(X,Y,7,0,TAU);ctx.fill();ctx.fillStyle='rgba(255,255,255,.35)';ctx.beginPath();ctx.arc(X-2,Y-2,2.5,0,TAU);ctx.fill()}
+  for(const[x,y]of[[36,2138],[86,2131],[40,2198]]){const X=x*T,Y=y*T;if(!ry16Vis(X-10,Y-10,90,70))continue;ctx.strokeStyle='rgba(240,230,210,.18)';ctx.lineWidth=2;
+    for(let i=0;i<3;i++)ctx.strokeRect(X+i*22,Y+30,20,18);ctx.strokeRect(X+66,Y+21,20,18);ctx.strokeRect(X+66,Y+39,20,18)}
+  ctx.restore()}
+enCapa('escenario','pavesa16d',()=>{if(cam.y/T>2124&&cam.x/T<150)ry16Deco()});
+
+capitulo({
+  id:'pv16',nivel:3.9,H0:2216,
+  tallar(){
+    // el Guardarropa (donde se llega) y el pasillo al Patio de la Entrada
+    rect(6,2137,26,6,0);rect(10,2135,8,2,0);rect(32,2139,8,4,0);
+    // el Patio de la Entrada: el foso de la primera rayuela y sus púas
+    rect(40,2134,32,9,0);rect(44,2143,20,4,0);for(let x=44;x<=63;x++)set(x,2147,2);
+    // el Patio del Tejo: alto, con un foso largo de púas
+    rect(72,2131,40,12,0);rect(76,2143,30,8,0);for(let x=76;x<=105;x++)set(x,2151,2);
+    // la Rayuela del Pozo: la boca de arriba, el pozo, la salida del poniente y el nicho de la canica
+    rect(112,2140,2,3,0);rect(114,2140,16,50,0);
+    // el Pasillo de los Abrigos, el pozo al Patio Grande y la entrada del patio
+    rect(62,2177,52,3,0);rect(62,2180,3,28,0);rect(58,2204,4,4,0);
+    // el Patio Grande: la pared donde se cuenta, al poniente
+    rect(16,2192,42,16,0);rect(22,2190,30,2,0);
+    // que no todo sea de escuadra: techos que bajan y suben, nichos y repisas
+    rect(46,2132,14,2,0);rect(36,2137,4,2,0);rect(72,2131,5,3,1);rect(104,2131,8,2,1);rect(84,2131,4,1,1);
+    rect(70,2175,12,2,0);rect(90,2176,10,1,0);rect(130,2144,1,4,0);rect(130,2181,1,5,0);rect(113,2186,1,3,0);
+    rect(16,2192,3,3,1);rect(54,2192,4,2,1);rect(28,2190,6,1,1);rect(16,2207,2,1,1);rect(56,2207,2,1,1)},
+  zonas:[['El Guardarropa',4,2134,30,10,'ry16gua'],['El Patio de la Entrada',34,2132,38,18,'ry16ent'],['El Patio del Tejo',72,2130,40,24,'ry16tej'],
+    ['La Rayuela del Pozo',110,2138,22,54,'ry16poz'],['El Pasillo de los Abrigos',58,2174,54,12,'ry16pas'],['El Patio Grande',12,2186,50,24,'ry16gra']],
+  temas:{
+    ry16gua:{pal:{skyT:'#20222a',skyB:'#08080b',far:'#1e2028',mid:'#15161c',near:'#0e0f13',fog:'#e8ecf4',ray:'#f8faff',dark:'#030304',moss:'#c4ccd8',rim:'#4a5060',acc:'#e4ecff'},
+      musica:{root:60,sc:'ion',bpm:84,ch:[[0,2,4],[3,5,7],[4,6,8],[0,2,4]],mel:'bell',den:.09,bass:'walk',pad:.1,echo:1},base:'pozo',fam:'cera'},
+    ry16ent:{pal:{skyT:'#22261e',skyB:'#08090a',far:'#20241c',mid:'#161914',near:'#0f110d',fog:'#eef4e4',ray:'#fbfff4',dark:'#030403',moss:'#cad8b8',rim:'#505c44',acc:'#ecffd8'},
+      musica:{root:62,sc:'lyd',bpm:116,ch:[[0,2,4],[1,3,5],[4,6,8],[0,2,4]],mel:'pluck',den:.15,bass:'pulse',pad:.06},base:'pozo',fam:'cera'},
+    ry16tej:{pal:{skyT:'#26221c',skyB:'#090807',far:'#241f1a',mid:'#191612',near:'#110f0c',fog:'#f4eee0',ray:'#fffaf0',dark:'#040302',moss:'#dccfb4',rim:'#5e5240',acc:'#fff0d0'},
+      musica:{root:57,sc:'mix',bpm:104,ch:[[0,2,4],[6,8,10],[4,6,8],[0,2,4]],mel:'box',den:.13,bass:'walk',pad:.07},base:'pozo',fam:'cera'},
+    ry16poz:{pal:{skyT:'#1a1e26',skyB:'#060709',far:'#181c24',mid:'#111419',near:'#0b0d11',fog:'#dce4f0',ray:'#f4f8ff',dark:'#020203',moss:'#b0bccc',rim:'#3c4658',acc:'#d4e2ff'},
+      musica:{root:53,sc:'dor',bpm:98,ch:[[0,2,4],[3,5,7],[1,3,5],[4,6,8]],mel:'flute',den:.11,bass:'drone',pad:.1,echo:1},base:'pozo',fam:'cera'},
+    ry16pas:{pal:{skyT:'#241c22',skyB:'#090709',far:'#221a20',mid:'#171216',near:'#100c0f',fog:'#f0e2ec',ray:'#fff6fc',dark:'#030203',moss:'#d4bcca',rim:'#584454',acc:'#ffdcf0'},
+      musica:{root:55,sc:'aeo',bpm:76,ch:[[0,2,4],[5,7,9],[3,5,7],[4,6,8]],mel:'flute',den:.08,bass:'drone',pad:.12,echo:1},base:'bronce',fam:'cera'},
+    ry16gra:{pal:{skyT:'#2a2414',skyB:'#0b0905',far:'#282212',mid:'#1c180c',near:'#141008',fog:'#fff0c8',ray:'#fffae8',dark:'#050402',moss:'#f0d890',rim:'#7a6428',acc:'#ffe8a0'},
+      musica:{root:58,sc:'hm',bpm:140,ch:[[0,2,4],[5,7,9],[1,3,5],[4,6,8]],mel:'saw',den:.22,bass:'ost',pad:.05,choir:.1},base:'bronce',fam:'cera'}},
+  // marcas sin tamaño: que los escondites no se abran en los fosos de las rayuelas ni en el pozo
+  puertas:[[9,2143],[14,2143],[106,2180],[125,2190],[120,2190],[50,2145],[58,2145],[80,2147],[90,2147],[100,2147],[116,2150],[126,2160],[118,2170],[128,2180],[66,2178],[63,2190],[63,2200],[30,2207],[45,2207]].map(([x,y])=>({r:[x,y,0,0],abierta:()=>true})),
+  lant:[[24,2143],[66,2143],[108,2143],[90,2180]],
+  tabs:[[36,2143,'Pintado en la pared, con letra de niño: «Uno, dos, tres… y la del tejo, NO».'],
+    [74,2143,'Una tabla rayada: «Si no llegas a una casilla, mándale el tejo».'],
+    [112,2143,'Una tiza vieja en el borde del pozo: «Las dobles, con un pie en cada una».']],
+  carteles:[['→ El patio',34,2143],['→ El Patio del Tejo',70,2143],['↓ La Rayuela del Pozo',112,2143],['← El Patio Grande',100,2180]],
+  enem:[['c',36,2142],['c',68,2142],['f',108,2138],['c',80,2179],['f',70,2178]],
+  vecino:{id:'tejuela',name:'Tejuela, la del patio',tx:26,ty:2143,voz:{g:'f',e:'mayor'},
+    spec:{e:'cera',cera:'#ecdcc0',ropa:'#5a6a8a',ropa2:'#2e3648',acc:'',ojo:'#262a34',esc:.78},
+    bark:['(Tira un tejo al suelo y lo mira rodar.) Uno, dos, tres…','La del tejo no se pisa. Eso lo sabe cualquier niño.','Aquí abajo el timbre no suena nunca.'],
+    lineas(){
+      if(dest.f.pv16_fin)return['El patio está vacío y se oye el eco de los tejos. Me gusta así. Es como si los niños acabaran de irse.',
+        'En la portezuela del cuarto de los balones, tu amiga pintó una rayuela que baja. La última casilla no es el cielo: es una flecha.',
+        '«Casi», decía en la carpa. Aquí ya no pone nada. Sólo la flecha.'];
+      if(beaten.celadora){dest.f.pv16_fin=1;return['(Se tapa los oídos y se ríe.) ¡El timbre! ¡Ha sonado el timbre! Años llevaba sin oírlo.',
+        'La Celadora no era mala. Le dijeron que cuidara a los niños hasta que sonara el timbre. Y el timbre se rompió. Y ella siguió cuidándolos. Años.',
+        'Tu amiga, Centella, se puso a jugar con ella al escondite inglés. Perdió mil veces. Pero un día llegó a tocarle la espalda, y le dio la vuelta al juego: le dijo que el timbre era ella.',
+        'Los niños salieron corriendo por la portezuela del cuarto de los balones, hacia abajo. Centella detrás. Iba la última, para que no se perdiera ninguno.',
+        '(Señala el montacargas.) Sube cuando quieras. Yo me quedo a recoger los tejos.']}
+      if(dest.f.ry16_tju)return['En la rayuela se pisa en orden: uno, dos, tres… Pasar por encima saltando no cuenta. Y la del tejo, nunca.',
+        'Si pisas la que no toca, la casilla se hunde, la rayuela vuelve a empezar y el tejo vuelve a su sitio.',
+        'Un golpe al tejo lo manda a la casilla siguiente. Si hay una casilla a la que no llegas… mándale el tejo. Y las dobles, con un pie en cada una.'];
+      dest.f.ry16_tju=1;return['(Una vela bajita y gruesa, con un delantal de cuadros y una bolsa de tejos colgada al cuello.) ¡Una niña! ¿Has bajado por la carpa?',
+        'Soy Tejuela. Esto era el patio de los niños de la cesta: aquí jugaban a la rayuela mientras arriba dormían las mayores.',
+        'Las rayuelas abren las verjas del patio. Pero sólo si se juegan bien. Y abajo del todo, en el Patio Grande, está la Celadora: no deja salir a nadie hasta que suena el timbre.',
+        'Pasó una niña como tú. Pintora, decía. Jugaba fatal a la rayuela y se reía mucho. Se le cayeron tres canicas por el patio. Si las encuentras, te cuento adónde fue.']}},
+  mision:MB('ry16_can','tejuela',{t:'Las canicas de Centella',cond:()=>ry16Es()&&!!dest.f.ry16_tju,
+    res:'Centella perdió tres canicas en el patio, jugando a la rayuela.',
+    of:['Una se le cayó en la primera rayuela, por encima del foso. Otra, en el Patio del Tejo, en la casilla a la que no llega nadie.',
+      'Y la tercera, en el pozo, pegada a la pared del naciente. Esa se coge cayendo.'],
+    pasos:[{txt:'Encuentra las tres canicas de Centella',ok:()=>ry16CanN()>=3},
+      {txt:'Vuelve con Tejuela, al Guardarropa',ok:()=>zone==='El Guardarropa'}],
+    cie:['(Las hace rodar por el suelo, una detrás de otra, y las tres se paran juntas.) Mira eso. Se paran juntas. Como si se conocieran.',
+      'Centella me dijo que las canicas se juegan para perderlas. Que la gracia es que se vayan rodando a donde no las ves.',
+      '¿Qué hacemos con ellas?'],
+    q:'Tejuela tiene las tres canicas de Centella. ¿Qué le pides?',
+    fin:[['Que las tire por el pozo, a ver adónde ruedan','pozo',{ceniza:2},120],
+      ['Que me dé una, para devolvérsela a Centella','centella',{faro:2},120],
+      ['Que se las quede ella, para jugar por las tardes','tejuela',{cera:2},120,1]]}),
+  etapa:{n:'Pavesa · Capítulo XVI',t:'El Patio de la Rayuela',ep:'«La casilla del tejo, nunca.»',au:'Tejuela',
+    r:'Debajo de la carpa, el patio de recreo de los niños de la cesta: rayuelas sobre fosos que se juegan en orden, y una celadora que no deja salir a nadie hasta que suene el timbre.'},
+  abierto:()=>ry16Es()&&!!dest.f.pv15_fin,
+  hecho:()=>!!dest.f.pv16_fin,
+  objetivo:()=>ry16Obj(),
+  entra:1});
+function ry16Obj(){
+  if(!dest.f.pv15_fin)return null;
+  if(!dest.f.pv16_baja)return['En la Carpa, baja por la trampilla del centro de la pista',40,2119];
+  if(!dest.f.ry16_tju)return['Habla con la vela del Guardarropa',26,2143];
+  if(!dest.f.ry16_ent)return['Juega la rayuela del Patio de la Entrada para abrir su verja',62,2143];
+  if(!dest.f.ry16_tej)return['Juega la rayuela del Patio del Tejo. Si no llegas a una casilla, mándale el tejo',103,2143];
+  if(!dest.f.ry16_poz)return['Baja por la Rayuela del Pozo, casilla a casilla, hasta el cielo',115,2180];
+  if(!beaten.celadora)return['Ve por el Pasillo de los Abrigos al Patio Grande',40,2207];
+  if(!dest.f.pv16_fin)return['Sube en el montacargas del Patio Grande y vuelve con Tejuela, al Guardarropa',26,2143];
+  return null}
+{const H=HILOS.pavesa;if(H){const o0=H.objetivo;H.id='pavesa16';H.etapas=[...(H.etapas||[]),'cap_pv16'];H.vecinos=[...(H.vecinos||[]),'tejuela'];
+  H.hecho=()=>!!dest.f.pv16_fin;H.objetivo=function(){const r=o0?o0.apply(this,arguments):null;return r||ry16Obj()}}}
+if(typeof VECP!=='undefined')VECP.tejuela={cuerpo:'mono',tocado:'pañuelo',pelo:'#c8b8a0',marca:['mejillas'],cejas:'alegre',boca:'sonrisa',
+  acc:'',extra:'delantal',edad:'mayor',gesto:'saltitos',react:'salto',habla:'manos'};
+bajada({id:'pv16',x:40,fila:2120,a:[12,2143],abierta:()=>ry16Es()&&!!dest.f.pv15_fin,texto:'abrir la trampilla del centro de la pista',dib:BAJ_DIB.escotilla,son:'door',
+  llegar(){dest.f.pv16_baja=1},aviso:['El Patio de la Rayuela','La casilla del tejo, nunca']});
+bajada({id:'pv16s',x:8,fila:2143,a:[40,2120],abierta:()=>ry16Es()&&!!dest.f.pv16_baja,texto:'subir a la Carpa',dib:BAJ_DIB.escala});
+bajada({id:'pv16e',x:127,fila:2190,a:[112,2143],abierta:()=>ry16Es()&&!!dest.f.pv16_baja,texto:'subir por la escala a lo alto del pozo',dib:BAJ_DIB.escala});
+bajada({id:'pv16m',x:50,fila:2208,a:[20,2143],abierta:()=>ry16Es()&&!!beaten.celadora,texto:'subir en el montacargas',dib:BAJ_DIB.montacargas,son:'door',
+  aviso:['El montacargas del patio','Sube hasta el Guardarropa']});
+bajada({id:'pv16mb',x:20,fila:2143,a:[50,2208],abierta:()=>ry16Es()&&!!beaten.celadora,texto:'bajar en el montacargas al Patio Grande',dib:BAJ_DIB.montacargas,son:'door'});
+
+/* ---------- la Celadora: jefa del capítulo XVI de Pavesa ----------
+   Una vela alta y seca, de cera gris, con bata de rayas, un silbato colgado del cuello y un manojo de llaves.
+   Juega al escondite inglés: cuenta de cara a la pared y, al acabar, se da la vuelta. La aguja sólo le entra por la
+   espalda, mientras cuenta. Mecánicas propias:
+   · la cuenta: «Un… dos… tres… ¡al escondite inglés!». Mientras cuenta, se puede andar, saltar y pegar. Al decir
+     «¡inglés!», se da la vuelta (despacio: da tiempo a pararse).
+   · la mirada: mientras mira, quien se mueve (anda, salta, está en el aire o pega) se lleva un silbatazo que lo
+     devuelve hacia la raya.
+   · tocarle la espalda: si le entra la aguja mientras cuenta, se da la vuelta de golpe y manda a todos a la raya.
+   · las canicas: mientras cuenta, echa canicas hacia atrás sin mirar; ruedan por el suelo y se saltan. Cuando ella
+     mira, las canicas también se quedan quietas.
+   · segunda mitad: cuenta más deprisa y a veces se vuelve a mitad de cuenta («¡…tres!»).
+   · tercera fase, «El timbre del recreo»: suena un timbre y juega al pilla-pilla: corre detrás de ti. Al acabar se
+     queda sin aliento, y ahí le entra por cualquier lado.
+   Animaciones propias: de cara a la pared con la frente en el brazo, el giro, el silbatazo, el brazo que manda a la raya,
+   la carrera del pilla-pilla y el resuello. */
+const CEL={x0:16,x1:57,suelo:2208,raya:42,pared:18.6};
+let CEL_C=[],CEL_O=[];
+function celCuerpo(b){return{x:b.bx-.75*T,y:b.by-3.2*T,w:1.5*T,h:3.2*T}}
+function celLimpia(){CEL_C=[];CEL_O=[]}
+// ¿se mueve? andar, saltar, estar en el aire o pegar
+function celMueve(l){return Math.abs(l.vx)>28||!l.onG||l.atk>0||Math.abs(l.vy)>40}
+function celCuenta(b,f2){const dif=ry16Df(),sp=ry16Spd();b.st='cuenta';b.dur=(f2?1.5+Math.random()*1.6:2.2+Math.random()*1.4)/sp;b.k=0;b.finge=f2&&Math.random()<[.25,.32,.4][dif]?b.dur*(.45+Math.random()*.15):0;b.cCd=Math.min(b.cCd||0,.6)}
+capJefe('celadora',{
+  nombre:'la Celadora',voz:{g:'f',e:'adulta'},
+  arena:{gx:58,gy:2204,gh:4,x0:16,x1:57,y0:2192,y1:2208,name:'La Celadora del Patio Grande'},
+  intro:['(Un patio grande, de tierra pisada, con las rayas de mil juegos borradas en el suelo. Al fondo, de cara a la pared, una vela alta con bata de rayas y un silbato al cuello.)',
+    'Nadie sale del patio hasta que suene el timbre. Esas son las normas. Y yo cuido de las normas.',
+    '¿Quieres jugar? Muy bien. Al escondite inglés. Yo cuento de cara a la pared; tú te acercas. Si te veo moverte, a la raya.',
+    '(Apoya la frente en el brazo, contra la pared.) Un…'],
+  corto:['(De cara a la pared.)','A la raya. Y quieta.'],
+  crear(A){celLimpia();const b={x:(CEL.pared-.75)*T,y:(CEL.suelo-3.2)*T,w:1.5*T,h:3.2*T,bx:CEL.pared*T,by:CEL.suelo*T,max:36,face:-1,st:'cuenta',ult:'',muerto:0,k:0,cCd:2,paso:0,mira:0,dice:''};
+    celCuenta(b,0);for(const l of ry16Llamas()){l.x=CEL.raya*T-l.w/2;l.vx=0}return b},
+  ia(b,dt){const dif=ry16Df(),sp=ry16Spd(),f2=b.hp<=b.max/2,J=ry16Llamas();
+    if(!b.guia){b.guia=1;if(typeof gtip==='function'&&typeof guideOn==='function'&&guideOn())gtip('boss_celadora','Acércate mientras cuenta y pégale en la espalda. Cuando diga «¡inglés!», párate en el suelo y no te muevas hasta que vuelva a contar.')}
+    if(f2&&!b.f2){b.f2=1;say('La Celadora','Muy bien. Ahora, de verdad.',2);shake=Math.max(shake,4);snd('toll',30)}
+    b.fl=Math.max(0,(b.fl||0)-dt);b.cCd=Math.max(0,b.cCd-dt);
+    celCanicas(b,dt);
+    if((b.F3T&&b.F3T>0)||b.vueltaPared)return;
+    // la cuenta
+    if(b.st==='cuenta'){b.k+=dt;const u=b.k/b.dur;b.dice=u<.3?'Un…':u<.6?'Un… dos…':'Un… dos… tres…';
+      if(b.cCd<=0){b.cCd=[2.4,2,1.7][dif]*(f2?.8:1);const n=f2&&Math.random()<.5?2:1;for(let i=0;i<n;i++)CEL_C.push({x:b.bx+T,y:CEL.suelo*T-9,vx:[4.6,5.4,6.2][dif]*T*(1+i*.25),t:0});sfx(1200,.05,'sine',.02,1500)}
+      // la espalda: ahí sí le entra
+      for(const l of J){const hb=ry16Caja(l);if(!hb||l._ceH>time||!ov(hb,celCuerpo(b)))continue;l._ceH=time+.4;
+        b.hp-=b.max*[.1,.085,.075][dif];b.fl=.15;snd('hit',true);shake=Math.max(shake,3);burst(b.bx,b.by-1.8*T,'#f0f0e0',14,200);
+        if(b.hp<=0){killBoss();return}
+        b.st='pillada';b.k=0;b.dice='¡Eh!';say('La Celadora',['¡Me has pillado!','¡A la raya todos!','¡Eso no vale! …Sí que vale.'][Math.floor(Math.random()*3)],1.2);return}
+      if(b.finge&&b.k>=b.finge){b.st='gira';b.k=0;b.dice='¡…tres!';sfx(700,.15,'triangle',.03,500);return}
+      if(b.k>=b.dur){b.st='gira';b.k=0;b.dice='¡…al escondite inglés!';sfx(700,.18,'triangle',.03,500)}return}
+    if(b.st==='gira'){b.k+=dt;if(b.k>=[.42,.36,.3][dif]/sp){b.st='mira';b.k=0;b.mira=[1.5,1.8,2.1][dif]*(.85+Math.random()*.3);b.face=1;b.dice='';for(const l of J)l._ceV=time+.12}return}
+    if(b.st==='mira'){b.k+=dt;
+      for(const l of J){if((l._ceV||0)>time||!celMueve(l))continue;l._ceV=time+1.1;
+        CEL_O.push({x:b.bx+T*.6,y:b.by-2.6*T,l,t:0});b.dice='¡Te he visto!';snd('toll',40);sfx(2200,.25,'square',.04,2400)}
+      if(b.k>=b.mira){b.st='vuelve';b.k=0;b.dice=''}return}
+    if(b.st==='vuelve'){b.k+=dt;if(b.k>=.3){b.face=-1;celCuenta(b,f2)}return}
+    if(b.st==='pillada'){b.k+=dt;b.face=1;
+      if(b.k>.25&&!b.aparta){b.aparta=1;shake=Math.max(shake,5);snd('land');fade=.6;CEL_C=[];for(const l of J){l.x=(CEL.raya+.5)*T-l.w/2;l.y=CEL.suelo*T-l.h;l.vx=l.vy=0}}
+      if(b.k>=1.1){b.aparta=0;b.st='vuelve';b.k=0}}},
+  muere(b,dt){b.muerto+=dt;b.st='muere';celLimpia()},
+  limpiar(b){celLimpia()},
+  fin(b){celLimpia();if(typeof ambarSoltar==='function')ambarSoltar(b.bx,b.by-T,50);
+    startTalk('La Celadora',['(Se sienta en el suelo del patio, con la espalda contra la pared. Tiene el silbato en la mano y lo mira como si no fuera suyo.)',
+      'Me dijeron: «Cuídalos hasta que suene el timbre». Y el timbre se rompió. Y yo seguí. ¿Qué iba a hacer? Las normas son las normas.',
+      'Una niña pintora jugó conmigo mil veces. Perdía y se reía. Un día me tocó la espalda y me dijo: «El timbre eres tú. Tú decides cuándo se acaba el recreo».',
+      'Y lo decidí. Los niños salieron corriendo por la portezuela del cuarto de los balones. Hacia abajo. Ella la última.',
+      '(Te da el silbato.) Toca tú. El montacargas sube al Guardarropa. Dile a Tejuela que se acabó el recreo… y que mañana empieza otro.'],
+      ()=>{flash=.5;snd('toll',20);say('Pavesa · Capítulo XVI','Suena el timbre. Se abre el montacargas al Guardarropa. Tejuela querrá saberlo',5);saveGame()})},
+  dibujar(b){celDibujar(b)},
+  encima(b){}
+});
+// las canicas: ruedan por el suelo hacia la raya; cuando ella mira, se quedan quietas
+function celCanicas(b,dt){const quieto=b.st==='mira'||b.st==='gira';
+  for(const C of CEL_C){if(!quieto){C.t+=dt;C.x+=C.vx*dt}if(C.x>(CEL.x1+1)*T)C.fin=1;
+    if(!quieto)for(const l of ry16Llamas())if(Math.abs(l.x+l.w/2-C.x)<l.w/2+8&&l.y+l.h>C.y-8&&l.y<C.y+8){if(ry16Danar(l,C.x,'una canica'))C.fin=1}}
+  CEL_C=CEL_C.filter(C=>!C.fin);
+  // los silbatazos: un anillo que va hacia quien se movió y lo devuelve hacia la raya
+  for(const O of CEL_O){O.t+=dt;const l=O.l,tx=l.x+l.w/2,ty=l.y+l.h/2,dx=tx-O.x,dy=ty-O.y,d=Math.hypot(dx,dy),v=1100*dt;
+    if(d<=v+10){O.fin=1;ry16Danar(l,b.bx,'el silbato');l.vx=900;l.vy=-360;l.onG=false}else{O.x+=dx/d*v;O.y+=dy/d*v}}
+  CEL_O=CEL_O.filter(O=>!O.fin)}
+// tercera fase: el timbre del recreo (pilla-pilla y resuello)
+if(typeof F3C!=='undefined'){
+  F3_DICE.celadora=['«El timbre del recreo»','Suena el timbre y juega al pilla-pilla: corre detrás de ti, y si te toca, duele. Al acabar se queda sin aliento, y ahí le entra la aguja por cualquier lado'];
+  F3C.celadora={
+    entra(b){shake=Math.max(shake,6);snd('toll',24);say('La Celadora','¡El timbre! ¡Recreo! ¡A que no me pillas! …No: a que te pillo yo.',2.4);b.F3T=0;b.pil=2.5},
+    paso(b,dt){if(b.st==='muere')return;const dif=ry16Df(),sp=ry16Spd(),J=ry16Llamas();
+      b.pil-=dt;
+      if(b.F3T>0){b.F3T-=dt;
+        if(b.F3st==='corre'){const l=J.reduce((a,q)=>Math.abs(q.x-b.bx)<Math.abs(a.x-b.bx)?q:a,J[0]||p);const d=(l.x+l.w/2)-b.bx;b.face=d<0?-1:1;
+          b.bx+=Math.sign(d)*Math.min(Math.abs(d),[5.4,6.1,6.8][dif]*T*sp*dt);b.paso+=dt*6;b.bx=Math.max((CEL.x0+1)*T,Math.min(CEL.x1*T,b.bx));
+          for(const q of J)if(ov(q,celCuerpo(b))&&ry16Danar(q,b.bx,'el pilla-pilla')){q.vx=Math.sign(q.x-b.bx||1)*600;q.vy=-300}
+          if(b.F3T<=0){b.F3st='resuella';b.F3T=[3.2,2.8,2.4][dif];b.dice='(Resuella.)';say('La Celadora','Uf… uf… ya no… tengo edad…',1.6)}}
+        else if(b.F3st==='resuella'){b.st='resuella';
+          for(const l of J){const hb=ry16Caja(l);if(!hb||l._ceH>time||!ov(hb,celCuerpo(b)))continue;l._ceH=time+.35;b.hp-=b.max*[.07,.06,.05][dif];b.fl=.15;snd('hit',true);burst(b.bx,b.by-1.8*T,'#f0f0e0',12,180);if(b.hp<=0){killBoss();return}}
+          if(b.F3T<=0){b.F3T=0;b.F3st='';b.dice='';b.st='vuelve';b.k=0;b.vueltaPared=1}}
+        const C=celCuerpo(b);b.x=C.x;b.y=C.y;return}
+      // de vuelta a la pared, andando
+      if(b.vueltaPared){const d=CEL.pared*T-b.bx;b.face=-1;if(Math.abs(d)>4){b.bx+=Math.sign(d)*Math.min(Math.abs(d),4*T*dt);b.st='anda';b.paso+=dt*4}else{b.vueltaPared=0;b.bx=CEL.pared*T;celCuenta(b,1)}const C=celCuerpo(b);b.x=C.x;b.y=C.y;return}
+      if(b.pil<=0&&(b.st==='cuenta'||b.st==='vuelve')){b.pil=[13,12,11][dif];b.F3st='corre';b.F3T=[5.5,6.2,7][dif];b.st='corre';b.dice='¡Pilla-pilla!';CEL_C=[];snd('toll',18);shake=Math.max(shake,4)}},
+    limpiar(b){b.F3T=0;b.F3st='';b.vueltaPared=0},
+    dibujar(b){}}}
+{const f0=strike;strike=function(e,isBoss){const b=boss;if(isBoss&&b&&b===e&&b.kind==='celadora')return false;return f0.apply(this,arguments)}}
+function celDibujar(b){ctx.save();const muerto=b.st==='muere';
+  // las canicas y los silbatazos
+  for(const C of CEL_C){ctx.save();ctx.translate(C.x,C.y);const g=ctx.createRadialGradient(-3,-3,1,0,0,9);g.addColorStop(0,'#ffffff');g.addColorStop(.5,'#e08a8a');g.addColorStop(1,'#7a2a2a');ctx.fillStyle=g;ctx.beginPath();ctx.arc(0,0,9,0,TAU);ctx.fill();
+    ctx.strokeStyle='rgba(255,255,255,.6)';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(0,0,5,C.t*12,C.t*12+2.4);ctx.stroke();ctx.restore()}
+  for(const O of CEL_O){ctx.save();ctx.strokeStyle='rgba(255,250,220,.85)';ctx.lineWidth=3;for(let k=0;k<3;k++){ctx.beginPath();ctx.arc(O.x,O.y,6+k*7+Math.sin(O.t*30)*2,0,TAU);ctx.globalAlpha=1-k*.3;ctx.stroke()}ctx.restore()}
+  const X=b.bx,Y=b.by,st=b.st;ctx.save();ctx.translate(X,Y);if(muerto)ctx.globalAlpha=Math.max(0,1-b.muerto*.25);if(b.fl>0)ctx.filter='brightness(1.7)';
+  let fc=b.face;if(st==='gira'){const u=Math.min(1,b.k/.35);fc=-1+2*u}if(st==='vuelve'){fc=1-2*Math.min(1,b.k/.3)}
+  const res=st==='resuella'?Math.sin(RY16_T*10)*2:0,pas=(st==='corre'||st==='anda')?Math.sin(b.paso*Math.PI)*3:0;
+  ctx.scale(Math.abs(fc)<.15?.15*Math.sign(fc||1):fc,1);ctx.scale(1.15,1.15);
+  // la bata de rayas
+  ctx.fillStyle='#8a8c94';ctx.beginPath();ctx.moveTo(-16,0);ctx.lineTo(-13,-58+res);ctx.quadraticCurveTo(0,-74+res,13,-58+res);ctx.lineTo(16,0);ctx.closePath();ctx.fill();
+  ctx.save();ctx.clip();ctx.fillStyle='#5a6078';for(let k=-16;k<16;k+=6)ctx.fillRect(k,-80,3,80);ctx.restore();
+  // la cara (sólo se ve cuando mira hacia aquí)
+  ctx.fillStyle='#c8c4bc';ctx.beginPath();ctx.ellipse(0,-66+res,11,12,0,0,TAU);ctx.fill();
+  if(st==='mira'||st==='pillada'||st==='corre'||st==='resuella'||st==='anda'){ctx.fillStyle='#1a1a20';ctx.fillRect(2,-70+res,3,3);ctx.fillRect(8,-70+res,3,3);
+    if(st==='mira'){ctx.strokeStyle='#1a1a20';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(1,-73);ctx.lineTo(6,-72);ctx.moveTo(7,-72);ctx.lineTo(12,-73);ctx.stroke()}}
+  // la llama
+  ctx.globalCompositeOperation='lighter';glow(0,-84+res,11,'#ffd890',.3);ctx.globalCompositeOperation='source-over';ctx.fillStyle='#fff6e0';ctx.beginPath();ctx.ellipse(0,-84+res,2.5,5+Math.sin(RY16_T*9),0,0,TAU);ctx.fill();
+  // el brazo: en la pared (cuenta), apartando (pillada), corriendo; el silbato
+  ctx.strokeStyle='#8a8c94';ctx.lineWidth=5;ctx.lineCap='round';ctx.beginPath();
+  if(st==='cuenta'||st==='vuelve'){ctx.moveTo(10,-56);ctx.lineTo(22,-64);ctx.lineTo(14,-70)}
+  else if(st==='pillada'){const a=Math.min(1,b.k/.25);ctx.moveTo(10,-50);ctx.lineTo(10+26*a,-48+6*a)}
+  else if(st==='corre'){ctx.moveTo(8,-50);ctx.lineTo(18,-40+pas*2)}
+  else{ctx.moveTo(10,-50);ctx.lineTo(14,-34)}ctx.stroke();
+  ctx.fillStyle='#d8c060';ctx.fillRect(4,-48+res,7,3);ctx.strokeStyle='#4a4a50';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(0,-56);ctx.lineTo(6,-48);ctx.stroke();
+  ctx.restore();
+  // lo que dice
+  if(b.dice&&!muerto){ctx.save();ctx.font='bold 14px Georgia,serif';const w=ctx.measureText(b.dice).width+16,bx=Math.max(CEL.x0*T,Math.min(X-w/2,CEL.x1*T-w)),by=Y-4.6*T;
+    ctx.fillStyle='rgba(250,244,226,.92)';ctx.fillRect(bx,by,w,22);ctx.strokeStyle='#5a5040';ctx.lineWidth=1.5;ctx.strokeRect(bx,by,w,22);ctx.fillStyle='#2a2418';ctx.textAlign='left';ctx.textBaseline='middle';ctx.fillText(b.dice,bx+8,by+11);ctx.restore()}
+  // la raya del suelo
+  ctx.strokeStyle='rgba(255,250,230,.45)';ctx.lineWidth=3;ctx.setLineDash([8,6]);ctx.beginPath();ctx.moveTo(CEL.raya*T,(CEL.suelo-.05)*T);ctx.lineTo(CEL.raya*T,(CEL.suelo-1.2)*T);ctx.stroke();ctx.setLineDash([]);
+  ctx.restore()}
+alaCamara('k_pavesa_16#3',function(){if(!(boss&&boss.alive&&boss.kind==='celadora'))return;
+  // que se vea siempre la pared donde cuenta: la llama, como mucho a cuatro casillas del borde derecho
+  cam.x=Math.max((CEL.x0-1)*T,Math.min((CEL.x1+2)*T-VW,p.x+p.w/2-VW+4*T));cam.y=(CEL.suelo+4)*T-VH});
 /* ---------- Historia de Pavesa · Capítulo III: La Vía del Lampadario ----------
    Desde el Cuarto del Farolero, Moco abre la trampilla del candelero grande y Pavesa baja por su cadena a la Vía del
    Lampadario: el camino por donde el Faro mandaba el fuego hacia abajo, de una vez, a toda la nación. No se llevaba en
@@ -36485,6 +36862,360 @@ function mldDibujar(b){ctx.save();const muerto=b.st==='muere';
   ctx.restore()}
 alaCamara('k_tea_15#3',function(){if(!(boss&&boss.alive&&boss.kind==='moldera'))return;
   cam.x=Math.max((MLD.x0-1)*T,Math.min((MLD.x1+2)*T-VW,p.x+p.w/2-VW/2));cam.y=(MLD.suelo+1)*T-VH});
+/* ---------- Historia de Tea · Capítulo XVI: La Tierra Ciega ----------
+   Debajo del Lecho de Moldeo, donde nadie moldeó nunca nada, la tierra es blanda y oscura y está llena de lombrices
+   ciegas, tan gordas como una vela. No ven: oyen. Lo que tiembla, lo oyen; y van hacia ello cavando.
+   La mecánica propia: las lombrices ciegas.
+   · Un golpe de aguja hacia abajo contra el suelo hace temblar la tierra. Caer de alto, también. Andar, no; y
+     agarrarse a una pared es lo más callado que hay.
+   · Cuando la tierra tiembla cerca de su nido, la lombriz sale a buscar el temblor: cava en línea recta, desde el
+     nido hacia donde tembló, y se come la tierra blanda que encuentra. La roca no la pasa: se da la vuelta.
+   · En el primer hueco que encuentra, asoma la cabeza (y muerde), y vuelve a su nido. El túnel se queda.
+   · Así se abren caminos: hay que hacer temblar la tierra desde el sitio justo, para que la línea pase por donde
+     hace falta.
+   En la Galería de las Raíces vive Greda, la que oye. Abajo del todo, en la Madriguera, la Cavadora.
+   Región: x 151–245, filas 2134–2212 (franja de Tea, debajo de su capítulo XV). */
+const ti16Es=()=>hiloCh==='tea';
+const ti16Llamas=()=>typeof jugadores==='function'?jugadores().filter(q=>q&&!q.down):[p];
+const ti16Aqui=q=>q&&q.y/T>2131&&q.y/T<2214&&q.x/T>149&&q.x/T<247;
+const ti16Df=()=>Math.max(0,Math.min(2,typeof diff==='number'?diff:1));
+const ti16Spd=()=>{try{return D().spd||1}catch(e){return 1}};
+const ti16Vis=(x,y,w,h)=>x+w>cam.x-80&&x<cam.x+VW+80&&y+h>cam.y-80&&y<cam.y+VH+80;
+function ti16Aviso(k,t,s,d){if(dest.f[k])return;dest.f[k]=1;say(t,s,d||4.5)}
+function ti16Caja(l){if(!(l.atk>0))return null;const o=p;p=l;let hb=null;try{hb=atkBox()}catch(e){motorFallo(e)}finally{p=o}return hb}
+function ti16Danar(l,sx,ult){if(!l||l.inv>0)return false;golpeJ=l;if(boss&&boss.kind==='cavadora')boss.ult=ult||'';return hurt(sx)}
+
+/* ---- la tierra blanda (tile 5, dibujada aparte) y sus huecos ---- */
+const TI16_TIE=[[180,2143,26,16],[152,2150,16,22],[152,2178,3,26],[161,2176,3,24],[166,2204,48,4]];
+const TI16_HUE=[[191,2156,4,3],[186,2149,2,2],[154,2168,4,4],[153,2182,2,2],[161,2188,2,2],[153,2194,2,2],[161,2196,2,2]];
+// roca dentro de la tierra: la losa de los Nidos
+const TI16_ROC=[[163,2163,5,6]];
+let TIE=new Set();const tiN=(i,j)=>j*W+i;
+const tiEs=(i,j)=>TIE.has(tiN(i,j));
+function tiCome(i,j){if(!TIE.has(tiN(i,j)))return false;TIE.delete(tiN(i,j));capCelda(i,j,0);return true}
+/* ---- las lombrices: nido (centro), la caja donde oyen ---- */
+const TI16_LOM=[
+  {id:'w1',nido:[192.5,2157.5],caja:[178,2133,208,2158]},
+  {id:'w2',nido:[155.5,2169.5],caja:[150,2146,178,2172]},
+  {id:'w3',nido:[153.5,2182.5],caja:[155,2176,161,2190]},
+  {id:'w4',nido:[161.5,2188.5],caja:[155,2182,161,2196]},
+  {id:'w5',nido:[153.5,2194.5],caja:[155,2188,161,2202]},
+  {id:'w6',nido:[161.5,2196.5],caja:[155,2190,166,2204]}];
+let TI16_W=[],TI16_T=0,TI16_FX=[];
+function ti16Limpia(){for(const n of TIE)if(get(n%W,Math.floor(n/W))===5)set(n%W,Math.floor(n/W),0);TIE=new Set();
+  for(const[x,y,w,h]of TI16_TIE)for(let i=x;i<x+w;i++)for(let j=y;j<y+h;j++)if(get(i,j)===0||get(i,j)===5){set(i,j,5);TIE.add(tiN(i,j))}
+  for(const[x,y,w,h]of TI16_HUE)for(let i=x;i<x+w;i++)for(let j=y;j<y+h;j++){TIE.delete(tiN(i,j));set(i,j,0)}
+  for(const[x,y,w,h]of TI16_ROC)for(let i=x;i<x+w;i++)for(let j=y;j<y+h;j++){TIE.delete(tiN(i,j));set(i,j,1)}
+  // la tierra de las columnas del pozo deja libres sus nidos; la de la Madriguera, los pilares
+  for(const x of[176,177,189,190,202,203])for(let j=2204;j<2208;j++){TIE.delete(tiN(x,j));set(x,j,1)}
+  TI16_W=TI16_LOM.map(L=>({L,st:'nido',h:[...L.nido],path:[[...L.nido]],dug:new Set(),t:0}));TI16_FX=[];mapDirty=true}
+alConstruir('k_tea_16#1',function(){try{ti16Limpia()}catch(e){motorFallo(e)}});
+// ¿hay un hueco propio (su nido o lo que ella cavó) en esa casilla?
+function tiPropio(Wm,i,j){if(Wm.dug.has(tiN(i,j)))return true;const[x,y]=Wm.L.nido;return Math.abs(i+.5-x)<2.1&&Math.abs(j+.5-y)<2.1}
+// el recorrido: de su nido hacia el temblor; dónde asomará y si chocará con roca
+function tiRayo(Wm,ox,oy){const[x0,y0]=Wm.L.nido;const dx=ox-x0,dy=oy-y0,d=Math.hypot(dx,dy)||1,ux=dx/d,uy=dy/d;
+  for(let s=0;s<=d+.01;s+=.2){const x=x0+ux*s,y=y0+uy*s,i=Math.floor(x),j=Math.floor(y);
+    if(tiEs(i,j))continue;const v=get(i,j);if(v!==0&&v!==2)return{fin:s,choca:1,x,y,ux,uy};if(!tiPropio(Wm,i,j))return{fin:s,asoma:1,x,y,ux,uy}}
+  return{fin:d,asoma:1,x:ox,y:oy,ux,uy}}
+// la tierra tiembla en (x, y)
+function tiTiembla(x,y,fuerza,quien){TI16_FX.push({x,y,t:0,f:fuerza});if(typeof CAV!=='undefined'&&boss&&boss.kind==='cavadora'&&boss.alive)cavOye(x,y,fuerza);
+  for(const Wm of TI16_W){if(Wm.st!=='nido')continue;const c=Wm.L.caja;if(x<c[0]||x>c[2]||y<c[1]||y>c[3])continue;
+    const R=tiRayo(Wm,x,y);Wm.st='despierta';Wm.t=0;Wm.R=R;Wm.s=0;Wm.h=[...Wm.L.nido];Wm.path=[[...Wm.L.nido]];
+    if(quien===p&&ti16Aqui(p))ti16Aviso('ti16_lom','Una lombriz ciega','Oye lo que tiembla y va hacia ello cavando, en línea recta. Asoma en el primer hueco que encuentra.',5)}}
+function tiPaso(Wm,dt){const dif=ti16Df(),sp=[5.2,5.8,6.4][dif]*ti16Spd();Wm.t+=dt;
+  if(Wm.st==='despierta'){if(Wm.t>=.35){Wm.st='va';Wm.t=0}return}
+  if(Wm.st==='va'){const R=Wm.R;const s1=Math.min(R.fin,Wm.s+sp*dt);for(let s=Wm.s;s<=s1;s+=.2){const x=Wm.L.nido[0]+R.ux*s,y=Wm.L.nido[1]+R.uy*s;
+      for(let i=Math.floor(x-1);i<=Math.floor(x+1);i++)for(let j=Math.floor(y-1);j<=Math.floor(y+1);j++)if(Math.hypot(i+.5-x,j+.5-y)<1.2&&tiCome(i,j))Wm.dug.add(tiN(i,j))}
+    Wm.s=s1;Wm.h=[Wm.L.nido[0]+R.ux*s1,Wm.L.nido[1]+R.uy*s1];Wm.path.push([...Wm.h]);if(Wm.path.length>80)Wm.path.splice(1,1);
+    if(s1>=R.fin){if(R.choca){Wm.st='vuelve';Wm.t=0;snd('land');TI16_FX.push({x:Wm.h[0],y:Wm.h[1],t:0,f:1,roca:1})}else{Wm.st='asoma';Wm.t=0;snd('dash');shake=Math.max(shake,2)}}return}
+  if(Wm.st==='asoma'){const u=Math.min(1,Wm.t/.18),R=Wm.R,e=1.3*u*(Wm.t<.7?1:Math.max(0,1-(Wm.t-.7)/.25));Wm.cab=[Wm.h[0]+R.ux*e,Wm.h[1]+R.uy*e];
+    for(const l of ti16Llamas())if(Math.hypot(l.x+l.w/2-Wm.cab[0]*T,l.y+l.h/2-Wm.cab[1]*T)<.75*T+l.w/2)ti16Danar(l,Wm.cab[0]*T,'una lombriz ciega');
+    if(Wm.t>=.95){Wm.st='vuelve';Wm.t=0;Wm.cab=null}return}
+  if(Wm.st==='vuelve'){Wm.s=Math.max(0,Wm.s-sp*1.4*dt);const R=Wm.R;Wm.h=[Wm.L.nido[0]+R.ux*Wm.s,Wm.L.nido[1]+R.uy*Wm.s];if(Wm.s<=0){Wm.st='nido';Wm.path=[[...Wm.L.nido]];Wm.h=[...Wm.L.nido]}}}
+// los temblores: golpe hacia abajo contra el suelo, o caer de alto
+function tiOido(l){const hb=ti16Caja(l);
+  if(hb&&l.adir==='d'&&!l._tiG){let hit=null;for(let i=Math.floor(hb.x/T);i<=Math.floor((hb.x+hb.w)/T)&&!hit;i++)for(let j=Math.floor(hb.y/T);j<=Math.floor((hb.y+hb.h)/T);j++){const v=get(i,j);if(v===1||v===5){hit=[l.x/T+l.w/2/T,j];break}}
+    if(hit){l._tiG=1;tiTiembla(hit[0],hit[1]-.5,2,l)}}
+  if(!(l.atk>0))l._tiG=0;
+  if(l.onG&&!l._tiOn&&(l._tiVy||0)>=700)tiTiembla(l.x/T+l.w/2/T,(l.y+l.h)/T-.5,(l._tiVy>=1000?2:1),l);
+  l._tiOn=l.onG;l._tiVy=l.onG?0:l.vy}
+// las bellotas de la madre de Tea (misión): dentro de la tierra hasta que una lombriz las destapa
+const TI16_BEL=[{k:1,x:186.9,y:2149.9},{k:2,x:159.4,y:2165.3},{k:3,x:156.5,y:2190.3}];
+const ti16BelN=()=>[1,2,3].filter(k=>dest.f['ti16_b'+k]).length;
+function ti16Paso16(dt){TI16_T+=dt;const L=ti16Llamas();
+  for(const l of L)tiOido(l);
+  for(const Wm of TI16_W)tiPaso(Wm,dt);
+  for(const F of TI16_FX)F.t+=dt;TI16_FX=TI16_FX.filter(F=>F.t<.9);
+  if(dest.f.ti16_gre)for(const l of L){const hb=ti16Caja(l);for(const B of TI16_BEL){if(dest.f['ti16_b'+B.k]||tiEs(Math.floor(B.x),Math.floor(B.y)))continue;const c={x:B.x*T-12,y:B.y*T-12,w:24,h:24};
+    if(ov(l,c)||(hb&&ov(hb,c))){dest.f['ti16_b'+B.k]=1;snd('item');burst(B.x*T,B.y*T,'#e0b070',20,200);
+      say('Una bellota tallada',ti16BelN()>=3?'Las tres. Greda querrá tocarlas.':['Una bellota pequeña, tallada con una navaja: dentro tiene una raíz enroscada.','Otra bellota tallada. Esta tiene grabada una ola, o un temblor.'][ti16BelN()-1]||'Una bellota tallada.',4.5)}}}}
+alPaso('k_tea_16#2',function(dt){try{if(state==='play'&&!paused&&(ti16Aqui(p)||(boss&&boss.kind==='cavadora')))ti16Paso16(dt)}catch(e){if(!window._ti16e){window._ti16e=1;console.error(e)}}});
+
+/* ---- el dibujo: la tierra, los temblores, las lombrices y las bellotas ---- */
+function ti16Dibujar(){ctx.save();
+  for(const n of TIE){const i=n%W,j=Math.floor(n/W),X=i*T,Y=j*T;if(!ti16Vis(X,Y,T,T))continue;const h=((i*53+j*97)%13)/13;
+    ctx.fillStyle=h<.33?'#3a2a1c':h<.66?'#33251a':'#3e2e20';ctx.fillRect(X,Y,T,T);
+    if(!tiEs(i,j-1)&&get(i,j-1)===0){ctx.fillStyle='#4e3a26';ctx.fillRect(X,Y,T,4);ctx.fillStyle='#5e7a3a';for(let k=0;k<3;k++)ctx.fillRect(X+4+k*10+(h*6|0),Y-2,2,3)}
+    ctx.fillStyle='rgba(20,12,6,.5)';for(let k=0;k<4;k++){const a=(i*17+j*29+k*11)%31;ctx.fillRect(X+(a%T),Y+((a*5)%T),3,2)}
+    if((i*7+j*3)%11===0){ctx.strokeStyle='rgba(200,170,130,.25)';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(X+4,Y+20);ctx.quadraticCurveTo(X+16,Y+12,X+28,Y+22);ctx.stroke()}}
+  // los túneles: el borde de tierra comida
+  for(const F of TI16_FX){const X=F.x*T,Y=F.y*T;if(!ti16Vis(X-60,Y-60,120,120))continue;const u=F.t/.9;ctx.strokeStyle=F.roca?`rgba(200,200,200,${.5*(1-u)})`:`rgba(220,190,140,${.55*(1-u)})`;ctx.lineWidth=2;
+    for(let k=0;k<(F.f>1?3:2);k++){ctx.beginPath();ctx.arc(X,Y,(10+k*14)+u*30,0,TAU);ctx.stroke()}}
+  for(const Wm of TI16_W){if(Wm.st==='nido'){const[x,y]=Wm.L.nido;const X=x*T,Y=y*T;if(ti16Vis(X-40,Y-40,80,80)){ctx.fillStyle='#b07a78';for(let k=0;k<6;k++){const a=k*1.1+Math.sin(TI16_T*1.5+k)*.15;ctx.beginPath();ctx.arc(X+Math.cos(a)*12,Y+Math.sin(a)*8,6,0,TAU);ctx.fill()}}continue}
+    // el aviso: polvo donde va a asomar
+    if(Wm.st==='despierta'||Wm.st==='va'){const R=Wm.R,X=R.x*T,Y=R.y*T;if(ti16Vis(X-30,Y-30,60,60)){ctx.fillStyle=`rgba(220,190,140,${.4+.3*Math.sin(TI16_T*30)})`;for(let k=0;k<6;k++)ctx.fillRect(X-12+((k*7+TI16_T*60)%24),Y-6+((k*13)%12),2,2);
+      ctx.strokeStyle=R.choca?'rgba(160,160,160,.35)':'rgba(255,210,150,.5)';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(X-8,Y);ctx.lineTo(X-2,Y-4);ctx.lineTo(X+3,Y+2);ctx.lineTo(X+9,Y-3);ctx.stroke()}}
+    const pts=[...Wm.path];if(Wm.cab)pts.push(Wm.cab);else pts.push(Wm.h);
+    for(let k=0;k<pts.length;k++){const[x,y]=pts[k],X=x*T,Y=y*T;if(!ti16Vis(X-20,Y-20,40,40))continue;const r=k===pts.length-1?11:9+Math.sin(k*.9+TI16_T*8)*1.5;ctx.fillStyle=k%3===0?'#a06a6a':'#b47c7a';ctx.beginPath();ctx.arc(X,Y,r,0,TAU);ctx.fill()}
+    const[x,y]=pts[pts.length-1],X=x*T,Y=y*T;if(ti16Vis(X-20,Y-20,40,40)){ctx.fillStyle='#d8a0a0';ctx.beginPath();ctx.arc(X,Y,7,0,TAU);ctx.fill();
+      if(Wm.st==='asoma'){ctx.fillStyle='#3a1a1a';ctx.beginPath();ctx.arc(X+Wm.R.ux*4,Y+Wm.R.uy*4,4+Math.sin(TI16_T*30)*1.5,0,TAU);ctx.fill()}}}
+  if(dest.f.ti16_gre)for(const B of TI16_BEL){if(dest.f['ti16_b'+B.k]||tiEs(Math.floor(B.x),Math.floor(B.y)))continue;const X=B.x*T,Y=B.y*T;if(!ti16Vis(X-20,Y-20,40,40))continue;
+    ctx.save();ctx.globalCompositeOperation='lighter';glow(X,Y,16,'#ffc070',.3);ctx.restore();ctx.fillStyle='#8a5a2a';ctx.beginPath();ctx.ellipse(X,Y+2,6,8,0,0,TAU);ctx.fill();ctx.fillStyle='#5a3a1a';ctx.beginPath();ctx.ellipse(X,Y-5,7,3.5,0,0,TAU);ctx.fill();ctx.strokeStyle='#e0b070';ctx.lineWidth=1;ctx.beginPath();ctx.arc(X,Y+3,3,0,5);ctx.stroke()}
+  ctx.restore()}
+enCapa('escenario','tea16',()=>{if(cam.y/T>2124&&cam.x/T>140)ti16Dibujar()});
+// la tierra ciega: raíces que cuelgan del techo, piedrecitas, gotas
+function ti16Deco(){if(!ti16Vis(151*T,2132*T,95*T,80*T))return;ctx.save();ctx.strokeStyle='rgba(120,90,60,.55)';ctx.lineWidth=2;
+  for(let i=0;i<26;i++){const x=(152+((i*37)%92))*T+14,y0=(2134+((i*29)%70));if(get(Math.floor(x/T),y0-1)===0||get(Math.floor(x/T),y0)!==0)continue;const X=x,Y=y0*T;if(!ti16Vis(X-20,Y,40,90))continue;
+    const L=30+(i*13)%50,s=Math.sin(TI16_T*.7+i)*4;ctx.beginPath();ctx.moveTo(X,Y);ctx.quadraticCurveTo(X+s,Y+L*.5,X+s*1.5,Y+L);ctx.stroke()}
+  ctx.restore()}
+enCapa('escenario','tea16d',()=>{if(cam.y/T>2124&&cam.x/T>140)ti16Deco()});
+
+capitulo({
+  id:'te16',nivel:4,H0:2216,
+  tallar(){
+    // la Galería de las Raíces (donde se llega), con el techo desigual
+    rect(206,2136,36,7,0);rect(214,2134,10,2,0);rect(232,2135,5,1,0);rect(240,2140,2,3,1);
+    // la Tierra Blanda: el aire de encima y el hueco de la tierra (que se rellena aparte)
+    rect(180,2134,26,9,0);rect(180,2143,26,16,0);
+    // la Cueva Ciega, debajo, y su rincón alto con la repisa de roca
+    rect(168,2159,38,7,0);rect(168,2148,8,11,0);rect(170,2154,6,1,1);rect(196,2157,8,2,0);rect(189,2162,6,1,1);rect(168,2160,2,1,1);
+    // los Nidos: el bloque de tierra del poniente (se rellena aparte)
+    rect(152,2150,16,22,0);
+    // el Pozo de las Lombrices: paredes de tierra, repisas de roca y púas donde no hay que agarrarse
+    rect(152,2172,12,32,0);rect(155,2180,2,1,1);rect(158,2185,3,1,1);rect(155,2191,3,1,1);rect(158,2196,3,1,1);
+    for(let y=2183;y<=2187;y++)set(155,y,2);for(let y=2192;y<=2195;y++)set(160,y,2);
+    // el paso a la Madriguera y la Madriguera, con sus pilares de roca
+    rect(164,2200,2,4,0);rect(166,2192,48,16,0);rect(172,2190,36,2,0);
+    for(const x of[176,189,202])rect(x,2198,2,6,1);rect(166,2192,2,3,1);rect(210,2192,4,2,1)},
+  zonas:[['La Galería de las Raíces',204,2132,40,12,'ti16gal'],['La Tierra Blanda',178,2132,28,28,'ti16tie'],['La Cueva Ciega',166,2146,42,21,'ti16cue'],
+    ['Los Nidos',150,2146,18,26,'ti16nid'],['El Pozo de las Lombrices',150,2172,16,33,'ti16poz'],['La Madriguera',164,2188,52,21,'ti16mad']],
+  temas:{
+    ti16gal:{pal:{skyT:'#1e1a14',skyB:'#070605',far:'#1c1812',mid:'#14110d',near:'#0e0c09',fog:'#ece4d4',ray:'#fbf6ec',dark:'#030302',moss:'#c8bca0',rim:'#4e4636',acc:'#f4e8c8'},
+      musica:{root:50,sc:'dor',bpm:72,ch:[[0,2,4],[3,5,7],[4,6,8],[0,2,4]],mel:'flute',den:.08,bass:'drone',pad:.12,echo:1},base:'pozo',fam:'cera'},
+    ti16tie:{pal:{skyT:'#221a12',skyB:'#080604',far:'#201810',mid:'#17110b',near:'#0f0b07',fog:'#f0dcc4',ray:'#fff4e6',dark:'#040302',moss:'#d4b894',rim:'#5a4430',acc:'#ffdcb0'},
+      musica:{root:52,sc:'aeo',bpm:88,ch:[[0,2,4],[5,7,9],[3,5,7],[4,6,8]],mel:'pluck',den:.1,bass:'walk',pad:.09},base:'pozo',fam:'cera'},
+    ti16cue:{pal:{skyT:'#181614',skyB:'#050504',far:'#161412',mid:'#100f0d',near:'#0a0908',fog:'#e0dcd4',ray:'#f6f4f0',dark:'#020202',moss:'#b8b0a4',rim:'#403c36',acc:'#e8e0d0'},
+      musica:{root:47,sc:'phr',bpm:64,ch:[[0,2,4],[1,3,5],[4,6,8],[0,2,4]],mel:'flute',den:.06,bass:'drone',pad:.14,echo:1},base:'pozo',fam:'cera'},
+    ti16nid:{pal:{skyT:'#24181a',skyB:'#080506',far:'#221618',mid:'#181012',near:'#100a0c',fog:'#f0d8dc',ray:'#fff0f2',dark:'#040203',moss:'#d4aab0',rim:'#5c3a40',acc:'#ffd0d8'},
+      musica:{root:53,sc:'hm',bpm:96,ch:[[0,2,4],[5,7,9],[1,3,5],[4,6,8]],mel:'box',den:.11,bass:'walk',pad:.08},base:'pozo',fam:'cera'},
+    ti16poz:{pal:{skyT:'#1a1814',skyB:'#060504',far:'#181612',mid:'#11100d',near:'#0b0a08',fog:'#e4dcd0',ray:'#f8f4ec',dark:'#030202',moss:'#bcb09c',rim:'#443c30',acc:'#eee0c8'},
+      musica:{root:45,sc:'aeo',bpm:58,ch:[[0,2,4],[5,7,9],[3,5,7],[4,6,8]],mel:'flute',den:.05,bass:'drone',pad:.15,echo:1},base:'pozo',fam:'cera'},
+    ti16mad:{pal:{skyT:'#2a1c10',skyB:'#0b0704',far:'#28190e',mid:'#1c1209',near:'#140c06',fog:'#ffdcb4',ray:'#fff2e2',dark:'#060302',moss:'#f0b880',rim:'#7a4a20',acc:'#ffc890'},
+      musica:{root:49,sc:'phr',bpm:132,ch:[[0,2,4],[1,3,5],[4,6,8],[0,2,4]],mel:'saw',den:.21,bass:'ost',pad:.05,choir:.1},base:'bronce',fam:'cera'}},
+  // marcas sin tamaño: que los escondites no se abran en la tierra, el pozo ni la Madriguera
+  puertas:[[190,2145],[185,2150],[192,2162],[172,2152],[160,2160],[156,2170],[158,2180],[158,2190],[158,2200],[178,2206],[195,2206],[208,2206],[226,2143],[236,2143],[216,2144],[170,2167],[179,2167]].map(([x,y])=>({r:[x,y,0,0],abierta:()=>true})),
+  lant:[[230,2143],[200,2166],[175,2154],[165,2204]],
+  tabs:[[210,2143,'Raspado en una raíz: «Aquí abajo no se ve nada. Se oye».'],
+    [204,2166,'Una marca de uña en la roca: «Golpea el suelo donde quieras que lleguen».'],
+    [169,2148,'Garabateado: «Agarrada a la pared no te oyen. Al caer de alto, sí».']],
+  carteles:[['← La Tierra Blanda',208,2143],['← Los Nidos',182,2166],['↓ El pozo',165,2148]],
+  enem:[['c',222,2142],['f',200,2140],['c',186,2165],['f',172,2162]],
+  vecino:{id:'greda',name:'Greda, la que oye',tx:236,ty:2143,voz:{g:'f',e:'mayor'},
+    spec:{e:'cera',cera:'#c8b8a8',ropa:'#4a3a2e',ropa2:'#2a201a',acc:'',ojo:'#d8d0c8',esc:.8},
+    bark:['(Tiene la palma de la mano apoyada en el suelo, y los ojos cerrados.) Chist. Escucha.','Allí abajo, una lombriz se ha dado la vuelta. ¿La oyes?','No veo nada desde hace años. No me hace falta.'],
+    lineas(){
+      if(dest.f.te16_fin)return['La Madriguera está callada. Por primera vez oigo crecer las raíces. Hacen un ruido muy pequeño, como de hilo.',
+        'Tu madre pasó por aquí muy despacio, agarrada a las paredes, para que nadie la oyera. Pero yo la oí. Yo lo oigo todo.',
+        'Iba hacia abajo. Hacia donde la tierra se moja. Se oía agua, abajo del todo.'];
+      if(beaten.cavadora){dest.f.te16_fin=1;return['(Levanta la mano del suelo, despacio.) Ya no tiembla. La has callado. A la Cavadora.',
+        'Ella no era mala. Era ciega, como yo, y tenía miedo. Todo lo que sonaba podía ser algo que venía a quitarle la Madriguera.',
+        'Tu madre bajó a hablar con ella. Muy quieta, agarrada a un pilar, sin hacer ruido. Y le cantó algo bajito. La Cavadora se quedó escuchando, y la dejó pasar.',
+        'Por debajo de la Madriguera se oye agua. Tu madre se fue hacia allí.',
+        '(Señala el montacargas.) Sube cuando quieras. Yo me quedo a escuchar.']}
+      if(dest.f.ti16_gre)return['Un golpe hacia abajo contra el suelo hace temblar la tierra. Caer de alto, también. Andar no, y agarrarse a una pared es lo más callado que hay.',
+        'La lombriz oye el temblor y va hacia él cavando, en línea recta desde su nido. En el primer hueco que encuentra, asoma y muerde. La roca no la pasa.',
+        'Así que piensa desde dónde golpeas: el túnel va del nido a ti. Y no te quedes donde va a asomar.'];
+      dest.f.ti16_gre=1;return['(Una vela ancha, de cera gris como el barro seco, con los ojos blancos. Tiene la mano en el suelo.) Has caído muy fuerte. Te he oído desde aquí.',
+        'Soy Greda. No veo, pero oigo la tierra. Aquí abajo todo se oye: las raíces, las lombrices, los pasos.',
+        'Las lombrices ciegas no ven, como yo. Oyen. Si la tierra tiembla, van hacia el temblor cavando.',
+        'Por aquí pasó otra como tú. Tu madre. Dejó tres bellotas talladas en la tierra blanda, donde sólo una lombriz puede llegar. Tráemelas y te digo hacia dónde se fue.']}},
+  mision:MB('ti16_bel','greda',{t:'Las bellotas talladas',cond:()=>ti16Es()&&!!dest.f.ti16_gre,
+    res:'La madre de Tea dejó tres bellotas talladas en la tierra blanda, donde sólo una lombriz puede llegar.',
+    of:['Una está metida en la Tierra Blanda, a la izquierda del nido. Para llegar, el túnel tiene que pasar por ella.',
+      'Otra, en el bloque de los Nidos, cerca del camino. Y la tercera, en el Pozo de las Lombrices, encima de una repisa.'],
+    pasos:[{txt:'Encuentra las tres bellotas talladas',ok:()=>ti16BelN()>=3},
+      {txt:'Vuelve con Greda, a la Galería de las Raíces',ok:()=>zone==='La Galería de las Raíces'}],
+    cie:['(Las toca una a una con la yema de los dedos.) Una raíz enroscada. Una ola. Y esta… unas gotas. Tres gotas cayendo.',
+      'Tu madre dijo que la tierra se acaba donde empieza el agua. Que ella iba a ver qué hay en el agua de abajo.',
+      '¿Qué hacemos con ellas?'],
+    q:'Greda tiene las tres bellotas de tu madre. ¿Qué le pides?',
+    fin:[['Que las entierre en la tierra blanda, a ver si brotan','enterrar',{ceniza:2},120],
+      ['Que me dé la de las gotas, para llevarla abajo','madre',{faro:2},120],
+      ['Que se las quede ella, para oírlas crecer','greda',{cera:2},120,1]]}),
+  etapa:{n:'Tea · Capítulo XVI',t:'La Tierra Ciega',ep:'«Lo que tiembla, se oye.»',au:'Greda',
+    r:'Debajo del Lecho, la tierra blanda donde viven las lombrices ciegas: van hacia lo que tiembla, cavando en línea recta. Abajo, en la Madriguera, la Cavadora oye cada paso.'},
+  abierto:()=>ti16Es()&&!!dest.f.te15_fin,
+  hecho:()=>!!dest.f.te16_fin,
+  objetivo:()=>ti16Obj(),
+  entra:1});
+function ti16Obj(){
+  if(!dest.f.te15_fin)return null;
+  if(!dest.f.te16_baja)return['En el Lecho de Moldeo, baja por la boca de la rejilla del centro',220,2119];
+  if(!dest.f.ti16_gre)return['Habla con la vela de la Galería de las Raíces',236,2143];
+  if(!beaten.cavadora)return['Haz que las lombrices te abran camino: abajo de la Tierra Blanda, por los Nidos y el Pozo, hasta la Madriguera',190,2204];
+  if(!dest.f.te16_fin)return['Sube en el montacargas de la Madriguera y vuelve con Greda, a la Galería de las Raíces',236,2143];
+  return null}
+{const H=HILOS.tea;if(H){const o0=H.objetivo;H.id='tea16';H.etapas=[...(H.etapas||[]),'cap_te16'];H.vecinos=[...(H.vecinos||[]),'greda'];
+  H.hecho=()=>!!dest.f.te16_fin;H.objetivo=function(){const r=o0?o0.apply(this,arguments):null;return r||ti16Obj()}}}
+if(typeof VECP!=='undefined')VECP.greda={cuerpo:'vestido',tocado:'pañuelo',pelo:'#a89888',marca:['arrugas'],cejas:'neutra',boca:'sonrisa',
+  acc:'',extra:'bufanda',edad:'mayor',gesto:'respirar',react:'asiente',habla:'manos'};
+bajada({id:'te16',x:220,fila:2120,a:[228,2143],abierta:()=>ti16Es()&&!!dest.f.te15_fin,texto:'bajar por la boca de la rejilla',dib:BAJ_DIB.escotilla,son:'door',
+  llegar(){dest.f.te16_baja=1},aviso:['La Tierra Ciega','Lo que tiembla, se oye']});
+bajada({id:'te16s',x:240,fila:2143,a:[220,2120],abierta:()=>ti16Es()&&!!dest.f.te16_baja,texto:'subir al Lecho',dib:BAJ_DIB.escala});
+bajada({id:'te16m',x:211,fila:2204,a:[226,2143],abierta:()=>ti16Es()&&!!beaten.cavadora,texto:'subir en el montacargas',dib:BAJ_DIB.montacargas,son:'door',
+  aviso:['El montacargas de la Madriguera','Sube hasta la Galería de las Raíces']});
+bajada({id:'te16mb',x:226,fila:2143,a:[211,2204],abierta:()=>ti16Es()&&!!beaten.cavadora,texto:'bajar en el montacargas a la Madriguera',dib:BAJ_DIB.montacargas,son:'door'});
+
+/* ---------- la Cavadora: jefa del capítulo XVI de Tea ----------
+   Una vela enorme y ciega, de cera parda, con dos palas por manos y un hocico de topo. Nada dentro de la tierra blanda
+   del suelo de la Madriguera y sale donde oye algo. Mecánicas propias:
+   · el oído: va por debajo de la tierra hacia el último temblor (golpe hacia abajo, caída de alto) y hacia los pasos
+     de quien corre por encima de la tierra. Lo que está en el aire, en la roca o agarrado a un pilar, no lo oye.
+   · el mordisco: al llegar, la tierra se agrieta y sale de golpe con la boca abierta. Fuera, ciega, olisquea un rato:
+     sólo ahí le entra la aguja.
+   · los terrones: fuera, tira terrones hacia lo último que oyó.
+   · el surco (segunda mitad): si oye algo lejos, corre por debajo levantando un surco que hace daño a quien pisa
+     la tierra por donde pasa.
+   · tercera fase, «El temblor de la Madriguera»: golpea la roca desde abajo y tiembla toda la tierra: quien esté
+     en la tierra o agarrado a un pilar, se lleva el temblor; en el aire o encima de un pilar, no. Después se queda
+     fuera, aturdida, más rato.
+   Animaciones propias: el lomo de tierra que avanza, la salida a mordiscos, el hocico que olisquea, las palas que
+   tiran terrones, el surco y el golpe al suelo. */
+const CAV={x0:166,x1:213,sup:2204,fondo:2207};
+let CAV_P=[],CAV_O=null;
+function cavCuerpo(b){return{x:b.bx-1.5*T,y:b.by-3.4*T*(b.alto||0),w:3*T,h:Math.max(4,3.4*T*(b.alto||0))}}
+function cavLimpia(){CAV_P=[];CAV_O=null}
+// oye algo en (x, y): lo anota si es en la Madriguera y por la tierra
+function cavOye(x,y,f){if(x<CAV.x0||x>CAV.x1+1)return;if(!boss||boss.kind!=='cavadora')return;CAV_O={x,y,f,t:time}}
+function cavPasos(b,dt){for(const l of ti16Llamas()){if(!l.onG||Math.abs(l.vx)<60)continue;const ty=Math.floor((l.y+l.h+1)/T),tx=Math.floor((l.x+l.w/2)/T);if(!tiEs(tx,ty))continue;
+    l._cavP=(l._cavP||0)+dt;if(l._cavP>.3){l._cavP=0;cavOye(tx+.5,ty,0)}}}
+capJefe('cavadora',{
+  nombre:'la Cavadora',voz:{g:'f',e:'adulta'},
+  arena:{gx:165,gy:2200,gh:4,x0:166,x1:213,y0:2192,y1:2204,name:'La Cavadora de la Madriguera'},
+  intro:['(Una cueva ancha con el suelo de tierra blanda y tres pilares de roca. No se ve a nadie. Sólo, en medio, un lomo de tierra que se mueve despacio, como si algo respirara debajo.)',
+    '(Una voz desde abajo, ahogada por la tierra.) ¿Quién anda ahí? Te oigo. Te oigo los pasos, te oigo la mecha.',
+    'Otra como la de antes. La de antes no hacía ruido. Esta hace mucho.',
+    '(El lomo de tierra se vuelve hacia ti.) Lo que suena, se come.'],
+  corto:['(Un lomo de tierra se mueve bajo el suelo.)','Te oigo.'],
+  crear(A){cavLimpia();return{x:(190-1.1)*T,y:CAV.sup*T,w:2.2*T,h:4,bx:190*T,by:CAV.sup*T,max:42,face:-1,st:'bajo',alto:0,ult:'',muerto:0,k:0,tx:190,tCd:0,sCd:4,paso:0,fuera:0}},
+  ia(b,dt){(()=>{const dif=ti16Df(),sp=ti16Spd(),f2=b.hp<=b.max/2,J=ti16Llamas();
+    if(!b.guia){b.guia=1;if(typeof gtip==='function'&&typeof guideOn==='function'&&guideOn())gtip('boss_cavadora','No ve: oye. Golpea el suelo y súbete a un pilar o agárrate a él sin hacer ruido. Saldrá donde golpeaste: ahí, fuera, le entra la aguja.')}
+    if(f2&&!b.f2){b.f2=1;say('La Cavadora','¡Demasiado ruido! ¡Todo hace demasiado ruido!',2);shake=Math.max(shake,5);snd('toll',26)}
+    b.fl=Math.max(0,(b.fl||0)-dt);b.sCd=Math.max(0,b.sCd-dt);cavPasos(b,dt);cavTerrones(b,dt);
+    if(b.F3st)return;
+    const hb0=st=>{for(const l of J){const hb=ti16Caja(l);if(!hb||l._cvH>time||!ov(hb,cavCuerpo(b)))continue;l._cvH=time+.3;
+        if(st){b.hp-=b.max*[.05,.042,.036][dif];b.gh=(b.gh||0)+1;b.fl=.15;snd('hit',true);shake=Math.max(shake,3);burst(b.bx,b.by-1.4*T,'#e0b080',12,180);if(b.hp<=0){killBoss();return 1}
+          if(b.gh>=(f2?2:3)&&b.st==='fuera'){b.st='hunde';b.k=0;b.tiros=undefined;say('La Cavadora','(Se esconde, rabiosa.)',1)}}}};
+    if(b.st==='bajo'){b.alto=0;
+      if(CAV_O&&time-CAV_O.t<2.5){b.tx=CAV_O.x;b.oyo=CAV_O;if(time-CAV_O.t<.1)b.cal=0}
+      // el latido: si nada suena un rato, oye la mecha de quien está de pie en la tierra (en lo alto de un pilar, no)
+      b.cal=(b.cal||0)+dt;if(b.cal>[3.2,2.7,2.2][dif]&&!b.oyo){b.cal=0;const q=J.find(l=>l.onG&&tiEs(Math.floor((l.x+l.w/2)/T),Math.floor((l.y+l.h+1)/T)));
+        if(q){CAV_O={x:(q.x+q.w/2)/T,y:(q.y+q.h)/T,f:0,t:time};b.tx=CAV_O.x;b.oyo=CAV_O;b.lat=.8;ti16Aviso('cav_lat','La Cavadora','Si no suena nada, oye tu mecha. En la tierra no se puede estar quieta mucho rato: arriba de un pilar, sí.',4)}}
+      b.lat=Math.max(0,(b.lat||0)-dt);
+      const d=b.tx*T-b.bx;b.face=d<0?-1:1;
+      // el surco: si lo que oye está lejos, corre levantando la tierra
+      if(f2&&b.sCd<=0&&Math.abs(d)>8*T&&b.oyo&&time-b.oyo.t<.4){b.st='surco_av';b.k=0;b.sx0=b.bx;b.sx1=b.tx*T;b.sCd=[6,5,4.2][dif];return}
+      const v=[3.8,4.4,5][dif]*T*sp;b.bx+=Math.sign(d)*Math.min(Math.abs(d),v*dt);b.paso+=dt*4;b.bx=Math.max((CAV.x0+1)*T,Math.min(CAV.x1*T,b.bx));
+      if(Math.abs(d)<.3*T&&b.oyo){b.st='sube';b.k=0;b.oyo=null;CAV_O=null}return}
+    if(b.st==='surco_av'){b.k+=dt;if(b.k>=[.6,.52,.45][dif]){b.st='surco';b.k=0}return}
+    if(b.st==='surco'){const v=[10,11,12][dif]*T*sp,d=b.sx1-b.bx;b.bx+=Math.sign(d)*Math.min(Math.abs(d),v*dt);
+      for(const l of J){const ty=Math.floor((l.y+l.h+1)/T);if(l.onG&&ty===CAV.sup&&Math.abs(l.x+l.w/2-b.bx)<1.2*T)ti16Danar(l,b.bx,'el surco')}
+      if(Math.abs(d)<4){b.st='sube';b.k=0}return}
+    if(b.st==='sube'){b.k+=dt;if(b.k>=[.5,.45,.4][dif]/sp){b.st='muerde';b.k=0;shake=Math.max(shake,4);snd('land');burst(b.bx,CAV.sup*T,'#7a5a3a',20,240)}return}
+    if(b.st==='muerde'){b.k+=dt;b.alto=Math.min(1,b.k/.18);if(b.k<.3)for(const l of J)if(Math.hypot(l.x+l.w/2-b.bx,l.y+l.h/2-(CAV.sup-1)*T)<1.6*T)ti16Danar(l,b.bx,'el mordisco');
+      if(hb0(1))return;if(b.k>=.35){b.st='fuera';b.k=0;b.gh=0;b.fuera=[1.8,1.6,1.4][dif];b.tCd=.5}return}
+    if(b.st==='fuera'){b.k+=dt;b.alto=1;if(hb0(1))return;
+      b.tCd-=dt;if(b.tCd<=0&&b.tiros===undefined)b.tiros=0;if(b.tCd<=0&&(b.tiros||0)<(f2?3:2)){b.tCd=.45;b.tiros=(b.tiros||0)+1;const o=CAV_O||{x:b.bx/T+(Math.random()*12-6)};const dx=o.x*T-b.bx,tv=.85;
+        CAV_P.push({x:b.bx,y:(CAV.sup-2.2)*T,vx:dx/tv,vy:-(.5*1600*tv),t:0});snd('dash')}
+      if(b.k>=b.fuera){b.st='hunde';b.k=0;b.tiros=undefined}return}
+    if(b.st==='hunde'){b.k+=dt;b.alto=Math.max(0,1-b.k/.4);if(b.k>=.4){b.st='bajo';b.alto=0;b.tx=b.bx/T}}})();const C=cavCuerpo(b);b.x=C.x;b.y=C.y;b.w=C.w;b.h=C.h;b.hidden=!(b.alto>0)},
+  muere(b,dt){b.muerto+=dt;b.st='muere';b.alto=1;cavLimpia()},
+  limpiar(b){cavLimpia()},
+  fin(b){cavLimpia();if(typeof ambarSoltar==='function')ambarSoltar(b.bx,b.by-T,50);
+    startTalk('La Cavadora',['(Se queda medio fuera de la tierra, con las palas quietas. Tiene el hocico levantado, como si escuchara algo muy lejos.)',
+      'Qué silencio. No sabía que aquí abajo pudiera haber tanto silencio. Siempre había algo sonando. Siempre algo que venía.',
+      'La otra, la de antes, bajó sin hacer ruido. Agarrada a los pilares. Y me cantó una cosa bajito, tan bajito que tuve que salir a oírla.',
+      'Era una canción de agua. Me dijo que abajo, debajo de la Madriguera, la tierra se moja y se oye correr el agua. Que alguien la esperaba allí.',
+      '(Se hunde despacio, hasta los ojos.) El montacargas sube a la Galería. Dile a Greda que ya no hace falta oírlo todo.'],
+      ()=>{flash=.5;say('Tea · Capítulo XVI','Se abre el montacargas a la Galería de las Raíces. Greda querrá saberlo',5);saveGame()})},
+  dibujar(b){cavDibujar(b)},
+  encima(b){}
+});
+function cavTerrones(b,dt){for(const P of CAV_P){P.t+=dt;P.vy+=1600*dt;P.x+=P.vx*dt;P.y+=P.vy*dt;const i=Math.floor(P.x/T),j=Math.floor(P.y/T);
+    for(const l of ti16Llamas())if(Math.hypot(l.x+l.w/2-P.x,l.y+l.h/2-P.y)<11+l.w/2){ti16Danar(l,P.x,'un terrón');P.fin=1}
+    if(!P.fin&&(get(i,j)!==0||P.t>3)){P.fin=1;burst(P.x,P.y,'#6a4a2a',8,140);sfx(150,.08,'sine',.02,80)}}
+  CAV_P=CAV_P.filter(P=>!P.fin)}
+// tercera fase: el temblor de la Madriguera
+if(typeof F3C!=='undefined'){
+  F3_DICE.cavadora=['«El temblor de la Madriguera»','Golpea la roca desde abajo y tiembla toda la tierra: quien esté en la tierra o agarrado a un pilar, se lo lleva; en el aire o encima de un pilar, no. Después se queda fuera, aturdida'];
+  F3C.cavadora={
+    entra(b){shake=Math.max(shake,7);snd('toll',24);say('La Cavadora','¡Que se calle todo! ¡Que tiemble todo y se calle!',2.2);b.F3c=3},
+    paso(b,dt){if(b.st==='muere')return;const dif=ti16Df(),J=ti16Llamas();b.F3c-=dt;
+      if(!b.F3st&&b.F3c<=0&&b.st==='bajo'){b.F3st='av';b.F3k=0;snd('toll',40)}
+      if(b.F3st==='av'){b.F3k+=dt;shake=Math.max(shake,1.5);if(b.F3k>=[1.1,1,.9][dif]){b.F3st='tiembla';b.F3k=0;shake=Math.max(shake,9);snd('land')}return}
+      if(b.F3st==='tiembla'){b.F3k+=dt;for(const l of J){const ty=Math.floor((l.y+l.h+1)/T),tx=Math.floor((l.x+l.w/2)/T);const enTierra=l.onG&&tiEs(tx,ty),enPilar=!!l.wall;if(enTierra||enPilar)ti16Danar(l,b.bx,'el temblor')}
+        if(b.F3k>=[1.1,1.2,1.3][dif]){b.F3st='';b.F3c=[9,8,7][dif];b.st='muerde';b.k=0;b.fuera=[2.8,2.5,2.2][dif];b.st='fuera';b.k=0;b.gh=-2;b.alto=1;b.tCd=1.2;b.bx=Math.max((CAV.x0+3)*T,Math.min((CAV.x1-3)*T,b.bx))}}},
+    limpiar(b){b.F3st=''},
+    dibujar(b){if(b.F3st==='av'||b.F3st==='tiembla'){ctx.save();ctx.fillStyle=b.F3st==='av'?'rgba(200,170,120,.25)':'rgba(200,150,90,.45)';
+      for(let i=CAV.x0;i<=CAV.x1;i++){if(!tiEs(i,CAV.sup))continue;const h=4+Math.sin(TI16_T*40+i)*3*(b.F3st==='tiembla'?2:1);ctx.fillRect(i*T,CAV.sup*T-h,T,h)}ctx.restore()}}}}
+{const f0=strike;strike=function(e,isBoss){const b=boss;if(isBoss&&b&&b===e&&b.kind==='cavadora')return false;return f0.apply(this,arguments)}}
+function cavDibujar(b){ctx.save();const muerto=b.st==='muere';
+  for(const P of CAV_P){ctx.save();ctx.translate(P.x,P.y);ctx.rotate(P.t*9);ctx.fillStyle='#5a3e26';ctx.beginPath();ctx.arc(0,0,9,0,TAU);ctx.fill();ctx.fillStyle='#7a5a3a';ctx.fillRect(-4,-5,5,3);ctx.restore()}
+  const X=b.bx,S=CAV.sup*T;
+  // el lomo de tierra por donde va (o el aviso del surco)
+  if(b.st==='bajo'||b.st==='surco'||b.st==='sube'||b.st==='surco_av'){ctx.fillStyle='#4a3420';const h=b.st==='surco'?14:b.st==='sube'?10+Math.sin(TI16_T*40)*3:7;
+    ctx.beginPath();ctx.moveTo(X-T*1.4,S);ctx.quadraticCurveTo(X,S-h*2,X+T*1.4,S);ctx.fill();ctx.fillStyle='rgba(200,170,120,.5)';for(let k=0;k<4;k++)ctx.fillRect(X-12+k*7,S-h-2-((TI16_T*40+k*9)%8),2,2)}
+  if(b.st==='surco_av'){ctx.strokeStyle=`rgba(255,210,150,${.4+.3*Math.sin(TI16_T*30)})`;ctx.lineWidth=2;ctx.beginPath();const x0=Math.min(b.sx0,b.sx1),x1=Math.max(b.sx0,b.sx1);
+    for(let x=x0;x<x1;x+=12){ctx.moveTo(x,S-1);ctx.lineTo(x+6,S-4)}ctx.stroke()}
+  if(b.st==='surco'){ctx.fillStyle='rgba(120,90,60,.8)';for(let k=0;k<6;k++)ctx.fillRect(X-b.face*k*10-4,S-8-Math.random()*12,4,4)}
+  // ella, cuando asoma: una vela enorme de cera parda, con chorretones, hocico de estrella, ojos de leche y palas
+  const a=b.alto||0;if(a>0){ctx.save();ctx.beginPath();ctx.rect(X-5*T,S-6*T,10*T,6*T);ctx.clip();ctx.translate(X,S+(1-a)*3.4*T);if(muerto)ctx.globalAlpha=Math.max(0,1-b.muerto*.25);if(b.fl>0)ctx.filter='brightness(1.7)';
+    const fu=b.st==='fuera',sn=fu?Math.sin(TI16_T*7)*3:0,res=Math.sin(TI16_T*2.2)*1.5;ctx.scale(b.face*1.75,1.75);
+    // el cuerpo: cera parda, más ancha abajo, con la tierra pegada
+    const gB=ctx.createLinearGradient(-30,-70,30,0);gB.addColorStop(0,'#8a6444');gB.addColorStop(.55,'#6a4a30');gB.addColorStop(1,'#4a3220');
+    ctx.fillStyle=gB;ctx.beginPath();ctx.moveTo(-30,0);ctx.bezierCurveTo(-31,-30,-26,-60+res,-8,-70+res);ctx.quadraticCurveTo(10,-74+res,20,-60);ctx.bezierCurveTo(28,-46,30,-22,30,0);ctx.closePath();ctx.fill();
+    // chorretones de cera
+    ctx.fillStyle='#9a7452';for(const[x,y,l]of[[-22,-48,16],[-12,-62,22],[6,-64,14],[22,-40,18]]){ctx.beginPath();ctx.moveTo(x-3,y);ctx.quadraticCurveTo(x-3,y+l,x,y+l+3);ctx.quadraticCurveTo(x+3,y+l,x+3,y);ctx.fill()}
+    // pelillo de raíces y grumos de tierra
+    ctx.strokeStyle='rgba(40,26,14,.55)';ctx.lineWidth=1;for(let k=0;k<14;k++){const x=-26+k*4,y=-10-((k*7)%30);ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+2,y+5);ctx.stroke()}
+    ctx.fillStyle='#3a2616';for(const[x,y,r]of[[-18,-8,4],[-4,-14,3],[14,-6,5],[24,-20,3],[-26,-24,3]]){ctx.beginPath();ctx.arc(x,y,r,0,TAU);ctx.fill()}
+    // la cabeza: hocico largo y la estrella rosa de la nariz
+    ctx.fillStyle='#7a5638';ctx.beginPath();ctx.moveTo(2,-64+res);ctx.quadraticCurveTo(24+sn,-68,32+sn,-56);ctx.quadraticCurveTo(26+sn,-46,8,-48);ctx.closePath();ctx.fill();
+    const nx=34+sn,ny=-56;ctx.fillStyle='#e8a0a8';for(let k=0;k<11;k++){const g=k/11*TAU+Math.sin(TI16_T*(fu?14:4)+k)*.12,l=fu?6+Math.sin(TI16_T*16+k*2)*1.5:4.5;
+      ctx.beginPath();ctx.ellipse(nx+Math.cos(g)*l*.6,ny+Math.sin(g)*l*.6,l*.55,1.6,g,0,TAU);ctx.fill()}
+    ctx.fillStyle='#c87880';ctx.beginPath();ctx.arc(nx,ny,2.6,0,TAU);ctx.fill();
+    // los ojos: dos rayitas de leche, ciegos
+    ctx.fillStyle='#e8e2d8';ctx.beginPath();ctx.ellipse(10,-60+res,3.2,1.4,-.2,0,TAU);ctx.fill();ctx.fillStyle='rgba(200,190,180,.5)';ctx.beginPath();ctx.ellipse(-2,-62+res,2.6,1.2,.1,0,TAU);ctx.fill();
+    // la boca: se abre al morder
+    if(b.st==='muerde'){const ab=Math.min(1,b.k/.12);ctx.fillStyle='#2a1410';ctx.beginPath();ctx.ellipse(22,-46,9,7*ab,.15,0,TAU);ctx.fill();ctx.fillStyle='#efe6d6';for(let k=0;k<4;k++){ctx.fillRect(15+k*4,-50,2,4);ctx.fillRect(16+k*4,-42-3*(1-ab),2,3)}}
+    // las palas: manos anchas con cinco uñas; tiran terrones hacia arriba
+    const tira=fu&&b.tCd<.22,pa=tira?-1.3:muerto?.9:.35+Math.sin(TI16_T*3)*.08;
+    for(const s of[-1,1]){ctx.save();ctx.translate(s*24,-30);ctx.rotate(s*pa);
+      ctx.fillStyle='#5a3e28';ctx.fillRect(s>0?0:-10,-4,10,8);
+      ctx.fillStyle='#b8a898';ctx.beginPath();ctx.moveTo(s*8,-10);ctx.quadraticCurveTo(s*26,-12,s*28,2);ctx.quadraticCurveTo(s*22,14,s*8,10);ctx.closePath();ctx.fill();
+      ctx.fillStyle='#e8e0d4';for(let k=0;k<5;k++){const y=-8+k*4.4;ctx.beginPath();ctx.moveTo(s*26,y);ctx.lineTo(s*33,y+1.2);ctx.lineTo(s*26,y+2.6);ctx.fill()}
+      ctx.strokeStyle='rgba(90,70,50,.6)';ctx.lineWidth=1;for(let k=0;k<3;k++){ctx.beginPath();ctx.moveTo(s*12,-6+k*5);ctx.lineTo(s*22,-6+k*5);ctx.stroke()}ctx.restore()}
+    // la mecha y la llama, torcida hacia atrás
+    ctx.strokeStyle='#2a1a10';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-8,-70+res);ctx.quadraticCurveTo(-11,-76,-9,-80);ctx.stroke();
+    ctx.globalCompositeOperation='lighter';glow(-9,-86,14,'#ffb070',.35);ctx.globalCompositeOperation='source-over';
+    const fl=1+Math.sin(TI16_T*11)*.12;ctx.fillStyle='#ffcf7a';ctx.beginPath();ctx.moveTo(-9,-80);ctx.quadraticCurveTo(-15,-86,-10,-96*fl+8);ctx.quadraticCurveTo(-4,-86,-9,-80);ctx.fill();
+    ctx.fillStyle='#fff6e4';ctx.beginPath();ctx.ellipse(-9.5,-85,1.8,3.6*fl,0,0,TAU);ctx.fill();
+    ctx.restore();
+    // la tierra rota alrededor del agujero
+    ctx.fillStyle='#3e2a18';ctx.beginPath();ctx.ellipse(X,S,2.1*T,7,0,0,TAU);ctx.fill();ctx.fillStyle='#5a3e26';for(let k=0;k<7;k++){const x=X+(k-3)*T*.6;ctx.beginPath();ctx.arc(x,S-3-((k*5)%4),4+(k%3),0,TAU);ctx.fill()}}
+  ctx.restore()}
+alaCamara('k_tea_16#3',function(){if(!(boss&&boss.alive&&boss.kind==='cavadora'))return;
+  cam.x=Math.max((CAV.x0-1)*T,Math.min((CAV.x1+2)*T-VW,p.x+p.w/2-VW/2));cam.y=(CAV.fondo+2)*T-VH});
 /* ---------- Historia de Tea · Capítulo III: La Turbera ----------
    Desde la Casa de Turba, una raíz vieja se hunde en la tierra; Tea baja agarrada a ella hasta la Turbera: los cortes de
    donde la Raíz sacaba la turba que secaba y mandaba a los hornos de la Ceniza. Por aquí pasaban los carros de turba

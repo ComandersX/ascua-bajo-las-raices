@@ -15,6 +15,22 @@ Las versiones para descargar están en [Releases](https://github.com/ComandersX/
 
 Cambios que ya se pueden probar en la web y que entrarán en la próxima versión para Windows y móvil.
 
+**Añadido (historia de Pavesa, capítulo XII: La Casa de las Puertas)**
+- Se baja por una puerta pintada en el suelo del Atril, al acabar el capítulo XI de Pavesa. Abajo hay una casa donde cada puerta lleva pintado un dibujo (sol, luna, estrella o flor), y la Cerrajera se mete por ellas como por su casa.
+- Mecánica propia, las puertas pintadas: una puerta sólo se abre si hay otra, y sólo una, con el mismo dibujo; con ↑ sales por su pareja. Un golpe de aguja al dibujo lo cambia por el siguiente. Las grabadas a fuego no se pueden cambiar, y las de pintura fresca vuelven a su dibujo a los pocos segundos.
+- Cinco zonas, cada una con su música: El Recibidor Pintado, El Cuarto de Bisagra, El Piso de Abajo, La Escalera Pintada y El Zaguán de la Cerrajera.
+- Bisagra, la pintora de puertas, tiene su misión: tres pinceles de Centella, cada uno detrás de la pareja buena.
+- La Cerrajera, jefa nueva. Vuela a una puerta (marcada en rojo) para salir embistiendo por su pareja (en amarillo). Si le quitas la pareja a tiempo, cambiando un dibujo o pintando una tercera igual, se da contra la pared y cae aturdida: sólo entonces le entra la aguja. También tira su llavero, da portazos en todas las puertas y, en la segunda mitad, corre un pasador entre dos parejas. Al final, «La llave maestra»: cambia todos los dibujos, y cada puerta que se queda sin pareja escupe una llave.
+- Al vencerla, un montacargas sube del Zaguán al Cuarto de Bisagra.
+
+**Añadido (historia de Tea, capítulo XII: El Torcedero)**
+- Se baja por la grieta del suelo de la Bóveda, detrás de la raíz de Pira, al acabar el capítulo XI de Tea. Abajo, la raíz retorció la piedra: cada sala es un nudo de roca que gira.
+- Mecánica propia, los nudos que giran: un golpe al nudo de raíz del centro de una sala la hace dar un cuarto de vuelta contigo dentro (mirando a la derecha, como las agujas del reloj; a la izquierda, al revés). Lo que era suelo pasa a ser pared, las bocas cambian de sitio y las espinas giran con la sala. Algunos nudos se giran desde fuera, con una manivela de raíz.
+- Cinco zonas, cada una con su música: La Grieta, El Cuarto de Espira, El Nudo de las Espinas, El Pozo Retorcido y El Ovillo de la Torcedora.
+- Espira, la que cuenta vueltas, tiene su misión: tres agujas de marear, cada una detrás de un giro distinto (una sala del revés, un nicho encima de las espinas y un caño que hay que girar contigo dentro y agarrarte rápido).
+- La Torcedora, jefa nueva. Vive enraizada en una pared de su ovillo, una sala entera que gira con los nudos de las cuatro esquinas. Sólo le entra la aguja cuando su pared queda arriba: entonces cuelga y se le estira el cuello hasta casi el suelo. Ella gira el ovillo cuando le parece, a ser posible con las espinas abajo; suelta virutas en espiral, saca una barrena del suelo y, en la segunda mitad, ata un nudo corredizo. Al final, «La peonza»: el ovillo gira solo dos cuartos seguidos.
+- Al vencerla, un montacargas sube del Ovillo al Cuarto de Espira.
+
 **Añadido (historia de Pavesa, capítulo XI: La Biblioteca de los Cuentos)**
 - Se baja por la puerta de abajo del Estrado, al acabar el capítulo X de Pavesa. Abajo están los cuentos de los niños de la cesta: libros desplegables tan grandes como salas. La Narradora los lee todos, y todos acaban igual.
 - Mecánica propia, los cuentos desplegables: un golpe de aguja a la cinta roja de un libro pasa la página, y lo que lleva dibujado se levanta de verdad (puentes, árboles, escaleras, una luna) mientras lo de la página anterior se pliega. Todos los libros de una sala cuentan el mismo cuento: si pasas la página de uno, la pasas en todos, y lo que te sube a un sitio te puede dejar caer en otro.

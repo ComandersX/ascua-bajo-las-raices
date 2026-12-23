@@ -15,6 +15,23 @@ Las versiones para descargar están en [Releases](https://github.com/ComandersX/
 
 Cambios que ya se pueden probar en la web y que entrarán en la próxima versión para Windows y móvil.
 
+**Añadido (historia de Pavesa, capítulo XI: La Biblioteca de los Cuentos)**
+- Se baja por la puerta de abajo del Estrado, al acabar el capítulo X de Pavesa. Abajo están los cuentos de los niños de la cesta: libros desplegables tan grandes como salas. La Narradora los lee todos, y todos acaban igual.
+- Mecánica propia, los cuentos desplegables: un golpe de aguja a la cinta roja de un libro pasa la página, y lo que lleva dibujado se levanta de verdad (puentes, árboles, escaleras, una luna) mientras lo de la página anterior se pliega. Todos los libros de una sala cuentan el mismo cuento: si pasas la página de uno, la pasas en todos, y lo que te sube a un sitio te puede dejar caer en otro.
+- Cinco zonas, cada una con su música: El Zaguán de los Cuentos, La Sala de Lectura, El Taller de Cosida, La Estantería Alta y El Atril de la Narradora.
+- Cosida, la encuadernadora, tiene su misión: tres páginas sueltas de un cuento que escribió Centella, cada una donde sólo se llega con la página buena.
+- La Narradora, jefa nueva. Lee el libro más grande, y sólo se le llega desde las torres del castillo que se levanta en una de sus páginas; las llamas pasan las páginas golpeando las dos cintas que cuelgan del lomo. Cuando ella pasa la página, la hoja barre la sala salvo por el hueco troquelado; tira pajaritas de papel que pican y un punto y aparte que cae y rueda, y en la segunda mitad suelta un dragón que echa confeti de fuego. Al final, «Colorín colorado»: se cierran las tapas.
+- Al vencerla, un montacargas sube del Atril al Taller.
+
+**Añadido (historia de Tea, capítulo XI: La Geoda)**
+- Se baja con la raíz de Pira por el suelo de la Sala de la Melera, al acabar el capítulo X de Tea. Abajo hay una geoda que sólo aguanta un tono, y una vela de cristal que la tiene afinada a la fuerza.
+- Mecánica propia, los cristales que cantan: cada campana suena en su tono (azul o rosa), y sólo los cristales de ese tono están firmes. El sonido sale en un anillo que crece, y cada cristal cambia cuando el anillo le llega, así que hay que tocar y saltar a tiempo. Si estás dentro de un cristal que se afirma, espera a que salgas.
+- En el Pozo Cantor, una gotera hace sonar sola la campana azul cada pocos segundos y deshace la pasarela rosa: hay que cruzarla entre gota y gota. Unas tablas en el poniente del pozo sirven para volver a subir.
+- Cinco zonas, cada una con su música: La Boca de la Geoda, La Sala de los Ecos, La Celda de Drusa, El Pozo Cantor y La Bóveda de la Diapasona.
+- Drusa, la afinadora, tiene su misión: tres horquillas de afinar caídas donde sólo se llega con el tono bueno.
+- La Diapasona, jefa nueva. La aguja le rebota en el cristal: sólo se raja si, mientras canta, le llega el anillo de una campana del otro tono. Entonces cae al suelo y le entra la aguja. Su canto pone los cristales de la bóveda en su nota; las campanas del suelo se quedan roncas un rato y las altas sólo se alcanzan subiendo por los cristales. Tira esquirlas avisadas y un golpe de diapasón que manda dos ondas por el suelo, y en la segunda mitad un agudo que rompe los cristales. Al final, «¡Coro!»: dos ecos cantan solos, cada vez en un tono.
+- Al vencerla, un montacargas sube de la Bóveda a la Celda de Drusa.
+
 **Añadido (historia de Pavesa, capítulo X: La Escuela de Abajo)**
 - Se baja por una escotilla del fondo de la Caja de Música, al acabar el capítulo IX de Pavesa. Abajo dormían los niños de la cesta: una escuela vieja, con pizarras hasta el techo, y alguien borra todo lo que escriben antes de que se lo aprendan.
 - Mecánica propia, la tiza: en las pizarras, cada golpe de aguja traza una raya de tiza donde da la punta. Hacia delante deja una raya a la altura de los pies, para seguir andando por el aire; en el aire con ↓, un escalón justo debajo. Las rayas se borran solas al rato y hay tres como mucho por llama (la cuarta borra la primera). La tiza se gasta y se repone golpeando las cajas de tiza. Los borradores vuelan por las pizarras y borran las rayas que tocan; un golpe los deja quietos un momento.

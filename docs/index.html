@@ -158,7 +158,7 @@ footer{color:#5d6a7c;font-size:14px;margin-top:18px}
 <script>
 {
 const cv=document.getElementById('c'),ctx=cv.getContext('2d',{alpha:false});
-const VW=960,VH=540,T=32,W=300,H=2090,OCU_H0=185,MAZ_Y0=2048;
+const VW=960,VH=540,T=32,W=300,H=2174,OCU_H0=185,MAZ_Y0=2132;
 const MOVIL=matchMedia('(pointer:coarse)').matches;
 if(MOVIL)document.body.classList.add('movil');
 let RS=1,hiRes=true;try{if(localStorage.getItem('ascua-nitidez')==='0')hiRes=false}catch(e){motorFallo(e)}
@@ -4932,7 +4932,16 @@ function avisoIconoEn(m,yT,ySub){
      · la Martinete (Tea XIV): una vela de hierro y cera negra con un martillo enorme, al otro lado de un muro de
        émbolos que parte el Horno; la aguja no pasa. Golpea un émbolo y te sale por tu lado; si se lo devuelves mientras
        tiene el martillo bajado, le da de lleno. La tenaza que tira de los tuyos, las chispas del yunque y, en la segunda
-       mitad, los remaches que cruzan el muro; al final, «El martinete»: un martillo cae del techo y la onda corre. */
+       mitad, los remaches que cruzan el muro; al final, «El martinete»: un martillo cae del techo y la onda corre.
+     · la Trapecista (Pavesa XV): una vela acróbata colgada de un trapecio en lo alto de la Carpa, sobre tres muelles
+       de colchón; la aguja no la alcanza mientras se mece. Golpeada dos veces seguidas en el aire pierde el agarre y
+       cae a la red, y en la red sí le entra. La patada lateral, el picado que hace rebotar el suelo y, en la segunda
+       mitad, los vellones que ablandan los muelles y los aros; al final, «El triple salto mortal»: tres picados.
+     · la Moldera (Tea XV): una vela parda con delantal de cuero y una pala de moldear, en el Lecho de Moldeo; el
+       delantal para la aguja. Hay que atraerla bajo una de las tres tolvas y tirar de su cadena: la arena la entierra
+       y, enterrada, sí le entra. Tira terrones con la pala que dejan montones, sacude el cedazo y cae una cortina de
+       arena donde estás, y lanza un abanico de grava; en la segunda mitad, la polvareda si te pegas a ella; al final,
+       «La tormenta de arena»: columnas de arena que caen del techo donde marca el polvo, y que también la entierran. */
 const CAPS=[];
 const capEn=(C,z)=>C.zonas.some(q=>q[0]===z);
 const capZona=id=>{const C=CAPS.find(c=>c.id===id);return!!(C&&capEn(C,zone))};
@@ -30963,6 +30972,368 @@ function thDibujar(b){ctx.save();const muerto=b.st==='muere';
 alaCamara('k_pavesa_14#3',function(){if(!(boss&&boss.alive&&boss.kind==='tahura'))return;
   const px=p.x+p.w/2,m=170;let cx=(px+boss.bx)/2-VW/2;cx=Math.max(px-VW+m,Math.min(px-m,cx));cam.x=Math.max((TAH.x0-1)*T,Math.min((TAH.x1+2)*T-VW,cx));
   cam.y=(TAH.techo-.6)*T});
+/* ---------- Historia de Pavesa · Capítulo XV: El Taller de los Muelles ----------
+   Debajo de la torre de la Tahúra había una caja, y debajo de la caja, una trampilla. Abajo, un taller de colchones
+   abandonado: somieres, muelles sueltos del tamaño de una puerta, borra por todas partes. Y una carpa de circo vieja,
+   donde alguien todavía entrena en el trapecio.
+   La mecánica propia: los muelles.
+   · Un muelle del suelo devuelve la caída: caes desde alto, subes casi igual de alto. Al rebotar no queda doble salto.
+   · Si al llegar al muelle das un golpe hacia abajo, el bote crece; si no, se va apagando. Bote a bote se llega a
+     lo alto, pero no de un salto.
+   · Los muelles de pared se cargan con una embestida: te devuelven lanzada en volandas hacia el otro lado.
+   · Los muelles flojos (los que tienen borra) apenas devuelven nada.
+   En el Almacén de Borra vive Crin, la colchonera. Al fondo, en la carpa, la Trapecista.
+   Región: x 2–147, filas 2052–2128 (franja de Pavesa, debajo de su capítulo XIV). */
+const mu15Es=()=>hiloCh==='pavesa';
+const mu15Llamas=()=>typeof jugadores==='function'?jugadores().filter(q=>q&&!q.down):[p];
+const mu15Aqui=q=>q&&q.y/T>2049&&q.y/T<2130&&q.x/T<149;
+const mu15Df=()=>Math.max(0,Math.min(2,typeof diff==='number'?diff:1));
+const mu15Spd=()=>{try{return D().spd||1}catch(e){return 1}};
+const mu15Vis=(x,y,w,h)=>x+w>cam.x-80&&x<cam.x+VW+80&&y+h>cam.y-80&&y<cam.y+VH+80;
+function mu15Aviso(k,t,s,d){if(dest.f[k])return;dest.f[k]=1;say(t,s,d||4.5)}
+function mu15Caja(l){if(!(l.atk>0))return null;const o=p;p=l;let hb=null;try{hb=atkBox()}catch(e){motorFallo(e)}finally{p=o}return hb}
+function mu15Danar(l,sx,ult){if(!l||l.inv>0)return false;golpeJ=l;if(boss&&boss.kind==='trapecista')boss.ult=ult||'';return hurt(sx)}
+
+/* ---- los muelles: 's' del suelo (x, fila del suelo, ancho) o 'p' de pared (x de la columna, filas y..y+h-1, cara +1 al naciente / -1 al poniente) ---- */
+const MUE_DEF=[
+  // el Almacén: uno de prueba, debajo del hueco alto del techo
+  {id:'a1',t:'s',x:29,y:2062,w:3},
+  // la Sala de los Botes: el de la vuelta al Almacén, el de la flor (debajo del nicho) y el de la salida alta
+  {id:'b0',t:'s',x:45,y:2073,w:2},{id:'b1',t:'s',x:51,y:2073,w:3},{id:'b2',t:'s',x:62,y:2073,w:3},
+  // el Pasillo de los Resortes: el de la pared del poniente y el del poste de la isla
+  {id:'r1',t:'p',x:77,y:2058,h:4,cara:1},{id:'r2',t:'p',x:95,y:2060,h:2,cara:1},
+  // el Pozo de la Caída: el del fondo, debajo de la caída, y el de la pared del naciente, a la altura del bote grande
+  {id:'c1',t:'s',x:118,y:2095,w:4},{id:'c2',t:'p',x:122,y:2077,h:4,cara:-1},
+  // el estante de la colchonera (misión): uno lleno de borra
+  {id:'f1',t:'s',x:132,y:2062,w:3,flojo:1},
+  // el Pasillo de la Carpa: dos muelles entre las púas
+  {id:'k1',t:'s',x:89,y:2110,w:2},{id:'k2',t:'s',x:80,y:2110,w:2},
+  // la carpa: los tres del somier
+  {id:'j0',t:'s',x:25,y:2120,w:3,jefe:1},{id:'j1',t:'s',x:37,y:2120,w:3,jefe:1},{id:'j2',t:'s',x:49,y:2120,w:3,jefe:1}];
+let MUE=[],MUE_OWN=new Map(),MU_T=0;
+const muN=(i,j)=>j*W+i;
+function muCeldas(M){const C=[];if(M.t==='s')for(let i=0;i<M.w;i++)C.push([M.x+i,M.y]);else for(let j=0;j<M.h;j++)C.push([M.x,M.y+j]);return C}
+function muCaja(M){return M.t==='s'?{x:M.x*T,y:M.y*T,w:M.w*T,h:T}:{x:M.x*T,y:M.y*T,w:T,h:M.h*T}}
+// el muelle ocupa la casilla del suelo (o de la pared): se pinta aparte y se guarda lo que había
+function muPoner(M){M.cel=[];M.orig=[];for(const[i,j]of muCeldas(M)){const n=muN(i,j);if(MUE_OWN.has(n))continue;M.orig.push(get(i,j));capCelda(i,j,5);MUE_OWN.set(n,M);M.cel.push(n)}}
+function muQuitar(M){(M.cel||[]).forEach((n,k)=>{if(MUE_OWN.get(n)!==M)return;MUE_OWN.delete(n);capCelda(n%W,Math.floor(n/W),M.orig[k]??1)});M.cel=[]}
+function muLimpia(){for(const M of MUE)muQuitar(M);MUE_OWN=new Map();MUE=MUE_DEF.map(d=>Object.assign({},d,{cel:[],an:0,blando:0,borra:d.flojo?3:0}));for(const M of MUE)muPoner(M);
+  for(const l of mu15Llamas())if(l){l._muG=l.onG;l._muTop=l.y}}
+// el muelle del suelo que hay debajo de los pies de una llama (o null)
+function muBajo(l){const fy=Math.floor((l.y+l.h+2)/T);for(const x of[l.x+3,l.x+l.w/2,l.x+l.w-3]){const M=MUE_OWN.get(muN(Math.floor(x/T),fy));if(M&&M.t==='s')return M}return null}
+// cuánto sube un bote: lo que cayó, un poco menos; con golpe hacia abajo al llegar, más. Un muelle con borra se lo queda todo
+const MU_TOPE=17;
+const muFlojo=M=>M.flojo||M.blando>0;
+function muBote(l,M){if(muFlojo(M)){if(l===p&&(l.y-l._muTop)/T>1.5)mu15Aviso('mu15_flo','Un muelle cansado','La borra se lo queda todo: este muelle no devuelve nada. A golpes se le quita.',5);return 0}
+  const cayo=Math.max(0,(l.y-l._muTop)/T),golpe=(l.atk>0&&l.adir==='d')||(l._muD&&time-l._muD<.18);
+  const h=Math.max(2.6,Math.min(MU_TOPE,golpe?cayo*.92+4.2:cayo*.82));
+  l.vy=-Math.sqrt(2*G*h*T);l.onG=false;l.air=0;l.coy=0;l.buf=0;l.canDash=true;l.y-=2;l._muTop=l.y;l._muUlt=h;l._muSube=1;
+  M.an=1;const c=muCaja(M);if(mu15Vis(c.x,c.y,c.w,c.h)){sfx(golpe?260:180,.18,'triangle',.04,golpe?720:420);if(golpe)burst(c.x+c.w/2,c.y,'#ffe8b0',8,160)}
+  if(l===p){if(golpe)mu15Aviso('mu15_gol','El golpe en el muelle','Con un golpe hacia abajo justo al llegar, el muelle te devuelve más de lo que caíste.',5);
+    else if(h>3)mu15Aviso('mu15_bote','Los muelles','Un muelle te devuelve la caída: cuanto más alto caes, más alto subes. Y al rebotar no queda doble salto.',5.5)}
+  return h}
+// un muelle de pared: si llegas embistiendo, te lanza hacia el otro lado
+const MU_LAN=()=>[.62,.58,.55][mu15Df()];
+function muPared(l,M){if(!(l.dash>0))return;const c=muCaja(M),cara=M.cara,fx=cara>0?c.x+c.w:c.x;
+  const toca=cara>0?Math.abs(l.x-fx)<=6:Math.abs(l.x+l.w-fx)<=6;if(!toca||l.y+l.h<=c.y+4||l.y>=c.y+c.h-4||l.face!==-cara)return;
+  const d=MU_LAN();l.dash=0;l.kb=d;l.kbv=cara*800;l._muLan=d;l.vy=0;l.y=Math.min(l.y,c.y+c.h-l.h-T*.5);l.face=cara;l.canDash=true;l.x=cara>0?fx+1:fx-l.w-1;M.an=1;
+  sfx(220,.2,'triangle',.05,640);burst(fx,l.y+l.h/2,'#ffe8b0',10,200);shake=Math.max(shake,2);
+  if(l===p)mu15Aviso('mu15_par','Los muelles de pared','Un muelle de pared sólo se carga con una embestida: te devuelve lanzada, en línea recta, hacia el otro lado.',5)}
+// a golpes se le quita la borra a un muelle
+function muSacude(l,hb){if(l.adir==='d')return;for(const M of MUE){if(M.t!=='s'||!muFlojo(M))continue;const c=muCaja(M),z={x:c.x,y:c.y-T*.8,w:c.w,h:T*.9};if(!ov(hb,z))continue;
+    if(l._muS>time)return;l._muS=time+.3;M.an=.6;burst(c.x+c.w/2,c.y,'#f4e8ee',10,140);sfx(240,.12,'sine',.02,160);
+    if(M.blando>0){M.blando=0;return}
+    if(--M.borra<=0){M.flojo=0;snd('item');if(l===p)say('Crin','¡Eso es! Sin borra, el muelle vuelve a devolver lo que le das.',3.5)}return}}
+alConstruir('k_pavesa_15#1',function(){try{MUE_OWN=new Map();for(const M of MUE)M.cel=[];muLimpia()}catch(e){motorFallo(e)}});
+
+// las flores de borra (misión de Crin)
+const MU_FLOR=[{k:1,x:30.5,y:2050.8},{k:2,x:52.5,y:2055.2},{k:3,x:133.5,y:2050.9}];
+const muFlorN=()=>MU_FLOR.filter(K=>dest.f['mu15_f'+K.k]).length;
+function muPaso15(dt){const L=mu15Llamas();MU_T+=dt;
+  for(const M of MUE){M.an=Math.max(0,M.an-dt*3);M.blando=Math.max(0,M.blando-dt)}
+  for(const l of L){
+    if(l.atk>0&&l.adir==='d')l._muD=time;
+    {const hb=mu15Caja(l);if(hb)muSacude(l,hb)}
+    // lanzada por un muelle de pared: va en línea recta mientras dura
+    if(l._muLan>0){l._muLan-=dt;l.vy=-G*dt*(l===p&&!down.j?2.6:1);if(l.onG||l.kb<=0)l._muLan=0}
+    // el bote no se corta al soltar el salto
+    if(l._muSube){if(l.onG||l.vy>=0)l._muSube=0;else if(l===p&&!down.j)l.vy-=G*dt*1.6}
+    if(!l.onG){if(l._muG||l._muTop==null)l._muTop=l.y;else l._muTop=Math.min(l._muTop,l.y)}
+    else if(!l._muG){const M=muBajo(l);if(M)muBote(l,M)}
+    for(const M of MUE)if(M.t==='p')muPared(l,M);
+    l._muG=l.onG}
+  for(const K of MU_FLOR){if(dest.f['mu15_f'+K.k]||!dest.f.mu15_cri)continue;const c={x:K.x*T-14,y:K.y*T-14,w:28,h:28};
+    for(const l of L){const hb=mu15Caja(l);if((hb&&ov(hb,c))||ov(l,c)){dest.f['mu15_f'+K.k]=1;snd('item');burst(K.x*T,K.y*T,'#ffe0f0',22,200);
+      say('Una flor de borra',muFlorN()>=3?'Las tres. Crin las está esperando.':['Una flor hecha de borra y de hilo rosa. Huele a almohada.','Otra flor de borra. Tiene una puntada de pintura amarilla en el centro.'][muFlorN()-1]||'Una flor de borra.',4.5);break}}}}
+alPaso('k_pavesa_15#2',function(dt){try{if(state==='play'&&!paused&&(mu15Aqui(p)||(boss&&boss.kind==='trapecista')))muPaso15(dt)}catch(e){if(!window._mu15e){window._mu15e=1;console.error(e)}}});
+
+/* ---- el dibujo de los muelles ---- */
+function muDibS(M){const c=muCaja(M);if(!mu15Vis(c.x-10,c.y-30,c.w+20,c.h+40))return;const a=M.an,ap=Math.sin(a*Math.PI*3)*a*8,X=c.x,Y=c.y,w=c.w;
+  // la caja de madera y las espiras de acero, aplastadas o estiradas según el bote
+  ctx.fillStyle='#3a2a1c';ctx.fillRect(X+2,Y+T*.45,w-4,T*.55);ctx.fillStyle='#5a4028';ctx.fillRect(X+2,Y+T*.45,w-4,3);
+  const top=Y+4-ap,bot=Y+T*.5,n=4;ctx.strokeStyle=M.flojo||M.blando>0?'#8a8078':'#c8ccd4';ctx.lineWidth=3;ctx.beginPath();
+  for(let i=0;i<=n*8;i++){const u=i/(n*8),y=top+(bot-top)*u,x=X+w/2+Math.sin(u*n*TAU)*(w/2-6);i?ctx.lineTo(x,y):ctx.moveTo(x,y)}ctx.stroke();
+  ctx.fillStyle=M.flojo||M.blando>0?'#d8c8d0':'#a83a3a';ctx.beginPath();ctx.roundRect(X+3,top-5,w-6,7,3);ctx.fill();ctx.fillStyle='rgba(255,255,255,.35)';ctx.fillRect(X+6,top-4,w-12,2);
+  if(M.flojo||M.blando>0){ctx.fillStyle='rgba(240,228,236,.9)';for(let i=0;i<5;i++){const x=X+6+i*(w-12)/4,y=top-6+Math.sin(MU_T*2+i)*1.5;ctx.beginPath();ctx.arc(x,y,4+i%2*2,0,TAU);ctx.fill()}}}
+function muDibP(M){const c=muCaja(M);if(!mu15Vis(c.x-30,c.y-10,c.w+60,c.h+20))return;const a=M.an,ap=Math.sin(a*Math.PI*3)*a*8,cara=M.cara,base=cara>0?c.x:c.x+c.w,tip=base+cara*(T*.55+ap);
+  ctx.fillStyle='#3a2a1c';ctx.fillRect(cara>0?c.x:c.x+c.w-T*.45,c.y+2,T*.45,c.h-4);ctx.strokeStyle='#c8ccd4';ctx.lineWidth=3;ctx.beginPath();const n=3;
+  for(let i=0;i<=n*8;i++){const u=i/(n*8),x=base+(tip-base)*u,y=c.y+c.h/2+Math.sin(u*n*TAU)*(c.h/2-6);i?ctx.lineTo(x,y):ctx.moveTo(x,y)}ctx.stroke();
+  ctx.fillStyle='#a83a3a';ctx.beginPath();ctx.roundRect(tip-(cara>0?0:7),c.y+3,7,c.h-6,3);ctx.fill();
+  ctx.save();ctx.globalCompositeOperation='lighter';glow(tip,c.y+c.h/2,22,'#ffd090',.12+.08*Math.sin(MU_T*4));ctx.restore()}
+function muDibujar15(){ctx.save();for(const M of MUE)(M.t==='s'?muDibS:muDibP)(M);
+  for(const K of MU_FLOR){if(dest.f['mu15_f'+K.k]||!dest.f.mu15_cri)continue;const X=K.x*T,Y=K.y*T+Math.sin(MU_T*2+K.k)*2;if(!mu15Vis(X-20,Y-20,40,40))continue;
+    ctx.save();ctx.globalCompositeOperation='lighter';glow(X,Y,20,'#ffc8e8',.3+.1*Math.sin(MU_T*2.5+K.k));ctx.restore();ctx.save();ctx.translate(X,Y);ctx.rotate(Math.sin(MU_T+K.k)*.2);
+    for(let i=0;i<6;i++){ctx.fillStyle=i%2?'#f4e4ec':'#ead4e0';ctx.beginPath();ctx.ellipse(Math.cos(i*TAU/6)*6,Math.sin(i*TAU/6)*6,5,3.4,i*TAU/6,0,TAU);ctx.fill()}
+    ctx.fillStyle='#f0c040';ctx.beginPath();ctx.arc(0,0,3.2,0,TAU);ctx.fill();ctx.restore()}
+  ctx.restore()}
+enCapa('escenario','pavesa15',()=>{if(cam.y/T>2040&&cam.x/T<160)muDibujar15()});
+// el taller: colchones apilados, borra que flota y una guirnalda de la carpa
+function muDeco15(){if(!mu15Vis(2*T,2050*T,146*T,80*T))return;ctx.save();
+  for(const[x,y,n]of[[14,2062,3],[37,2062,2],[46,2075,2],[110,2062,2],[124,2112,3]]){const X=x*T,Y=y*T;if(!mu15Vis(X-10,Y-n*14-10,3*T,n*14+20))continue;
+    for(let i=0;i<n;i++){ctx.fillStyle=i%2?'#c8b8a0':'#b0a088';ctx.beginPath();ctx.roundRect(X+(i%2)*3,Y-(i+1)*13,2.4*T,12,5);ctx.fill();ctx.strokeStyle='#6a5a48';ctx.lineWidth=1;ctx.stroke();
+      ctx.fillStyle='#8a5a6a';for(let k=0;k<4;k++)ctx.fillRect(X+8+k*16+(i%2)*3,Y-(i+1)*13+5,2,2)}}
+  for(let i=0;i<26;i++){const x=(8+((i*37)%138))*T+Math.sin(MU_T*.4+i)*20,y=(2054+((i*13)%70))*T+((MU_T*12+i*40)%90);if(!mu15Vis(x-4,y-4,8,8))continue;ctx.fillStyle='rgba(240,230,236,.35)';ctx.beginPath();ctx.arc(x,y,2+i%3,0,TAU);ctx.fill()}
+  if(mu15Vis(20*T,2096*T,42*T,4*T)){ctx.strokeStyle='rgba(120,60,70,.7)';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(20*T,2097*T);for(let x=20;x<=60;x+=4)ctx.quadraticCurveTo((x+2)*T,2098.6*T,(x+4)*T,2097*T);ctx.stroke();
+    for(let x=21;x<60;x+=2){ctx.fillStyle=x%4?'#d8b040':'#b84a5a';ctx.beginPath();ctx.moveTo(x*T,2097.4*T);ctx.lineTo((x+.5)*T,2098.3*T);ctx.lineTo((x+1)*T,2097.4*T);ctx.fill()}}
+  ctx.restore()}
+enCapa('escenario','pavesa15d',()=>{if(cam.y/T>2040&&cam.x/T<160)muDeco15()});
+
+capitulo({
+  id:'pv15',nivel:3.8,H0:2132,
+  tallar(){
+    // el Almacén de Borra (donde se llega), con el hueco alto del techo encima del muelle de prueba
+    rect(12,2055,30,7,0);rect(18,2054,8,1,0);rect(35,2053,5,2,0);rect(29,2050,3,5,0);
+    // el paso que baja a la Sala de los Botes
+    rect(42,2058,3,4,0);rect(42,2062,3,11,0);
+    // la Sala de los Botes: alta, con un nicho en el techo y la salida arriba del todo, al naciente
+    rect(45,2059,24,14,0);rect(48,2056,8,3,0);rect(51,2054,3,2,0);rect(60,2055,6,4,0);rect(66,2055,12,3,0);
+    // el Pasillo de los Resortes: techo bajo, dos fosos hondos con púas al fondo (el golpe en las púas no saca de ahí), el poste de la isla y el final
+    rect(78,2055,40,7,0);rect(82,2062,13,8,0);rect(101,2062,15,8,0);for(let x=82;x<=94;x++)set(x,2070,2);for(let x=101;x<=115;x++)set(x,2070,2);rect(95,2060,1,2,1);
+    // el Pozo de la Caída: la caída, la cámara con el suelo de púas y la boca alta del poniente
+    rect(118,2055,4,11,0);rect(108,2066,14,29,0);for(let x=108;x<=117;x++)set(x,2095,2);rect(98,2076,10,4,0);
+    // el estante de la colchonera, al otro lado del pozo (misión)
+    rect(122,2050,16,12,0);
+    // el pozo hasta el Pasillo de la Carpa, su foso con dos muelles en lo alto de sus postes, y la bajada a la carpa
+    rect(98,2080,4,20,0);rect(62,2100,46,10,0);rect(72,2110,25,8,0);for(let x=72;x<=96;x++)set(x,2118,2);rect(80,2111,2,7,1);rect(89,2111,2,7,1);rect(62,2110,6,10,0);rect(58,2114,4,6,0);
+    // la Carpa de la Trapecista: la cúpula de lona
+    rect(20,2097,38,23,0);rect(24,2095,30,2,0);rect(31,2093,16,2,0);rect(20,2119,2,1,1);rect(56,2119,2,1,1)},
+  zonas:[['El Almacén de Borra',10,2048,32,15,'mu15alm'],['La Sala de los Botes',42,2052,36,22,'mu15bot'],['El Pasillo de los Resortes',78,2053,40,10,'mu15res'],
+    ['El Pozo de la Caída',98,2055,24,45,'mu15poz'],['El Estante de la Colchonera',122,2048,17,15,'mu15est'],['El Pasillo de la Carpa',58,2098,50,23,'mu15pas'],
+    ['La Carpa de la Trapecista',18,2090,40,31,'mu15car']],
+  temas:{
+    mu15alm:{pal:{skyT:'#241c20',skyB:'#090608',far:'#221a1e',mid:'#181216',near:'#100c0f',fog:'#f4e4ec',ray:'#fff4fa',dark:'#040303',moss:'#d8c0cc',rim:'#5a4450',acc:'#ffd8ec'},
+      musica:{root:57,sc:'ion',bpm:78,ch:[[0,2,4],[3,5,7],[4,6,8],[0,2,4]],mel:'box',den:.09,bass:'walk',pad:.1,echo:1},base:'pozo',fam:'cera'},
+    mu15bot:{pal:{skyT:'#20202a',skyB:'#07070a',far:'#1e1e28',mid:'#15151c',near:'#0e0e13',fog:'#e4e4f4',ray:'#f6f6ff',dark:'#030304',moss:'#c0c0d8',rim:'#46465c',acc:'#e0e0ff'},
+      musica:{root:60,sc:'lyd',bpm:108,ch:[[0,2,4],[1,3,5],[4,6,8],[0,2,4]],mel:'pluck',den:.14,bass:'pulse',pad:.06},base:'pozo',fam:'cera'},
+    mu15res:{pal:{skyT:'#26201a',skyB:'#090706',far:'#241e18',mid:'#191511',near:'#110e0b',fog:'#f4e8d8',ray:'#fff8ec',dark:'#040302',moss:'#d8c4a4',rim:'#5c4c38',acc:'#ffe4b8'},
+      musica:{root:55,sc:'mix',bpm:124,ch:[[0,2,4],[6,8,10],[4,6,8],[0,2,4]],mel:'bell',den:.17,bass:'walk',pad:.04},base:'pozo',fam:'cera'},
+    mu15poz:{pal:{skyT:'#1c1a24',skyB:'#060609',far:'#1a1822',mid:'#121118',near:'#0c0b10',fog:'#e0dcec',ray:'#f8f4ff',dark:'#020203',moss:'#b8b0cc',rim:'#403c54',acc:'#dcd4ff'},
+      musica:{root:52,sc:'aeo',bpm:90,ch:[[0,2,4],[5,7,9],[3,5,7],[4,6,8]],mel:'flute',den:.1,bass:'drone',pad:.1,echo:1},base:'pozo',fam:'cera'},
+    mu15est:{pal:{skyT:'#28181e',skyB:'#0a0608',far:'#26161c',mid:'#1a1014',near:'#120a0e',fog:'#f8dce6',ray:'#fff2f6',dark:'#040203',moss:'#e0b4c4',rim:'#643846',acc:'#ffc8dc'},
+      musica:{root:62,sc:'dor',bpm:84,ch:[[0,2,4],[3,5,7],[1,3,5],[4,6,8]],mel:'box',den:.1,bass:'walk',pad:.09},base:'pozo',fam:'cera'},
+    mu15pas:{pal:{skyT:'#2a1a1a',skyB:'#0a0606',far:'#281818',mid:'#1c1010',near:'#130b0b',fog:'#f8dcd4',ray:'#fff2ee',dark:'#050202',moss:'#e0b0a4',rim:'#683a30',acc:'#ffc4b4'},
+      musica:{root:50,sc:'phr',bpm:96,ch:[[0,2,4],[1,3,5],[4,6,8],[0,2,4]],mel:'flute',den:.1,bass:'drone',pad:.09,echo:1},base:'bronce',fam:'cera'},
+    mu15car:{pal:{skyT:'#30141c',skyB:'#0c0507',far:'#2e121a',mid:'#200c12',near:'#16080c',fog:'#ffd4dc',ray:'#fff0f4',dark:'#060203',moss:'#f0a4b4',rim:'#782a3c',acc:'#ffb8c8'},
+      musica:{root:53,sc:'hm',bpm:146,ch:[[0,2,4],[5,7,9],[1,3,5],[4,6,8]],mel:'saw',den:.24,bass:'ost',pad:.05,choir:.1},base:'bronce',fam:'cera'}},
+  // marcas sin tamaño: que los escondites no se abran junto a los muelles ni en los suelos de púas
+  puertas:[[30,2062],[52,2073],[63,2073],[79,2062],[88,2066],[97,2062],[108,2066],[85,2114],[93,2114],[46,2073],[119,2095],[112,2095],[121,2078],[104,2080],[100,2090],[133,2062],[80,2110],[89,2110],[30,2120],[38,2120],[50,2120]].map(([x,y])=>({r:[x,y,0,0],abierta:()=>true})),
+  lant:[[16,2062],[67,2073],[116,2062],[101,2110]],
+  tabs:[[22,2062,'Una etiqueta cosida a un colchón: «Muelle bueno: lo que le das, te lo devuelve. Muelle cansado: se lo queda».'],
+    [57,2073,'Una tiza en la pared, a la altura de un niño: «Un golpe abajo justo al tocar. Otro. Otro. Y arriba».'],
+    [80,2062,'Grabado en la madera del muelle de la pared: «Sólo responde a quien llega con prisa».']],
+  carteles:[['↓ Los muelles',40,2062],['→ El pasillo',70,2058],['↓ La caída',116,2062],['← La carpa',100,2110]],
+  enem:[['c',58,2072],['c',104,2079],['f',90,2104],['c',102,2109]],
+  vecino:{id:'crin',name:'Crin, la colchonera',tx:36,ty:2062,voz:{g:'f',e:'mayor'},
+    spec:{e:'cera',cera:'#e8d4cc',ropa:'#6a4a5a',ropa2:'#3a2832',acc:'',ojo:'#2a2026',esc:.8},
+    bark:['(Remienda un colchón con una aguja curva enorme.) Puntada, puntada, nudo.','Un muelle cansado se queda con lo que le das. Uno bueno te lo devuelve.','La borra se mete en todas partes. Hasta en los sueños.'],
+    lineas(){
+      if(dest.f.pv15_fin)return['La carpa está en silencio. Por primera vez en años, nadie salta ahí dentro. Se oyen los muelles descansar.',
+        'Tu amiga la pintora dejó una flecha de tiza en el suelo de la carpa, apuntando hacia abajo. Y debajo escribió: «Casi».',
+        'Casi qué, no lo sé. Pero no parecía triste al escribirlo.'];
+      if(beaten.trapecista){dest.f.pv15_fin=1;return['(Deja la aguja clavada en el colchón y se levanta.) Ha bajado del trapecio. ¿De verdad? ¿Ella sola?',
+        'La Trapecista no bajaba nunca. Decía que el suelo era para los que no saben volar. Y desde arriba, todo le parecía pequeño.',
+        'Cuando llegó la niña pintora, se puso a saltar en los muelles de la carpa. Saltaba fatal. Se caía, se reía, y volvía a saltar.',
+        'La Trapecista la miraba desde arriba sin entender nada. Al final le gritó que así no se hacía. Y la niña le dijo: «Pues baja y enséñame».',
+        '(Mira hacia el montacargas.) Sube cuando quieras. Esto ya es un taller otra vez.']}
+      if(dest.f.mu15_cri)return['Un muelle te devuelve la caída. Cuanto más alto caes, más alto subes. Y si al llegar le das un golpe hacia abajo, todavía más.',
+        'Si no le das el golpe, el bote se va apagando. Ojo: al rebotar ya no te queda el doble salto.',
+        'Los de pared sólo responden si llegas embistiendo. Los flojos, los que tienen borra, no devuelven nada.'];
+      dest.f.mu15_cri=1;return['(Una vela ancha y rosada, con dedal y la boca llena de alfileres que escupe con cuidado.) ¡Otra niña! ¿También te ha caído la trampilla encima?',
+        'Soy Crin. Colchonera. Esto era el taller de colchones más grande de debajo de las raíces. Ahora sólo quedamos los muelles y yo.',
+        'Y la Trapecista, en la carpa del fondo. Lleva años en el trapecio. No baja ni para comer.',
+        'La niña que pintaba me hizo tres flores de borra mientras le cosía el bajo del vestido. Se le cayeron por el taller, saltando. Si me las traes, te cuento qué dijo.']}},
+  mision:MB('mu15_flo','crin',{t:'Las flores de borra',cond:()=>mu15Es()&&!!dest.f.mu15_cri,
+    res:'La niña pintora hizo tres flores de borra en el taller y se le cayeron saltando, en sitios a los que sólo se llega rebotando.',
+    of:['Una está en el hueco alto del techo del Almacén, encima del muelle de prueba. Otra, en un nicho encima de la salida alta de la Sala de los Botes.',
+      'Y la tercera, en el Estante de la Colchonera, al fondo del pasillo, encima de un muelle con borra. Ese no devuelve casi nada: algo tendrás que inventar.'],
+    pasos:[{txt:'Recoge las tres flores de borra',ok:()=>muFlorN()>=3},
+      {txt:'Vuelve con Crin, al Almacén de Borra',ok:()=>zone==='El Almacén de Borra'}],
+    cie:['(Las cose a la tela de un colchón, una al lado de otra.) Ya está. Un colchón con flores. Nunca habíamos hecho uno así.',
+      'La niña dijo: «Saltar es fácil. Lo difícil es querer caerse para subir». Me lo apunté en el dedal.',
+      '¿Qué hacemos con él?'],
+    q:'Crin ha cosido las flores de borra a un colchón. ¿Qué le pides?',
+    fin:[['Que lo ponga en la carpa, debajo del trapecio','carpa',{ceniza:2},120],
+      ['Que me dé una flor, para devolvérsela a la pintora','pintora',{faro:2},120],
+      ['Que se lo quede ella, para dormir por fin en uno bueno','crin',{cera:2},120,1]]}),
+  etapa:{n:'Pavesa · Capítulo XV',t:'El Taller de los Muelles',ep:'«Lo que le das, te lo devuelve.»',au:'Crin',
+    r:'Debajo del garito, un taller de colchones abandonado lleno de muelles. Para subir hay que saber caer, y al fondo alguien vuela en un trapecio sin bajar nunca.'},
+  abierto:()=>mu15Es()&&!!dest.f.pv14_fin,
+  hecho:()=>!!dest.f.pv15_fin,
+  objetivo:()=>mu15Obj(),
+  entra:1});
+function mu15Obj(){
+  if(!dest.f.pv14_fin)return null;
+  if(!dest.f.pv15_baja)return['En el Garito, abre la trampilla de debajo de la torre',26,2041];
+  if(!dest.f.mu15_cri)return['Habla con la colchonera del Almacén de Borra',36,2062];
+  if(!beaten.trapecista)return['Rebota para salir por arriba de la Sala de los Botes, cruza el pasillo con los muelles de pared y déjate caer en el Pozo',60,2120];
+  if(!dest.f.pv15_fin)return['Sube en el montacargas de la carpa y vuelve con Crin, al Almacén de Borra',36,2062];
+  return null}
+{const H=HILOS.pavesa;if(H){const o0=H.objetivo;H.id='pavesa15';H.etapas=[...(H.etapas||[]),'cap_pv15'];H.vecinos=[...(H.vecinos||[]),'crin'];
+  H.hecho=()=>!!dest.f.pv15_fin;H.objetivo=function(){const r=o0?o0.apply(this,arguments):null;return r||mu15Obj()}}}
+if(typeof VECP!=='undefined')VECP.crin={cuerpo:'mono',tocado:'pañuelo',pelo:'#c8a0a8',marca:['mejillas'],cejas:'alegre',boca:'sonrisa',
+  acc:'',extra:'delantal',edad:'mayor',gesto:'coser',react:'salto',habla:'manos'};
+bajada({id:'pv15',x:26,fila:2042,a:[20,2062],abierta:()=>mu15Es()&&!!dest.f.pv14_fin,texto:'abrir la trampilla de debajo de la torre',dib:BAJ_DIB.escotilla,son:'door',
+  llegar(){dest.f.pv15_baja=1},aviso:['El Taller de los Muelles','Lo que le das, te lo devuelve']});
+bajada({id:'pv15s',x:13,fila:2062,a:[26,2042],abierta:()=>mu15Es()&&!!dest.f.pv15_baja,texto:'subir al Garito',dib:BAJ_DIB.escala});
+bajada({id:'pv15m',x:23,fila:2120,a:[24,2062],abierta:()=>mu15Es()&&!!beaten.trapecista,texto:'subir en el montacargas',dib:BAJ_DIB.montacargas,son:'door',
+  aviso:['El montacargas de la carpa','Sube hasta el Almacén de Borra']});
+bajada({id:'pv15mb',x:24,fila:2062,a:[23,2120],abierta:()=>mu15Es()&&!!beaten.trapecista,texto:'bajar en el montacargas a la carpa',dib:BAJ_DIB.montacargas,son:'door'});
+
+/* ---------- la Trapecista: jefa del capítulo XV de Pavesa ----------
+   Una vela delgada de cera blanca, con malla de lentejuelas y una cinta en el pelo, colgada de un trapecio en lo alto
+   de la carpa. El suelo de la carpa es de muelles. Mecánicas propias:
+   · el trapecio: se mece de un lado a otro muy arriba; sólo se le llega rebotando en los muelles, bote a bote (con
+     golpes hacia abajo al llegar). Un golpe de aguja allí arriba la desequilibra: si le das dos seguidos sin tocar el
+     suelo, se suelta y cae a la red, aturdida, y ahí le duele mucho más.
+   · la borra (en la segunda mitad): tira un vellón que se pega a un muelle y lo deja flojo un rato; un golpe de lado se lo quita.
+   · el picado: se suelta, cae en picado sobre un muelle (la sombra avisa), rebota con él y vuelve a su trapecio; al
+     caer, la sacudida corre por el suelo.
+   · el columpio: si te acercas, patea; en la segunda mitad lanza aros que bajan girando.
+   · tercera fase, «El triple salto mortal»: tres picados seguidos sobre los tres muelles.
+   Animaciones propias: el balanceo, la patada, el vellón, el picado con tirabuzón, la caída a la red y el ascenso
+   por la cuerda. */
+const TRA={x0:20,x1:57,suelo:2120,techo:2093,cx:39,ancla:2097,largo:7};
+let TRA_V=[],TRA_A=[],TRA_O=[];
+const traMu=()=>MUE.filter(M=>M.jefe);
+function traLimpiaTodo(){TRA_V=[];TRA_A=[];TRA_O=[];for(const M of traMu())M.blando=0}
+// dónde está el trapecio ahora (la barra) y ella colgada
+function traBarra(b){const a=Math.sin(b.fase)*b.amp;return{x:TRA.cx*T+Math.sin(a)*TRA.largo*T,y:TRA.ancla*T+Math.cos(a)*TRA.largo*T,a}}
+const traCuerpo=b=>({x:b.bx-.55*T,y:b.by-1.1*T,w:1.1*T,h:2.2*T});
+capJefe('trapecista',{
+  nombre:'la Trapecista',voz:{g:'f',e:'joven'},
+  arena:{gx:58,gy:2114,gh:6,x0:20,x1:57,y0:2097,y1:2120,name:'La Trapecista de la Carpa'},
+  intro:['(Una carpa de circo vieja, de lona roja y remiendos. El suelo es un somier enorme. Arriba, muy arriba, una vela blanca y delgada se mece en un trapecio, con las piernas cruzadas.)',
+    '¿Una niña? ¿Otra? La última saltaba como un saco de patatas. Se caía, se reía, volvía a saltar. Fatal. Fatal todo.',
+    'Aquí arriba no sube nadie. Desde aquí todo es pequeño. Los muelles, las niñas, el suelo.',
+    '(Se descuelga cabeza abajo, colgada de las corvas.) Si quieres hablar conmigo, sube. Si puedes.'],
+  corto:['(Se mece, cabeza abajo.)','Sube. Si puedes.'],
+  crear(A){traLimpiaTodo();const r={fase:0,amp:.85};const B=traBarra(r);
+    return{x:B.x-.55*T,y:B.y,w:1.1*T,h:2.2*T,bx:B.x,by:B.y+1.1*T,max:40,face:1,st:'mece',k:1,ult:'',muerto:0,fase:0,amp:.85,
+      golpes:0,gT:0,vCd:2.2,pCd:4.5,aCd:3,ptCd:0,vy:0,vx:0}},
+  ia(b,dt){const dif=mu15Df(),sp=mu15Spd(),f2=b.hp<=b.max/2,J=mu15Llamas();
+    if(!b.guia){b.guia=1;if(typeof gtip==='function'&&typeof guideOn==='function'&&guideOn())gtip('boss_trapecista','Está muy alta: rebota en los muelles con golpes hacia abajo al llegar, bote a bote. Dos golpes seguidos allí arriba y se cae a la red.')}
+    if(f2&&!b.f2){b.f2=1;say('La Trapecista','¡Más alto! ¡Más rápido!',2);shake=Math.max(shake,5);snd('toll',26)}
+    b.vCd=Math.max(0,b.vCd-dt);b.pCd=Math.max(0,b.pCd-dt);b.aCd=Math.max(0,b.aCd-dt);b.ptCd=Math.max(0,b.ptCd-dt);b.fl=Math.max(0,(b.fl||0)-dt);
+    traVellones(b,dt);traAros(b,dt);traOndas(b,dt);
+    // los golpes de aguja: colgada, la desequilibran (dos seguidos sin tocar el suelo y se cae); en la red, duelen de verdad
+    // colgada, cada golpe la desequilibra (y se le pasa si la dejas unos segundos); en la red duele de verdad
+    b.desT=Math.max(0,(b.desT||0)-dt);if(b.desT<=0)b.des=0;
+    for(const l of J){const hb=mu15Caja(l);if(!hb||l._trH>time||!ov(hb,traCuerpo(b)))continue;l._trH=time+.45;
+      if(b.st==='red'){b.hp-=[3.6,3.2,2.8][dif];b.fl=.15;snd('hit',true);shake=Math.max(shake,4);burst(b.bx,b.by,'#ffe0ea',14,200);if(b.hp<=0){killBoss();return}}
+      else if(b.st==='mece'||b.st==='patea'){b.hp-=[1.2,1,.9][dif];b.fl=.15;snd('hit',true);burst(b.bx,b.by,'#ffe0ea',10,160);b.des=(b.des||0)+1;b.desT=[6,5,4][dif];b.amp=Math.min(1.2,b.amp+.1);
+        if(l.adir==='d'){l.vy=-JV*.7}
+        if(b.des>=2){b.des=0;b.st='cae';b.vy=-120;const tx=b.bx<TRA.cx*T?32.5:45.5;b.vx=(tx*T-b.bx)/.5;say('La Trapecista','¡Ay! ¡Mi trapecio!',1.2);sfx(500,.5,'triangle',.04,180)}
+        else say('La Trapecista',['¡Eh! ¡Quieta!','¡No me toques la barra!','¡Que me caigo!'][Math.floor(Math.random()*3)],1);
+        if(b.hp<=0){killBoss();return}}}
+    const B=traBarra(b);
+    if(b.st==='mece'||b.st==='patea'){b.fase+=dt*[1.25,1.4,1.55][dif]*sp*(b.f2?1.15:1);b.bx=B.x;b.by=B.y+1.1*T;
+      b.amp+=(.85-b.amp)*Math.min(1,dt*.4);
+      // la patada, si alguien se le acerca de lado
+      // la patada: a quien se le pone de lado, a su altura (por debajo no llega)
+      if(b.st==='patea'){b.k-=dt;if(b.k<=0)b.st='mece';else if(b.k<.25){const c={x:b.bx+(b.pf>0?0:-1.9*T),y:b.by-1.2*T,w:1.9*T,h:2.2*T};for(const l of J)if(ov(l,c))mu15Danar(l,b.bx,'la patada del trapecio')}}
+      else if(b.ptCd<=0){const l=J.find(l=>Math.abs(l.x+l.w/2-b.bx)<2.4*T&&Math.abs(l.x+l.w/2-b.bx)>.6*T&&Math.abs(l.y+l.h/2-b.by)<1.3*T);
+        if(l){b.st='patea';b.pf=l.x+l.w/2>b.bx?1:-1;b.k=[.7,.6,.5][dif]/sp;b.ptCd=1.8;sfx(400,.15,'triangle',.02,700)}}
+      // los ataques
+      else if(b.pCd<=0){const l=J[Math.floor(Math.random()*J.length)]||p,cx=(l.x+l.w/2)/T;const M=traMu().sort((a,c)=>Math.abs(a.x+a.w/2-cx)-Math.abs(c.x+c.w/2-cx))[0];
+        b.st='pic_av';b.k=[.8,.7,.6][dif]/sp;b.M=M;b.v0=[b.bx,b.by];b.pCd=[9,8,7][dif]}
+      else if(b.f2&&b.vCd<=0){b.vCd=[8.5,7.2,6.2][dif]/sp;const l=J[Math.floor(Math.random()*J.length)]||p,cx=(l.x+l.w/2)/T;const M=traMu().sort((a,c)=>Math.abs(a.x+a.w/2-cx)-Math.abs(c.x+c.w/2-cx))[0];
+        TRA_V.push({x0:b.bx,y0:b.by,M,t:0,tt:[1,.9,.8][dif]/sp});sfx(300,.2,'sine',.02,200)}
+      else if(b.f2&&b.aCd<=0){b.aCd=[5,4.2,3.5][dif]/sp;const n=[2,3,3][dif];for(let i=0;i<n;i++)TRA_A.push({x:b.bx,y:b.by,vx:(i-(n-1)/2)*140*sp+rnd(-30,30),vy:-200,t:0})}}
+    else if(b.st==='pic_av'){b.k-=dt;b.bx+=Math.sin(time*40)*1.5;if(b.k<=0){b.st='pica';b.k=.5/sp;b.v0=[b.bx,b.by]}}
+    else if(b.st==='pica'){b.k-=dt;const u=1-Math.max(0,b.k)/(.5/sp),M=b.M,tx=(M.x+M.w/2)*T,ty=(TRA.suelo-1.1)*T;b.bx=b.v0[0]+(tx-b.v0[0])*u;b.by=b.v0[1]+(ty-b.v0[1])*u*u;b.rot=(b.rot||0)+dt*14;
+      for(const l of J)if(ov(l,traCuerpo(b)))mu15Danar(l,b.bx,'el picado');
+      if(b.k<=0){b.st='rebota';b.k=.55/sp;b.v0=[b.bx,b.by];b.rot=0;M.an=1;shake=Math.max(shake,7);snd('land');sfx(160,.3,'triangle',.05,500);
+        const fx=(M.x+M.w/2)*T;TRA_O.push({x:fx,d:-1},{x:fx,d:1});burst(fx,TRA.suelo*T,'#ffd8e0',20,220)}}
+    else if(b.st==='rebota'){b.k-=dt;const u=1-Math.max(0,b.k)/(.55/sp),B2=traBarra(b);b.bx=b.v0[0]+(B2.x-b.v0[0])*u;b.by=b.v0[1]+(B2.y+1.1*T-b.v0[1])*(1-(1-u)*(1-u));b.fase+=dt;
+      if(b.k<=0){b.st='mece';if(b.f3n>0){b.f3n--;b.pCd=.35}}}
+    else if(b.st==='cae'){b.vy+=1500*dt;b.bx+=b.vx*dt;b.by+=b.vy*dt;b.rot=(b.rot||0)+dt*6;if(b.by>=(TRA.suelo-1.1)*T){b.by=(TRA.suelo-1.1)*T;b.st='red';b.k=[4.2,3.6,3.1][dif];b.rot=0;shake=Math.max(shake,6);snd('land');burst(b.bx,TRA.suelo*T,'#ffe0ea',16,200)}}
+    else if(b.st==='red'){b.k-=dt;if(b.k<=0){b.st='trepa';b.k=1.1/sp;b.v0=[b.bx,b.by];say('La Trapecista','¡No mires! ¡No he caído!',1.4)}}
+    else if(b.st==='trepa'){b.k-=dt;const u=1-Math.max(0,b.k)/(1.1/sp),B2=traBarra(b);b.bx=b.v0[0]+(B2.x-b.v0[0])*u;b.by=b.v0[1]+(B2.y+1.1*T-b.v0[1])*u;b.fase+=dt*.6;if(b.k<=0){b.st='mece';b.ptCd=1.2;b.pCd=Math.max(b.pCd,2)}}
+    const C=traCuerpo(b);b.x=C.x;b.y=C.y;b.w=C.w;b.h=C.h;b.face=b.bx<TRA.cx*T?1:-1},
+  muere(b,dt){b.muerto+=dt;b.st='muere';TRA_V=[];TRA_A=[];TRA_O=[];b.by=Math.min((TRA.suelo-1.1)*T,b.by+dt*200)},
+  limpiar(b){traLimpiaTodo()},
+  fin(b){this.limpiar(b);if(typeof ambarSoltar==='function')ambarSoltar(b.bx,b.by,50);
+    startTalk('La Trapecista',['(Se queda sentada en el somier, con las piernas colgando. Mira hacia arriba, al trapecio vacío, que todavía se mece.)',
+      'Qué alto está. Desde aquí abajo parece altísimo. Nunca lo había visto desde abajo.',
+      'La niña pintora me dijo que bajara a enseñarle. No bajé. Ella siguió saltando sola, cayéndose, hasta que llegó a tocarme el pie. Y se fue riendo.',
+      'Dijo que abajo, mucho más abajo, hay alguien que la espera. Que estaba cerca. «Casi», dijo.',
+      '(Te da una lentejuela de su malla.) El montacargas sube al Almacén. Dile a Crin que mañana bajo a ayudarla. Con los pies en el suelo.'],
+      ()=>{flash=.5;say('Pavesa · Capítulo XV','Se abre el montacargas al Almacén de Borra. Crin querrá saberlo',5);saveGame()})},
+  dibujar(b){traDibujar(b)},
+  encima(b){}
+});
+// el vellón de borra: vuela en arco (no hace daño) y deja flojo el muelle donde cae
+function traVellones(b,dt){for(const V of TRA_V){V.t+=dt;const u=Math.min(1,V.t/V.tt),tx=(V.M.x+V.M.w/2)*T,ty=TRA.suelo*T-6;V.x=V.x0+(tx-V.x0)*u;V.y=V.y0+(ty-V.y0)*u-Math.sin(u*Math.PI)*2.5*T;
+    if(u>=1&&!V.fin){V.fin=1;V.M.blando=[4,4.6,5.2][mu15Df()];burst(tx,ty,'#f0e4ea',12,120);sfx(200,.2,'sine',.02,120)}}
+  TRA_V=TRA_V.filter(V=>!V.fin)}
+// los aros: bajan girando, rebotan una vez en el suelo y se van
+function traAros(b,dt){for(const A of TRA_A){A.t+=dt;A.vy+=900*dt;A.x+=A.vx*dt;A.y+=A.vy*dt;if(A.y>(TRA.suelo-.5)*T&&!A.bote){A.bote=1;A.vy=-420}else if(A.y>(TRA.suelo+1)*T)A.fin=1;
+    if(A.x<TRA.x0*T||A.x>(TRA.x1+1)*T)A.vx*=-1;
+    for(const l of mu15Llamas())if(Math.hypot(l.x+l.w/2-A.x,l.y+l.h/2-A.y)<16+l.w/2)mu15Danar(l,A.x,'un aro')}
+  TRA_A=TRA_A.filter(A=>!A.fin)}
+// la sacudida del picado: corre por el suelo a los dos lados
+function traOndas(b,dt){const dif=mu15Df();for(const O of TRA_O){O.x+=O.d*[9,10.5,12][dif]*T*mu15Spd()*dt;if(O.x<TRA.x0*T||O.x>(TRA.x1+1)*T)O.fin=1;
+    for(const l of mu15Llamas())if(Math.abs(l.x+l.w/2-O.x)<12+l.w/2&&l.y+l.h>(TRA.suelo-.9)*T&&l.onG)mu15Danar(l,O.x-O.d*20,'la sacudida del somier')}
+  TRA_O=TRA_O.filter(O=>!O.fin)}
+// tercera fase: el triple salto mortal
+if(typeof F3C!=='undefined'){
+  F3_DICE.trapecista=['«El triple salto mortal»','Se suelta tres veces seguidas, en picado, sobre los tres muelles: la sacudida corre por el suelo cada vez'];
+  F3C.trapecista={
+    entra(b){shake=Math.max(shake,7);snd('toll',28);say('La Trapecista','¡El triple! ¡Nadie lo ha visto nunca!',2.2);b.f3T=2},
+    paso(b,dt){if(b.st==='muere')return;b.f3T-=dt;if(b.f3T>0||b.st!=='mece')return;const dif=mu15Df();
+      b.f3n=2;b.pCd=0;b.f3T=[9,8,7][dif]},
+    limpiar(b){b.f3n=0},
+    dibujar(b){}}}
+{const f0=strike;strike=function(e,isBoss){const b=boss;if(isBoss&&b&&b===e&&b.kind==='trapecista')return false;return f0.apply(this,arguments)}}
+function traDibujar(b){ctx.save();const muerto=b.st==='muere',B=traBarra(b);
+  // las cuerdas y la barra del trapecio (vacío si ella no está colgada)
+  const ax=TRA.cx*T,ay=TRA.ancla*T,col=b.st==='mece'||b.st==='patea'||b.st==='pic_av';
+  ctx.strokeStyle='#d8c8a8';ctx.lineWidth=2;for(const s of[-1,1]){ctx.beginPath();ctx.moveTo(ax+s*18,ay);ctx.lineTo(B.x+s*18*Math.cos(B.a),B.y-s*18*Math.sin(B.a));ctx.stroke()}
+  ctx.save();ctx.translate(B.x,B.y);ctx.rotate(-B.a);ctx.fillStyle='#8a5a3a';ctx.fillRect(-20,-3,40,6);ctx.fillStyle='#c8a060';ctx.fillRect(-20,-3,40,2);ctx.restore();
+  if(b.st==='trepa'){ctx.strokeStyle='#d8c8a8';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(B.x,B.y);ctx.lineTo(b.bx,b.by-T);ctx.stroke()}
+  // los muelles de la carpa: la sombra del picado que viene
+  if(b.st==='pic_av'&&b.M){const M=b.M,x=(M.x+M.w/2)*T;ctx.fillStyle=`rgba(120,20,40,${.25+.25*Math.sin(time*20)})`;ctx.beginPath();ctx.ellipse(x,TRA.suelo*T-3,M.w*T*.6,6,0,0,TAU);ctx.fill()}
+  // los vellones, los aros y la sacudida
+  for(const V of TRA_V){ctx.fillStyle='#f4eaee';for(let i=0;i<4;i++){ctx.beginPath();ctx.arc(V.x+Math.cos(i*1.7+V.t*6)*5,V.y+Math.sin(i*1.7+V.t*6)*4,6,0,TAU);ctx.fill()}}
+  for(const A of TRA_A){ctx.save();ctx.translate(A.x,A.y);ctx.rotate(A.t*9);ctx.strokeStyle='#e0b040';ctx.lineWidth=3;ctx.beginPath();ctx.ellipse(0,0,14,9,0,0,TAU);ctx.stroke();ctx.strokeStyle='#b03a4a';ctx.setLineDash([4,6]);ctx.stroke();ctx.setLineDash([]);ctx.restore()}
+  for(const O of TRA_O){ctx.fillStyle='rgba(255,210,220,.5)';ctx.beginPath();ctx.moveTo(O.x-O.d*26,TRA.suelo*T);ctx.quadraticCurveTo(O.x,TRA.suelo*T-.8*T,O.x+O.d*8,TRA.suelo*T);ctx.fill()}
+  // ella: malla de lentejuelas, cinta en el pelo; colgada de las corvas, en picado con tirabuzón, o tirada en la red
+  const X=b.bx,Y=b.by;ctx.save();ctx.translate(X,Y);if(muerto)ctx.globalAlpha=Math.max(0,1-b.muerto*.25);if(b.fl>0)ctx.filter='brightness(1.7)';
+  const cabeza=col?-1:1;// colgada va cabeza abajo
+  if(b.st==='pica')ctx.rotate(b.rot||0);else if(b.st==='red')ctx.rotate(Math.PI/2*(b.face>0?1:-1)*.85);else if(b.st==='cae')ctx.rotate(b.rot||0);
+  ctx.scale(1,cabeza);
+  const g=ctx.createLinearGradient(-12,0,12,0);g.addColorStop(0,'#e8e0dc');g.addColorStop(.5,'#fffaf6');g.addColorStop(1,'#c8bcb8');ctx.fillStyle=g;
+  ctx.beginPath();ctx.moveTo(-9,30);ctx.lineTo(-11,-14);ctx.quadraticCurveTo(0,-22,11,-14);ctx.lineTo(9,30);ctx.closePath();ctx.fill();
+  ctx.fillStyle='#b83a5a';ctx.beginPath();ctx.moveTo(-10,-4);ctx.lineTo(10,-4);ctx.lineTo(9,18);ctx.lineTo(-9,18);ctx.closePath();ctx.fill();
+  for(let i=0;i<10;i++){ctx.fillStyle=`hsla(${330+i*8},90%,${70+20*Math.sin(time*6+i)}%,.9)`;ctx.fillRect(-8+(i%4)*5,-2+Math.floor(i/4)*6,2,2)}
+  // las piernas (enganchadas a la barra si cuelga, o la patada)
+  ctx.strokeStyle='#efe6e2';ctx.lineWidth=5;ctx.lineCap='round';const pk=b.st==='patea'&&b.k<.25?1:0;
+  const pd=(b.pf||1)*(b.face||1)>0?1:-1;ctx.beginPath();ctx.moveTo(-4,28);ctx.lineTo(-6+(pd<0?-pk*22:0),40-pk*(pd<0?14:0));ctx.moveTo(4,28);ctx.lineTo(6+(pd>0?pk*22:0),40-pk*(pd>0?14:0));ctx.stroke();
+  ctx.fillStyle='#2a1a20';ctx.fillRect(-6,-12,3,3);ctx.fillRect(3,-12,3,3);ctx.fillStyle='#e04a6a';ctx.fillRect(-12,-18,24,3);
+  ctx.globalCompositeOperation='lighter';glow(0,-26,11,'#ffb0c8',.35);ctx.globalCompositeOperation='source-over';ctx.fillStyle='#fff0f4';ctx.beginPath();ctx.ellipse(0,-25,2.4,4.6+Math.sin(time*9),0,0,TAU);ctx.fill();
+  ctx.restore();ctx.restore()}
+alaCamara('k_pavesa_15#3',function(){if(!(boss&&boss.alive&&boss.kind==='trapecista'))return;
+  const b=boss,ly=p.y+p.h/2,my=Math.max(ly-VH*.3,Math.min(ly+VH*.3,(ly+b.by)/2));cam.y=Math.max((TRA.techo-1)*T,Math.min((TRA.suelo+1.5)*T-VH,my-VH/2))});
 /* ---------- Historia de Pavesa · Capítulo III: La Vía del Lampadario ----------
    Desde el Cuarto del Farolero, Moco abre la trampilla del candelero grande y Pavesa baja por su cadena a la Vía del
    Lampadario: el camino por donde el Faro mandaba el fuego hacia abajo, de una vez, a toda la nación. No se llevaba en
@@ -35501,7 +35872,9 @@ capitulo({
     // el Horno de la Martinete, partido por el muro de émbolos
     rect(154,2028,46,14,0);rect(176,2028,2,14,1);rect(160,2026,10,2,0);rect(184,2026,10,2,0);rect(154,2041,2,1,1);rect(198,2041,2,1,1);
     // una repisa de yunque viejo en el lado de la llama, para llegar a los émbolos de arriba
-    rect(186,2036,3,1,1)},
+    rect(186,2036,3,1,1);
+    // el andamio de piedra de la Martinete, por su lado: un rellano debajo de cada émbolo, para plantarse a golpear
+    for(const y of[2033,2036,2039])rect(167,y,7,1,1)},
   zonas:[['La Boca de la Fragua',212,1967,31,12,'fg14boc'],['La Carbonera',211,1979,32,26,'fg14car'],['El Tiro',199,1980,12,25,'fg14tir'],
     ['La Nave de los Émbolos',160,1985,39,17,'fg14nav'],['La Nave del Fuelle',154,1990,8,21,'fg14fue'],['La Nave del Fuelle',154,2000,72,17,'fg14fue'],
     ['El Horno de la Martinete',152,2017,75,27,'fg14hor']],
@@ -35635,7 +36008,7 @@ capJefe('martinete',{
     mtbChispas(b,dt);mtbRemaches(b,dt);
     const fila=E=>(E.y+.5)*T;
     if(b.st==='espera'){b.k-=dt;b.bx+=(MTB.rx*T-b.bx)*Math.min(1,dt*3);b.by+=((MTB.suelo-1.2)*T-b.by)*Math.min(1,dt*3);if(b.k<=0)mtbElegir(b)}
-    else if(b.st==='va'){b.k-=dt;const u=1-Math.max(0,b.k)/(.45/sp),tx=(MTB.mx-2.4)*T,ty=fila(b.E)-.1*T;b.bx=b.v0[0]+(tx-b.v0[0])*u;b.by=b.v0[1]+(ty-b.v0[1])*u-Math.sin(u*Math.PI)*.6*T;
+    else if(b.st==='va'){b.k-=dt;const u=1-Math.max(0,b.k)/(.45/sp),tx=(MTB.mx-3.1)*T,ty=(b.E.y+.8)*T;b.bx=b.v0[0]+(tx-b.v0[0])*u;b.by=b.v0[1]+(ty-b.v0[1])*u-Math.sin(u*Math.PI)*.6*T;
       if(b.k<=0){if(b.tenaza){b.st='tenaza';b.k=[1,.9,.8][dif]/sp}else{b.st='alza';b.k=[.85,.75,.65][dif]/sp}sfx(300,.4,'triangle',.02,200)}}
     else if(b.st==='alza'){b.k-=dt;if(b.k<=0){const E=b.E;b.st='bajado';b.k=[1.4,1.05,.85][dif]/sp;if(E&&E.st==='b'&&!E.an){E.suyo=1;emEmpuja(E,1)}shake=Math.max(shake,5);snd('toll',22);sfx(100,.3,'square',.05,60);
         if(J.includes(p))fg14Aviso('fg14_contra','El contragolpe','Se ha quedado delante con el martillo bajado: empuja ese émbolo de vuelta y le dará a ella.',4.5)}}
@@ -35715,6 +36088,403 @@ function mtbDibujar(b){ctx.save();const muerto=b.st==='muere';
   ctx.restore();ctx.restore()}
 alaCamara('k_tea_14#3',function(){if(!(boss&&boss.alive&&boss.kind==='martinete'))return;
   cam.x=Math.max((MTB.x0-1)*T,Math.min((MTB.x1+2)*T-VW,(176.5*T)-VW/2+Math.max(-4*T,Math.min(4*T,(p.x-176.5*T)*.35))));cam.y=(MTB.techo-.6)*T});
+/* ---------- Historia de Tea · Capítulo XV: El Lecho de Moldeo ----------
+   Por la grieta del fondo del Horno se baja a donde la fragua guardaba su arena: el Lecho de Moldeo, un arenal
+   enorme de arena fina y húmeda donde la Moldera hace figuras de arena prensada, y las quiere quietas para siempre.
+   La mecánica propia: la arena que se va.
+   · La arena suelta cae: si no tiene nada debajo, baja; si cae sobre un montón, resbala hacia un lado. Lo que cae
+     encima de alguien, aplasta.
+   · Las bocas de arena: un golpe hacia abajo en la arena de una boca la remueve, y se escurre poco a poco por el
+     cuello de abajo; quien está encima baja con ella, como en un ascensor que se vacía.
+   · Las bolsas del techo: la arena guardada encima de una galería se suelta al pasar por debajo, al poco. Quien se
+     para, se queda debajo.
+   · La arena prensada aguanta de pie, pero no a quien se agarra a ella: al rato de agarrarse, se desmorona.
+   En la Grieta vive Arenisca, la moldeadora. Abajo, en el Lecho, la Moldera.
+   Región: x 151–245, filas 2052–2128 (franja de Tea, debajo de su capítulo XIV). */
+const ar15Es=()=>hiloCh==='tea';
+const ar15Llamas=()=>typeof jugadores==='function'?jugadores().filter(q=>q&&!q.down):[p];
+const ar15Aqui=q=>q&&q.y/T>2049&&q.y/T<2130&&q.x/T>149&&q.x/T<247;
+const ar15Df=()=>Math.max(0,Math.min(2,typeof diff==='number'?diff:1));
+const ar15Spd=()=>{try{return D().spd||1}catch(e){return 1}};
+const ar15Vis=(x,y,w,h)=>x+w>cam.x-80&&x<cam.x+VW+80&&y+h>cam.y-80&&y<cam.y+VH+80;
+function ar15Aviso(k,t,s,d){if(dest.f[k])return;dest.f[k]=1;say(t,s,d||4.5)}
+function ar15Caja(l){if(!(l.atk>0))return null;const o=p;p=l;let hb=null;try{hb=atkBox()}catch(e){motorFallo(e)}finally{p=o}return hb}
+function ar15Danar(l,sx,ult){if(!l||l.inv>0)return false;golpeJ=l;if(boss&&boss.kind==='moldera')boss.ult=ult||'';return hurt(sx)}
+
+/* ---- la arena: cada casilla lleva su sala (para devolverla a su sitio) ----
+   [sala, x, y, ancho, alto, fijo] — fijo 1: cuello o tapón (no cae); fijo 2: arena prensada (no cae hasta que se
+   desmorona) */
+const AR15_DEF=[
+  ['are',187,2062,2,7],['are',187,2069,2,1,1],           // el Arenal: la boca, su cuello y el hueco
+  ['col',180,2065,3,4],['col',174,2065,3,4],['col',168,2065,3,4],['col',162,2065,3,4],   // las bolsas de la Galería
+  ['col',180,2069,3,1,1],['col',174,2069,3,1,1],['col',168,2069,3,1,1],['col',162,2069,3,1,1],
+  ['tol',165,2091,1,10,2],['tol',169,2091,1,10,2],                           // la Chimenea: dos pilares prensados
+  ['h1',203,2102,4,5],['h2',215,2102,4,5],['h3',227,2102,4,5]];              // las tolvas del Lecho
+const AR15_SALA={are:['La Grieta del Horno','El Arenal'],col:['La Galería del Derrumbe'],tol:['La Chimenea de Arena'],h1:['El Lecho de Moldeo'],h2:['El Lecho de Moldeo'],h3:['El Lecho de Moldeo']};
+// las bolsas del techo de la Galería: x de la bolsa (3 de ancho)
+const AR15_BOL=[180,174,168,162];
+// las trampillas de las tolvas del Lecho: [id, x, y, ancho]; y sus cadenas: [trampilla, x, y0, y1]
+const AR15_TRA=[['h1',203,2107,4],['h2',215,2107,4],['h3',227,2107,4]];
+const AR15_TIR=[['h1',207.4,2108,2118],['h2',214.6,2108,2118],['h3',231.4,2108,2118]];
+const AR15={};let ARC=new Map(),ARTRA={},AR_T=0,AR_TICK=0,ARFUERA={},ARTIR={},ARBOL={},AR_ESC={on:0,t:0},AR_CAE=[];
+const arN=(i,j)=>j*W+i;
+// donde la arena no entra resbalando (el hueco de la figurita del Arenal)
+const ARNO=new Set([[189,2065],[190,2065],[189,2066],[190,2066]].map(([i,j])=>j*W+i));
+function arCaja(i,j){return{x:i*T,y:j*T,w:T,h:T}}
+function arLlamaEn(i,j){const c=arCaja(i,j);for(const l of ar15Llamas())if(ov(l,c))return l;return null}
+function arOcupa(i,j){if(arLlamaEn(i,j))return true;const c=arCaja(i,j);
+  const b=boss;if(b&&b.alive&&b.kind==='moldera'&&b.st!=='muere'&&ov(mldCuerpo(b),c))return true;return false}
+function arLibre(i,j){return get(i,j)===0&&!arOcupa(i,j)}
+function arPon(i,j,c){if(get(i,j)!==0||arOcupa(i,j))return false;set(i,j,5);ARC.set(arN(i,j),c);return true}
+function arQuita(n){if(!ARC.has(n))return;ARC.delete(n);set(n%W,Math.floor(n/W),0)}
+function arSala(s){for(const[n,c]of[...ARC])if(c.s===s)arQuita(n);
+  for(const d of AR15_DEF){if(d[0]!==s)continue;for(let i=d[1];i<d[1]+d[3];i++)for(let j=d[2];j<d[2]+d[4];j++)arPon(i,j,{s,f:d[5]||0})}
+  for(const t of AR15_TRA)if(t[0]===s)arTrampilla(t,0);
+  if(s==='are')AR_ESC={on:0,t:0};
+  if(s==='col'){ARBOL={};AR_CAE=AR_CAE.filter(F=>F.k!==2);if(!dest.f.ar15_g2)AR_CAE.push({k:2,x:169.5,y:2066.5,vy:0,suelta:0,bol:168})}
+  ARFUERA[s]=0}
+function arTrampilla(t,abre){ARTRA[t[0]]={abre,t:0,t0:abre?AR_T:-99};for(let i=t[1];i<t[1]+t[3];i++){if(abre){if(get(i,t[2])===5&&!ARC.has(arN(i,t[2])))capCelda(i,t[2],0)}else if(get(i,t[2])===0)capCelda(i,t[2],5)}}
+function arLimpia(){for(const n of ARC.keys())if(get(n%W,Math.floor(n/W))===5)set(n%W,Math.floor(n/W),0);ARC=new Map();AR_CAE=[];
+  for(const s of Object.keys(AR15_SALA))arSala(s)}
+alConstruir('k_tea_15#1',function(){try{arLimpia()}catch(e){motorFallo(e)}});
+function arMueve(n,m,v){const c=ARC.get(n);if(!c)return;ARC.delete(n);set(n%W,Math.floor(n/W),0);c.v=v;ARC.set(m,c);set(m%W,Math.floor(m/W),5)}
+// lo que cae encima de alguien, aplasta
+function arAplasta(l,i,j){if(!l||l.inv>0)return;golpeJ=l;if(boss&&boss.kind==='moldera')boss.ult='la arena que cae';const o=p;p=l;
+  try{if(hurt((i+.5)*T)&&l.hp>0){if(zone==='La Galería del Derrumbe'){arSala('col');l.x=186.5*T-l.w/2;l.y=2076*T-l.h;l.vx=l.vy=0}}}catch(e){motorFallo(e)}finally{p=o}
+  if(l===p)ar15Aviso('ar15_apl','La arena aplasta','Lo que cae encima, aplasta. Debajo de una bolsa no hay que pararse.',4.5)}
+// un paso de la arena: de abajo arriba; cae, resbala
+function arFisica(){AR_TICK++;const L=[...ARC.keys()].sort((a,b)=>b-a),hecho=new Set();
+  for(const n of L){if(hecho.has(n))continue;const c=ARC.get(n);if(!c||c.f)continue;const i=n%W,j=Math.floor(n/W);
+    if(arLibre(i,j+1)){const m=arN(i,j+1);arMueve(n,m,1);hecho.add(m);continue}
+    if(c.v&&get(i,j+1)===0){const l=arLlamaEn(i,j+1);if(l){arAplasta(l,i,j);if(ARC.get(n)!==c)continue}}
+    const d=((i+j+AR_TICK)&1)?1:-1;let mv=0;
+    for(const dd of[d,-d])if(arLibre(i+dd,j+1)&&arLibre(i+dd,j)&&!ARNO.has(arN(i+dd,j+1))&&!ARNO.has(arN(i+dd,j))){const m=arN(i+dd,j+1);arMueve(n,m,1);hecho.add(m);mv=1;break}
+    if(!mv)c.v=0}}
+// la arena no aguanta a quien se agarra: la suelta, al rato, se va; la prensada se suelta
+function arDesmorona(l,dt){const d=l.wall&&(l.wdir||l.wall);const i=d?Math.floor((d>0?l.x+l.w+3:l.x-3)/T):0;
+  let en=0;if(d)for(let j=Math.floor(l.y/T);j<=Math.floor((l.y+l.h-1)/T);j++){const c=ARC.get(arN(i,j));if(c&&c.f!==1)en=1}
+  l._arW=en&&!l.onG?(l._arW||0)+dt:0;if(l._arW<.3)return;l._arW=0;
+  let n0=0;for(let j=Math.floor(l.y/T)-1;j<=Math.floor((l.y+l.h-1)/T);j++){const n=arN(i,j),c=ARC.get(n);if(!c||c.f===1)continue;
+    if(c.f===2){c.f=0;c.v=0}else arQuita(n);n0++;burst((i+.5)*T,(j+.5)*T,'#c8a674',6,110)}
+  if(n0&&l===p)ar15Aviso('ar15_des','La arena no aguanta','Si te agarras a la arena, al rato se desmorona. Salta antes.',4)}
+// la boca del Arenal: un golpe hacia abajo la remueve, y se escurre por el cuello
+function arBoca(l,hb){if(AR_ESC.on||!(l.adir==='d'))return;for(const[n,c]of ARC){if(c.s!=='are'||c.f)continue;const i=n%W,j=Math.floor(n/W);
+    if(ov(hb,arCaja(i,j))){AR_ESC.on=1;AR_ESC.t=0;snd('dash');burst((i+.5)*T,j*T,'#d8b884',12,160);
+      if(l===p)ar15Aviso('ar15_boca','La boca de arena','La arena se escurre por el cuello, poco a poco. Y tú bajas con ella.',4.5);return}}}
+function arEscurre(dt){if(!AR_ESC.on)return;AR_ESC.t+=dt;if(AR_ESC.t<.13)return;AR_ESC.t=0;let mj=-1,mn=-1;
+  for(const[n,c]of ARC){if(c.s!=='are'||c.f)continue;const i=n%W,j=Math.floor(n/W);if(i>=187&&i<=188&&j>mj){mj=j;mn=n}}
+  if(mn>=0){arQuita(mn);if(Math.random()<.5)sfx(140+Math.random()*60,.05,'sine',.012,80);return}
+  // vacía: se abre el cuello
+  let ab=0;for(const[n,c]of[...ARC])if(c.s==='are'&&c.f===1){arQuita(n);ab=1}if(ab){burst(188*T,2069.5*T,'#c8a674',14,180);snd('door')}}
+// las bolsas de la Galería: al pasar por debajo, al poco, se sueltan
+function arBolsas(dt){const dif=ar15Df();for(const x of AR15_BOL){const B=ARBOL[x]||(ARBOL[x]={t:-1});if(B.suelta)continue;
+    if(B.t<0){for(const l of ar15Llamas()){const cx=(l.x+l.w/2)/T,fy=(l.y+l.h)/T;if(cx<x+5.5&&cx>x-1.5&&fy>2069.5&&fy<2076.5){B.t=0;sfx(90,.4,'sine',.02,50);break}}continue}
+    B.t+=dt;if(B.t>=[.85,.78,.72][dif]){B.suelta=1;for(let i=x;i<x+3;i++)arQuita(arN(i,2069));shake=Math.max(shake,3);snd('land');
+      for(const F of AR_CAE)if(F.bol===x)F.suelta=1}}}
+const AR_FIG=[{k:1,x:190.5,y:2066.5},{k:3,x:171.5,y:2088.3}];
+const arFigN=()=>[1,2,3].filter(k=>dest.f['ar15_g'+k]).length;
+function arFigCoge(k,x,y){dest.f['ar15_g'+k]=1;snd('item');burst(x*T,y*T,'#e8c890',22,200);
+  say('Una figurita de arena prensada',arFigN()>=3?'Las tres. Arenisca querrá verlas.':['Una figurita del tamaño de un dedo, de arena prensada tan dura como la piedra: una raíz con dos hojas.','Otra raíz de arena prensada, esta con un nudo en el centro, como un corazón.'][arFigN()-1]||'Una figurita de arena prensada.',4.5)}
+function arPaso15(dt){const L=ar15Llamas();AR_T+=dt;
+  AR15.acc=(AR15.acc||0)+dt;let k=0;while(AR15.acc>=.04&&k<3){AR15.acc-=.04;arFisica();k++}if(AR15.acc>.2)AR15.acc=0;
+  arEscurre(dt);arBolsas(dt);
+  for(const l of L){const hb=ar15Caja(l);if(hb)arBoca(l,hb);arDesmorona(l,dt);
+    // las cadenas de las tolvas del Lecho
+    if(hb)for(const t of AR15_TIR){const c={x:(t[1]-.2)*T,y:t[2]*T,w:.4*T,h:(t[3]-t[2])*T};if(!ov(hb,c)||(ARTIR[t[0]]||0)>time)continue;ARTIR[t[0]]=time+.6;
+      if(ARTRA[t[0]]&&ARTRA[t[0]].abre)continue;arTrampilla(AR15_TRA.find(q=>q[0]===t[0]),1);snd('door');shake=Math.max(shake,2)}}
+  // las tolvas del Lecho se cierran solas y se vuelven a llenar
+  for(const t of AR15_TRA){const s=t[0],A=ARTRA[s];if(!A)continue;
+    if(A.abre){A.t+=dt;let libre=1;for(let i=t[1];i<t[1]+t[3];i++)if(ARC.has(arN(i,t[2])))libre=0;if(A.t>1.6&&libre){const t0=A.t0;arTrampilla(t,0);ARTRA[s].t0=t0}continue}
+    A.r=(A.r||0)+dt;if(A.r>[9,10,11][ar15Df()]&&![...ARC.values()].some(c=>c.s===s&&!c.suelo)){A.r=0;
+      for(const d of AR15_DEF)if(d[0]===s)for(let i=d[1];i<d[1]+d[3];i++)for(let j=d[2];j<d[2]+d[4];j++)arPon(i,j,{s,f:0})}}
+  // el Lecho se traga la arena por sus rejillas, poco a poco
+  AR15.dren=(AR15.dren||0)+dt;if(AR15.dren>.3){AR15.dren=0;const F=[];for(const[n,c]of ARC){const j=Math.floor(n/W),i=n%W;if(j===2119&&i>=196&&i<=237)F.push(n)}
+    if(F.length)arQuita(F[Math.floor(Math.random()*F.length)]);
+    for(const[n,c]of ARC){const j=Math.floor(n/W);if(j>=2108&&c.s&&c.s[0]==='h')c.suelo=1}}
+  // la figurita de la bolsa cae con la arena
+  for(const F of AR_CAE){if(!F.suelta||dest.f['ar15_g'+F.k])continue;F.vy=Math.min(14,F.vy+dt*30);const ny=F.y+F.vy*dt;const i=Math.floor(F.x),j=Math.floor(ny+.3);if(get(i,j)!==0){F.vy=0;F.y=j-.3}else F.y=ny}
+  // recoger las figuritas
+  for(const l of L){if(!dest.f.ar15_are)break;const hb=ar15Caja(l);
+    for(const K of AR_FIG){if(dest.f['ar15_g'+K.k]||ARC.has(arN(Math.floor(K.x),Math.floor(K.y))))continue;const c={x:K.x*T-13,y:K.y*T-13,w:26,h:26};if(ov(l,c)||(hb&&ov(hb,c)))arFigCoge(K.k,K.x,K.y)}
+    for(const F of AR_CAE){if(dest.f['ar15_g'+F.k]||!F.suelta||F.vy!==0)continue;const c={x:F.x*T-13,y:F.y*T-13,w:26,h:26};if(ov(l,c)||(hb&&ov(hb,c)))arFigCoge(F.k,F.x,F.y)}}
+  // la Chimenea se rehace al salir de ella
+  const dentro=AR15_SALA.tol.includes(zone);ARFUERA.tol=dentro?0:(ARFUERA.tol||0)+dt;
+  if(ARFUERA.tol>1.5&&!ARFUERA._tol){ARFUERA._tol=1;let ok=1;for(const d of AR15_DEF)if(d[0]==='tol')for(let j=d[2];j<d[2]+d[4];j++){const c=ARC.get(arN(d[1],j));if(!c||c.f!==2)ok=0}if(!ok)arSala('tol')}
+  if(dentro)ARFUERA._tol=0}
+alPaso('k_tea_15#2',function(dt){try{if(state==='play'&&!paused&&(ar15Aqui(p)||(boss&&boss.kind==='moldera')))arPaso15(dt)}catch(e){if(!window._ar15e){window._ar15e=1;console.error(e)}}});
+
+/* ---- el dibujo: la arena (suelta, prensada, los cuellos), las bolsas que van a caer, las trampillas, las cadenas y
+   las figuritas ---- */
+function arDibujar15(){ctx.save();
+  for(const[n,c]of ARC){const i=n%W,j=Math.floor(n/W),X=i*T,Y=j*T;if(!ar15Vis(X,Y,T,T))continue;
+    if(c.f===1){ctx.fillStyle='#6a4a30';ctx.fillRect(X,Y,T,T);ctx.fillStyle='#4a321e';for(let k=0;k<4;k++)ctx.fillRect(X+4+k*7,Y+6+(k%2)*12,5,4);continue}
+    const h=((i*73+j*151)%17)/17;
+    if(c.f===2){ctx.fillStyle=h<.5?'#8a6c48':'#826644';ctx.fillRect(X,Y,T,T);ctx.fillStyle='rgba(60,40,20,.45)';ctx.fillRect(X,Y+10,T,2);ctx.fillRect(X,Y+22,T,2);
+      ctx.fillStyle='rgba(255,230,180,.12)';ctx.fillRect(X+2,Y,3,T);continue}
+    ctx.fillStyle=h<.33?'#a4845a':h<.66?'#9a7a50':'#ac8c62';ctx.fillRect(X,Y,T,T);
+    const arr=get(i,j-1)!==5;if(arr){ctx.fillStyle='#c4a674';ctx.fillRect(X,Y,T,3)}
+    ctx.fillStyle='rgba(90,60,30,.35)';for(let k=0;k<5;k++){const a=(i*31+j*17+k*13)%29;ctx.fillRect(X+(a%T),Y+((a*7)%T),2,2)}}
+  // las bolsas que se van a soltar tiemblan y sueltan un hilo de arena
+  for(const x of AR15_BOL){const B=ARBOL[x];if(!B||B.t<0||B.suelta)continue;const X=x*T,Y=2070*T;if(!ar15Vis(X,Y-T,3*T,4*T))continue;
+    for(let k=0;k<6;k++){const xx=X+((k*37+Math.floor(AR_T*30))%(3*T)),yy=Y+((AR_T*400+k*60)%(5*T));ctx.fillStyle='rgba(200,170,120,.8)';ctx.fillRect(xx,yy,2,5)}
+    ctx.fillStyle=`rgba(255,220,160,${.15+.15*Math.sin(AR_T*30)})`;ctx.fillRect(X,Y-T,3*T,T)}
+  for(const t of AR15_TRA){const A=ARTRA[t[0]];const X=t[1]*T,Y=t[2]*T,w=t[3]*T;if(!ar15Vis(X,Y-T,w,2*T))continue;ctx.fillStyle='#3a3a40';
+    if(A&&A.abre){ctx.save();ctx.translate(X,Y);ctx.rotate(1.2);ctx.fillRect(0,0,w*.5,5);ctx.restore();ctx.save();ctx.translate(X+w,Y);ctx.rotate(-1.2);ctx.fillRect(-w*.5,0,w*.5,5);ctx.restore()}
+    else{ctx.fillRect(X,Y,w,T);ctx.fillStyle='#5a5a62';for(let i=0;i<t[3];i++)ctx.fillRect(X+i*T+3,Y+3,T-6,T-6);ctx.fillStyle='#8a8a92';ctx.fillRect(X+w/2-3,Y+T-6,6,4)}}
+  for(const t of AR15_TIR){const X=t[1]*T,Y0=t[2]*T,Y1=t[3]*T;if(!ar15Vis(X-10,Y0,20,Y1-Y0+20))continue;const s=Math.sin(AR_T*1.3+t[1])*2+((ARTIR[t[0]]||0)>time?Math.sin(AR_T*30)*4:0);
+    const n=Math.max(2,Math.round((Y1-Y0)/9));ctx.lineWidth=2;for(let k=0;k<n;k++){const u=k/n,x=X+s*1.5*u*u,y=Y0+(Y1-Y0)*u+4;ctx.strokeStyle=k%2?'#6a6a74':'#8a8a94';ctx.beginPath();if(k%2)ctx.ellipse(x,y,1.5,4.5,0,0,TAU);else ctx.ellipse(x,y,3.5,4.5,0,0,TAU);ctx.stroke()}
+    ctx.strokeStyle='#9a9aa6';ctx.lineWidth=3;ctx.beginPath();ctx.arc(X+s*1.5,Y1+6,5,0,TAU);ctx.stroke()}
+  const fig=(x,y)=>{const X=x*T,Y=y*T;if(!ar15Vis(X-20,Y-20,40,40))return;ctx.save();ctx.globalCompositeOperation='lighter';glow(X,Y,18,'#ffc880',.25+.1*Math.sin(AR_T*3));ctx.restore();
+    ctx.strokeStyle='#7a5a3a';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(X,Y+8);ctx.lineTo(X,Y-6);ctx.moveTo(X,Y-1);ctx.quadraticCurveTo(X-7,Y-6,X-8,Y-11);ctx.moveTo(X,Y-3);ctx.quadraticCurveTo(X+7,Y-8,X+8,Y-12);ctx.moveTo(X,Y+8);ctx.lineTo(X-4,Y+11);ctx.moveTo(X,Y+8);ctx.lineTo(X+4,Y+11);ctx.stroke();
+    ctx.strokeStyle='#d8b884';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(X-1,Y+7);ctx.lineTo(X-1,Y-5);ctx.stroke()};
+  if(dest.f.ar15_are){for(const K of AR_FIG)if(!dest.f['ar15_g'+K.k]&&!ARC.has(arN(Math.floor(K.x),Math.floor(K.y))))fig(K.x,K.y);for(const F of AR_CAE)if(!dest.f['ar15_g'+F.k]&&F.suelta)fig(F.x,F.y)}
+  ctx.restore()}
+enCapa('escenario','tea15',()=>{if(cam.y/T>2040&&cam.x/T>140)arDibujar15()});
+// el arenal: moldes viejos por el suelo, figuras de arena a medio hacer, polvo que flota
+function arDeco15(){if(!ar15Vis(151*T,2050*T,95*T,80*T))return;ctx.save();
+  for(const[x,y]of[[184,2062],[192,2076],[160,2076],[154,2101],[200,2120],[236,2120]]){const X=x*T,Y=y*T;if(!ar15Vis(X-10,Y-30,2.5*T,40))continue;
+    ctx.fillStyle='#4a3a2a';ctx.fillRect(X,Y-14,2*T,14);ctx.fillStyle='#a4845a';ctx.fillRect(X+4,Y-12,2*T-8,8);ctx.fillStyle='#2a201a';ctx.beginPath();ctx.ellipse(X+T,Y-8,T*.5,3,0,0,TAU);ctx.fill()}
+  for(const[x,y,s]of[[170,2101,1],[208,2120,.8],[226,2120,1.1]]){const X=x*T,Y=y*T;if(!ar15Vis(X-30,Y-80,60,80))continue;ctx.fillStyle='rgba(150,120,84,.55)';
+    ctx.beginPath();ctx.moveTo(X-12*s,Y);ctx.lineTo(X-8*s,Y-40*s);ctx.quadraticCurveTo(X,Y-58*s,X+8*s,Y-40*s);ctx.lineTo(X+12*s,Y);ctx.fill();ctx.beginPath();ctx.arc(X,Y-50*s,7*s,0,TAU);ctx.fill()}
+  for(let i=0;i<20;i++){const x=(153+((i*41)%92))*T+Math.sin(AR_T*.6+i)*14,y=(2128-((AR_T*20+i*97)%(78*T))/T)*T;if(!ar15Vis(x-4,y-4,8,8))continue;ctx.fillStyle=`rgba(230,200,150,${.3+.2*Math.sin(AR_T*4+i)})`;ctx.fillRect(x,y,2,2)}
+  ctx.restore()}
+enCapa('escenario','tea15d',()=>{if(cam.y/T>2040&&cam.x/T>140)arDeco15()});
+
+capitulo({
+  id:'te15',nivel:3.9,H0:2132,
+  tallar(){
+    // la Grieta del Horno (donde se llega) y el Arenal: la boca de arena, su cuello y el hueco del lado
+    rect(180,2055,21,7,0);rect(185,2053,6,2,0);rect(187,2062,2,8,0);rect(189,2065,2,2,0);
+    // la Galería del Derrumbe y sus cuatro bolsas en el techo; un escalón, unas púas, otro escalón
+    rect(156,2070,45,6,0);for(const x of[180,174,168,162])rect(x,2065,3,5,0);
+    rect(178,2075,1,1,1);set(171,2075,2);set(172,2075,2);rect(165,2074,1,2,1);
+    // el pozo a la Chimenea de Arena y la Chimenea: la salida en lo alto, al naciente, sobre una pared de púas
+    rect(156,2076,3,13,0);rect(152,2089,21,12,0);for(let y=2092;y<=2100;y++)set(173,y,2);
+    rect(173,2089,14,3,0);rect(170,2087,3,2,0);
+    // el pozo al Lecho, el pasillo y el Lecho de Moldeo con sus tres tolvas y sus repisas
+    rect(185,2092,3,18,0);rect(185,2110,11,4,0);rect(196,2108,42,12,0);
+    for(const x of[203,215,227]){rect(x,2102,4,5,0);rect(x,2107,4,1,0)}
+    rect(196,2119,2,1,1);rect(236,2119,2,1,1);rect(199,2117,2,1,1);rect(210,2117,2,1,1);rect(222,2117,2,1,1);rect(233,2117,2,1,1)},
+  zonas:[['La Grieta del Horno',178,2050,24,13,'ar15gri'],['El Arenal',185,2062,8,8,'ar15are'],['La Galería del Derrumbe',154,2063,48,16,'ar15gal'],
+    ['La Chimenea de Arena',151,2079,23,23,'ar15chi'],['El Paso del Lecho',173,2088,24,27,'ar15pas'],['El Lecho de Moldeo',194,2100,46,22,'ar15lec']],
+  temas:{
+    ar15gri:{pal:{skyT:'#2a1e16',skyB:'#0a0705',far:'#281c14',mid:'#1c140e',near:'#130d09',fog:'#f8e0c4',ray:'#fff4e4',dark:'#050302',moss:'#e0b88c',rim:'#6a4a30',acc:'#ffcc90'},
+      musica:{root:52,sc:'dor',bpm:76,ch:[[0,2,4],[3,5,7],[4,6,8],[0,2,4]],mel:'flute',den:.09,bass:'drone',pad:.11,echo:1},base:'pozo',fam:'cera'},
+    ar15are:{pal:{skyT:'#2c2418',skyB:'#0b0906',far:'#2a2216',mid:'#1e1810',near:'#14100b',fog:'#f4e4c4',ray:'#fff8e8',dark:'#050403',moss:'#d8c094',rim:'#64503a',acc:'#ffe0a8'},
+      musica:{root:55,sc:'mix',bpm:90,ch:[[0,2,4],[6,8,10],[4,6,8],[0,2,4]],mel:'pluck',den:.12,bass:'walk',pad:.08},base:'pozo',fam:'cera'},
+    ar15gal:{pal:{skyT:'#2e2214',skyB:'#0c0805',far:'#2c2012',mid:'#20170c',near:'#160f08',fog:'#f4dcb8',ray:'#fff2dc',dark:'#060302',moss:'#e0b884',rim:'#70502c',acc:'#ffc880'},
+      musica:{root:50,sc:'phr',bpm:132,ch:[[0,2,4],[1,3,5],[4,6,8],[0,2,4]],mel:'saw',den:.2,bass:'ost',pad:.05},base:'bronce',fam:'cera'},
+    ar15chi:{pal:{skyT:'#262016',skyB:'#090806',far:'#241e14',mid:'#19150e',near:'#110e0a',fog:'#ece0c8',ray:'#fffaee',dark:'#040303',moss:'#ccb890',rim:'#5a4c36',acc:'#f4e0b0'},
+      musica:{root:57,sc:'aeo',bpm:96,ch:[[0,2,4],[5,7,9],[3,5,7],[4,6,8]],mel:'box',den:.12,bass:'walk',pad:.09,echo:1},base:'pozo',fam:'cera'},
+    ar15pas:{pal:{skyT:'#221a1a',skyB:'#080606',far:'#201818',mid:'#161010',near:'#0f0b0b',fog:'#ecd8d0',ray:'#fff4f0',dark:'#030202',moss:'#c8a8a0',rim:'#584040',acc:'#f0c8c0'},
+      musica:{root:48,sc:'aeo',bpm:70,ch:[[0,2,4],[5,7,9],[3,5,7],[4,6,8]],mel:'flute',den:.07,bass:'drone',pad:.12,echo:1},base:'bronce',fam:'cera'},
+    ar15lec:{pal:{skyT:'#30220e',skyB:'#0e0803',far:'#2e200c',mid:'#221608',near:'#180f05',fog:'#ffe0b0',ray:'#fff4e0',dark:'#070301',moss:'#f0c080',rim:'#80581c',acc:'#ffc060'},
+      musica:{root:51,sc:'hm',bpm:138,ch:[[0,2,4],[5,7,9],[1,3,5],[4,6,8]],mel:'saw',den:.22,bass:'ost',pad:.05,choir:.1},base:'bronce',fam:'cera'}},
+  // marcas sin tamaño: que los escondites no se abran en la arena, en la Galería ni en el Lecho
+  puertas:[[188,2066],[188,2077],[180,2072],[170,2072],[160,2072],[160,2094],[166,2096],[172,2096],[205,2110],[217,2110],[229,2110],[200,2116],[212,2116],[224,2116],[234,2116]].map(([x,y])=>({r:[x,y,0,0],abierta:()=>true})),
+  lant:[[183,2062],[194,2076],[155,2101],[190,2114]],
+  tabs:[[193,2062,'Un molde de arena partido por la mitad. Dentro, la huella de una raíz pequeña, con dos hojas.'],
+    [196,2076,'Grabado en una viga: «Bajo la arena suelta no se para nadie».'],
+    [154,2101,'Una tiza en la pared: «Si te agarras a la arena, la arena se va contigo».']],
+  carteles:[['↓ El Arenal',190,2062],['← La Galería',198,2076],['→ El Lecho',176,2092]],
+  enem:[['c',194,2075],['f',158,2094],['c',181,2091],['f',186,2102]],
+  vecino:{id:'arenisca',name:'Arenisca, la moldeadora',tx:195,ty:2062,voz:{g:'f',e:'mayor'},
+    spec:{e:'cera',cera:'#d8c0a0',ropa:'#5a4a36',ropa2:'#2e261c',acc:'',ojo:'#2a2016',esc:.8},
+    bark:['(Aprieta arena húmeda entre las manos y la deja caer.) Arena buena. Guarda la forma de lo que tocas.','La arena no se para quieta. Por eso me gusta.','Todo lo que tiene forma, primero fue un hueco en la arena.'],
+    lineas(){
+      if(dest.f.te15_fin)return['El Lecho está quieto. La arena vuelve a ser arena, sin forma de nada. A mí me gusta así: puede ser cualquier cosa.',
+        'Tu madre dejó escrito en la arena prensada del molde grande: «Más abajo». Y una flecha. No dibujó nada más.',
+        'Ve con cuidado. Lo que hay debajo del Lecho no lo ha moldeado nadie.'];
+      if(beaten.moldera){dest.f.te15_fin=1;return['(Se sacude la arena del delantal, despacio.) La has enterrado. A la Moldera. En su propia arena.',
+        'Ella no era mala, ¿sabes? Sólo quería que todo tuviera una forma, y que la forma no cambiara nunca. Moldeaba a la gente en arena prensada.',
+        'A tu madre la quiso moldear también. Tu madre se dejó tomar la forma, y se fue por debajo antes de que la arena fraguara. El molde está ahí, vacío, con su forma.',
+        'Dijo que no se quedaba quieta en ningún molde. Que una raíz crece hacia donde quiere.',
+        '(Señala el montacargas.) Sube cuando quieras. Yo me quedo a hacer figuras que se deshagan.']}
+      if(dest.f.ar15_are)return['La arena suelta cae, y si cae encima de un montón, resbala. Lo que cae encima de alguien, aplasta: debajo de las bolsas de la Galería no te pares.',
+        'La boca del Arenal se remueve con un golpe hacia abajo, y se escurre. Tú bajas con ella. Y a la arena prensada no te agarres mucho rato.',
+        'Abajo está la Moldera. No le entra nada, lleva un delantal de cuero de tres dedos. Pero debajo de una tolva… la arena la tapa entera.'];
+      dest.f.ar15_are=1;return['(Una vela ancha, de cera color arena, con las manos siempre metidas en un cubo.) Una niña de raíz. Por la grieta del Horno. Como la otra.',
+        'Soy Arenisca. Moldeadora. Esto es el Lecho de Moldeo: aquí se guardaba la arena buena de la fragua, y aquí se hacían las formas.',
+        'La otra… tu madre, ¿verdad? Tiene tu misma forma de mirar. Pasó por aquí. Hizo tres figuritas de arena prensada, duras como piedra, y las dejó en la arena.',
+        'Dijo que si venía su hija, que las buscara. Que la arena las guarda. Tráemelas y te digo lo que dijo al bajar.']}},
+  mision:MB('ar15_fig','arenisca',{t:'Las figuritas de arena',cond:()=>ar15Es()&&!!dest.f.ar15_are,
+    res:'La madre de Tea hizo tres figuritas de arena prensada y las dejó en la arena del Lecho.',
+    of:['Una está en el Arenal, en un hueco al lado de la boca de arena. Otra, metida en una bolsa del techo de la Galería: caerá con la arena.',
+      'Y la tercera, arriba del todo en la Chimenea de Arena, al lado de la salida.'],
+    pasos:[{txt:'Encuentra las tres figuritas de arena',ok:()=>arFigN()>=3},
+      {txt:'Vuelve con Arenisca, a la Grieta del Horno',ok:()=>zone==='La Grieta del Horno'}],
+    cie:['(Las pone en fila sobre la arena. Tres raíces de arena prensada: una con hojas, una con un nudo, una con la punta hacia abajo.) Mira cómo están. Una crece, otra late, otra baja.',
+      'Al irse, tu madre dijo: «Que no me busque arriba. Que me busque hacia abajo, que es por donde crecen las raíces».',
+      '¿Qué hacemos con ellas?'],
+    q:'Arenisca tiene las tres figuritas de tu madre. ¿Qué le pides?',
+    fin:[['Que las deshaga en la arena buena, juntas','enterrar',{ceniza:2},120],
+      ['Que me dé la que apunta hacia abajo, para llevarla','madre',{faro:2},120],
+      ['Que se las quede ella, para hacerles un molde','arenisca',{cera:2},120,1]]}),
+  etapa:{n:'Tea · Capítulo XV',t:'El Lecho de Moldeo',ep:'«Lo que cae encima, aplasta.»',au:'Arenisca',
+    r:'Debajo de la fragua, el Lecho de Moldeo: arena que se escurre, bolsas que se sueltan del techo y una moldeadora que quiere que todo tenga forma para siempre.'},
+  abierto:()=>ar15Es()&&!!dest.f.te14_fin,
+  hecho:()=>!!dest.f.te15_fin,
+  objetivo:()=>ar15Obj(),
+  entra:1});
+function ar15Obj(){
+  if(!dest.f.te14_fin)return null;
+  if(!dest.f.te15_baja)return['En el Horno, baja por la grieta del fondo',183,2041];
+  if(!dest.f.ar15_are)return['Habla con la moldeadora de la Grieta del Horno',195,2062];
+  if(!beaten.moldera)return['Baja por la boca del Arenal, cruza la Galería sin pararte, sube la Chimenea de Arena y baja al Lecho',216,2119];
+  if(!dest.f.te15_fin)return['Sube en el montacargas del Lecho y vuelve con Arenisca, a la Grieta del Horno',195,2062];
+  return null}
+{const H=HILOS.tea;if(H){const o0=H.objetivo;H.id='tea15';H.etapas=[...(H.etapas||[]),'cap_te15'];H.vecinos=[...(H.vecinos||[]),'arenisca'];
+  H.hecho=()=>!!dest.f.te15_fin;H.objetivo=function(){const r=o0?o0.apply(this,arguments):null;return r||ar15Obj()}}}
+if(typeof VECP!=='undefined')VECP.arenisca={cuerpo:'vestido',tocado:'pañuelo',pelo:'#b89870',marca:['arrugas'],cejas:'neutra',boca:'sonrisa',
+  acc:'',extra:'delantal',edad:'mayor',gesto:'amasar',react:'asiente',habla:'manos'};
+bajada({id:'te15',x:183,fila:2042,a:[190,2062],abierta:()=>ar15Es()&&!!dest.f.te14_fin,texto:'bajar por la grieta del fondo del Horno',dib:BAJ_DIB.grieta,son:'dash',
+  llegar(){dest.f.te15_baja=1},aviso:['El Lecho de Moldeo','Lo que cae encima, aplasta']});
+bajada({id:'te15s',x:182,fila:2062,a:[183,2042],abierta:()=>ar15Es()&&!!dest.f.te15_baja,texto:'subir al Horno',dib:BAJ_DIB.escala});
+bajada({id:'te15m',x:234,fila:2120,a:[198,2062],abierta:()=>ar15Es()&&!!beaten.moldera,texto:'subir en el montacargas',dib:BAJ_DIB.montacargas,son:'door',
+  aviso:['El montacargas del Lecho','Sube hasta la Grieta del Horno']});
+bajada({id:'te15mb',x:198,fila:2062,a:[234,2120],abierta:()=>ar15Es()&&!!beaten.moldera,texto:'bajar en el montacargas al Lecho',dib:BAJ_DIB.montacargas,son:'door'});
+
+/* ---------- la Moldera: jefa del capítulo XV de Tea ----------
+   Una vela enorme, de cera parda, con un delantal de cuero que le llega a los pies y una pala de moldear al hombro.
+   No le entra la aguja: el delantal lo para todo. Mecánicas propias:
+   · enterrarla: anda hacia ti por el Lecho; si llega hasta debajo de una tolva y tiras de su cadena, la arena le cae
+     encima y la entierra. Enterrada no se mueve, y ahí la aguja sí le entra. Las tolvas se vuelven a llenar.
+   · la pala: te tira un terrón de arena por el aire; donde cae, deja un montoncito.
+   · el cedazo: sacude un cedazo y cae una cortina de arena donde estás (la marca un hilo de polvo antes).
+   · la grava: un abanico de piedrecillas.
+   · la polvareda (segunda mitad): si te pegas a ella, gira y levanta un remolino de polvo alrededor.
+   · tercera fase, «La tormenta de arena»: caen columnas de arena del techo, una tras otra, donde marcan; aplastan,
+     hacen montones… y si una le cae a ella, también la entierra.
+   Animaciones propias: el paso pesado, la pala que carga y lanza, el cedazo sacudido sobre la cabeza, el giro de la
+   polvareda, enterrada hasta el cuello y la salida a sacudidas. */
+const MLD={x0:196,x1:237,suelo:2120,techo:2108};
+let MLD_P=[],MLD_V=[],MLD_CE=null,MLD_TO=[],MLD_GC=null;
+function mldCuerpo(b){return{x:b.bx-.95*T,y:b.by-3.1*T,w:1.9*T,h:3.1*T}}
+function mldLimpia(){MLD_P=[];MLD_V=[];MLD_CE=null;MLD_TO=[];MLD_GC=null}
+// cuánta arena la cubre
+function mldArena(b){const c=mldCuerpo(b);let n=0;for(let i=Math.floor(c.x/T)-1;i<=Math.floor((c.x+c.w)/T)+1;i++)for(let j=Math.floor(c.y/T)-1;j<=Math.floor((c.y+c.h)/T);j++)if(ARC.has(arN(i,j)))n++;return n}
+// arena del Lecho que cae de golpe (terrones, cedazo, tormenta): cuenta como "suelo"
+function mldArenaCae(i,j,n){let k=0;for(let jj=j;jj<j+4&&k<n;jj++)for(const ii of[i,i+1,i-1])if(k<n&&ii>=MLD.x0&&ii<=MLD.x1&&arPon(ii,jj,{s:'lec',f:0,suelo:1,v:1}))k++;return k}
+capJefe('moldera',{
+  nombre:'la Moldera',voz:{g:'f',e:'adulta'},
+  arena:{gx:195,gy:2110,gh:4,x0:196,x1:237,y0:2108,y1:2120,name:'La Moldera del Lecho'},
+  intro:['(Una nave grande, con el suelo de arena pisada. Del techo cuelgan tres tolvas con sus cadenas. En medio, de espaldas, una vela enorme con delantal de cuero alisa la arena con una pala; alrededor, figuras de arena prensada, quietas.)',
+    '¿Otra niña de raíz? La última se me escapó del molde. Le hice uno precioso, a su medida, y se fue por debajo antes de que la arena fraguara.',
+    'Las raíces no saben estarse quietas. Por eso hay que darles forma. Una forma buena, prensada, que no cambie nunca.',
+    '(Se da la vuelta y se echa la pala al hombro.) Tú tienes la misma forma que ella. Te haré el molde a juego.'],
+  corto:['(Alisa la arena con la pala.)','Quieta. Que te tomo la medida.'],
+  crear(A){mldLimpia();for(const s of['h1','h2','h3'])arSala(s);
+    return{x:(230-.95)*T,y:(MLD.suelo-3.1)*T,w:1.9*T,h:3.1*T,bx:230*T,by:MLD.suelo*T,max:36,face:-1,st:'anda',ult:'',muerto:0,k:0,
+      cCd:2.5,mCd:4.5,vCd:3.5,tCd:6,paso:0}},
+  ia(b,dt){const dif=ar15Df(),sp=ar15Spd(),f2=b.hp<=b.max/2,J=ar15Llamas(),l0=J[0]||p,px=(l0.x+l0.w/2)/T;
+    if(!b.guia){b.guia=1;if(typeof gtip==='function'&&typeof guideOn==='function'&&guideOn())gtip('boss_moldera','El delantal no deja pasar la aguja. Ponte debajo de una cadena y deja que llegue hasta ti por el lado de la tolva: cuando la tenga encima, tira. Enterrada, sí le entra.')}
+    if(f2&&!b.f2){b.f2=1;say('La Moldera','Esta arena está demasiado suelta. Hay que prensarla.',2);shake=Math.max(shake,5);snd('toll',26)}
+    for(const k of['cCd','mCd','vCd','tCd'])b[k]=Math.max(0,b[k]-dt);b.fl=Math.max(0,(b.fl||0)-dt);
+    mldTerrones(b,dt);mldCedazo(b,dt);mldGrava(b,dt);
+    // la aguja: con el delantal, nada; enterrada, sí
+    for(const l of J){const hb=ar15Caja(l);if(!hb||l._mlH>time||!ov(hb,mldCuerpo(b)))continue;l._mlH=time+.3;
+      if(b.st==='ent'){b.hp-=b.max*[.075,.06,.05][dif];b.fl=.15;snd('hit',true);shake=Math.max(shake,4);burst(b.bx,b.by-1.6*T,'#e8c890',14,200);if(b.hp<=0){killBoss();return}}
+      else{sfx(900,.06,'square',.03,1200);burst(hb.x+hb.w/2,hb.y+hb.h/2,'#ffe0a0',5,120);if(l===p)ar15Aviso('ar15_del','El delantal de cuero','No le entra nada. Que llegue hasta debajo de una tolva, y tira de la cadena.',4)}}
+    // el cuerpo hace daño al tocarlo (menos enterrada)
+    if(b.st!=='ent')for(const l of J)if(ov(l,mldCuerpo(b)))ar15Danar(l,b.bx,'un empujón de la Moldera');
+    // ¿la ha tapado la arena que acaba de caer?
+    const reciente=['h1','h2','h3','tor'].some(s=>ARTRA[s]&&AR_T-ARTRA[s].t0<2.6);
+    if(b.st!=='ent'&&b.st!=='sale'&&reciente&&mldArena(b)>=[6,7,8][dif]){b.st='ent';b.k=[3.2,2.8,2.4][dif];MLD_CE=null;say('La Moldera','¡Mi arena! ¡Encima de mí!',1.4);shake=Math.max(shake,6);snd('land')}
+    if(b.st==='ent'){b.k-=dt;if(b.k<=0){b.st='sale';b.k=.5;shake=Math.max(shake,5);
+        const c=mldCuerpo(b);for(const[n]of[...ARC]){const i=n%W,j=Math.floor(n/W);if((i+.5)*T>c.x-T*1.5&&(i+.5)*T<c.x+c.w+T*1.5&&(j+.5)*T>c.y-T*1.5&&(j+.5)*T<c.y+c.h+T*.5){arQuita(n);burst((i+.5)*T,(j+.5)*T,'#d8b884',4,220)}}
+        b.cCd=Math.min(b.cCd,.8);b.mCd=Math.max(b.mCd,2)}return}
+    if(b.st==='sale'){b.k-=dt;if(b.k<=0)b.st='anda';return}
+    if(b.st==='anda'){const d=px*T-b.bx;b.face=d<0?-1:1;const v=[1.7,2,2.3][dif]*T*sp*(b.f2?1.12:1);
+      if(Math.abs(d)>1.6*T){b.bx+=Math.sign(d)*v*dt;b.paso+=dt*v/T;const C=mldCuerpo(b);for(const[n]of[...ARC]){const i=n%W,j=Math.floor(n/W);if(ov(C,arCaja(i,j))){arQuita(n);burst((i+.5)*T,(j+.5)*T,'#c8a674',3,160)}}}
+      b.bx=Math.max((MLD.x0+1)*T,Math.min((MLD.x1)*T,b.bx));
+      if(b.cCd<=0&&Math.abs(d)>2.5*T&&Math.abs(d)<16*T){b.st='pa_av';b.k=[.8,.7,.6][dif]/sp;b.cCd=[5.5,4.8,4.2][dif];sfx(220,.4,'triangle',.02,140)}
+      else if(b.mCd<=0){b.st='ce_av';b.k=[.8,.7,.6][dif]/sp;b.mCd=[7,6,5][dif];MLD_CE={x:Math.max(MLD.x0+1,Math.min(MLD.x1,px)),t:0,av:b.k,on:0}}
+      else if(b.vCd<=0&&Math.abs(d)>3*T){b.st='gr_av';b.k=.45/sp;b.vCd=[5,4.4,3.8][dif]}
+      else if(b.f2&&b.tCd<=0&&J.some(l=>Math.abs(l.x+l.w/2-b.bx)<2.6*T)){b.st='po_av';b.k=.55/sp;b.tCd=[6,5,4.2][dif];sfx(300,.5,'sine',.02,600)}}
+    else if(b.st==='pa_av'){b.k-=dt;if(b.k<=0){b.st='pa';b.k=.45;const dx=px*T-b.bx,tv=Math.max(.55,Math.min(1.1,Math.abs(dx)/(9*T)));
+        MLD_P.push({x:b.bx+b.face*20,y:b.by-3*T,vx:dx/tv,vy:-(.5*1400*tv)+(((l0.y+l0.h/2)-(b.by-3*T))/tv),t:0});snd('dash')}}
+    else if(b.st==='pa'){b.k-=dt;if(b.k<=0)b.st='anda'}
+    else if(b.st==='ce_av'){b.k-=dt;if(b.k<=0){b.st='ce';b.k=1;if(MLD_CE)MLD_CE.on=1;shake=Math.max(shake,3);snd('land')}}
+    else if(b.st==='ce'){b.k-=dt;if(b.k<=0)b.st='anda'}
+    else if(b.st==='gr_av'){b.k-=dt;if(b.k<=0){b.st='gr';b.k=.35;const ang=Math.atan2((l0.y+l0.h/2)-(b.by-2.4*T),(l0.x+l0.w/2)-b.bx),n=[4,5,6][dif];
+        for(let i=0;i<n;i++){const a=ang-.5+i/(n-1);MLD_V.push({x:b.bx,y:b.by-2.4*T,vx:Math.cos(a)*360*sp,vy:Math.sin(a)*360*sp-160,t:0})}sfx(700,.2,'square',.02,300)}}
+    else if(b.st==='gr'){b.k-=dt;if(b.k<=0)b.st='anda'}
+    else if(b.st==='po_av'){b.k-=dt;if(b.k<=0){b.st='po';b.k=1.1}}
+    else if(b.st==='po'){b.k-=dt;for(const l of J)if(Math.hypot(l.x+l.w/2-b.bx,l.y+l.h/2-(b.by-1.5*T))<2.3*T)ar15Danar(l,b.bx,'la polvareda');if(b.k<=0)b.st='anda'}
+    const C=mldCuerpo(b);b.x=C.x;b.y=C.y;b.w=C.w;b.h=C.h},
+  muere(b,dt){b.muerto+=dt;b.st='muere';mldLimpia()},
+  limpiar(b){mldLimpia();for(const s of['h1','h2','h3'])arSala(s);for(const[n,c]of[...ARC])if(c.s==='lec')arQuita(n)},
+  fin(b){this.limpiar(b);if(typeof ambarSoltar==='function')ambarSoltar(b.bx,b.by-T,50);
+    startTalk('La Moldera',['(Se queda sentada en la arena, con la pala en el regazo. El delantal tiene la forma de su cuerpo, de tantos años.)',
+      'Mira. Ya no sé hacer otra cosa que moldes. Toda la vida dándole forma a lo que pasa por aquí, para que se quede quieto.',
+      'Tu madre se dejó tomar la medida, ¿sabes? Muy quieta. Y cuando volví a prensar, ya no estaba. Dejó el molde vacío, con su forma, y una flecha en la arena.',
+      'Hacia abajo. Siempre hacia abajo. Dijo que debajo del Lecho hay algo que nadie ha moldeado nunca, y que ahí la estaban esperando.',
+      '(Te tiende la pala.) El montacargas sube a la Grieta. Dile a Arenisca que la arena ya no es mía.'],
+      ()=>{flash=.5;say('Tea · Capítulo XV','Se abre el montacargas a la Grieta del Horno. Arenisca querrá saberlo',5);saveGame()})},
+  dibujar(b){mldDibujar(b)},
+  encima(b){}
+});
+// los terrones de la pala: vuelan en arco; donde caen, dejan un montoncito
+function mldTerrones(b,dt){for(const P of MLD_P){P.t+=dt;P.vy+=1400*dt;P.x+=P.vx*dt;P.y+=P.vy*dt;const i=Math.floor(P.x/T),j=Math.floor(P.y/T);
+    for(const l of ar15Llamas())if(Math.hypot(l.x+l.w/2-P.x,l.y+l.h/2-P.y)<12+l.w/2){ar15Danar(l,P.x,'un terrón de la pala');P.fin=1}
+    if(!P.fin&&(get(i,j)!==0||P.y>MLD.suelo*T||P.t>3)){P.fin=1;mldArenaCae(i,Math.min(j,MLD.suelo-1)-1,3);burst(P.x,P.y,'#c8a674',10,180);sfx(160,.1,'sine',.02,80)}}
+  MLD_P=MLD_P.filter(P=>!P.fin)}
+// el cedazo: un hilo de polvo marca dónde, y luego cae una cortina de arena
+function mldCedazo(b,dt){const C=MLD_CE;if(!C)return;C.t+=dt;if(C.on>0){C.on-=dt;const c={x:(C.x-1)*T,y:MLD.techo*T,w:2*T,h:(MLD.suelo-MLD.techo)*T};
+    for(const l of ar15Llamas())if(ov(l,c))ar15Danar(l,C.x*T,'la cortina del cedazo');if(!C.puso&&C.on<.6){C.puso=1;mldArenaCae(Math.floor(C.x),MLD.techo,3)}if(C.on<=0)MLD_CE=null}}
+// la grava: piedrecillas en abanico
+function mldGrava(b,dt){for(const V of MLD_V){V.t+=dt;V.vy+=700*dt;V.x+=V.vx*dt;V.y+=V.vy*dt;if(V.y>MLD.suelo*T||V.x<MLD.x0*T||V.x>(MLD.x1+1)*T||V.t>3)V.fin=1;
+    for(const l of ar15Llamas())if(Math.hypot(l.x+l.w/2-V.x,l.y+l.h/2-V.y)<7+l.w/2){ar15Danar(l,V.x,'una piedra de la grava');V.fin=1}}
+  MLD_V=MLD_V.filter(V=>!V.fin)}
+// tercera fase: la tormenta de arena
+if(typeof F3C!=='undefined'){
+  F3_DICE.moldera=['«La tormenta de arena»','Caen columnas de arena del techo, una tras otra, donde marca el polvo: aplastan y hacen montones, y si una le cae encima a ella, también la entierra'];
+  F3C.moldera={
+    entra(b){shake=Math.max(shake,7);snd('toll',28);say('La Moldera','Se acabaron los moldes pequeños. Que caiga toda la arena.',2.2);MLD_GC=null;b.gc=2.5},
+    paso(b,dt){if(b.st==='muere')return;const dif=ar15Df();
+      if(!MLD_GC){b.gc-=dt;if(b.gc<=0){MLD_GC={t:0,dur:[6,6.5,7][dif],sig:0}}return}
+      const G=MLD_GC;G.t+=dt;G.sig-=dt;
+      if(G.t<G.dur&&G.sig<=0){G.sig=[.95,.82,.7][dif];const J=ar15Llamas(),l=J[Math.floor(Math.random()*J.length)]||p;
+        const x=Math.max(MLD.x0+1,Math.min(MLD.x1-1,Math.round((l.x+l.w/2)/T+(Math.random()*4-2))));MLD_TO.push({x,t:0,av:[.75,.68,.6][dif]})}
+      for(const C of MLD_TO){C.t+=dt;if(!C.cae&&C.t>=C.av){C.cae=1;ARTRA.tor={abre:0,t0:AR_T};mldArenaCae(C.x,MLD.techo,6);shake=Math.max(shake,2)}}
+      MLD_TO=MLD_TO.filter(C=>C.t<C.av+.5);
+      if(G.t>G.dur+.8){MLD_GC=null;b.gc=[10,9,8][dif]}},
+    limpiar(b){MLD_GC=null;MLD_TO=[]},
+    dibujar(b){for(const C of MLD_TO){if(C.cae)continue;const X=C.x*T,u=C.t/C.av;ctx.save();ctx.fillStyle=`rgba(255,220,160,${.2+.35*u})`;ctx.beginPath();ctx.ellipse(X,MLD.suelo*T-2,T*(1.2-.4*u),5,0,0,TAU);ctx.fill();ctx.fillStyle=`rgba(240,205,150,${.35+.5*u})`;
+      for(let k=0;k<12;k++){const yy=MLD.techo*T+((AR_T*300+k*50)%((MLD.suelo-MLD.techo)*T));ctx.fillRect(X-T*.6+((k*13)%(1.2*T)),yy,3,9)}
+      ctx.fillStyle=`rgba(255,220,160,${.3*u})`;ctx.fillRect(X-T,MLD.techo*T,2*T,6);ctx.restore()}}}}
+{const f0=strike;strike=function(e,isBoss){const b=boss;if(isBoss&&b&&b===e&&b.kind==='moldera')return false;return f0.apply(this,arguments)}}
+function mldDibujar(b){ctx.save();const muerto=b.st==='muere';
+  // el cedazo: el hilo de polvo que avisa y la cortina
+  if(MLD_CE){const X=MLD_CE.x*T;if(MLD_CE.on>0){const g=ctx.createLinearGradient(0,MLD.techo*T,0,MLD.suelo*T);g.addColorStop(0,'rgba(220,190,140,.85)');g.addColorStop(1,'rgba(170,130,80,.6)');ctx.fillStyle=g;
+      for(let k=0;k<14;k++){const xx=X-T+((k*23)%(2*T)),yy=MLD.techo*T+((AR_T*600+k*47)%((MLD.suelo-MLD.techo)*T));ctx.fillRect(xx,yy,3,14)}ctx.globalAlpha=.35;ctx.fillRect(X-T,MLD.techo*T,2*T,(MLD.suelo-MLD.techo)*T);ctx.globalAlpha=1}
+    else{ctx.fillStyle=`rgba(230,200,150,${.3+.3*Math.sin(MLD_CE.t*18)})`;for(let k=0;k<5;k++)ctx.fillRect(X-4+k*2,MLD.techo*T+((AR_T*200+k*80)%((MLD.suelo-MLD.techo)*T)),1,8)}}
+  // los terrones y la grava
+  for(const P of MLD_P){ctx.save();ctx.translate(P.x,P.y);ctx.rotate(P.t*8);ctx.fillStyle='#9a7a50';ctx.beginPath();ctx.arc(0,0,9,0,TAU);ctx.fill();ctx.fillStyle='#c4a674';ctx.fillRect(-4,-5,5,3);ctx.restore()}
+  for(const V of MLD_V){ctx.save();ctx.translate(V.x,V.y);ctx.rotate(V.t*14);ctx.fillStyle='#8a8a86';ctx.fillRect(-4,-3,8,6);ctx.restore()}
+  // la polvareda
+  if(b.st==='po'||b.st==='po_av'){const a=b.st==='po'?.5:.18;for(let i=0;i<16;i++){const an=AR_T*7+i*.4,r=(1.2+((i*7)%10)/10)*T;ctx.fillStyle=`rgba(214,190,150,${a})`;ctx.beginPath();ctx.arc(b.bx+Math.cos(an)*r,b.by-1.5*T+Math.sin(an)*r*.6,10+i%3*4,0,TAU);ctx.fill()}}
+  // ella
+  const X=b.bx,Y=b.by,ent=b.st==='ent';ctx.save();ctx.translate(X,Y);if(muerto)ctx.globalAlpha=Math.max(0,1-b.muerto*.25);if(b.fl>0)ctx.filter='brightness(1.7)';
+  if(b.st==='sale')ctx.translate(Math.sin(AR_T*60)*3,0);if(b.st==='po')ctx.rotate(Math.sin(AR_T*20)*.08);
+  const pas=Math.sin(b.paso*Math.PI)*2,sx=b.face;ctx.scale(sx*1.2,1.2);
+  const g=ctx.createLinearGradient(-26,0,26,0);g.addColorStop(0,'#7a5a3e');g.addColorStop(.5,'#a07a54');g.addColorStop(1,'#5a3e28');ctx.fillStyle=g;
+  ctx.beginPath();ctx.moveTo(-24,0);ctx.lineTo(-22,-62+pas);ctx.quadraticCurveTo(0,-84+pas,22,-62+pas);ctx.lineTo(24,0);ctx.closePath();ctx.fill();
+  ctx.fillStyle='#3a2a1c';ctx.beginPath();ctx.moveTo(-18,-46+pas);ctx.lineTo(18,-46+pas);ctx.lineTo(22,0);ctx.lineTo(-22,0);ctx.closePath();ctx.fill();
+  ctx.strokeStyle='#5a4430';ctx.lineWidth=1;for(let k=0;k<4;k++){ctx.beginPath();ctx.moveTo(-16+k*10,-44+pas);ctx.lineTo(-18+k*11,-2);ctx.stroke()}
+  ctx.fillStyle='#1a120c';ctx.fillRect(-9,-66+pas,4,4);ctx.fillRect(5,-66+pas,4,4);
+  ctx.globalCompositeOperation='lighter';glow(0,-86+pas,13,'#ffb070',.35);ctx.globalCompositeOperation='source-over';ctx.fillStyle='#fff0dc';ctx.beginPath();ctx.ellipse(0,-86+pas,3,6+Math.sin(AR_T*9),0,0,TAU);ctx.fill();
+  // la pala: al hombro, cargada, lanzando; el cedazo sobre la cabeza
+  if(b.st==='ce_av'||b.st==='ce'){ctx.save();ctx.translate(0,-96+pas+Math.sin(AR_T*40)*2);ctx.strokeStyle='#6a4a2a';ctx.lineWidth=3;ctx.beginPath();ctx.ellipse(0,0,22,6,0,0,TAU);ctx.stroke();ctx.strokeStyle='rgba(200,180,140,.7)';ctx.lineWidth=1;for(let k=-18;k<=18;k+=6){ctx.beginPath();ctx.moveTo(k,-4);ctx.lineTo(k,4);ctx.stroke()}ctx.restore()}
+  else{let a=-.6;if(b.st==='pa_av')a=-2.1+Math.sin(AR_T*20)*.05;else if(b.st==='pa')a=.6;else if(b.st==='gr_av')a=-1.8;else if(b.st==='gr')a=.3;
+    ctx.save();ctx.translate(16,-52+pas);ctx.rotate(a);ctx.strokeStyle='#6a4a2a';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(34,0);ctx.stroke();
+    ctx.fillStyle='#5a5a62';ctx.beginPath();ctx.moveTo(32,-8);ctx.lineTo(48,-6);ctx.lineTo(48,6);ctx.lineTo(32,8);ctx.closePath();ctx.fill();if(b.st==='pa_av'){ctx.fillStyle='#9a7a50';ctx.beginPath();ctx.arc(40,-8,7,0,TAU);ctx.fill()}ctx.restore()}
+  ctx.restore();
+  // enterrada: la arena hasta el cuello
+  if(ent){ctx.fillStyle='rgba(164,132,90,.92)';ctx.beginPath();ctx.moveTo(X-1.4*T,Y);ctx.quadraticCurveTo(X,Y-2.9*T,X+1.4*T,Y);ctx.fill()}
+  ctx.restore()}
+alaCamara('k_tea_15#3',function(){if(!(boss&&boss.alive&&boss.kind==='moldera'))return;
+  cam.x=Math.max((MLD.x0-1)*T,Math.min((MLD.x1+2)*T-VW,p.x+p.w/2-VW/2));cam.y=(MLD.suelo+1)*T-VH});
 /* ---------- Historia de Tea · Capítulo III: La Turbera ----------
    Desde la Casa de Turba, una raíz vieja se hunde en la tierra; Tea baja agarrada a ella hasta la Turbera: los cortes de
    donde la Raíz sacaba la turba que secaba y mandaba a los hornos de la Ceniza. Por aquí pasaban los carros de turba

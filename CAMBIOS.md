@@ -15,6 +15,25 @@ Las versiones para descargar están en [Releases](https://github.com/ComandersX/
 
 Cambios que ya se pueden probar en la web y que entrarán en la próxima versión para Windows y móvil.
 
+**Añadido (historia de Pavesa, capítulo XV: El Taller de los Muelles)**
+- Se baja por una trampilla del Garito de las Fichas al acabar el capítulo XIV de Pavesa. Abajo hay un taller viejo de colchones y de muelles, con la borra por el suelo.
+- Mecánica propia, los muelles: al caer sobre uno, Pavesa sale despedida, y cuanto más alto cae, más alto rebota; con un golpe hacia abajo al tocarlo, aún más. Los muelles de pared la lanzan de lado si embiste contra ellos. Un muelle flojo o lleno de borra no bota: tres golpes de lado se la quitan.
+- Siete zonas, cada una con su música: El Almacén de Borra, La Sala de los Botes, El Pasillo de los Resortes, El Pozo de la Caída, El Estante de la Colchonera, El Pasillo de la Carpa y La Carpa de la Trapecista.
+- Crin, la colchonera, tiene su misión: tres flores de borra que la niña pintora perdió saltando, en sitios a los que sólo se llega rebotando.
+- La Trapecista, jefa nueva. Se mece en un trapecio en lo alto de la Carpa, sobre tres muelles, y la aguja no la alcanza mientras se mece: hay que botar y darle dos veces seguidas para que pierda el agarre y caiga a la red, y en la red sí le entra. También da patadas de lado y se lanza en picado haciendo rebotar el suelo; en la segunda mitad tira vellones que ablandan los muelles y aros, y al final, «El triple salto mortal», tres picados seguidos.
+- Al vencerla, un montacargas sube de la Carpa al Almacén de Borra.
+
+**Añadido (historia de Tea, capítulo XV: El Lecho de Moldeo)**
+- Se baja por una grieta del fondo del Horno de la Martinete al acabar el capítulo XIV de Tea. Debajo de la fragua está el Lecho de Moldeo, donde se guardaba la arena buena y se hacían las formas.
+- Mecánica propia, la arena que se va: la arena suelta cae y resbala por los montones, y lo que cae encima de alguien, aplasta. Un golpe hacia abajo remueve la boca del Arenal y se escurre por el cuello con Tea encima, como un ascensor que se vacía. Las bolsas del techo de la Galería se sueltan al pasar por debajo, así que no hay que pararse. La arena prensada de la Chimenea aguanta de pie, pero si Tea se agarra a ella un rato, se desmorona.
+- Seis zonas, cada una con su música: La Grieta del Horno, El Arenal, La Galería del Derrumbe, La Chimenea de Arena (se sube saltando entre dos pilares de arena prensada, con la salida en lo alto sobre una pared de púas), El Paso del Lecho y El Lecho de Moldeo.
+- Arenisca, la moldeadora, tiene su misión: tres figuritas de arena prensada que la madre de Tea dejó en la arena; una cae del techo con una bolsa de la Galería.
+- La Moldera, jefa nueva. Su delantal de cuero para la aguja: hay que atraerla bajo una de las tres tolvas del Lecho y tirar de su cadena para enterrarla, y enterrada sí le entra. Tira terrones con la pala que dejan montones de arena, sacude el cedazo y cae una cortina de arena donde estás, y lanza un abanico de grava; en la segunda mitad levanta una polvareda si te pegas a ella, y al final, «La tormenta de arena», caen columnas de arena del techo donde marca el polvo, que aplastan… y que también la entierran a ella.
+- Al vencerla, un montacargas sube del Lecho a la Grieta del Horno.
+
+**Arreglado**
+- El anillo de luz que flotaba en el aire en el lado del Horno de la Martinete: ahora se apoya en el suelo, y el andamio del muro tiene sus tablones.
+
 **Añadido (historia de Pavesa, capítulo XIV: El Garito de las Fichas)**
 - Se baja por el desagüe de la Pila de la Pompera al acabar el capítulo XIII de Pavesa. Abajo hay un garito viejo de juego, con fichas de dominó del tamaño de una puerta.
 - Mecánica propia, las fichas: un golpe de lado tumba una ficha de pie, y al caer tumba la siguiente, en cadena; tumbadas, hacen de puente sobre las púas. Un golpe hacia abajo sobre una ficha tumbada la levanta otra vez, por el lado que pisas, y una ficha de pie es una columna a la que subirse. Si algo firme le estorba al caer, se tambalea y no cae.

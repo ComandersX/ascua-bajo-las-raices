@@ -15,6 +15,10 @@ Las versiones para descargar están en [Releases](https://github.com/ComandersX/
 
 Cambios que ya se pueden probar en la web y que entrarán en la próxima versión para Windows y móvil.
 
+## 1.24.0 · El Resuello — 23-12-2026
+
+> Si tienes la 1.23.0 en Windows, el botón Actualizar descarga el instalador completo, porque las voces nuevas sólo viajan en él. Esta versión sale para Windows y la web; la app de Android sigue en la 1.23.0.
+
 **Cambiado (la imagen brilla más)**
 - Resplandor nuevo: las llamas, los faroles, las hogueras y las chispas sueltan un halo suave alrededor, sin que la niebla ni la roca se vuelvan grises.
 - Las chispas que brillan llevan su propio halo, y los golpes, las roturas y las ascuas grandes sueltan un destello en cruz que dura un instante.

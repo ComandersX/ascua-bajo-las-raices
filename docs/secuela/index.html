@@ -13726,6 +13726,79 @@ function pjBocadillo(q){const D=pjDice,x=q.x+q.w/2;
     ctx.strokeStyle=D.sombra?'rgba(150,140,200,.35)':'rgba(255,190,120,.25)';ctx.lineWidth=1;ctx.beginPath();ctx.roundRect(bx,by,w,h,8);ctx.stroke();
     ctx.fillStyle=D.sombra?PJ_SOMBRA:PJ_COL[chId]||'#ecdfc8';ctx.textAlign='center';ctx.textBaseline='alphabetic';
     L.forEach((l,i)=>ctx.fillText(l,x,by+18+i*16));ctx.restore()})}
+/* ---------- postprocesado ligero: resplandor, chispas con halo, destellos y estelas de luz ----------
+   Todo se hace con lienzos pequeños y drawImage (lo acelera la tarjeta gráfica), sin filtros ni leer píxeles:
+   · el resplandor (bloom): la imagen se reduce a un cuarto, se queda sólo con lo claro (multiplicándola por sí misma:
+     lo oscuro casi desaparece y lo brillante se queda) y se difumina reduciéndola dos veces más. Las tres capas se
+     suman encima con «screen», así las luces, las llamas y las chispas sueltan un halo suave sin quemar la imagen.
+   · las chispas que brillan llevan un halo redondo además del punto.
+   · los estallidos grandes (golpes, ascuas, roturas) sueltan un destello en cruz que dura un instante.
+   · las luces fuertes (faroles, hogueras) dejan una estela horizontal muy tenue, como en una lente.
+   La calidad baja sola: si el equipo ya ha tenido que bajar la nitidez (rsTope), el resplandor usa una sola capa, y
+   si va muy justo, se apaga. En el móvil, una sola capa y más pequeña. */
+const PP={a:null,b:null,c:null,d:null,fl:[],ms:0,off:false};
+// ?sinbrillo en la dirección lo apaga (para comparar)
+try{PP.off=/[?&]sinbrillo/.test(location.search)}catch(e){motorFallo(e)}
+function ppLienzo(c,w,h){if(!c){c=document.createElement('canvas');c._g=c.getContext('2d')}if(c.width!==w||c.height!==h){c.width=w;c.height=h}return c}
+// cuánto se puede gastar: 2 = completo, 1 = una capa, 0 = nada
+// el umbral: lo que esté por debajo de un 52 % de luz no brilla
+const PP_UMBRAL='rgb(122,122,122)';
+function ppNivel(){if(PP.off)return 0;if(typeof rsTope!=='number')return 2;if(MOVIL)return rsTope>=1.5?1:0;return rsTope>=1.75?2:rsTope>=1.25?1:0}
+function ppResplandor(){
+  const nv=ppNivel();if(!nv)return;
+  const w=cv.width,h=cv.height,div=MOVIL?6:4,bw=Math.max(32,Math.round(VW/div)),bh=Math.max(18,Math.round(VH/div));
+  const A=PP.a=ppLienzo(PP.a,bw,bh),B=PP.b=ppLienzo(PP.b,bw,bh),ga=A._g,gb=B._g;
+  ga.imageSmoothingEnabled=gb.imageSmoothingEnabled=true;try{ga.imageSmoothingQuality='high'}catch(e){motorFallo(e)}
+  // reducir y quedarse con lo claro: «color-burn» con un gris corta lo que está por debajo de un umbral (la niebla, la
+  // roca, el fondo quedan en negro) y estira lo de encima; luego se eleva al cuadrado para que sólo quede lo que brilla
+  ga.globalCompositeOperation='copy';ga.globalAlpha=1;ga.drawImage(cv,0,0,w,h,0,0,bw,bh);
+  ga.globalCompositeOperation='color-burn';ga.fillStyle=PP_UMBRAL;ga.fillRect(0,0,bw,bh);
+  gb.globalCompositeOperation='copy';gb.drawImage(A,0,0);
+  ga.globalCompositeOperation='multiply';ga.drawImage(B,0,0);ga.globalCompositeOperation='source-over';
+  ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.imageSmoothingEnabled=true;try{ctx.imageSmoothingQuality='high'}catch(e){motorFallo(e)}
+  ctx.globalCompositeOperation='screen';
+  if(nv>=2){// dos capas más anchas, para el halo grande
+    const cw=Math.max(16,bw>>1),ch=Math.max(9,bh>>1),dw=Math.max(8,bw>>2),dh=Math.max(5,bh>>2);
+    const C=PP.c=ppLienzo(PP.c,cw,ch),D=PP.d=ppLienzo(PP.d,dw,dh);C._g.imageSmoothingEnabled=D._g.imageSmoothingEnabled=true;
+    C._g.globalCompositeOperation='copy';C._g.drawImage(A,0,0,cw,ch);D._g.globalCompositeOperation='copy';D._g.drawImage(C,0,0,dw,dh);
+    ctx.globalAlpha=.55;ctx.drawImage(D,0,0,w,h);ctx.globalAlpha=.45;ctx.drawImage(C,0,0,w,h);ctx.globalAlpha=.3;ctx.drawImage(A,0,0,w,h)}
+  else{ctx.globalAlpha=MOVIL?.5:.55;ctx.drawImage(A,0,0,w,h)}
+  ctx.restore()}
+
+// las chispas que brillan: además del punto, un halo redondo de su color (sólo las que se ven, y como mucho 260)
+{const f0=drawParts;drawParts=function(add){const r=f0.apply(this,arguments);if(!add||!ppNivel())return r;
+  try{ctx.globalCompositeOperation='lighter';let n=0;const x0=cam.x-20,x1=cam.x+VW+20,y0=cam.y-20,y1=cam.y+VH+20;
+    for(const q of parts){if(!q.add||q.streak||q.forma)continue;if(q.x<x0||q.x>x1||q.y<y0||q.y>y1)continue;if(++n>260)break;
+      const a=Math.max(0,Math.min(1,q.life/q.max*1.4));if(a<.05)continue;const c=PP_COL(q.col);if(!c)continue;glow(q.x,q.y,q.s*2.6+2,c,.32*a)}}
+  catch(e){motorFallo(e,'postpro chispas')}finally{ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over'}return r}}
+// el color de una chispa, de '#rrggbb' o 'rgb…' a [r,g,b] (se guarda: hay pocos colores distintos)
+const PP_CC=new Map();
+function PP_COL(s){if(typeof s!=='string')return Array.isArray(s)?s:null;let c=PP_CC.get(s);if(c!==undefined)return c;
+  c=null;try{if(s[0]==='#'&&(s.length===7||s.length===4))c=h2r(s);else{const m=s.match(/rgba?\(\s*([\d.]+)[,\s]+([\d.]+)[,\s]+([\d.]+)/);if(m)c=[+m[1],+m[2],+m[3]]}}catch(e){motorFallo(e)}
+  if(PP_CC.size<400)PP_CC.set(s,c);return c}
+
+// los destellos en cruz de los estallidos grandes
+{const f0=burst;burst=function(x,y,col,n,sp,g,add){const r=f0.apply(this,arguments);
+  try{if((n|0)>=10&&add!==0&&!PP.off&&PP.fl.length<24&&x>cam.x-60&&x<cam.x+VW+60&&y>cam.y-60&&y<cam.y+VH+60){const c=PP_COL(col);if(c)PP.fl.push({x,y,c,t:0,d:.16+Math.min(.1,n*.003),s:Math.min(40,14+n*.9),a:Math.random()*.6-.3})}}catch(e){motorFallo(e)}
+  return r}}
+alPaso('postpro#destellos',function(dt){if(!PP.fl.length)return;for(const F of PP.fl)F.t+=dt;PP.fl=PP.fl.filter(F=>F.t<F.d)});
+function ppDestello(F){const u=F.t/F.d,a=(u<.15?u/.15:1-(u-.15)/.85),L=F.s*(.55+.45*u),th=Math.max(.8,2.2*(1-u));
+  ctx.save();ctx.translate(F.x,F.y);ctx.rotate(F.a);
+  for(let k=0;k<2;k++){const g=ctx.createLinearGradient(-L,0,L,0);g.addColorStop(0,'rgba(255,255,255,0)');g.addColorStop(.5,`rgba(255,248,235,${.7*a})`);g.addColorStop(1,'rgba(255,255,255,0)');
+    ctx.fillStyle=g;ctx.fillRect(-L,-th/2,L*2,th);ctx.rotate(Math.PI/2)}
+  ctx.restore();glow(F.x,F.y,F.s*.55,F.c,.55*a)}
+enCapa('brillos','postpro-destellos',()=>{if(!PP.fl.length)return;ctx.globalCompositeOperation='lighter';for(const F of PP.fl)ppDestello(F)});
+
+// la estela de las luces fuertes: una raya horizontal tenue de su color (como el reflejo en una lente)
+function ppEstelas(){if(ppNivel()<2||!frameLights.length)return;let n=0;ctx.save();ctx.globalCompositeOperation='lighter';
+  for(const[x,y,r,i,c]of frameLights){if(r<200||i<.7||!c)continue;if(++n>6)break;const sx=x-cam.x,sy=y-cam.y,L=r*.8,col=typeof c==='string'?h2r(c):c,a=.045*i*(1+.15*Math.sin(time*7+x));
+    const g=ctx.createLinearGradient(sx-L,0,sx+L,0);g.addColorStop(0,rgba(col,0));g.addColorStop(.5,rgba(col,a));g.addColorStop(1,rgba(col,0));ctx.fillStyle=g;ctx.fillRect(sx-L,sy-1,L*2,2)}
+  ctx.restore()}
+{const f0=lighting;lighting=function(){const r=f0.apply(this,arguments);try{ppEstelas()}catch(e){motorFallo(e,'postpro estelas')}return r}}
+
+// el resplandor va al final de lo del mundo: después del zoom de la cámara y antes de la viñeta y el marcador
+{const f0=camPost;camPost=function(){const r=f0.apply(this,arguments);if(state==='story')return r;
+  const t=MOT.on?performance.now():0;try{ppResplandor()}catch(e){motorFallo(e,'postpro resplandor')}if(MOT.on)PP.ms=PP.ms*.9+(performance.now()-t)*.1;return r}}
 /* ---------- cada prenda tiene su forma, no solo su color ----------
    Capas: un detalle propio encima (estrellas, musgo, goterones de cera, carámbanos, alas de polilla, lenguas de
    fuego…), que se adapta a la figura de cada llama. Llamas: su propio tamaño y silueta, y algunas con adornos

@@ -15,6 +15,12 @@ Las versiones para descargar están en [Releases](https://github.com/ComandersX/
 
 Cambios que ya se pueden probar en la web y que entrarán en la próxima versión para Windows y móvil.
 
+**Cambiado (la imagen brilla más)**
+- Resplandor nuevo: las llamas, los faroles, las hogueras y las chispas sueltan un halo suave alrededor, sin que la niebla ni la roca se vuelvan grises.
+- Las chispas que brillan llevan su propio halo, y los golpes, las roturas y las ascuas grandes sueltan un destello en cruz que dura un instante.
+- Los faroles y las hogueras dejan una raya de luz muy tenue, como el reflejo en una lente.
+- Es ligero: en Full HD cuesta menos de medio milisegundo por fotograma. Si el equipo va justo, baja solo a una capa y, si hace falta, se apaga; en el móvil usa una capa más pequeña. Para comparar, se puede apagar añadiendo `?sinbrillo` a la dirección.
+
 **Añadido (historia de Pavesa, capítulo XIII: El Pompero)**
 - Se baja por la puerta tapiada del Zaguán, con la llave negra, al acabar el capítulo XII de Pavesa. Abajo hay un lavadero viejo donde todo flota en pompas de jabón.
 - Mecánica propia, las pompas: los pomperos soplan pompas que suben solas, y las corrientes de aire las llevan de lado. Una pompa se pisa, pero al rato de tenerte encima revienta. Con la aguja se empujan, se suben o se revientan (golpeando hacia abajo, con bote). Dos pompas que se tocan se juntan en una gorda: sube más despacio y no se revienta por mucho que la pises. El techo y las espinas las revientan.

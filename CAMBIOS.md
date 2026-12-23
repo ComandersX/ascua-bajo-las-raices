@@ -15,6 +15,25 @@ Las versiones para descargar están en [Releases](https://github.com/ComandersX/
 
 Cambios que ya se pueden probar en la web y que entrarán en la próxima versión para Windows y móvil.
 
+**Añadido (historia de Pavesa, capítulo XIII: El Pompero)**
+- Se baja por la puerta tapiada del Zaguán, con la llave negra, al acabar el capítulo XII de Pavesa. Abajo hay un lavadero viejo donde todo flota en pompas de jabón.
+- Mecánica propia, las pompas: los pomperos soplan pompas que suben solas, y las corrientes de aire las llevan de lado. Una pompa se pisa, pero al rato de tenerte encima revienta. Con la aguja se empujan, se suben o se revientan (golpeando hacia abajo, con bote). Dos pompas que se tocan se juntan en una gorda: sube más despacio y no se revienta por mucho que la pises. El techo y las espinas las revientan.
+- Seis zonas, cada una con su música: El Lavadero, El Tendedero, El Sótano de las Tinas, La Chimenea de las Pompas, El Desagüe y La Pila de la Pompera.
+- Jabonina, la lavandera, tiene su misión: tres pompas doradas con la voz de Centella, cada una en un sitio al que sólo se llega en pompa.
+- La Pompera, jefa nueva. Flota dentro de una pompa enorme y la aguja le resbala. Sus pompitas te buscan y, si te tocan, te encierran y subes hacia los alfileres del techo hasta que revientas la tuya de un golpe. Golpeadas hacia ella, se juntan con su pompa hasta tensarla: entonces un golpe la revienta y cae empapada al suelo, donde sí le entra la aguja. También barre el suelo con una lámina de jabón y, en la segunda mitad, echa espuma con la pipa y llama al remojón. Al final, «La pompa madre»: una pompa gigante que empuja, sube y revienta en una lluvia de jabón.
+- Al vencerla, un montacargas sube de la Pila al Lavadero.
+
+**Añadido (historia de Tea, capítulo XIII: El Resuello)**
+- Se baja por el suelo tibio del ovillo de la Torcedora, siguiendo la raíz de Pira, al acabar el capítulo XII de Tea. Abajo, la tierra respira.
+- Mecánica propia, las bocas del resuello: cada boca echa una columna de aire caliente que te sube y te deja flotando arriba. Las bocas de una misma veta se reparten un mismo aliento: si tapas unas, las que quedan soplan más alto (a veces tanto que te estampan contra las púas del techo). Las piedras pómez tapan bocas: la aguja las empuja, y la que pasa por encima de una boca se encaja. Otro golpe la saca. Si una piedra se cae donde no debe, vuelve sola a su sitio.
+- Seis zonas, cada una con su música: El Rellano Tibio, Las Bocas Gemelas, El Pozo del Resuello, La Sala de los Tapones, La Galería Tibia y El Fogón de la Tapadera.
+- Pómez, la que tapaba bocas, tiene su misión: tres brasas de la raíz de Pira, cada una en un sitio al que sólo se llega con el aliento justo.
+- La Tapadera, jefa nueva. Está sentada en la boca grande del fogón, con una tapa de hierro por sombrero, y la aguja le rebota. Si le tapas con piedras pómez tres de sus cuatro bocas pequeñas, el aliento entero sale por debajo de ella y la estampa contra el techo: cae aturdida y entonces le entra la aguja. Escupe pegotes de ceniza que dejan el suelo ardiendo, sorbe para sacar una piedra de su boca, pisa fuerte al volver (la onda corre por el suelo y salta una piedra) y, en la segunda mitad, hace que las bocas soplen aire que quema. Al final, «La olla»: el suelo se raja y salen chorros de aire ardiendo.
+- Al vencerla, un montacargas sube del Fogón al Rellano Tibio.
+
+**Arreglado (más textos que se pisaban)**
+- El globo de teclas de la práctica ya no sale encima del nombre de una técnica o de un remate: espera a que se vaya.
+
 **Cambiado (gráficos en Full HD)**
 - En el PC el juego se dibuja siempre al menos a 1920×1080, y en pantallas más grandes a su resolución (hasta 3×). Antes, en la web se veía a 1200×675 aunque la pantalla fuera Full HD.
 - En la web el marco del juego ya no tiene tope de ancho: crece hasta llenar la ventana sin pasarse de alto, y en pantalla completa ocupa la pantalla entera.

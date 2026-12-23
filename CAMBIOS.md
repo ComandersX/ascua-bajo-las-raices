@@ -15,6 +15,15 @@ Las versiones para descargar están en [Releases](https://github.com/ComandersX/
 
 Cambios que ya se pueden probar en la web y que entrarán en la próxima versión para Windows y móvil.
 
+**Cambiado (gráficos en Full HD)**
+- En el PC el juego se dibuja siempre al menos a 1920×1080, y en pantallas más grandes a su resolución (hasta 3×). Antes, en la web se veía a 1200×675 aunque la pantalla fuera Full HD.
+- En la web el marco del juego ya no tiene tope de ancho: crece hasta llenar la ventana sin pasarse de alto, y en pantalla completa ocupa la pantalla entera.
+- Si el equipo no llega a mover tantos píxeles, la nitidez sigue bajando sola un poco para que vaya fluido.
+
+**Arreglado (textos que se pisaban)**
+- El globo de teclas de la práctica («moverte», «saltar»…) y el bocadillo de lo que dice la llama salían uno encima del otro. Ahora el bocadillo se pone por encima del globo.
+- «Guardado · Ranura N» se metía dentro del cuadro de los mensajes de abajo. Si hay un mensaje, el aviso sube debajo del minimapa.
+
 **Añadido (historia de Pavesa, capítulo XII: La Casa de las Puertas)**
 - Se baja por una puerta pintada en el suelo del Atril, al acabar el capítulo XI de Pavesa. Abajo hay una casa donde cada puerta lleva pintado un dibujo (sol, luna, estrella o flor), y la Cerrajera se mete por ellas como por su casa.
 - Mecánica propia, las puertas pintadas: una puerta sólo se abre si hay otra, y sólo una, con el mismo dibujo; con ↑ sales por su pareja. Un golpe de aguja al dibujo lo cambia por el siguiente. Las grabadas a fuego no se pueden cambiar, y las de pintura fresca vuelven a su dibujo a los pocos segundos.

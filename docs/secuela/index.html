@@ -162,7 +162,7 @@ const VW=960,VH=540,T=32,W=180,H=214,OCU_H0=110,MAZ_Y0=172;
 const MOVIL=matchMedia('(pointer:coarse)').matches;
 if(MOVIL)document.body.classList.add('movil');
 let RS=1,hiRes=true;try{if(localStorage.getItem('ascua-nitidez')==='0')hiRes=false}catch(e){motorFallo(e)}
-function fitCanvas(){const r=cv.getBoundingClientRect();let k=hiRes?Math.round(Math.min(rsMax(),Math.max(1,r.width*(devicePixelRatio||1)/VW))*4)/4:1;
+function fitCanvas(){const r=cv.getBoundingClientRect();let k=hiRes?Math.round(Math.min(rsMax(),Math.max(MOVIL?1:2,r.width*(devicePixelRatio||1)/VW))*4)/4:1;
   if(k!==RS){RS=k;cv.width=Math.round(VW*k);cv.height=Math.round(VH*k);if(typeof chunks!=='undefined'&&chunks.clear)chunks.clear()}}
 addEventListener('resize',()=>fitCanvas());
 const G=2000,JV=690,RUN=250,DASHV=720,MAXF=900;
@@ -3081,8 +3081,8 @@ function overlays(){
   if(forja&&paused&&!redInv()&&state==='play')drawForja();
   if(state==='setup'&&!wardOpen)drawSetup();
   if(mapOpen&&state==='play')drawMap();
-  if(saveT>0&&state==='play'&&!mapOpen){const a=Math.min(1,saveT,(2.4-saveT)*4);ctx.globalAlpha=a;ctx.globalCompositeOperation='lighter';glow(VW-46,VH-40,26,'#ffb45a',.4);ctx.globalCompositeOperation='source-over';
-    flame(ctx,VW-46,VH-30,.5,1);ctx.font='15px "Alegreya Sans",sans-serif';ctx.textAlign='right';ctx.fillStyle='#e0c89c';ctx.fillText(`Guardado · Ranura ${slot+1}`,VW-68,VH-34);ctx.globalAlpha=1}
+  if(saveT>0&&state==='play'&&!mapOpen){const a=Math.min(1,saveT,(2.4-saveT)*4);ctx.save();if(msg&&!talk)ctx.translate(0,212-(VH-34));ctx.globalAlpha=a;ctx.globalCompositeOperation='lighter';glow(VW-46,VH-40,26,'#ffb45a',.4);ctx.globalCompositeOperation='source-over';
+    flame(ctx,VW-46,VH-30,.5,1);ctx.font='15px "Alegreya Sans",sans-serif';ctx.textAlign='right';ctx.fillStyle='#e0c89c';ctx.fillText(`Guardado · Ranura ${slot+1}`,VW-68,VH-34);ctx.globalAlpha=1;ctx.restore()}
   if(state==='chapter'&&chapter)drawChapter();else if(chapter&&chapter.ov&&state==='play')drawEtapaOv();if(cerem)drawCerem();
   if(wardOpen)drawWard();
   if(state==='play'&&!paused&&!mapOpen&&!cronOpen&&!wardOpen&&!talk)drawGuide();
@@ -6592,9 +6592,13 @@ function cdnPractica(dt){if(!cdnPracticaOn()||state!=='play'||paused){cdnLecAct=
   if(L&&!talk){let ok=false;try{ok=L.ok()}catch(e){motorFallo(e)}if(ok){const n=(cdnDatos.l[L.id]||0)+1;cdnDatos.l[L.id]=n;cdnGuardar();cdnLecOk=.6;
     if(n>=L.n){try{flotar(cdnPx(),p.y-40,'¡Bien!','#ffd27a',18)}catch(e){motorFallo(e)}snd('chime')}else snd('blip',760+n*80)}}
   cdnPrev.hp=p.hp;cdnPrev.dive=p.dive>0}
+// dónde va el globo (su pico): por encima de los letreros del mundo que haya junto a la llama; el bocadillo de la llama lo mira para ponerse encima
+function cdnGloboY(){const x=cdnPx();let y=p.y-46;for(const q of prompts||[])if(Math.abs(q[0]-x)<110&&q[1]>y-90&&q[1]<y+60)y=Math.min(y,q[1]-34);return y}
+// se marca al dibujarlo de verdad (otras reglas lo callan con rótulos, avisos o charlas)
+let cdnGloboT=-9;function cdnGloboVisible(){return time-cdnGloboT<.15}
 function cdnDibPractica(){const L=cdnLecAct;if(!L||!cdnPracticaOn()||state!=='play'||paused||talk)return;let ah=true;try{ah=L.ahora?!!L.ahora():true}catch(e){motorFallo(e)}
   // por encima de los letreros del mundo («descansar», «hablar»…) que haya junto a la llama
-  const x=cdnPx();let y=p.y-46;for(const q of prompts||[])if(Math.abs(q[0]-x)<110&&q[1]>y-90&&q[1]<y+60)y=Math.min(y,q[1]-34);
+  const x=cdnPx(),y=cdnGloboY();cdnGloboT=time;
   const a=Math.min(1,cdnLecT*4),pu=ah?.5+.5*Math.sin(time*10):0;
   ctx.save();ctx.globalAlpha=a*(ah?1:.55);ctx.font='bold 15px "Alegreya Sans",sans-serif';
   const tac=typeof zpTactil==='function'&&zpTactil(),ws=L.k.map(k=>tac?30:Math.max(30,ctx.measureText(kn(k)).width+16)),wk=ws.reduce((s,w)=>s+w,0)+(L.k.length-1)*14;ctx.font='bold 13px "Alegreya Sans",sans-serif';
@@ -13343,6 +13347,16 @@ function mapaOcup(X,Y,s,seenAt){const r=Math.max(3,Math.min(7,s*.7)),o=[];
   for(const q of relics){if(q.got)continue;const tx=q.x/T,ty=q.y/T;if(!seenAt(tx,ty)&&!has.carto)continue;o.push([X(tx),Y(ty),r+2])}
   if(guideOn()&&typeof objective==='function'){const ob=objective();if(ob){const x=X(ob[1]+.5),y=Y(ob[2]);o.push([x,y,r*2]);o.push([x,y-r*1.6-10,30])}}
   return o}
+/* ---------- Full HD en la web ----------
+   En el navegador del PC el marco del juego tenía un tope de 1240 px de ancho, también en pantalla completa, y se
+   veía a 1200×675. Ahora el marco crece hasta llenar la ventana (sin pasarse de alto) y, en pantalla completa, la
+   pantalla entera. El lienzo se dibuja siempre al menos a 1920×1080 en el PC (fitCanvas, en comun/cambios.py).
+   El móvil y la app de escritorio ya tienen su propio tamaño. */
+(function(){try{if(MOVIL||window.Capacitor)return;const st=document.createElement('style');
+  st.textContent='main{max-width:calc((100vh - 30px)*16/9 + 32px)}'+
+    ':fullscreen body{background:#000;overflow:hidden}:fullscreen main{max-width:none;padding:0;height:100vh;display:flex;align-items:center;justify-content:center}'+
+    ':fullscreen .frame{width:min(100vw,calc(100vh*16/9));border:0;outline:0;box-shadow:none;border-radius:0}:fullscreen .keys{display:none}';
+  document.head.appendChild(st);rsSucio=true}catch(e){motorFallo(e)}})();
 /* ---------- aguante de los guardianes y parada con la aguja ----------
    Cada ataque y cada golpe que recibe un guardián le gasta aguante. Si se vacía, se queda agotado
    unos segundos: va mucho más lento y es el momento de castigarlo.
@@ -13695,6 +13709,8 @@ function pjBocadillo(q){const D=pjDice,x=q.x+q.w/2;
     const L=wrapText(D.txt,210).slice(0,3),w=Math.max(...L.map(l=>ctx.measureText(l).width))+20,h=L.length*16+10;
     // si hay un aviso de botón cerca (descansar, tienda…), el bocadillo sube por encima para no taparlo
     let y=q.y-34;for(const[px,py]of(typeof prompts!=='undefined'?prompts:[]))if(Math.abs(px-x)<w/2+110&&py<q.y+40&&py>q.y-260)y=Math.min(y,py-30);
+    // y si está el globo de teclas encima de la cabeza, el bocadillo va por encima de él
+    try{if(typeof cdnGloboVisible==='function'&&cdnGloboVisible()&&q===p)y=Math.min(y,cdnGloboY()-54-10)}catch(e){motorFallo(e)}
     const bx=x-w/2,by=y-h-(1-a)*6;
     ctx.fillStyle=D.sombra?'rgba(6,5,14,.72)':'rgba(8,6,4,.6)';ctx.beginPath();ctx.roundRect(bx,by,w,h,8);ctx.moveTo(x-5,by+h);ctx.lineTo(x,by+h+6);ctx.lineTo(x+5,by+h);ctx.fill();
     ctx.strokeStyle=D.sombra?'rgba(150,140,200,.35)':'rgba(255,190,120,.25)';ctx.lineWidth=1;ctx.beginPath();ctx.roundRect(bx,by,w,h,8);ctx.stroke();

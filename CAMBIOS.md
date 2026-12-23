@@ -15,6 +15,23 @@ Las versiones para descargar están en [Releases](https://github.com/ComandersX/
 
 Cambios que ya se pueden probar en la web y que entrarán en la próxima versión para Windows y móvil.
 
+**Añadido (historia de Pavesa, capítulo XIV: El Garito de las Fichas)**
+- Se baja por el desagüe de la Pila de la Pompera al acabar el capítulo XIII de Pavesa. Abajo hay un garito viejo de juego, con fichas de dominó del tamaño de una puerta.
+- Mecánica propia, las fichas: un golpe de lado tumba una ficha de pie, y al caer tumba la siguiente, en cadena; tumbadas, hacen de puente sobre las púas. Un golpe hacia abajo sobre una ficha tumbada la levanta otra vez, por el lado que pisas, y una ficha de pie es una columna a la que subirse. Si algo firme le estorba al caer, se tambalea y no cae.
+- Siete zonas, cada una con su música: La Trastienda, La Sala de las Fichas, El Pasillo de las Fichas, La Banca, La Escalera de Fichas, El Mostrador y El Pozo del Garito.
+- Blanca Doble, la que lo perdió todo, tiene su misión: tres fichas pintadas por Centella, cada una en un sitio al que sólo se llega subida a una ficha.
+- La Tahúra, jefa nueva. Está sentada en lo alto de una torre de fichas y la aguja no la alcanza. Las fichas que tira se quedan de pie en el Garito; tumba una que llegue a la torre y la torre se viene abajo con ella, que cae aturdida al suelo. También tira dados que botan y revientan en puntos, barre la mesa con la raqueta y, en la segunda mitad, lanza naipes; al final, «La casa gana»: una ola de fichas recorre el Garito.
+- Al vencerla, un montacargas sube del Garito a la Trastienda.
+
+**Añadido (historia de Tea, capítulo XIV: La Fragua Dormida)**
+- Se baja por una grieta junto a la boca grande del Fogón de la Tapadera al acabar el capítulo XIII de Tea. Lo que respiraba debajo era una fragua enorme, dormida.
+- Mecánica propia, los émbolos: barras de hierro que atraviesan paredes y suelos y asoman sólo por un lado. Un golpe de aguja en la punta que asoma las mete en la pared y las saca por el otro lado: lo que quitas en una sala aparece en la de al lado. Los del suelo se empujan desde abajo (golpe hacia arriba) o desde arriba (golpe hacia abajo).
+- Los martinetes de la fragua caen a su ritmo; uno que está en el suelo se atasca un rato con un golpe hacia abajo y sirve de escalón.
+- Seis zonas, cada una con su música: La Boca de la Fragua, La Carbonera, El Tiro (un pozo de paredes de púas que sólo se sube con la repisa de un émbolo), La Nave de los Émbolos, La Nave del Fuelle y El Horno de la Martinete.
+- Tenaza, la aprendiza de la fragua, tiene su misión: tres nudos de la raíz de Pira, templados a martillazos, en sitios a los que sólo se llega con los émbolos y los martinetes.
+- La Martinete, jefa nueva. Golpea a compás al otro lado de un muro de émbolos que parte el Horno en dos, y la aguja no pasa. Cuando golpea un émbolo, te sale por tu lado de golpe; si se lo devuelves mientras tiene el martillo bajado, le da de lleno. Tira de tus émbolos con la tenaza, hace saltar chispas del yunque y, en la segunda mitad, clava remaches que cruzan el muro; al final, «El martinete»: un martillo enorme cae del techo donde estés y la onda corre por el suelo.
+- Al vencerla, un montacargas sube del Horno a la Boca de la Fragua.
+
 ## 1.24.0 · El Resuello — 23-12-2026
 
 > Si tienes la 1.23.0 en Windows, el botón Actualizar descarga el instalador completo, porque las voces nuevas sólo viajan en él. Esta versión sale para Windows y la web; la app de Android sigue en la 1.23.0.

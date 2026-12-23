@@ -158,7 +158,7 @@ footer{color:#5d6a7c;font-size:14px;margin-top:18px}
 <script>
 {
 const cv=document.getElementById('c'),ctx=cv.getContext('2d',{alpha:false});
-const VW=960,VH=540,T=32,W=300,H=2006,OCU_H0=185,MAZ_Y0=1964;
+const VW=960,VH=540,T=32,W=300,H=2090,OCU_H0=185,MAZ_Y0=2048;
 const MOVIL=matchMedia('(pointer:coarse)').matches;
 if(MOVIL)document.body.classList.add('movil');
 let RS=1,hiRes=true;try{if(localStorage.getItem('ascua-nitidez')==='0')hiRes=false}catch(e){motorFallo(e)}
@@ -4924,7 +4924,15 @@ function avisoIconoEn(m,yT,ySub){
        rebota. Si le tapas con piedras pómez tres de sus cuatro bocas pequeñas, el aliento entero sale por debajo y la
        estampa contra el techo: cae aturdida. Los pegotes de ceniza que dejan el suelo ardiendo, el sorbo que saca una
        piedra, el pisotón que corre por el suelo y, en la segunda mitad, el resoplido que quema; al final, «La olla»:
-       el suelo se raja y salen chorros. */
+       el suelo se raja y salen chorros.
+     · la Tahúra (Pavesa XIV): una vela tahúr de cera morada sentada en lo alto de una torre de fichas de dominó; la
+       aguja no la alcanza. Las fichas que tira se quedan de pie; tumbada una que llegue a la torre, la torre se viene
+       abajo y ella cae aturdida. Los dados que botan y revientan en puntos, la raqueta que barre la mesa y, en la
+       segunda mitad, los naipes; al final, «La casa gana»: una ola de fichas recorre el Garito.
+     · la Martinete (Tea XIV): una vela de hierro y cera negra con un martillo enorme, al otro lado de un muro de
+       émbolos que parte el Horno; la aguja no pasa. Golpea un émbolo y te sale por tu lado; si se lo devuelves mientras
+       tiene el martillo bajado, le da de lleno. La tenaza que tira de los tuyos, las chispas del yunque y, en la segunda
+       mitad, los remaches que cruzan el muro; al final, «El martinete»: un martillo cae del techo y la onda corre. */
 const CAPS=[];
 const capEn=(C,z)=>C.zonas.some(q=>q[0]===z);
 const capZona=id=>{const C=CAPS.find(c=>c.id===id);return!!(C&&capEn(C,zone))};
@@ -30527,6 +30535,434 @@ function pmDibujar(b){ctx.save();const muerto=b.st==='muere';
 alaCamara('k_pavesa_13#3',function(){if(!(boss&&boss.alive&&boss.kind==='pompera'))return;
   const px=p.x+p.w/2,m=170;let cx=(px+boss.bx)/2-VW/2;cx=Math.max(px-VW+m,Math.min(px-m,cx));cam.x=Math.max((PMA.x0-1)*T,Math.min((PMA.x1+2)*T-VW,cx));
   cam.y=(PMA.techo-.6)*T});
+/* ---------- Historia de Pavesa · Capítulo XIV: El Garito de las Fichas ----------
+   Por el desagüe de la Pila de la Pompera se baja a un garito viejo, escondido debajo de la jabonería, donde las velas
+   mayores se jugaban la luz a las fichas. Ya no juega nadie: sólo quedan las fichas, de pie por todas partes, y la que
+   gana siempre, arriba de su torre.
+   La mecánica propia: las fichas.
+   · Una ficha de pie es alta como cuatro casillas. Un golpe de aguja la tumba hacia el lado del golpe, y tumbada queda
+     como un tablón de cuatro casillas: un puente sobre un foso, un escalón o una tapa.
+   · Al caer tira a la que tenga de pie a su alcance, y ésa a la siguiente: las cadenas tienden puentes enteros.
+   · Un golpe hacia abajo sobre una ficha tumbada la levanta, y se levanta por la punta que golpeas: así se puede ir
+     llevando una ficha de un sitio a otro, vuelta a vuelta.
+   En la Trastienda vive Blanca Doble, la que lo perdió todo. Abajo del todo, en el Garito, la Tahúra.
+   Región: x 2–147, filas 1968–2044 (franja de Pavesa, debajo de su capítulo XIII). */
+const PV14R={x0:2,x1:147,y0:1968,y1:2044};
+const pf14Es=()=>hiloCh==='pavesa';
+const pf14Llamas=()=>typeof jugadores==='function'?jugadores().filter(q=>q&&!q.down):[p];
+const pf14Aqui=q=>q&&q.y/T>1965&&q.y/T<2046&&q.x/T<149;
+const pf14Df=()=>Math.max(0,Math.min(2,typeof diff==='number'?diff:1));
+const pf14Spd=()=>{try{return D().spd||1}catch(e){return 1}};
+const pf14Vis=(x,y,w,h)=>x+w>cam.x-80&&x<cam.x+VW+80&&y+h>cam.y-80&&y<cam.y+VH+80;
+function pf14Aviso(k,t,s,d){if(dest.f[k])return;dest.f[k]=1;say(t,s,d||4.5)}
+function pf14Caja(l){if(!(l.atk>0))return null;const o=p;p=l;let hb=null;try{hb=atkBox()}catch(e){motorFallo(e)}finally{p=o}return hb}
+function pf14Danar(l,sx,ult){if(!l||l.inv>0)return false;golpeJ=l;if(boss&&boss.kind==='tahura')boss.ult=ult||'';return hurt(sx)}
+function pf14Pogo(l){const o=p;p=l;try{pogo()}catch(e){l.vy=-560}finally{p=o}}
+
+/* ---- las fichas: x (casilla de la base), y (fila de abajo), st: 's' de pie, 'r' tumbada a la derecha (x..x+3),
+   'l' tumbada a la izquierda (x-3..x) ---- */
+const PF_DEF=[
+  // la Sala de las Fichas: la cadena del foso (una en el borde, metida en el suelo, y tres en los postes); tumbadas quedan a ras de suelo
+  {x:37,y:1985,st:'s'},{x:41,y:1985,st:'s'},{x:45,y:1985,st:'s'},{x:49,y:1985,st:'s'},
+  // el Pasillo de las Fichas: tocan el techo; sólo pasa quien tumba la cadena
+  {x:69,y:1985,st:'s'},{x:73,y:1985,st:'s'},{x:77,y:1985,st:'s'},{x:81,y:1985,st:'s'},{x:85,y:1985,st:'s'},{x:89,y:1985,st:'s'},
+  // la Banca: la tapa del pozo y la ficha del estante alto
+  {x:111,y:1985,st:'r',tapa:1},{x:117,y:1984,st:'s'},
+  // la Escalera de Fichas: bajan en cascada, cada una dos filas más abajo
+  {x:104,y:2000,st:'s'},{x:100,y:2002,st:'s'},{x:96,y:2004,st:'s'},{x:92,y:2006,st:'s'},{x:88,y:2008,st:'s'},{x:84,y:2010,st:'s'},
+  // el Mostrador: la que hay que ir llevando hasta debajo del paso alto, y la de la tercera ficha pintada
+  {x:50,y:2009,st:'s'},{x:62,y:2009,st:'r'}];
+let PF=[],PF_OWN=new Map(),PF_T=0;
+const pfN=(i,j)=>j*W+i;
+function pfCeldas(F,st,x){st=st||F.st;x=x==null?F.x:x;const L=[];
+  if(st==='s')for(let j=F.y-3;j<=F.y;j++)L.push([x,j]);else if(st==='r')for(let i=x;i<=x+3;i++)L.push([i,F.y]);else for(let i=x-3;i<=x;i++)L.push([i,F.y]);return L}
+function pfCaja(F){const C=pfCeldas(F);let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const[i,j]of C){x0=Math.min(x0,i);y0=Math.min(y0,j);x1=Math.max(x1,i);y1=Math.max(y1,j)}
+  return{x:x0*T,y:y0*T,w:(x1-x0+1)*T,h:(y1-y0+1)*T}}
+function pfPoner(F,quieto){F.cel=[];for(const[i,j]of pfCeldas(F)){if(get(i,j)!==0)continue;capCelda(i,j,5);PF_OWN.set(pfN(i,j),F);F.cel.push(pfN(i,j))}
+  // lo que pille dentro, fuera
+  if(quieto||state!=='play')return;const c=pfCaja(F);for(const l of pf14Llamas()){if(!l||!ov(l,c))continue;let n=0;while(n<60&&!libreEn(l.x,l.y,l.w,l.h)){l.y-=4;n++}
+    if(!libreEn(l.x,l.y,l.w,l.h)){l.y+=n*4;for(const d of[1,-1,2,-2,3,-3]){const X=l.x+d*T*.9;if(libreEn(X,l.y,l.w,l.h)){l.x=X;break}}}else if(n){l.vy=Math.min(l.vy||0,0);l.onG=true}}}
+function pfQuitar(F){for(const n of F.cel||[]){if(PF_OWN.get(n)!==F)continue;PF_OWN.delete(n);capCelda(n%W,Math.floor(n/W),0)}F.cel=[]}
+// ¿cabe la ficha ahí? (aire, o sus propias casillas)
+const pfLibre=(F,i,j)=>get(i,j)===0||PF_OWN.get(pfN(i,j))===F;
+function pfLimpia(){for(const F of PF)pfQuitar(F);PF_OWN=new Map();
+  PF=PF_DEF.map((d,k)=>({id:k,x:d.x,y:d.y,st:d.st,o:d,an:null,tb:0,cel:[],pip:[(k*5+2)%7,(k*3+4)%7]}));for(const F of PF)pfPoner(F,1);
+  for(const l of pf14Llamas())if(l)l._pfA=0}
+alConstruir('k_pavesa_14#1',function(){try{PF_OWN=new Map();for(const F of PF)F.cel=[];pfLimpia()}catch(e){motorFallo(e)}});
+// tumbar: hacia dir (+1 derecha, -1 izquierda); si algo firme se lo impide, se tambalea y se queda
+function pfTumbar(F,dir,suave){if(F.st!=='s'||F.an)return false;
+  for(const[i,j]of pfCeldas(F,dir>0?'r':'l')){if(pfLibre(F,i,j))continue;const G=PF_OWN.get(pfN(i,j));if(G&&G.st==='s'&&!G.an)continue;
+    // en el Garito, las fichas de la Tahúra que ya están tumbadas salen despedidas
+    if(G&&F.jefe&&G.jefe&&G.st!=='s'&&!G.an){pfQuitar(G);G.fuera=1;continue}F.tb=.45;
+    if(pf14Vis(F.x*T-40,(F.y-4)*T,T+80,5*T))sfx(220,.12,'square',.02,160);return false}
+  pfQuitar(F);F.an={k:'cae',t:0,d:dir,dur:.38/(suave?1:1),trig:0};if(pf14Vis(F.x*T-60,(F.y-4)*T,T+120,5*T))sfx(320,.16,'triangle',.02,180);return true}
+// levantar: por la punta golpeada ('base' o la otra); hace falta sitio arriba y suelo firme debajo
+function pfLevantar(F,punta){if(F.st==='s'||F.an)return false;const nx=punta==='base'?F.x:(F.st==='r'?F.x+3:F.x-3);
+  let ok=solid(get(nx,F.y+1))&&!pfCeldas(F,'s',nx).some(([i,j])=>!pfLibre(F,i,j));
+  if(!ok){F.tb=.45;sfx(200,.12,'square',.02,150);if(F.o&&F.o.tapa&&punta!=='base')pf14Aviso('pf14_tapapunta','Por la otra punta','Esa punta cae sobre el pozo: no tiene dónde apoyarse. Prueba por la otra.',4.5);return false}
+  // la animación: se levanta girando sobre la punta donde se va a quedar de pie
+  pfQuitar(F);F.an={k:'alza',t:0,dur:.32,nx,de:F.st};sfx(480,.14,'triangle',.02,700);return true}
+function pfFinAnim(F){const A=F.an;F.an=null;
+  if(A.k==='cae'){F.st=A.d>0?'r':'l';pfPoner(F);if(pf14Vis(F.x*T-100,(F.y-2)*T,T*8,3*T)){sfx(110,.2,'square',.04,70);burst((F.x+A.d*2+.5)*T,(F.y+1)*T-4,'#e8dcc0',8,110);shake=Math.max(shake,2)}
+    if(typeof thFichaCae==='function')thFichaCae(F,A.d)}
+  else{F.x=A.nx;F.st='s';pfPoner(F);if(pf14Vis(F.x*T-60,(F.y-4)*T,T+120,5*T))sfx(160,.12,'square',.03,90)}}
+function pfPaso14(dt){const L=pf14Llamas();PF_T+=dt;
+  for(const F of PF){F.tb=Math.max(0,F.tb-dt);if(F.vida!=null&&F.st!=='s'&&!F.an){F.vida-=dt;if(F.vida<=0)F.fuera=1}
+    const A=F.an;if(!A)continue;A.t+=dt;
+    // a medio caer, tira a las que tenga a su alcance (hasta cuatro casillas, una o dos filas arriba o abajo)
+    if(A.k==='cae'&&!A.trig&&A.t>=A.dur*.55){A.trig=1;for(const G of PF){if(G===F||G.st!=='s'||G.an)continue;const d=(G.x-F.x)*A.d;if(d>=1&&d<=4&&Math.abs(G.y-F.y)<=2)pfTumbar(G,A.d)}}
+    if(A.t>=A.dur)pfFinAnim(F)}
+  if(PF.some(F=>F.fuera)){for(const F of PF)if(F.fuera){pfQuitar(F);if(pf14Vis(F.x*T-60,(F.y-4)*T,T*6,5*T))burst((F.x+.5)*T,(F.y+.5)*T,'#e8dcc0',8,90)}PF=PF.filter(F=>!F.fuera)}
+  // los golpes de aguja
+  for(const l of L){const hb=pf14Caja(l);if(!hb){l._pfA=0;continue}if(l._pfA)continue;
+    for(const F of PF){if(F.an)continue;const c=pfCaja(F);if(!ov(hb,c))continue;l._pfA=1;
+      if(l.adir==='d'){pf14Pogo(l);if(F.st!=='s'){const cx=hb.x+hb.w/2,mid=(F.st==='r'?F.x+2:F.x-1)*T,base=F.st==='r'?cx<mid:cx>mid;
+          if(pfLevantar(F,base?'base':'punta')&&l===p)pf14Aviso('pf14_alza','La ficha se levanta','Un golpe hacia abajo levanta la ficha tumbada, y se queda de pie en la punta que golpeas.',5.5)}}
+      else if(l.adir==='u'){sfx(900,.06,'square',.012,700)}
+      else if(F.st==='s'){if(pfTumbar(F,l.face)&&l===p)pf14Aviso('pf14_tumba','Las fichas','La aguja tumba la ficha hacia el lado del golpe. Al caer tira a la que tenga a su alcance, y tumbada sirve de puente.',5.5)}
+      else sfx(700,.06,'square',.015,500);
+      break}}
+  // las fichas pintadas de Centella (misión de Blanca)
+  for(const K of PF_PIN){if(dest.f['pf14_p'+K.k]||!dest.f.pf14_bla)continue;const c={x:K.x*T-14,y:K.y*T-16,w:28,h:32};
+    for(const l of L){const hb=pf14Caja(l);if((hb&&ov(hb,c))||ov(l,c)){dest.f['pf14_p'+K.k]=1;snd('item');burst(K.x*T,K.y*T,'#ffd870',22,200);
+      say('Una ficha pintada',pfPinN()>=3?'Las tres. Blanca las está esperando.':PF_PIN_DICE[K.k-1],5);break}}}}
+alPaso('k_pavesa_14#2',function(dt){try{if(state==='play'&&!paused&&(pf14Aqui(p)||(boss&&boss.kind==='tahura')))pfPaso14(dt)}catch(e){if(!window._pf14e){window._pf14e=1;console.error(e)}}});
+// las fichas pintadas: Centella pagó con ellas para pasar; la Tahúra las escondió por el garito
+const PF_PIN=[{k:1,x:122.5,y:1974.4},{k:2,x:45.5,y:1973.6},{k:3,x:77.5,y:2000.4}];
+const PF_PIN_DICE=['Por detrás, con letra de niña: «Una puerta para pasar. Pintada con lo que me quedaba de mecha».',
+  'Por detrás: «Ella dice que la casa siempre gana. Pero yo no he venido a ganar, he venido a bajar».',
+  'Por detrás: «Pavesa: si las juntas todas, sale una puerta. Ábrela tú, que yo ya he pasado».'];
+const pfPinN=()=>PF_PIN.filter(K=>dest.f['pf14_p'+K.k]).length;
+
+/* ---- el dibujo: las fichas (de marfil viejo, con sus puntos), de pie, tumbadas y a medio caer ---- */
+const PF_PUNTOS=[[],[[.5,.5]],[[.25,.25],[.75,.75]],[[.25,.25],[.5,.5],[.75,.75]],[[.25,.25],[.75,.25],[.25,.75],[.75,.75]],[[.25,.25],[.75,.25],[.5,.5],[.25,.75],[.75,.75]],[[.25,.2],[.75,.2],[.25,.5],[.75,.5],[.25,.8],[.75,.8]]];
+// una ficha en vertical con su esquina de arriba a la izquierda en (0,0): T de ancho, 4T de alto
+function pfCuerpo(F,jefe){const w=T,h=4*T,g=ctx.createLinearGradient(0,0,w,0);
+  g.addColorStop(0,jefe?'#2a1c26':'#cfc2a4');g.addColorStop(.45,jefe?'#4a3444':'#f2e8d0');g.addColorStop(1,jefe?'#20141c':'#b4a688');ctx.fillStyle=g;
+  ctx.beginPath();ctx.roundRect(1,1,w-2,h-2,6);ctx.fill();ctx.strokeStyle=jefe?'#d8a8e0':'#4a3e30';ctx.lineWidth=1.5;ctx.stroke();
+  ctx.fillStyle=jefe?'rgba(230,180,240,.8)':'#3a3028';ctx.fillRect(5,h/2-1,w-10,2);
+  for(let m=0;m<2;m++){const n=F.pip[m],oy=m?h/2:0;for(const[a,b]of PF_PUNTOS[n]){ctx.beginPath();ctx.arc(5+a*(w-10),oy+8+b*(h/2-16),2.6,0,TAU);ctx.fill()}}
+  ctx.fillStyle='rgba(255,255,255,.18)';ctx.fillRect(4,4,3,h-8)}
+function pfDibFicha(F){const c=pfCaja(F);if(!pf14Vis(c.x-4*T,c.y-4*T,c.w+8*T,c.h+8*T))return;const A=F.an,jefe=!!F.jefe;ctx.save();
+  let ang=0,px,py;
+  if(A&&A.k==='cae'){const u=Math.min(1,A.t/A.dur),e=u*u;ang=A.d*e*Math.PI/2;px=(A.d>0?F.x+1:F.x)*T-A.d*e*T;py=(F.y+1)*T;
+    ctx.translate(px,py);ctx.rotate(ang);ctx.translate(A.d>0?-T:0,-4*T)}
+  else if(A&&A.k==='alza'){const u=Math.min(1,A.t/A.dur),e=1-(1-u)*(1-u),dd=A.de==='r'?(A.nx===F.x?1:-1):(A.nx===F.x?-1:1);// dd: hacia dónde estaba tumbada vista desde la base nueva
+    ang=dd*(1-e)*Math.PI/2;px=(dd>0?A.nx+1:A.nx)*T-dd*(1-e)*T;py=(F.y+1)*T;ctx.translate(px,py);ctx.rotate(ang);ctx.translate(dd>0?-T:0,-4*T)}
+  else if(F.st==='s'){const tb=F.tb>0?Math.sin(F.tb*40)*.05:0;ctx.translate(F.x*T+T/2,(F.y+1)*T);ctx.rotate(tb);ctx.translate(-T/2,-4*T)}
+  else{const x0=F.st==='r'?F.x:F.x-3,tb=F.tb>0?Math.sin(F.tb*40)*2:0;ctx.translate(x0*T,F.y*T+T+tb);ctx.rotate(-Math.PI/2)}
+  // la sombra y el cuerpo
+  pfCuerpo(F,jefe);ctx.restore();
+  if(jefe&&F.st==='s'&&!A){ctx.save();ctx.globalCompositeOperation='lighter';glow(F.x*T+T/2,(F.y-1.5)*T,26,'#c070e0',.12+.05*Math.sin(PF_T*4+F.id));ctx.restore()}}
+function pfDibujar14(){ctx.save();for(const F of PF)pfDibFicha(F);
+  for(const K of PF_PIN){if(dest.f['pf14_p'+K.k]||!dest.f.pf14_bla)continue;const X=K.x*T,Y=K.y*T+Math.sin(PF_T*2+K.k)*2;if(!pf14Vis(X-20,Y-30,40,60))continue;
+    ctx.save();ctx.globalCompositeOperation='lighter';glow(X,Y,24,'#ffd060',.3+.12*Math.sin(PF_T*2.5+K.k));ctx.restore();ctx.save();ctx.translate(X,Y);ctx.rotate(Math.sin(PF_T*1.5+K.k)*.15);
+    ctx.fillStyle='#f4ead4';ctx.beginPath();ctx.roundRect(-7,-14,14,28,3);ctx.fill();ctx.strokeStyle='#5a4030';ctx.lineWidth=1;ctx.stroke();
+    // pintada: una puerta pequeña de colores, como las de Centella
+    ctx.fillStyle=['#e86a5a','#6aa8e8','#e8c85a'][K.k-1];ctx.beginPath();ctx.roundRect(-4,-10,8,12,[4,4,0,0]);ctx.fill();ctx.fillStyle='#3a2a20';ctx.fillRect(1.5,-4,1.5,1.5);
+    ctx.fillRect(-5,3,10,1.2);ctx.beginPath();ctx.arc(0,8,1.8,0,TAU);ctx.fill();ctx.restore()}
+  ctx.restore()}
+enCapa('escenario','pavesa14',()=>{if(cam.y/T>1955&&cam.x/T<150)pfDibujar14()});
+// el garito: naipes clavados en la roca y lámparas de tapete
+function pfDeco14(){if(!pf14Vis(0,1966*T,150*T,80*T))return;ctx.save();
+  for(const[x,y,a,c]of[[13,1974,.2,'#c84040'],[33,1976,-.3,'#2a2a2a'],[58,1975,.15,'#c84040'],[104,1979,-.2,'#2a2a2a'],[70,2001,.25,'#c84040'],[40,2031,-.15,'#2a2a2a'],[12,2032,.3,'#c84040']]){
+    const X=x*T,Y=y*T;if(!pf14Vis(X-20,Y-20,40,40))continue;ctx.save();ctx.translate(X,Y);ctx.rotate(a);ctx.fillStyle='#ece4d0';ctx.beginPath();ctx.roundRect(-9,-13,18,26,2);ctx.fill();
+    ctx.strokeStyle='rgba(60,40,30,.6)';ctx.lineWidth=1;ctx.stroke();ctx.fillStyle=c;ctx.font='bold 10px serif';ctx.textAlign='center';ctx.fillText(['♥','♠','♦','♣'][(x+y)%4],0,4);ctx.restore()}
+  for(const[x,y]of[[18,1969],[47,1970],[112,1976],[60,1998],[26,2028]]){const X=x*T,Y=y*T;if(!pf14Vis(X-40,Y-10,80,80))continue;
+    ctx.strokeStyle='#3a2c20';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(X,Y);ctx.lineTo(X,Y+28);ctx.stroke();ctx.fillStyle='#1e4a30';ctx.beginPath();ctx.moveTo(X-14,Y+40);ctx.lineTo(X-7,Y+28);ctx.lineTo(X+7,Y+28);ctx.lineTo(X+14,Y+40);ctx.closePath();ctx.fill();
+    ctx.save();ctx.globalCompositeOperation='lighter';glow(X,Y+44,40,'#ffd890',.18+.03*Math.sin(PF_T*3+x));ctx.restore()}
+  ctx.restore()}
+enCapa('escenario','pavesa14d',()=>{if(cam.y/T>1955&&cam.x/T<150)pfDeco14()});
+
+capitulo({
+  id:'pv14',nivel:3.75,H0:2048,
+  tallar(){
+    // la Trastienda (donde se llega), con el techo desigual
+    rect(4,1971,25,8,0);rect(8,1970,9,1,0);rect(19,1969,6,2,0);
+    // la Sala de las Fichas: el escalón de bajada, el foso de espinas con sus postes y el hueco alto de la segunda ficha pintada
+    rect(29,1972,36,13,0);rect(29,1982,3,3,1);rect(36,1970,10,2,0);rect(52,1971,8,1,0);rect(43,1969,5,3,0);
+    rect(38,1985,15,5,0);for(let x=38;x<=52;x++)set(x,1989,2);for(const x of[41,45,49])rect(x,1986,1,4,1);set(37,1985,0);
+    // el Pasillo de las Fichas: bajo, con su foso largo de espinas y sus postes
+    rect(65,1982,36,3,0);rect(70,1985,23,5,0);for(let x=70;x<=92;x++)set(x,1989,2);for(const x of[73,77,81,85,89])rect(x,1986,1,4,1);set(69,1985,0);
+    // la Banca: la tapa del pozo, el pozo que baja y el estante alto de la primera ficha pintada
+    rect(101,1976,24,9,0);rect(116,1970,9,6,0);rect(120,1975,5,1,1);rect(111,1985,4,1,0);rect(112,1986,3,9,0);rect(104,1973,8,3,0);
+    // la Escalera de Fichas: el rellano donde cae el pozo, los tramos que bajan hacia el poniente (cada uno, con su poste) y el foso de debajo
+    rect(105,1995,19,5,0);
+    for(let i=0;i<6;i++){const bx=104-4*i,by=2000+2*i;rect(bx-3,by-3,4,3,0);set(bx,by,0);rect(bx-3,by,3,2011-by,0);for(let x=bx-3;x<bx;x++)set(x,2011,2)}
+    // el Mostrador: la sala grande, el estante alto del este y el paso alto del poniente, que sigue por el pozo del Garito
+    rect(36,1998,45,12,0);rect(60,2005,21,5,0);rect(74,2001,6,1,1);rect(40,1996,30,2,0);
+    rect(26,1998,10,3,0);rect(26,2001,3,20,0);rect(26,2021,27,4,0);rect(50,2025,4,9,0);
+    // el Garito de la Tahúra y su antesala
+    rect(6,2028,41,14,0);rect(47,2036,10,6,0);rect(49,2032,8,4,0);rect(12,2026,8,2,0);rect(30,2026,10,2,0);rect(6,2041,2,1,1);rect(45,2041,2,1,1)},
+  zonas:[['La Trastienda',3,1967,26,13,'pf14tra'],['La Sala de las Fichas',29,1967,36,23,'pf14sal'],['El Pasillo de las Fichas',65,1979,36,11,'pf14pas'],
+    ['La Banca',101,1967,25,19,'pf14ban'],['La Escalera de Fichas',80,1993,45,20,'pf14esc'],['El Mostrador',24,1994,57,8,'pf14mos'],['El Mostrador',36,2002,45,9,'pf14mos'],
+    ['El Pozo del Garito',24,2002,12,24,'pf14poz'],['El Pozo del Garito',36,2011,22,15,'pf14poz'],['El Garito de la Tahúra',4,2026,54,18,'pf14gar']],
+  temas:{
+    pf14tra:{pal:{skyT:'#1a2218',skyB:'#060805',far:'#182016',mid:'#111710',near:'#0b0f0a',fog:'#e8e0c4',ray:'#fff8e4',dark:'#030402',moss:'#b8b088',rim:'#4a4a30',acc:'#ffe0a0'},
+      musica:{root:57,sc:'dor',bpm:72,ch:[[0,2,4],[3,5,7],[4,6,8],[0,2,4]],mel:'box',den:.09,bass:'walk',pad:.11,echo:1},base:'pozo',fam:'cera'},
+    pf14sal:{pal:{skyT:'#18241a',skyB:'#050806',far:'#162018',mid:'#101811',near:'#0a0f0b',fog:'#e4e8c8',ray:'#fafff0',dark:'#020302',moss:'#a8b890',rim:'#3e5036',acc:'#f0f0b0'},
+      musica:{root:62,sc:'mix',bpm:100,ch:[[0,2,4],[6,8,10],[4,6,8],[0,2,4]],mel:'pluck',den:.13,bass:'pulse',pad:.07},base:'pozo',fam:'cera'},
+    pf14pas:{pal:{skyT:'#1c2016',skyB:'#060704',far:'#1a1e14',mid:'#13160e',near:'#0d0f09',fog:'#ece4c0',ray:'#fffae4',dark:'#030302',moss:'#c0b484',rim:'#504a2c',acc:'#ffe8a0'},
+      musica:{root:55,sc:'phr',bpm:112,ch:[[0,2,4],[1,3,5],[4,6,8],[0,2,4]],mel:'bell',den:.15,bass:'walk',pad:.05},base:'pozo',fam:'cera'},
+    pf14ban:{pal:{skyT:'#20201a',skyB:'#070706',far:'#1e1e18',mid:'#151511',near:'#0e0e0b',fog:'#f0e8cc',ray:'#fffcec',dark:'#030303',moss:'#c8bc94',rim:'#585034',acc:'#ffe4a8'},
+      musica:{root:60,sc:'aeo',bpm:84,ch:[[0,2,4],[5,7,9],[3,5,7],[4,6,8]],mel:'flute',den:.1,bass:'drone',pad:.1},base:'pozo',fam:'cera'},
+    pf14esc:{pal:{skyT:'#16201c',skyB:'#050807',far:'#141e1a',mid:'#0f1613',near:'#0a0f0d',fog:'#dce8d8',ray:'#f4fff8',dark:'#020303',moss:'#a0b8a8',rim:'#3a5044',acc:'#d8f4e0'},
+      musica:{root:53,sc:'dor',bpm:120,ch:[[0,2,4],[3,5,7],[1,3,5],[4,6,8]],mel:'bell',den:.17,bass:'pulse',pad:.05,echo:1},base:'pozo',fam:'cera'},
+    pf14mos:{pal:{skyT:'#221c14',skyB:'#080605',far:'#201a12',mid:'#16120d',near:'#0f0c08',fog:'#f4e4c4',ray:'#fff6e8',dark:'#040302',moss:'#d0b890',rim:'#5c4a30',acc:'#ffd8a0'},
+      musica:{root:58,sc:'ion',bpm:92,ch:[[0,2,4],[3,5,7],[4,6,8],[5,7,9]],mel:'box',den:.12,bass:'walk',pad:.08},base:'pozo',fam:'cera'},
+    pf14poz:{pal:{skyT:'#1a1620',skyB:'#060508',far:'#18141e',mid:'#110e15',near:'#0b090e',fog:'#e4d8ec',ray:'#faf4ff',dark:'#020203',moss:'#b8a8c4',rim:'#4a3e58',acc:'#ecd8ff'},
+      musica:{root:50,sc:'aeo',bpm:76,ch:[[0,2,4],[5,7,9],[3,5,7],[4,6,8]],mel:'flute',den:.08,bass:'drone',pad:.12,echo:1},base:'bronce',fam:'cera'},
+    pf14gar:{pal:{skyT:'#24142a',skyB:'#09050b',far:'#22122a',mid:'#180c1e',near:'#100814',fog:'#f0d8f4',ray:'#fff4ff',dark:'#040205',moss:'#d0a8d8',rim:'#5a3466',acc:'#f4c8ff'},
+      musica:{root:51,sc:'hm',bpm:140,ch:[[0,2,4],[5,7,9],[1,3,5],[4,6,8]],mel:'saw',den:.22,bass:'ost',pad:.05,choir:.1},base:'bronce',fam:'cera'}},
+  // marcas sin tamaño: que los escondites no se abran donde hay que plantarse a tumbar o levantar fichas
+  puertas:[[34,1985],[66,1985],[107,1985],[119,1985],[110,2000],[45,2010],[58,2010],[70,2010]].map(([x,y])=>({r:[x,y,0,0],abierta:()=>true})),
+  lant:[[10,1979],[116,2000],[66,2010],[54,2042]],
+  tabs:[[25,1979,'Una pizarra con cuentas a tiza. Al lado de cada nombre, lo que se jugó: «una mecha», «media luz», «la voz». Al final, en grande: «LA CASA».'],
+    [97,1985,'Grabado en el canto de una ficha tirada: «Una ficha sola es una piedra. En fila, es un camino».'],
+    [44,2010,'Un letrerito del mostrador: «La ficha se levanta por la punta que golpeas. Así se lleva a donde haga falta».']],
+  carteles:[['→ Las fichas',27,1979],['↓ La Banca',113,1985],['← El Mostrador',100,2000],['← El Garito',40,2001]],
+  enem:[['f',55,1976],['c',108,1984],['f',115,1997],['f',58,2003],['c',72,2009]],
+  vecino:{id:'blanca',name:'Blanca Doble, la que lo perdió todo',tx:18,ty:1979,voz:{g:'f',e:'mayor'},
+    spec:{e:'cera',cera:'#f0ece0',ropa:'#2e4a36',ropa2:'#1a2a1e',acc:'',ojo:'#2a2a24',esc:.8},
+    bark:['(Baraja fichas que no tienen puntos.) Blanca doble. La que no vale nada. La que siempre me tocaba.','Aquí abajo no se juega por dinero. Se juega por luz.','Una ficha sola es una piedra. En fila, es un camino.'],
+    lineas(){
+      if(dest.f.pv14_fin)return['La torre ya no está. Las fichas se han quedado tiradas por el suelo, como deben estar las fichas cuando se acaba la partida.',
+        'Me han devuelto un poco de luz, ¿lo ves? No toda. La suficiente para leer mis propias cuentas.',
+        'Tu amiga, la que pinta, siguió bajando. Dijo que abajo hay algo que respira. Y que otra niña, una de raíz, iba por la franja de al lado.'];
+      if(beaten.tahura){dest.f.pv14_fin=1;return['(Se pone de pie, despacio. Por primera vez en mucho tiempo, la mecha le da un chispazo.) Ha caído. La torre ha caído.',
+        'La Tahúra no hacía trampas, ¿sabes? Sólo jugaba con fichas que ella misma ponía donde quería. Y nadie se atrevía a tocarlas.',
+        'La niña pintora no quiso jugar. Le pintó tres fichas, se las dejó encima de la mesa y siguió bajando. La Tahúra se puso furiosa: no sabía qué hacer con alguien que no apuesta.',
+        'Y tú le has tirado la torre con sus propias fichas. Eso tampoco lo esperaba.',
+        '(Señala el montacargas.) Sube cuando quieras. Y si bajas más… no apuestes nada que no quieras perder.']}
+      if(dest.f.pf14_bla)return['Una ficha de pie se tumba hacia el lado del golpe, y al caer tira a la que tenga a su alcance. Así se tienden puentes.',
+        'Si la quieres de pie otra vez, dale un golpe hacia abajo. Se levanta por la punta que golpeas: vuelta a vuelta, la puedes llevar de un sitio a otro.',
+        'Abajo del todo está el Garito. La Tahúra se sienta en una torre de fichas. Tírasela con una cadena y bajará, quiera o no.'];
+      dest.f.pf14_bla=1;return['(Una vela blanquísima, casi sin mecha, sentada delante de una pizarra llena de cuentas.) Otra niña. ¿También vienes a pasar sin jugar?',
+        'Me llaman Blanca Doble, como la ficha que no tiene puntos. Me lo jugué todo aquí abajo: la mecha, la luz, la voz de cantar. Todo, a la Tahúra.',
+        'La que pasó antes que tú pintaba. No quiso jugar: le dejó tres fichas pintadas y siguió bajando. La Tahúra las escondió por el garito, de rabia.',
+        'Si me las traes, te cuento lo que dijo al irse. Las fichas de aquí se tumban de un golpe: con eso se llega a casi todo.']}},
+  mision:MB('pf14_pin','blanca',{t:'Las fichas pintadas',cond:()=>pf14Es()&&!!dest.f.pf14_bla,
+    res:'La niña pintora pagó con tres fichas pintadas para no jugar, y la Tahúra las escondió por el garito, en sitios a los que sólo se llega con las fichas.',
+    of:['Una está en un estante alto de la Banca: sube a una ficha de pie para llegar. Otra, en un hueco del techo de la Sala de las Fichas, encima del foso.',
+      'Y la tercera, en el estante del este del Mostrador. Para esa vas a tener que llevar una ficha, vuelta a vuelta.'],
+    pasos:[{txt:'Encuentra las tres fichas pintadas',ok:()=>pfPinN()>=3},
+      {txt:'Vuelve con Blanca, a la Trastienda',ok:()=>zone==='La Trastienda'}],
+    cie:['(Las pone en fila sobre la mesa. Las tres puertas pintadas, juntas, forman una sola puerta grande, de colores.) Mira. Una puerta.',
+      'Al irse dijo: «No he venido a ganar. He venido a bajar». Y la Tahúra se quedó callada, por primera vez desde que la conozco.',
+      '¿Qué hacemos con ellas?'],
+    q:'Las fichas pintadas forman una puerta de colores. ¿Qué le pides a Blanca?',
+    fin:[['Que las cuelgue en la pizarra, encima de las cuentas','pizarra',{faro:2},120],
+      ['Que me dé una, para enseñársela a la pintora cuando la encuentre','pintora',{ceniza:2},120],
+      ['Que se las quede ella, para empezar de nuevo','blanca',{cera:2},120,1]]}),
+  etapa:{n:'Pavesa · Capítulo XIV',t:'El Garito de las Fichas',ep:'«Una ficha sola es una piedra. En fila, es un camino.»',au:'Blanca Doble',
+    r:'Debajo de la jabonería, un garito donde se jugaba la luz. Las fichas siguen de pie por todas partes, y la que siempre gana espera arriba de su torre.'},
+  abierto:()=>pf14Es()&&!!dest.f.pv13_fin,
+  hecho:()=>!!dest.f.pv14_fin,
+  objetivo:()=>pf14Obj(),
+  entra:1});
+function pf14Obj(){
+  if(!dest.f.pv13_fin)return null;
+  if(!dest.f.pv14_baja)return['En la Pila de la Pompera, baja por el desagüe',45,1949];
+  if(!dest.f.pf14_bla)return['Habla con la vela blanca de la Trastienda',18,1979];
+  if(!beaten.tahura)return['Tumba las fichas para pasar: el Pasillo, la tapa de la Banca, la Escalera y el paso alto del Mostrador',40,2001];
+  if(!dest.f.pv14_fin)return['Sube en el montacargas del Garito y vuelve con Blanca, a la Trastienda',18,1979];
+  return null}
+{const H=HILOS.pavesa;if(H){const o0=H.objetivo;H.id='pavesa14';H.etapas=[...(H.etapas||[]),'cap_pv14'];H.vecinos=[...(H.vecinos||[]),'blanca'];
+  H.hecho=()=>!!dest.f.pv14_fin;H.objetivo=function(){const r=o0?o0.apply(this,arguments):null;return r||pf14Obj()}}}
+if(typeof VECP!=='undefined')VECP.blanca={cuerpo:'vestido',tocado:'',pelo:'#f4f0e4',marca:['arrugas'],cejas:'triste',boca:'recta',
+  acc:'',extra:'chal',edad:'mayor',gesto:'contar',react:'suspiro',habla:'manos'};
+bajada({id:'pv14',x:45,fila:1950,a:[7,1979],abierta:()=>pf14Es()&&!!dest.f.pv13_fin,texto:'bajar por el desagüe de la Pila',dib:BAJ_DIB.sumidero,son:'dash',
+  llegar(){dest.f.pv14_baja=1},aviso:['El Garito de las Fichas','Donde se jugaba la luz']});
+bajada({id:'pv14s',x:5,fila:1979,a:[45,1950],abierta:()=>pf14Es()&&!!dest.f.pv14_baja,texto:'subir a la Pila',dib:BAJ_DIB.escala});
+bajada({id:'pv14m',x:9,fila:2042,a:[26,1979],abierta:()=>pf14Es()&&!!beaten.tahura,texto:'subir en el montacargas',dib:BAJ_DIB.montacargas,son:'door',
+  aviso:['El montacargas del Garito','Sube hasta la Trastienda']});
+bajada({id:'pv14mb',x:26,fila:1979,a:[9,2042],abierta:()=>pf14Es()&&!!beaten.tahura,texto:'bajar en el montacargas al Garito',dib:BAJ_DIB.montacargas,son:'door'});
+
+/* ---------- la Tahúra: jefa del capítulo XIV de Pavesa ----------
+   Una vela alta y morada, con visera de crupier y un abanico de naipes, sentada arriba de una torre de fichas en mitad
+   del Garito. Desde ahí arriba no le llega la aguja. Mecánicas propias:
+   · sus fichas: las lanza en arco a donde estás, y se clavan de pie en el suelo (si te caen encima, duelen). Son fichas
+     como las del garito: se tumban de un golpe y tiran a las que tengan a su alcance.
+   · la torre: si una ficha tumbada llega a la torre, la torre se viene abajo y la Tahúra cae al suelo, aturdida. Sólo
+     entonces le entra la aguja. Luego recoge las fichas de alrededor y vuelve a levantar la torre.
+   · la raqueta: si te acercas a la torre, barre el suelo de ese lado con su raqueta de crupier.
+   · los dados: rebotan por el suelo hacia ti; al pararse, revientan en tantos puntos como marquen.
+   · segunda mitad, los naipes: un abanico de cartas que vuelan rectas; y la raqueta, además, tumba sus fichas hacia fuera.
+   · tercera fase, «La casa gana»: una ola de fichas pequeñas se levanta junto a una pared y cae en cadena hasta la otra;
+     el frente de la ola duele, y las fichas de pie que encuentra se tumban con ella (también hacia la torre).
+   Animaciones propias: la torre que se tambalea y se derrumba, la caída, la torre que se vuelve a levantar sola, el
+   salto de vuelta, la raqueta, los dados, el abanico de naipes y la ola. */
+const TAH={x0:6,x1:46,suelo:2042,techo:2027,cx:26.5,b0:24,b1:28,alto:8};
+let TH_V=[],TH_D=[],TH_PIP=[],TH_N=[],TH_OLA=null,TH_R=null;
+const thCuerpo=b=>({x:b.bx-.6*T,y:b.by-1.1*T,w:1.2*T,h:2.2*T});
+const thTopeY=()=>(TAH.suelo-TAH.alto)*T;
+function thLimpiaTodo(){TH_V=[];TH_D=[];TH_PIP=[];TH_N=[];TH_OLA=null;TH_R=null;for(const F of PF)if(F.jefe)F.fuera=1;
+  for(const F of PF.filter(F=>F.fuera))pfQuitar(F);PF=PF.filter(F=>!F.fuera)}
+const thFichas=()=>PF.filter(F=>F.jefe);
+// la ficha que cae: si su punta llega a la torre (a una casilla de la base o menos), la torre se viene abajo
+function thFichaCae(F,d){const b=boss;if(!b||!b.alive||b.kind!=='tahura'||!b.enTorre||b.st==='muere')return;
+  const C=pfCeldas(F),a=Math.min(...C.map(c=>c[0])),z=Math.max(...C.map(c=>c[0]));if(Math.abs(F.y-(TAH.suelo-1))>1)return;
+  if((d>0&&z>=TAH.b0-1&&a<=TAH.b1)||(d<0&&a<=TAH.b1+1&&z>=TAH.b0))thDerrumbe(b,d)}
+function thDerrumbe(b,d){b.enTorre=0;b.st='cae';b.hp-=[6,5,4][pf14Df()];b.fl=.2;if(b.hp<=0){b.hp=.5}b.vy=-260;b.vx=-d*rnd(2.2,3.4)*T;b.tor=0;b.der=1;shake=Math.max(shake,9);snd('toll',34);sfx(140,.9,'square',.05,60);
+  for(let i=0;i<14;i++)TH_N.push({x:TAH.cx*T+rnd(-1.5,1.5)*T,y:thTopeY()+rnd(0,TAH.alto)*T,vx:rnd(-260,260)+d*120,vy:rnd(-420,-120),a:rnd(0,TAU),va:rnd(-12,12),t:0,ficha:1});
+  say('La Tahúra',['¡Mi torre!','¡No se tocan mis fichas!','¡Eso no vale!'][Math.floor(Math.random()*3)],1.3);
+  if(pf14Llamas().includes(p))pf14Aviso('pf14_derrumbe','La torre se derrumba','Una ficha tumbada ha llegado a la torre y la Tahúra se ha caído: ahora le entra la aguja.',4)}
+function thElegir(b){const dif=pf14Df(),sp=pf14Spd(),J=pf14Llamas(),l=J[Math.floor(Math.random()*J.length)]||p,lx=(l.x+l.w/2)/T;
+  // cerca de la torre: la raqueta
+  const R=[4.5,5,5.5][dif],cerca=J.find(q=>{const x=(q.x+q.w/2)/T;return x>TAH.b0-R&&x<TAH.b1+1+R&&q.y+q.h>(TAH.suelo-3)*T});
+  if(cerca&&b.raqCd<=0){const s=(cerca.x+cerca.w/2)/T<TAH.cx?-1:1;b.st='raq_av';b.k=[.75,.65,.55][dif]/sp;b.raqS=s;b.raqCd=[3.4,3,2.6][dif];sfx(300,.4,'triangle',.02,200);return}
+  if(b.f2&&b.naiCd<=0&&Math.random()<.4){b.st='naipes';b.k=[.7,.6,.5][dif]/sp;b.naiCd=[6,5.2,4.5][dif];sfx(1200,.3,'triangle',.012,1800);return}
+  if(b.dadCd<=0&&Math.random()<.35){b.st='dados';b.k=.55/sp;b.dadCd=[6.5,5.8,5][dif];return}
+  if(b.tirCd<=0){b.st='tira';b.k=.35;b.tn=[1,2,2][dif]+(b.f2?1:0);b.tT=0;b.tirCd=[3.4,3,2.6][dif];return}
+  b.st='torre';b.k=.4}
+capJefe('tahura',{
+  nombre:'la Tahúra',voz:{g:'f',e:'adulta'},
+  arena:{gx:47,gy:2036,gh:6,x0:6,x1:46,y0:2028,y1:2042,name:'La Tahúra del Garito'},
+  intro:['(Un garito redondo, con el suelo de tapete verde gastado. En el centro, una torre de fichas más alta que una casa. Arriba, sentada, una vela alta y morada, con visera de crupier y un abanico de naipes.)',
+    'Vaya. Otra niña que no viene a jugar. La última me dejó tres fichas pintadas y se fue sin apostar. ¿Te lo puedes creer?',
+    'Aquí abajo todo se juega. La luz, la mecha, la voz. Y la casa siempre gana, porque la casa pone las fichas.',
+    '(Saca una ficha de la manga y la hace girar entre los dedos.) Tú no tienes mucha luz. Pero algo es algo. Juguemos.'],
+  corto:['(Baraja los naipes sin mirarlos.)','La casa siempre gana.'],
+  crear(A){thLimpiaTodo();
+    return{x:(TAH.cx-.6)*T,y:thTopeY()-2.2*T,w:1.2*T,h:2.2*T,bx:TAH.cx*T,by:thTopeY()-1.1*T,max:40,face:-1,st:'torre',k:1.6,ult:'',muerto:0,enTorre:1,tor:1,
+      tirCd:.6,raqCd:1.5,dadCd:3.5,naiCd:3,vy:0,vx:0}},
+  ia(b,dt){const dif=pf14Df(),sp=pf14Spd(),f2=b.hp<=b.max/2,J=pf14Llamas();
+    if(!b.guia){b.guia=1;if(typeof gtip==='function'&&typeof guideOn==='function'&&guideOn())gtip('boss_tahura','Arriba de la torre no le llega la aguja. Tumba sus fichas hacia la torre: si una llega, la torre se viene abajo y ella también.')}
+    if(f2&&!b.f2){b.f2=1;say('La Tahúra','Doblo la apuesta.',2);shake=Math.max(shake,5);snd('toll',26)}
+    b.tirCd=Math.max(0,b.tirCd-dt);b.raqCd=Math.max(0,b.raqCd-dt);b.dadCd=Math.max(0,b.dadCd-dt);b.naiCd=Math.max(0,b.naiCd-dt);
+    thVuelos(b,dt);thDados(b,dt);thRaqueta(b,dt);
+    // la aguja: arriba de la torre no le hace nada; caída, duele
+    for(const l of J){const hb=pf14Caja(l);if(!hb||l._thG>time||!ov(hb,thCuerpo(b)))continue;l._thG=time+.3;
+      if(b.st==='aturd'){b.hp-=[2.6,2.4,2.2][dif];b.fl=.15;snd('hit',true);shake=Math.max(shake,4);burst(b.bx,b.by,'#d8a8e0',14,200);if(b.hp<=0){killBoss();return}}
+      else{sfx(1500,.1,'square',.015,1300);burst(hb.x+hb.w/2,hb.y+hb.h/2,'#f0d8f4',5,90);if(l===p)pf14Aviso('pf14_reb','No le llega','Arriba de su torre la aguja no le hace nada. Tumba una de sus fichas hacia la torre.',5)}}
+    const fy=(TAH.suelo-1.1)*T;
+    if(b.st==='torre'||b.st==='tira'){b.k-=dt;
+      if(b.st==='tira'){b.tT-=dt;if(b.tT<=0&&b.tn>0){b.tn--;b.tT=.38;const l=J[Math.floor(Math.random()*J.length)]||p;let tx=(l.x+l.w/2)/T+rnd(-1.2,1.2);
+          tx=Math.max(TAH.x0+1,Math.min(TAH.x1-1,tx));if(tx>TAH.b0-.5&&tx<TAH.b1+1.5)tx=tx<TAH.cx?TAH.b0-1.5:TAH.b1+2.5;const c=Math.floor(tx),tt=[1.05,.95,.85][dif]/sp;
+          TH_V.push({x0:b.bx,y0:b.by-20,c,t:0,tt});sfx(600,.12,'triangle',.02,900)}}
+      if(b.k<=0)thElegir(b)}
+    else if(b.st==='raq_av'){b.k-=dt;if(b.k<=0){b.st='raq';b.k=.8;TH_R={s:b.raqS,x:(b.raqS<0?TAH.b0:TAH.b1+1)*T,t:0,v:[16,18,20][dif]*T*sp,fin:(b.raqS<0?TAH.b0-10:TAH.b1+11)*T};sfx(180,.5,'noise',.03,120)}}
+    else if(b.st==='raq'){b.k-=dt;if(!TH_R||b.k<=0){b.st='torre';b.k=[.5,.4,.3][dif]/sp}}
+    else if(b.st==='naipes'){b.k-=dt;if(b.k<=0){const l=J[Math.floor(Math.random()*J.length)]||p,a0=Math.atan2(l.y+l.h/2-b.by,l.x+l.w/2-b.bx),n=[3,4,5][dif],v=[300,340,380][dif]*sp;
+        for(let i=0;i<n;i++){const a=a0+(i-(n-1)/2)*.2;TH_N.push({x:b.bx,y:b.by,vx:Math.cos(a)*v,vy:Math.sin(a)*v,a:0,va:14,t:0,naipe:1})}sfx(1400,.2,'triangle',.015,2000);b.st='torre';b.k=[1,.85,.7][dif]/sp}}
+    else if(b.st==='dados'){b.k-=dt;if(b.k<=0){const n=b.f2?2:1;for(let i=0;i<n;i++){const l=J[Math.floor(Math.random()*J.length)]||p,d=Math.sign(l.x+l.w/2-b.bx)||1;
+          TH_D.push({x:b.bx+d*12,y:b.by,vx:d*([220,250,280][dif]+i*60)*sp,vy:-380-i*80,bot:0,st:'va',k:0,cara:1,r:11})}sfx(500,.15,'square',.02,300);b.st='torre';b.k=[.9,.75,.6][dif]/sp}}
+    else if(b.st==='cae'){b.vy+=1800*dt;b.by+=b.vy*dt;b.bx+=b.vx*dt;b.bx=Math.max((TAH.x0+1)*T,Math.min((TAH.x1)*T,b.bx));
+      if(b.vy>0&&b.by>=fy){b.by=fy;b.st='aturd';b.k=[4.2,3.8,3.4][dif];shake=Math.max(shake,6);snd('land');burst(b.bx,b.by+30,'#c8a8d0',18,180)}}
+    else if(b.st==='aturd'){b.k-=dt;if(b.k<=0){b.st='rehace';b.k=1.3;b.v0=[b.bx,b.by];
+      // recoge las fichas de alrededor de la torre para volver a levantarla
+      for(const F of thFichas())if(Math.abs(F.x+.5-TAH.cx)<7&&!F.an){F.fuera=1;TH_N.push({x:(F.x+.5)*T,y:(F.y-1)*T,tx:TAH.cx*T,ty:thTopeY()+rnd(1,TAH.alto-1)*T,t:0,vuelve:1})}
+      sfx(400,1.1,'triangle',.02,900)}}
+    else if(b.st==='rehace'){b.k-=dt;const u=1-b.k/1.3;b.tor=Math.min(1,u*1.6);if(u>.55){const w=(u-.55)/.45;b.bx=b.v0[0]+(TAH.cx*T-b.v0[0])*w;b.by=b.v0[1]+(thTopeY()-1.1*T-b.v0[1])*w-Math.sin(w*Math.PI)*3*T}
+      if(b.k<=0){b.bx=TAH.cx*T;b.by=thTopeY()-1.1*T;b.tor=1;b.der=0;b.st='torre';b.enTorre=1;b.k=[1,.85,.7][dif]/sp;snd('toll',28);sfx(300,.3,'square',.03,200)}}
+    b.face=(J[0]||p).x+(J[0]||p).w/2<b.bx?-1:1;
+    const C=thCuerpo(b);b.x=C.x;b.y=C.y;b.w=C.w;b.h=C.h},
+  muere(b,dt){b.muerto+=dt;b.st='muere';b.enTorre=0;TH_V=[];TH_D=[];TH_PIP=[];TH_OLA=null;TH_R=null;b.by=Math.min((TAH.suelo-1.1)*T,b.by+dt*160)},
+  limpiar(b){thLimpiaTodo();b.enTorre=0},
+  fin(b){this.limpiar(b);if(typeof ambarSoltar==='function')ambarSoltar(b.bx,b.by,50);
+    startTalk('La Tahúra',['(Se queda sentada en el tapete, entre las fichas tiradas. Se quita la visera.)',
+      'Nunca había perdido. Ni una vez. Ponía yo las fichas, ¿cómo iba a perder?',
+      'La pintora me dijo: «Tus fichas no son tuyas. Son de quien las tumba». Me reí de ella.',
+      'Todo lo que gané está en la caja de debajo de la torre. Mechas, luces, voces. Devuélveselo a quien sea. Yo ya no lo quiero.',
+      '(Te da una ficha blanca, sin puntos.) El montacargas sube a la Trastienda. Dale esto a Blanca. Dile que la partida se ha acabado.'],
+      ()=>{flash=.5;say('Pavesa · Capítulo XIV','Se abre el montacargas a la Trastienda. Blanca querrá saberlo',5);saveGame()})},
+  dibujar(b){thDibujar(b)},
+  encima(b){}
+});
+// las fichas en vuelo: al caer se clavan de pie (y duelen si te pillan debajo)
+function thVuelos(b,dt){const J=pf14Llamas(),dif=pf14Df();
+  for(const V of TH_V){V.t+=dt;if(V.t<V.tt)continue;V.fin=1;let c=V.c;
+    // si cae encima de una tumbada, ésa se va
+    for(const G of thFichas())if(G.st!=='s'&&!G.an&&pfCeldas(G).some(([i])=>i>=c-1&&i<=c+1)){pfQuitar(G);G.fuera=1}
+    const lib=x=>[0,1,2,3].every(k=>get(x,TAH.suelo-1-k)===0);
+    if(!lib(c))c=lib(c+1)?c+1:lib(c-1)?c-1:null;if(c==null){burst((V.c+.5)*T,(TAH.suelo-1)*T,'#e0c8e8',10,120);continue}
+    const caja={x:c*T,y:(TAH.suelo-4)*T,w:T,h:4*T};for(const l of J)if(ov(l,caja))pf14Danar(l,(c+.5)*T,'una ficha que cae');
+    // como mucho unas pocas de pie a la vez: se lleva la más vieja lejos de la torre
+    const de=thFichas().filter(F=>F.st==='s'&&!F.an);if(de.length>=[5,5,6][dif]){const F=de.sort((a,b2)=>Math.abs(b2.x-TAH.cx)-Math.abs(a.x-TAH.cx))[0];F.fuera=1}
+    const F={id:1000+Math.floor(Math.random()*9e5),x:c,y:TAH.suelo-1,st:'s',o:null,an:null,tb:.3,cel:[],pip:[Math.floor(Math.random()*7),Math.floor(Math.random()*7)],jefe:1,vida:6};PF.push(F);pfPoner(F);
+    shake=Math.max(shake,3);sfx(130,.18,'square',.04,80);burst((c+.5)*T,TAH.suelo*T-4,'#c8a8d0',10,140)}
+  TH_V=TH_V.filter(V=>!V.fin);
+  // los trozos de torre, los naipes y las fichas que vuelven a la torre
+  for(const N of TH_N){N.t+=dt;
+    if(N.vuelve){const u=Math.min(1,N.t/.9);N.cx=N.x+(N.tx-N.x)*u;N.cy=N.y+(N.ty-N.y)*u-Math.sin(u*Math.PI)*2*T;if(u>=1)N.fin=1;continue}
+    if(N.ficha){N.vy+=1500*dt;N.x+=N.vx*dt;N.y+=N.vy*dt;N.a+=N.va*dt;if(N.y>TAH.suelo*T-6){N.y=TAH.suelo*T-6;N.vy*=-.3;N.vx*=.6}if(N.t>1.6)N.fin=1;continue}
+    N.x+=N.vx*dt;N.y+=N.vy*dt;N.a+=N.va*dt;if(N.x<TAH.x0*T||N.x>(TAH.x1+1)*T||N.y<TAH.techo*T||N.y>TAH.suelo*T)N.fin=1;
+    for(const l of J)if(Math.hypot(l.x+l.w/2-N.x,l.y+l.h/2-N.y)<9+l.w/2)pf14Danar(l,N.x,'un naipe')}
+  TH_N=TH_N.filter(N=>!N.fin)}
+// los dados: rebotan hacia ti, se paran, enseñan la cara y revientan en tantos puntos como marquen
+function thDados(b,dt){const J=pf14Llamas(),dif=pf14Df(),sp=pf14Spd();
+  for(const D of TH_D){if(D.st==='va'){D.vy+=1800*dt;D.x+=D.vx*dt;D.y+=D.vy*dt;D.rot=(D.rot||0)+D.vx*dt*.05;
+      if(D.x<(TAH.x0+.4)*T||D.x>(TAH.x1+.6)*T){D.vx=-D.vx*.7;D.x=Math.max((TAH.x0+.4)*T,Math.min((TAH.x1+.6)*T,D.x))}
+      if(D.y>TAH.suelo*T-D.r){D.y=TAH.suelo*T-D.r;D.bot++;D.vy=-Math.abs(D.vy)*.55;D.vx*=.8;sfx(260+D.bot*40,.06,'square',.02,200);if(D.bot>=3||Math.abs(D.vy)<90){D.st='para';D.k=.55;D.cara=2+Math.floor(Math.random()*[3,4,4][dif]);D.rot=0}}}
+    else{D.k-=dt;if(D.k<=0){D.fin=1;for(let i=0;i<D.cara;i++){const a=Math.PI+(i+.5)/D.cara*Math.PI,v=[210,240,270][dif]*sp;TH_PIP.push({x:D.x,y:D.y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,t:0})}sfx(800,.2,'square',.02,1400);burst(D.x,D.y,'#fff0ff',12,150)}}
+    if(D.st==='va')for(const l of J)if(Math.hypot(l.x+l.w/2-D.x,l.y+l.h/2-D.y)<D.r+l.w/2)pf14Danar(l,D.x,'un dado')}
+  TH_D=TH_D.filter(D=>!D.fin);
+  for(const P of TH_PIP){P.t+=dt;P.x+=P.vx*dt;P.y+=P.vy*dt;if(P.t>2.2||P.x<TAH.x0*T||P.x>(TAH.x1+1)*T||P.y<TAH.techo*T||P.y>TAH.suelo*T)P.fin=1;
+    for(const l of J)if(Math.hypot(l.x+l.w/2-P.x,l.y+l.h/2-P.y)<5+l.w/2){pf14Danar(l,P.x,'un punto de dado');P.fin=1}}
+  TH_PIP=TH_PIP.filter(P=>!P.fin)}
+// la raqueta: barre el suelo de un lado; se lleva las fichas tumbadas, y en la segunda mitad tumba las de pie hacia fuera
+function thRaqueta(b,dt){const R=TH_R;if(!R)return;const J=pf14Llamas();R.t+=dt;const x0=R.x;R.x+=R.s*R.v*dt;
+  for(const l of J){const cx=l.x+l.w/2;if((cx-x0)*R.s>-l.w/2&&(cx-R.x)*R.s<l.w/2&&l.y+l.h>(TAH.suelo-.9)*T)pf14Danar(l,R.x-R.s*20,'la raqueta')}
+  for(const F of thFichas()){if(F.an)continue;const fx=(F.x+.5)*T;if((fx-x0)*R.s<0||(fx-R.x)*R.s>0)continue;
+    if(F.st!=='s')F.fuera=1;else if(b.f2&&!pfTumbar(F,R.s))F.fuera=1}
+  if((R.x-R.fin)*R.s>=0)TH_R=null}
+// tercera fase: la casa gana
+if(typeof F3C!=='undefined'){
+  F3_DICE.tahura=['«La casa gana»','Una ola de fichas pequeñas se levanta junto a una pared y cae en cadena hasta la otra: salta el frente. Las fichas que encuentra de pie, las tumba con ella'];
+  F3C.tahura={
+    entra(b){shake=Math.max(shake,7);snd('toll',28);say('La Tahúra','Se acabaron las apuestas pequeñas. Ahora juega la casa.',2.2);TH_OLA=null;b.ola=1.6},
+    paso(b,dt){if(b.st==='muere')return;const dif=pf14Df(),sp=pf14Spd();
+      if(!TH_OLA){b.ola-=dt;if(b.ola<=0){const l=pf14Llamas()[0]||p,d=(l.x+l.w/2)/T<TAH.cx?1:-1;// empieza en la pared más lejana de ti
+          TH_OLA={d,x:(d>0?TAH.x0:TAH.x1+1)*T,t:0,v:[9,10,11][dif]*T*sp,av:.6};sfx(200,.6,'triangle',.02,500)}return}
+      const O=TH_OLA;O.t+=dt;if(O.t<O.av)return;const x0=O.x;O.x+=O.d*O.v*dt;
+      for(const l of pf14Llamas()){const cx=l.x+l.w/2;if(Math.abs(cx-O.x)<.55*T+l.w/2&&l.y+l.h>(TAH.suelo-1.3)*T)pf14Danar(l,O.x-O.d*20,'la ola de fichas')}
+      for(const F of thFichas()){if(F.st!=='s'||F.an)continue;const fx=(F.x+.5)*T;if((fx-x0)*O.d>=0&&(fx-O.x)*O.d<=0)pfTumbar(F,O.d)}
+      if(O.x<TAH.x0*T||O.x>(TAH.x1+1)*T){TH_OLA=null;b.ola=[3.4,3,2.6][dif]/sp}},
+    limpiar(b){TH_OLA=null},
+    dibujar(b){}}}
+{const f0=strike;strike=function(e,isBoss){const b=boss;if(isBoss&&b&&b===e&&b.kind==='tahura')return false;return f0.apply(this,arguments)}}
+function thDibujar(b){ctx.save();const muerto=b.st==='muere';
+  // la torre de fichas (se tambalea cuando una ficha va hacia ella)
+  if(b.tor>0&&!muerto){const n=TAH.alto*2,X=TAH.cx*T;for(let i=0;i<n*b.tor;i++){const y=TAH.suelo*T-(i+1)*T/2,cr=i%2,w=cr?4.6*T:3.2*T,bam=Math.sin(PF_T*2+i*.7)*(b.st==='raq_av'?2:.6);
+      ctx.save();ctx.translate(X+bam,y);const g=ctx.createLinearGradient(0,-T/4,0,T/4);g.addColorStop(0,cr?'#3a2a36':'#efe6cc');g.addColorStop(1,cr?'#1e1420':'#b8aa8c');ctx.fillStyle=g;
+      ctx.beginPath();ctx.roundRect(-w/2,-T/4+1,w,T/2-2,3);ctx.fill();ctx.strokeStyle=cr?'#c8a0d4':'#4a3e30';ctx.lineWidth=1;ctx.stroke();
+      ctx.fillStyle=cr?'#e8c8f0':'#3a3028';for(let k=0;k<3;k++){ctx.beginPath();ctx.arc(-w/2+8+k*(w-16)/2,0,1.8,0,TAU);ctx.fill()}ctx.restore()}}
+  // los trozos que vuelan, los naipes y las fichas que vuelven
+  for(const N of TH_N){ctx.save();if(N.vuelve){ctx.translate(N.cx||N.x,N.cy||N.y);ctx.rotate(N.t*8);ctx.fillStyle='#efe6cc';ctx.fillRect(-T/2,-T/8,T,T/4)}
+    else if(N.ficha){ctx.translate(N.x,N.y);ctx.rotate(N.a);ctx.fillStyle='#efe6cc';ctx.fillRect(-T/2,-T/8,T,T/4);ctx.strokeStyle='#4a3e30';ctx.strokeRect(-T/2,-T/8,T,T/4)}
+    else{ctx.translate(N.x,N.y);ctx.rotate(N.a);ctx.fillStyle='#f6f0e4';ctx.beginPath();ctx.roundRect(-6,-9,12,18,2);ctx.fill();ctx.fillStyle='#b02a3a';ctx.fillRect(-3,-3,6,6)}ctx.restore()}
+  // las fichas en vuelo y su sombra
+  for(const V of TH_V){const u=Math.min(1,V.t/V.tt),tx=(V.c+.5)*T,ty=(TAH.suelo-2)*T,x=V.x0+(tx-V.x0)*u,y=V.y0+(ty-V.y0)*u-Math.sin(u*Math.PI)*3.5*T;
+    ctx.fillStyle=`rgba(40,10,40,${.25+.35*u})`;ctx.beginPath();ctx.ellipse(tx,TAH.suelo*T-2,(.4+.4*u)*T,4,0,0,TAU);ctx.fill();
+    ctx.save();ctx.translate(x,y);ctx.rotate((1-u)*6);ctx.translate(-T/2,-2*T);pfCuerpo({pip:[6,6]},1);ctx.restore()}
+  // los dados y sus puntos
+  for(const D of TH_D){ctx.save();ctx.translate(D.x,D.y);ctx.rotate(D.rot||0);ctx.fillStyle='#f4eee0';ctx.beginPath();ctx.roundRect(-11,-11,22,22,4);ctx.fill();ctx.strokeStyle='#5a2a5a';ctx.lineWidth=1.5;ctx.stroke();
+    ctx.fillStyle=D.st==='para'?`rgba(200,40,80,${.6+.4*Math.sin(time*30)})`:'#3a1a3a';for(const[a,c]of PF_PUNTOS[Math.min(6,D.st==='para'?D.cara:1+(Math.floor(time*12)%6))]){ctx.beginPath();ctx.arc(-11+a*22,-11+c*22,2.4,0,TAU);ctx.fill()}ctx.restore()}
+  for(const P of TH_PIP){ctx.fillStyle='#ff6aa0';ctx.beginPath();ctx.arc(P.x,P.y,4,0,TAU);ctx.fill();ctx.save();ctx.globalCompositeOperation='lighter';glow(P.x,P.y,10,'#ff70b0',.3);ctx.restore()}
+  // la raqueta: aviso en el suelo y el barrido
+  if(b.st==='raq_av'){const s=b.raqS,x0=(s<0?TAH.b0:TAH.b1+1)*T,x1=(s<0?TAH.b0-10:TAH.b1+11)*T;ctx.strokeStyle=`rgba(230,170,240,${.35+.3*Math.sin(time*18)})`;ctx.lineWidth=3;ctx.setLineDash([10,8]);ctx.beginPath();ctx.moveTo(x0,TAH.suelo*T-3);ctx.lineTo(x1,TAH.suelo*T-3);ctx.stroke();ctx.setLineDash([])}
+  if(TH_R){const R=TH_R,Y=TAH.suelo*T;ctx.strokeStyle='#5a3a24';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(b.bx,b.by);ctx.lineTo(R.x,Y-10);ctx.stroke();ctx.fillStyle='#7a5434';ctx.fillRect(R.x-3,Y-26,6,26);
+    ctx.fillStyle='rgba(230,200,240,.35)';ctx.beginPath();ctx.moveTo(R.x,Y);ctx.lineTo(R.x-R.s*40,Y);ctx.lineTo(R.x,Y-24);ctx.closePath();ctx.fill()}
+  // la ola de la casa
+  if(TH_OLA&&TH_OLA.t>=TH_OLA.av){const O=TH_OLA,Y=TAH.suelo*T,dd=O.d;for(let k=0;k<14;k++){const x=O.x-dd*k*T*.5;if(x<TAH.x0*T||x>(TAH.x1+1)*T)continue;const ang=Math.min(1,k/3)*Math.PI/2*dd;
+      ctx.save();ctx.translate(x,Y);ctx.rotate(ang);ctx.globalAlpha=Math.max(0,1-k/14);ctx.fillStyle='#e8d0f0';ctx.fillRect(-4,-1.25*T,8,1.25*T);ctx.restore()}}
+  else if(TH_OLA){const O=TH_OLA,x=O.d>0?TAH.x0*T+6:(TAH.x1+1)*T-6;ctx.fillStyle=`rgba(230,170,240,${.3+.3*Math.sin(time*20)})`;ctx.fillRect(x-4,(TAH.suelo-1.3)*T,8,1.3*T)}
+  // ella: alta, morada, con visera y abanico de naipes
+  const X=b.bx,Y=b.by,at=b.st==='aturd',ca=b.st==='cae';ctx.save();ctx.translate(X,Y);if(muerto)ctx.globalAlpha=Math.max(0,1-b.muerto*.25);if(b.fl>0)ctx.filter='brightness(1.6)';
+  if(at)ctx.rotate(Math.sin(time*3)*.1);if(ca)ctx.rotate(b.vx>0?b.by*.01:-b.by*.01);
+  const g=ctx.createLinearGradient(-16,0,16,0);g.addColorStop(0,'#5a2a66');g.addColorStop(.5,'#8a4a9a');g.addColorStop(1,'#4a2056');ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(-15,34);ctx.lineTo(-13,-20);ctx.quadraticCurveTo(0,-26,13,-20);ctx.lineTo(15,34);ctx.closePath();ctx.fill();
+  ctx.fillStyle='#2a1030';ctx.fillRect(-15,14,30,5);ctx.fillStyle='#d8b0e0';ctx.fillRect(-15,15,30,1.5);
+  // la cara, la visera verde y la mecha
+  ctx.fillStyle='#ffd8f0';if(at){ctx.fillRect(-8,-8,5,1.5);ctx.fillRect(3,-8,5,1.5)}else{ctx.fillRect(-8,-9,4,3);ctx.fillRect(4,-9,4,3)}
+  ctx.fillStyle='rgba(40,160,90,.75)';ctx.beginPath();ctx.moveTo(-17,-17);ctx.quadraticCurveTo(0,-11,17,-17);ctx.lineTo(13,-20);ctx.lineTo(-13,-20);ctx.closePath();ctx.fill();
+  if(!at){ctx.globalCompositeOperation='lighter';glow(0,-32,12,'#d080ff',.35);ctx.globalCompositeOperation='source-over';ctx.fillStyle='#ffe8ff';ctx.beginPath();ctx.ellipse(0,-30,2.5,5+Math.sin(time*9),0,0,TAU);ctx.fill()}
+  else for(let i=0;i<3;i++){const a=time*4+i*2.1;ctx.fillStyle='#f0c0ff';ctx.beginPath();ctx.arc(Math.cos(a)*14,-30+Math.sin(a)*4,2,0,TAU);ctx.fill()}
+  // el abanico de naipes en la mano
+  if(!at&&!ca){ctx.save();ctx.translate(b.face*14,4);const ab=b.st==='naipes'?1.1:.6;for(let i=-2;i<=2;i++){ctx.save();ctx.rotate(i*.22*ab);ctx.fillStyle='#f6f0e4';ctx.fillRect(-4,-18,8,14);ctx.fillStyle=i%2?'#b02a3a':'#2a2a2a';ctx.fillRect(-1.5,-15,3,3);ctx.restore()}ctx.restore()}
+  ctx.restore();ctx.restore()}
+alaCamara('k_pavesa_14#3',function(){if(!(boss&&boss.alive&&boss.kind==='tahura'))return;
+  const px=p.x+p.w/2,m=170;let cx=(px+boss.bx)/2-VW/2;cx=Math.max(px-VW+m,Math.min(px-m,cx));cam.x=Math.max((TAH.x0-1)*T,Math.min((TAH.x1+2)*T-VW,cx));
+  cam.y=(TAH.techo-.6)*T});
 /* ---------- Historia de Pavesa · Capítulo III: La Vía del Lampadario ----------
    Desde el Cuarto del Farolero, Moco abre la trampilla del candelero grande y Pavesa baja por su cadena a la Vía del
    Lampadario: el camino por donde el Faro mandaba el fuego hacia abajo, de una vez, a toda la nación. No se llevaba en
@@ -34894,6 +35330,391 @@ function tpDibujar(b){ctx.save();const muerto=b.st==='muere';
 alaCamara('k_tea_13#3',function(){if(!(boss&&boss.alive&&boss.kind==='tapadera'))return;
   const px=p.x+p.w/2,m=170;let cx=(px+boss.bx)/2-VW/2;cx=Math.max(px-VW+m,Math.min(px-m,cx));cam.x=Math.max((TPA.x0-1)*T,Math.min((TPA.x1+2)*T-VW,cx));
   cam.y=(TPA.techo-.6)*T});
+/* ---------- Historia de Tea · Capítulo XIV: La Fragua Dormida ----------
+   Por una grieta junto a la boca grande del Fogón se baja a lo que respiraba debajo: una fragua vieja, enorme, dormida.
+   Su aliento movía los fuelles, y los fuelles, los émbolos: barras de hierro que atraviesan paredes y suelos.
+   La mecánica propia: los émbolos.
+   · Un émbolo atraviesa una pared (o un suelo) y asoma sólo por un lado. Un golpe de aguja en la punta que asoma lo
+     empuja: se mete en la pared y sale por el otro lado, en la sala de al lado. Lo que quitas aquí aparece allí.
+   · Los de las paredes se empujan de lado; los de los suelos, desde abajo hacia arriba (golpe hacia arriba) o desde
+     arriba hacia abajo (golpe hacia abajo).
+   · Los martinetes de la fragua caen a su ritmo; uno parado de un golpe hacia abajo se queda abajo un rato, y sirve de
+     escalón.
+   En la Boca de la Fragua vive Tenaza, la aprendiza. Abajo del todo, al otro lado de un muro de émbolos, la Martinete.
+   Región: x 151–245, filas 1968–2044 (franja de Tea, debajo de su capítulo XIII). */
+const TE14R={x0:151,x1:245,y0:1968,y1:2044};
+const fg14Es=()=>hiloCh==='tea';
+const fg14Llamas=()=>typeof jugadores==='function'?jugadores().filter(q=>q&&!q.down):[p];
+const fg14Aqui=q=>q&&q.y/T>1965&&q.y/T<2046&&q.x/T>149&&q.x/T<247;
+const fg14Df=()=>Math.max(0,Math.min(2,typeof diff==='number'?diff:1));
+const fg14Spd=()=>{try{return D().spd||1}catch(e){return 1}};
+const fg14Vis=(x,y,w,h)=>x+w>cam.x-80&&x<cam.x+VW+80&&y+h>cam.y-80&&y<cam.y+VH+80;
+function fg14Aviso(k,t,s,d){if(dest.f[k])return;dest.f[k]=1;say(t,s,d||4.5)}
+function fg14Caja(l){if(!(l.atk>0))return null;const o=p;p=l;let hb=null;try{hb=atkBox()}catch(e){motorFallo(e)}finally{p=o}return hb}
+function fg14Danar(l,sx,ult){if(!l||l.inv>0)return false;golpeJ=l;if(boss&&boss.kind==='martinete')boss.ult=ult||'';return hurt(sx)}
+function fg14Pogo(l){const o=p;p=l;try{pogo()}catch(e){l.vy=-560}finally{p=o}}
+function fg14Pincha(l){if(l.inv>0)return;golpeJ=l;const o=p;p=l;try{if(hurt(l.x+l.w/2+(Math.random()<.5?-10:10))&&l.hp>0&&l.safe){l.x=l.safe.x;l.y=l.safe.y;l.vx=l.vy=0}}catch(e){motorFallo(e)}finally{p=o}}
+
+/* ---- los émbolos: o 'h' (atraviesan una pared) o 'v' (un suelo); a y b: las casillas que asoman por cada lado;
+   da: el golpe que lo pasa de a a b ('l' a la izquierda, 'r' a la derecha, 'd' hacia abajo, 'u' hacia arriba) ---- */
+const EM_DEF=[
+  // la Carbonera: el que asoma en la Carbonera y, empujado, sale en el Tiro como repisa
+  {id:'p1',o:'h',a:[[213,1998],[214,1998],[215,1998]],b:[[208,1998],[209,1998],[210,1998]],da:'l',st:'a'},
+  // la Nave: los del suelo entre los dos pasillos; cuelgan en el de abajo y, empujados desde abajo, salen arriba como pilares
+  ...[170,175,180,185].map((x,i)=>({id:'n'+i,o:'v',a:[[x,1993],[x+1,1993],[x,1994],[x+1,1994]],b:[[x,1997],[x+1,1997],[x,1998],[x+1,1998]],da:'d',st:'b'}))];
+let EM=[],EM_OWN=new Map(),FG_T=0;
+const emN=(i,j)=>j*W+i;
+const emCel=E=>E.st==='a'?E.a:E.b;
+function emCaja(E,st){const C=st?(st==='a'?E.a:E.b):emCel(E);let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const[i,j]of C){x0=Math.min(x0,i);y0=Math.min(y0,j);x1=Math.max(x1,i);y1=Math.max(y1,j)}
+  return{x:x0*T,y:y0*T,w:(x1-x0+1)*T,h:(y1-y0+1)*T}}
+function emPoner(E,quieto){E.cel=[];for(const[i,j]of emCel(E)){if(get(i,j)!==0)continue;capCelda(i,j,5);EM_OWN.set(emN(i,j),E);E.cel.push(emN(i,j))}
+  if(quieto||state!=='play')return;
+  // lo que estaba en el sitio por donde sale, empujado hacia donde sale (y si es un golpe de la Martinete, duele)
+  const c=emCaja(E),d=E.st==='a'?E.da:{l:'r',r:'l',u:'d',d:'u'}[E.da],sale={l:'r',r:'l',u:'d',d:'u'}[d];
+  // el golpe de la Martinete: el émbolo sale de golpe y el soplo llega casi dos casillas más allá de la punta
+  if(E.duele){const L2=sale==='r'?{x:c.x,y:c.y-4,w:c.w+1.8*T,h:c.h+8}:sale==='l'?{x:c.x-1.8*T,y:c.y-4,w:c.w+1.8*T,h:c.h+8}:c;
+    for(const l of fg14Llamas())if(l&&ov(l,L2)&&!ov(l,c)){fg14Danar(l,c.x+(sale==='l'?c.w:0),'el soplo de un émbolo');l.vx=(sale==='r'?1:-1)*420}
+    if(fg14Vis(c.x-40,c.y-40,c.w+120,c.h+80))for(let i=0;i<8;i++)burst(sale==='r'?c.x+c.w:c.x,c.y+c.h/2,'#ffd8a8',1,260)}
+  for(const l of fg14Llamas()){if(!l||!ov(l,c))continue;
+    if(sale==='u'||sale==='d'){let n=0;while(n<40&&!libreEn(l.x,l.y,l.w,l.h)){l.y+=sale==='u'?-4:4;n++}if(sale==='u'){l.vy=Math.min(l.vy||0,-120);l.onG=true}}
+    else{const s=sale==='r'?1:-1;let n=0;while(n<40&&!libreEn(l.x,l.y,l.w,l.h)){l.x+=s*4;n++}l.vx=s*380}
+    if(E.duele)fg14Danar(l,l.x+l.w/2-(sale==='r'?20:sale==='l'?-20:0),'un émbolo')}}
+function emQuitar(E){for(const n of E.cel||[]){if(EM_OWN.get(n)!==E)continue;EM_OWN.delete(n);capCelda(n%W,Math.floor(n/W),0)}E.cel=[]}
+function emLimpia(){for(const E of EM)emQuitar(E);EM_OWN=new Map();EM=EM_DEF.map(d=>Object.assign({},d,{an:null,cel:[],tb:0}));for(const E of EM)emPoner(E,1);
+  for(const M of MT)Object.assign(M,{t:M.f||0,atasco:0,cel:[]});for(const l of fg14Llamas())if(l)l._emA=0}
+// empujar: pasa al otro lado (si al otro lado hay algo firme que no sea aire, no se mueve)
+function emEmpuja(E,duele){if(E.an)return false;const nst=E.st==='a'?'b':'a',dest2=nst==='a'?E.a:E.b;
+  if(dest2.some(([i,j])=>get(i,j)!==0&&EM_OWN.get(emN(i,j))!==E)){E.tb=.4;sfx(180,.12,'square',.02,140);return false}
+  emQuitar(E);E.an={t:0,dur:.16,de:E.st,a:nst};E.duele=!!duele;if(fg14Vis(...Object.values(emCaja(E,nst))))sfx(duele?120:240,.18,'square',.04,duele?80:160);return true}
+function emPaso(E,dt){E.tb=Math.max(0,E.tb-dt);const A=E.an;if(!A)return;A.t+=dt;if(A.t<A.dur)return;E.an=null;E.st=A.a;emPoner(E);E.duele=false;
+  const c=emCaja(E);if(fg14Vis(c.x-40,c.y-40,c.w+80,c.h+80)){burst(c.x+c.w/2,c.y+c.h/2,'#c8b8a8',8,120);shake=Math.max(shake,2)}}
+
+/* ---- los martinetes de la Nave del Fuelle: x (casilla de la izquierda, dos de ancho), su ritmo y su desfase ---- */
+const MT_Y0=2011,MT_SUELO=2016;
+const MT=[{x:168,per:2.6,f:0},{x:176,per:2.6,f:1.3},{x:184,per:2.2,f:.4},{x:196,per:3,f:1.6,chim:1},{x:208,per:2.4,f:.9},{x:216,per:2.4,f:2.1}];
+// el ciclo: arriba, aviso (tiembla), cae, abajo, sube
+function mtFase(M){const t=((M.t%M.per)+M.per)%M.per,U=M.per-1.55;
+  if(t<U)return['arriba',0];if(t<U+.45)return['aviso',(t-U)/.45];if(t<U+.55)return['cae',(t-U-.45)/.1];if(t<U+1.05)return['abajo',1];return['sube',(t-U-1.05)/.5]}
+// lo bajo que está la cabeza (0 arriba, 1 en el suelo)
+function mtBaja(M){if(M.atasco>0)return 1;const[f,u]=mtFase(M);return f==='cae'?u:f==='abajo'?1:f==='sube'?1-u:0}
+const mtCabeza=M=>{const k=mtBaja(M);return{x:M.x*T+2,y:(MT_Y0+k*3)*T,w:2*T-4,h:2*T}};
+function mtAtascar(M){M.atasco=5;M.cel=[];for(let i=M.x;i<M.x+2;i++)for(let j=MT_SUELO-2;j<MT_SUELO;j++)if(get(i,j)===0){capCelda(i,j,5);M.cel.push(emN(i,j))}
+  sfx(140,.3,'square',.04,70);burst((M.x+1)*T,(MT_SUELO-2)*T,'#ffb070',12,160)}
+function mtSuelta(M){for(const n of M.cel||[])capCelda(n%W,Math.floor(n/W),0);M.cel=[];M.atasco=0;M.t=M.per-1.55+1.05}// sigue subiendo desde abajo
+function mtPaso(M,dt,L){if(M.atasco>0){M.atasco-=dt;if(M.atasco<=0)mtSuelta(M);return}
+  const f0=mtFase(M)[0];M.t+=dt;const f=mtFase(M)[0];
+  if(f==='cae'&&f0!=='cae'&&fg14Vis(M.x*T-100,MT_Y0*T,4*T+200,6*T)){sfx(90,.25,'square',.05,60);shake=Math.max(shake,3)}
+  if(f==='cae'||f==='abajo'){const c=mtCabeza(M);for(const l of L){if(!ov(l,c))continue;fg14Pincha(l)}}}
+
+/* ---- las púas de la fragua: x,y,w,h en casillas y hacia dónde apuntan ---- */
+const FG_PUA=[
+  {x:203.55,y:1984,w:.45,h:6,d:'r'},{x:203.55,y:1995,w:.45,h:9,d:'r'},                                                  // el Tiro: la pared del poniente
+  {x:210.55,y:1984,w:.45,h:14,d:'l'},{x:210.55,y:1999,w:.45,h:2,d:'l'},                                                 // y la del naciente
+  {x:194.55,y:2002,w:.45,h:7,d:'r'},{x:199.55,y:2002,w:.45,h:5,d:'l'},                                                  // la chimenea del martinete
+  // el muro de émbolos del Horno, por el lado de la llama, entre las bocas
+  {x:178,y:2028,w:.45,h:2.6,d:'r'},{x:178,y:2032,w:.45,h:1.6,d:'r'},{x:178,y:2035,w:.45,h:1.6,d:'r'},{x:178,y:2038,w:.45,h:1.6,d:'r'},{x:178,y:2041,w:.45,h:.6,d:'r'}];
+const fgPuaCaja=U=>({x:U.x*T,y:U.y*T,w:U.w*T,h:U.h*T});
+// los nudos de la raíz (misión de Tenaza)
+const FG_NUD=[{k:1,x:206.5,y:1988.6},{k:2,x:165.5,y:1987.3},{k:3,x:196.5,y:2003.4}];
+const fgNudN=()=>FG_NUD.filter(K=>dest.f['fg14_n'+K.k]).length;
+alConstruir('k_tea_14#1',function(){try{EM_OWN=new Map();for(const E of EM)E.cel=[];for(const M of MT)M.cel=[];emLimpia()}catch(e){motorFallo(e)}});
+function fgPaso14(dt){const L=fg14Llamas();FG_T+=dt;
+  for(const E of EM)emPaso(E,dt);
+  for(const M of MT)mtPaso(M,dt,L);
+  for(const U of FG_PUA){if(!U.w)continue;const c=fgPuaCaja(U);if(!fg14Vis(c.x,c.y,c.w,c.h))continue;for(const l of L)if(ov(l,c))fg14Pincha(l)}
+  // los golpes de aguja: a los émbolos (en la punta que asoma) y a los martinetes (hacia abajo, para pararlos)
+  for(const l of L){const hb=fg14Caja(l);if(!hb){l._emA=0;continue}if(l._emA)continue;
+    for(const E of EM){if(E.an||E.jefe)continue;const c=emCaja(E);if(!ov(hb,c))continue;
+      // ¿el golpe va en la dirección que lo mete en la pared?
+      const dir=l.adir==='d'?'d':l.adir==='u'?'u':l.face>0?'r':'l',quiere=E.st==='a'?E.da:{l:'r',r:'l',u:'d',d:'u'}[E.da];l._emA=1;
+      if(l.adir==='d')fg14Pogo(l);
+      if(dir===quiere){if(emEmpuja(E)&&l===p)fg14Aviso('fg14_emb','Los émbolos','El émbolo se mete en la pared y sale por el otro lado. Lo que quitas aquí, aparece en la sala de al lado.',5.5)}
+      else{E.tb=.25;sfx(800,.06,'square',.015,600);if(l===p&&E.o==='v')fg14Aviso('fg14_embv','Desde el otro lado','Los émbolos del suelo se empujan desde la punta que asoma: desde abajo, con un golpe hacia arriba; desde arriba, con uno hacia abajo.',5.5)}
+      break}
+    if(l._emA)continue;
+    if(l.adir==='d')for(const M of MT){if(M.atasco>0||mtFase(M)[0]!=='abajo')continue;if(!ov(hb,mtCabeza(M)))continue;l._emA=1;fg14Pogo(l);mtAtascar(M);
+      if(l===p)fg14Aviso('fg14_mart','El martinete, parado','Un golpe hacia abajo cuando está en el suelo lo atasca un rato: sirve de escalón.',5);break}}
+  // los nudos de la raíz
+  for(const K of FG_NUD){if(dest.f['fg14_n'+K.k]||!dest.f.fg14_ten)continue;const c={x:K.x*T-14,y:K.y*T-14,w:28,h:28};
+    for(const l of L){const hb=fg14Caja(l);if((hb&&ov(hb,c))||ov(l,c)){dest.f['fg14_n'+K.k]=1;snd('item');burst(K.x*T,K.y*T,'#ffb060',22,200);
+      say('Un nudo de la raíz',fgNudN()>=3?'Los tres. Tenaza los está esperando.':['Un nudo de la raíz de Pira, duro como el hierro. Tiene una marca de martillo.','Otro nudo. Está tibio, como si la fragua lo hubiera templado.'][fgNudN()-1]||'Un nudo de la raíz.',4.5);break}}}}
+alPaso('k_tea_14#2',function(dt){try{if(state==='play'&&!paused&&(fg14Aqui(p)||(boss&&boss.kind==='martinete')))fgPaso14(dt)}catch(e){if(!window._fg14e){window._fg14e=1;console.error(e)}}});
+
+/* ---- el dibujo ---- */
+// un émbolo: barra de hierro con anillos de latón y una cabeza ancha en la punta que asoma
+function emDib(E){const A=E.an;let C=emCaja(E,A?A.de:null);if(A){const u=Math.min(1,A.t/A.dur),c0=emCaja(E,A.de),c1=emCaja(E,A.a);C={x:c0.x+(c1.x-c0.x)*u,y:c0.y+(c1.y-c0.y)*u,w:c0.w,h:c0.h}}
+  if(!fg14Vis(C.x-20,C.y-20,C.w+40,C.h+40))return;const tb=E.tb>0?Math.sin(E.tb*60)*2:0;ctx.save();ctx.translate(tb,0);
+  const hz=E.o==='h',g=hz?ctx.createLinearGradient(0,C.y,0,C.y+C.h):ctx.createLinearGradient(C.x,0,C.x+C.w,0);
+  const ca=E.jefe&&E.st==='b'?'#7a3a2a':'#5a5a62';g.addColorStop(0,'#2a2a30');g.addColorStop(.45,E.jefe?'#9a8a80':'#8a8a94');g.addColorStop(1,'#1e1e24');ctx.fillStyle=g;
+  if(hz){ctx.fillRect(C.x,C.y+5,C.w,C.h-10);ctx.fillStyle='#b08a4a';for(let k=1;k<3;k++)ctx.fillRect(C.x+k*C.w/3-2,C.y+4,4,C.h-8);
+    // la cabeza, en la punta que asoma (la que está lejos de la pared)
+    const lejos=(E.st==='a'?E.a:E.b),xs=lejos.map(c=>c[0]),der=(E.st==='a')===(E.da==='l');const hx=der?C.x+C.w-8:C.x;ctx.fillStyle=ca;ctx.fillRect(hx,C.y+1,8,C.h-2);ctx.strokeStyle='#15151a';ctx.lineWidth=1;ctx.strokeRect(hx,C.y+1,8,C.h-2)}
+  else{ctx.fillRect(C.x+5,C.y,C.w-10,C.h);ctx.fillStyle='#b08a4a';ctx.fillRect(C.x+4,C.y+C.h/2-2,C.w-8,4);
+    const arriba=E.st==='a';const hy=arriba?C.y:C.y+C.h-8;ctx.fillStyle=ca;ctx.fillRect(C.x+1,hy,C.w-2,8);ctx.strokeStyle='#15151a';ctx.lineWidth=1;ctx.strokeRect(C.x+1,hy,C.w-2,8)}
+  ctx.restore()}
+function mtDib(M){const X=M.x*T,c=mtCabeza(M);if(!fg14Vis(X-20,(MT_Y0-10)*T,2*T+40,16*T))return;const[f,u]=mtFase(M);const tb=f==='aviso'&&!M.atasco?Math.sin(FG_T*60)*2*u:0;
+  // la vara (en el de la chimenea, larga, hasta arriba)
+  const top=(M.chim?2001:MT_Y0-1)*T;ctx.fillStyle='#3a3a40';ctx.fillRect(X+T-4+tb,top,8,c.y-top+4);
+  const g=ctx.createLinearGradient(c.x,0,c.x+c.w,0);g.addColorStop(0,'#2a2422');g.addColorStop(.5,M.atasco>0?'#8a5a3a':'#6a6066');g.addColorStop(1,'#1a1614');ctx.fillStyle=g;
+  ctx.beginPath();ctx.roundRect(c.x+tb,c.y,c.w,c.h,4);ctx.fill();ctx.strokeStyle='#0e0c0c';ctx.lineWidth=2;ctx.stroke();ctx.fillStyle='#b08a4a';ctx.fillRect(c.x+tb,c.y+c.h*.3,c.w,4);
+  if(f==='aviso'&&!M.atasco){ctx.fillStyle=`rgba(255,120,50,${.25*u})`;ctx.fillRect(X,(MT_SUELO-.3)*T,2*T,.3*T)}
+  if(M.atasco>0){ctx.save();ctx.globalCompositeOperation='lighter';glow(X+T,c.y+c.h/2,30,'#ff9040',.15+.08*Math.sin(FG_T*8));ctx.restore()}}
+function fgDibPua(U){const c=fgPuaCaja(U);if(!U.w||!fg14Vis(c.x,c.y,c.w,c.h))return;const lar=U.d==='d'?U.w:U.h,n=Math.max(1,Math.round(lar*1.4)),Lp=20;
+  for(let i=0;i<n;i++){const k=(i+.5)/n;let x0,y0,dx,dy;if(U.d==='d'){x0=c.x+k*c.w;y0=c.y;dx=0;dy=1}else if(U.d==='r'){x0=c.x;y0=c.y+k*c.h;dx=1;dy=0}else{x0=c.x+c.w;y0=c.y+k*c.h;dx=-1;dy=0}
+    const px=-dy,py=dx,len=Lp+((i*7)%5)*2,tx=x0+dx*len,ty=y0+dy*len,g=ctx.createLinearGradient(x0,y0,tx,ty);g.addColorStop(0,'#141418');g.addColorStop(.7,'#55505a');g.addColorStop(1,'#e8dcd0');ctx.fillStyle=g;
+    ctx.beginPath();ctx.moveTo(x0+px*6,y0+py*6);ctx.lineTo(tx,ty);ctx.lineTo(x0-px*6,y0-py*6);ctx.closePath();ctx.fill()}}
+function fgDibujar14(){ctx.save();for(const U of FG_PUA)fgDibPua(U);for(const E of EM)emDib(E);for(const M of MT)mtDib(M);
+  for(const K of FG_NUD){if(dest.f['fg14_n'+K.k]||!dest.f.fg14_ten)continue;const X=K.x*T,Y=K.y*T+Math.sin(FG_T*2+K.k)*2;if(!fg14Vis(X-20,Y-20,40,40))continue;
+    ctx.save();ctx.globalCompositeOperation='lighter';glow(X,Y,22,'#ff9040',.32+.12*Math.sin(FG_T*2.5+K.k));ctx.restore();ctx.save();ctx.translate(X,Y);
+    ctx.fillStyle='#4a2c18';ctx.beginPath();ctx.arc(0,0,9,0,TAU);ctx.fill();ctx.strokeStyle='#7a4a28';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(-12,4);ctx.quadraticCurveTo(0,-6,12,3);ctx.stroke();
+    ctx.fillStyle=`rgba(255,${150+Math.sin(FG_T*3)*40|0},70,.9)`;ctx.fillRect(-3,-2,3,2);ctx.fillRect(2,1,3,2);ctx.restore()}
+  ctx.restore()}
+enCapa('escenario','tea14',()=>{if(cam.y/T>1955&&cam.x/T>140)fgDibujar14()});
+// la fragua dormida: brasas que laten en la roca y los fuelles viejos
+function fgDeco14(){if(!fg14Vis(150*T,1966*T,96*T,80*T))return;ctx.save();const k=.5+.5*Math.sin(FG_T*.9);
+  for(const[x,y,r]of[[226,1972,40],[236,1992,34],[205,1975,30],[180,1993,36],[195,2013,40],[215,2036,38],[165,2033,44]]){const X=x*T,Y=y*T;if(!fg14Vis(X-r,Y-r,2*r,2*r))continue;
+    ctx.globalCompositeOperation='lighter';glow(X,Y,r,'#ff7030',.08+.06*k);ctx.globalCompositeOperation='source-over'}
+  for(const[x,y]of[[230,1979],[188,2016]]){const X=x*T,Y=y*T;if(!fg14Vis(X-50,Y-50,100,60))continue;const s=1+.08*Math.sin(FG_T*1.2+x);
+    ctx.fillStyle='#3a2418';ctx.beginPath();ctx.moveTo(X-30,Y);ctx.lineTo(X-24,Y-18*s);ctx.lineTo(X+20,Y-14*s);ctx.lineTo(X+26,Y);ctx.closePath();ctx.fill();ctx.strokeStyle='#6a4a30';ctx.lineWidth=2;ctx.stroke();
+    ctx.fillStyle='#2a2a30';ctx.fillRect(X+24,Y-8,14,4)}
+  ctx.restore()}
+enCapa('escenario','tea14d',()=>{if(cam.y/T>1955&&cam.x/T>140)fgDeco14()});
+
+capitulo({
+  id:'te14',nivel:3.75,H0:2048,
+  tallar(){
+    // la Boca de la Fragua (donde se llega), el paso hacia el Tiro y el pozo estrecho que baja a la Carbonera
+    rect(214,1971,29,8,0);rect(220,1970,8,1,0);rect(232,1969,6,2,0);rect(214,1977,1,2,1);rect(224,1979,3,11,0);
+    // la Carbonera, con el techo bajo y desigual
+    rect(213,1990,30,9,0);rect(218,1989,6,1,0);rect(230,1988,8,2,0);
+    // el foso de la Carbonera y el túnel por debajo del muro, que entra al Tiro por abajo
+    rect(217,1999,2,5,0);rect(211,2001,6,3,0);
+    // el Tiro: un pozo de paredes de púas que se sube; la salida del poniente está alta, y el nicho del nudo, más
+    rect(204,1984,7,20,0);rect(190,1990,14,5,0);
+    // la Nave de los Émbolos: el pasillo de arriba (suelo de espinas entre los pilares), el agujero al de abajo y el de abajo
+    rect(162,1988,28,7,0);for(let x=167;x<=189;x++)set(x,1995,2);
+    rect(192,1995,3,2,0);rect(166,1997,29,5,0);rect(193,2001,1,1,1);for(const x of[169,170,171,180,181,182])set(x,2002,2);
+    // el pozo que baja a la Nave del Fuelle, la Nave con sus martinetes, la chimenea del nudo y su repisa
+    rect(156,1990,6,21,0);rect(156,2011,70,5,0);rect(195,2002,5,9,0);rect(198,2008,2,1,1);rect(164,1986,3,2,0);
+    // el pozo hasta el Horno y la antesala
+    rect(222,2016,4,18,0);rect(201,2034,25,8,0);rect(200,2036,1,6,0);
+    // el Horno de la Martinete, partido por el muro de émbolos
+    rect(154,2028,46,14,0);rect(176,2028,2,14,1);rect(160,2026,10,2,0);rect(184,2026,10,2,0);rect(154,2041,2,1,1);rect(198,2041,2,1,1);
+    // una repisa de yunque viejo en el lado de la llama, para llegar a los émbolos de arriba
+    rect(186,2036,3,1,1)},
+  zonas:[['La Boca de la Fragua',212,1967,31,12,'fg14boc'],['La Carbonera',211,1979,32,26,'fg14car'],['El Tiro',199,1980,12,25,'fg14tir'],
+    ['La Nave de los Émbolos',160,1985,39,17,'fg14nav'],['La Nave del Fuelle',154,1990,8,21,'fg14fue'],['La Nave del Fuelle',154,2000,72,17,'fg14fue'],
+    ['El Horno de la Martinete',152,2017,75,27,'fg14hor']],
+  temas:{
+    fg14boc:{pal:{skyT:'#2a1810',skyB:'#0a0503',far:'#28160e',mid:'#1c0f09',near:'#140a06',fog:'#f4cca8',ray:'#fff0e0',dark:'#050201',moss:'#d89068',rim:'#6a3a20',acc:'#ffb070'},
+      musica:{root:52,sc:'aeo',bpm:70,ch:[[0,2,4],[5,7,9],[3,5,7],[4,6,8]],mel:'flute',den:.08,bass:'drone',pad:.12,echo:1},base:'pozo',fam:'cera'},
+    fg14car:{pal:{skyT:'#1e1612',skyB:'#070504',far:'#1c140f',mid:'#140e0b',near:'#0e0a08',fog:'#e4ccb8',ray:'#fbf0e6',dark:'#030202',moss:'#b89880',rim:'#4e3a2c',acc:'#f0c8a0'},
+      musica:{root:55,sc:'dor',bpm:88,ch:[[0,2,4],[3,5,7],[1,3,5],[4,6,8]],mel:'box',den:.11,bass:'walk',pad:.08},base:'pozo',fam:'cera'},
+    fg14tir:{pal:{skyT:'#2c140c',skyB:'#0b0403',far:'#2a120a',mid:'#1e0d07',near:'#150905',fog:'#f8c4a0',ray:'#ffece0',dark:'#060201',moss:'#e08860',rim:'#743418',acc:'#ffa060'},
+      musica:{root:50,sc:'phr',bpm:104,ch:[[0,2,4],[1,3,5],[4,6,8],[0,2,4]],mel:'bell',den:.14,bass:'pulse',pad:.06,echo:1},base:'pozo',fam:'cera'},
+    fg14nav:{pal:{skyT:'#24180f',skyB:'#090604',far:'#22160d',mid:'#18100a',near:'#110b07',fog:'#f0d0b0',ray:'#fff2e4',dark:'#040302',moss:'#d0a07a',rim:'#5e4024',acc:'#ffc090'},
+      musica:{root:57,sc:'mix',bpm:112,ch:[[0,2,4],[6,8,10],[4,6,8],[0,2,4]],mel:'pluck',den:.15,bass:'walk',pad:.05},base:'bronce',fam:'cera'},
+    fg14fue:{pal:{skyT:'#2e1a10',skyB:'#0b0604',far:'#2c180e',mid:'#20110a',near:'#160b06',fog:'#f8d0a8',ray:'#fff2e2',dark:'#060302',moss:'#e8a070',rim:'#7a4424',acc:'#ffb478'},
+      musica:{root:53,sc:'hm',bpm:120,ch:[[0,2,4],[5,7,9],[3,5,7],[4,6,8]],mel:'box',den:.16,bass:'ost',pad:.05},base:'bronce',fam:'cera'},
+    fg14hor:{pal:{skyT:'#3a1a0c',skyB:'#0e0503',far:'#38180a',mid:'#281007',near:'#1c0a05',fog:'#ffc49a',ray:'#fff0e0',dark:'#070201',moss:'#f88a50',rim:'#8a3a18',acc:'#ff9a50'},
+      musica:{root:49,sc:'phr',bpm:142,ch:[[0,2,4],[1,3,5],[5,7,9],[4,6,8]],mel:'saw',den:.23,bass:'ost',pad:.05,choir:.1},base:'bronce',fam:'cera'}},
+  // marcas sin tamaño: que los escondites no se abran donde hay que plantarse a empujar émbolos
+  puertas:[[216,1999],[210,2004],[242,1975],[242,1995],[195,1995],[180,2001],[164,1995],[170,2016],[190,2016],[205,2016],[218,2016]].map(([x,y])=>({r:[x,y,0,0],abierta:()=>true})),
+  lant:[[236,1979],[196,1995],[160,2016],[214,2042]],
+  tabs:[[240,1979,'Un fuelle roto, del tamaño de una casa. Alguien ha escrito con hollín en la lona: «Duerme. No la despiertes. O sí».'],
+    [221,1999,'Unas marcas de tiza junto a la punta de un émbolo: una flecha que entra en la pared, y al otro lado, una repisa dibujada.'],
+    [199,1995,'Grabado en la pared: «Los de abajo se empujan desde abajo. Lo que quitas de un pasillo aparece en el otro».']],
+  carteles:[['↓ La Carbonera',222,1979],['← La Nave',197,1995],['→ El Horno',214,2016]],
+  enem:[['f',228,1975],['c',225,1998],['f',178,1999],['c',172,2000],['f',190,2013],['c',214,2015]],
+  vecino:{id:'tenaza',name:'Tenaza, la aprendiza de la fragua',tx:232,ty:1979,voz:{g:'f',e:'joven'},
+    spec:{e:'cera',cera:'#d8b8a0',ropa:'#4a3a32',ropa2:'#2a201a',acc:'',ojo:'#2a1a12',esc:.78},
+    bark:['(Le da vueltas a unas tenazas que le quedan grandes.) Aprendiza. Toda la vida aprendiza.','Lo que empujas aquí, sale por allá. Eso es lo primero que se aprende en una fragua.','Escucha: los fuelles respiran. La fragua está dormida, no muerta.'],
+    lineas(){
+      if(dest.f.te14_fin)return['La fragua sigue dormida, pero ya no tiene a nadie que la tenga dormida a martillazos. Duerme tranquila. Como duerme la gente.',
+        'Tu madre bajó por la grieta del fondo del Horno. Dijo que debajo de la fragua hay un corazón, y que ella sabía de corazones.',
+        'Ah, y una niña de mecha violeta pasó por la franja de al lado, cuesta abajo. Iban las dos hacia lo mismo, creo.'];
+      if(beaten.martinete){dest.f.te14_fin=1;return['(Deja caer las tenazas. Suenan, y no pasa nada malo.) Se ha parado. El martillo se ha parado.',
+        'La Martinete golpeaba y golpeaba para que la fragua no se despertara. Decía que si se despertaba, se fundiría todo lo de arriba.',
+        'Tu madre le dijo que una fragua despierta no funde lo que no le echas. Que sólo calienta. La Martinete no la dejó pasar: le puso el muro de émbolos delante.',
+        'Y tu madre empujó un émbolo y pasó por el agujero. Así, sin más. La Martinete se quedó golpeando el muro toda la noche.',
+        '(Señala el montacargas.) Sube cuando quieras. Y gracias. Ahora puedo aprender otra cosa.']}
+      if(dest.f.fg14_ten)return['Lo que empujas aquí, sale por allá: el émbolo de la Carbonera, si lo empujas, sale en el Tiro como repisa. Sin repisa, el Tiro no se sube: las paredes son de púas.',
+        'En la Nave hay dos pasillos, uno encima del otro. Los émbolos del suelo cuelgan en el de abajo: empújalos desde abajo y saldrán arriba como pilares.',
+        'Y los martinetes caen a su ritmo. Si le das un golpe hacia abajo a uno cuando está en el suelo, se atasca un rato.'];
+      dest.f.fg14_ten=1;return['(Una vela joven, con un delantal de cuero que le queda enorme y unas tenazas en la mano.) ¡Una de raíz! Otra. Como la que pasó.',
+        'Soy Tenaza. La aprendiza de la fragua. Bueno, de la Martinete, que es la que manda aquí abajo y no me deja tocar nada.',
+        'Esto es la Fragua Dormida. Lo que respiraba debajo del Fogón eran sus fuelles. Y los fuelles mueven los émbolos: barras de hierro que atraviesan las paredes.',
+        'La de raíz, tu madre, dejó tres nudos de su raíz por la fragua, donde la Martinete los templó a martillazos. Si me los traes, te cuento lo que dijo.']}},
+  mision:MB('fg14_nud','tenaza',{t:'Los nudos de la raíz',cond:()=>fg14Es()&&!!dest.f.fg14_ten,
+    res:'La raíz de Pira dejó tres nudos por la fragua, y la Martinete los templó a martillazos. Están en sitios a los que sólo se llega con los émbolos y los martinetes.',
+    of:['Uno está en el Tiro, colgado en el aire, más alto que la salida: hay que saltar desde la salida sin tocar las púas. Otro, en la Nave de los Émbolos, en un hueco del techo, al otro lado de las púas.',
+      'Y el tercero, en la chimenea de un martinete de la Nave del Fuelle. Para subir, atasca el martinete y súbete encima.'],
+    pasos:[{txt:'Recoge los tres nudos de la raíz',ok:()=>fgNudN()>=3},
+      {txt:'Vuelve con Tenaza, a la Boca de la Fragua',ok:()=>zone==='La Boca de la Fragua'}],
+    cie:['(Los junta en la palma. Los tres nudos se enganchan solos, como eslabones.) Mira. Una cadena.',
+      'Tu madre dijo: «Una raíz no se rompe a martillazos. Se dobla y sigue». Y siguió, por debajo del muro.',
+      '¿Qué hacemos con ellos?'],
+    q:'Los nudos de la raíz se han enganchado como una cadena. ¿Qué le pides a Tenaza?',
+    fin:[['Que los cuelgue del fuelle grande, para que respire mejor','fuelle',{ceniza:2},120],
+      ['Que me los dé, para llevárselos a mi madre','madre',{faro:2},120],
+      ['Que se los quede ella, para su primera pieza de fragua','pieza',{cera:2},120,1]]}),
+  etapa:{n:'Tea · Capítulo XIV',t:'La Fragua Dormida',ep:'«Lo que empujas aquí, sale por allá.»',au:'Tenaza',
+    r:'Lo que respiraba debajo del Fogón era una fragua dormida. Sus émbolos atraviesan las paredes, y al otro lado de un muro de émbolos, alguien golpea para que no despierte.'},
+  abierto:()=>fg14Es()&&!!dest.f.te13_fin,
+  hecho:()=>!!dest.f.te14_fin,
+  objetivo:()=>fg14Obj(),
+  entra:1});
+function fg14Obj(){
+  if(!dest.f.te13_fin)return null;
+  if(!dest.f.te14_baja)return['En el Fogón de la Tapadera, baja por la grieta junto a la boca grande',170,1953];
+  if(!dest.f.fg14_ten)return['Habla con la aprendiza de la Boca de la Fragua',232,1979];
+  if(!beaten.martinete)return['Empuja el émbolo de la Carbonera, sube por el Tiro, cruza las dos Naves y llega al Horno',190,2042];
+  if(!dest.f.te14_fin)return['Sube en el montacargas del Horno y vuelve con Tenaza, a la Boca de la Fragua',232,1979];
+  return null}
+{const H=HILOS.tea;if(H){const o0=H.objetivo;H.id='tea14';H.etapas=[...(H.etapas||[]),'cap_te14'];H.vecinos=[...(H.vecinos||[]),'tenaza'];
+  H.hecho=()=>!!dest.f.te14_fin;H.objetivo=function(){const r=o0?o0.apply(this,arguments):null;return r||fg14Obj()}}}
+if(typeof VECP!=='undefined')VECP.tenaza={cuerpo:'mono',tocado:'pañuelo',pelo:'#5a3a24',marca:['pecas'],cejas:'alegre',boca:'sonrisa',
+  acc:'',extra:'delantal',edad:'joven',gesto:'copiar',react:'salto',habla:'manos'};
+bajada({id:'te14',x:170,fila:1954,a:[240,1979],abierta:()=>fg14Es()&&!!dest.f.te13_fin,texto:'bajar por la grieta junto a la boca grande',dib:BAJ_DIB.grieta,son:'dash',
+  llegar(){dest.f.te14_baja=1},aviso:['La Fragua Dormida','Lo que respiraba debajo del Fogón']});
+bajada({id:'te14s',x:242,fila:1979,a:[170,1954],abierta:()=>fg14Es()&&!!dest.f.te14_baja,texto:'subir al Fogón',dib:BAJ_DIB.escala});
+bajada({id:'te14m',x:196,fila:2042,a:[218,1979],abierta:()=>fg14Es()&&!!beaten.martinete,texto:'subir en el montacargas',dib:BAJ_DIB.montacargas,son:'door',
+  aviso:['El montacargas del Horno','Sube hasta la Boca de la Fragua']});
+bajada({id:'te14mb',x:218,fila:1979,a:[196,2042],abierta:()=>fg14Es()&&!!beaten.martinete,texto:'bajar en el montacargas al Horno',dib:BAJ_DIB.montacargas,son:'door'});
+
+/* ---------- la Martinete: jefa del capítulo XIV de Tea ----------
+   Una vela de hierro y cera negra, con un mandil de cuero y un martillo más grande que ella, al otro lado de un muro
+   de émbolos que parte el Horno en dos. La aguja no pasa el muro. Mecánicas propias:
+   · el martillazo: se planta delante de un émbolo que asoma por su lado y lo golpea: sale por el tuyo de golpe (duele si
+     estás delante). Se queda un momento ahí, con el martillo bajado.
+   · el contragolpe: si en ese momento empujas el émbolo de vuelta, sale por su lado y le da de lleno. Es lo único que le
+     duele. Los émbolos que asoman por tu lado son, además, tus repisas para llegar a los de arriba.
+   · la tenaza: si no le queda ningún émbolo por su lado, tira de uno de los tuyos con las tenazas (y si lo empujas
+     mientras tira, también le das).
+   · las chispas: golpea el yunque y saltan chispas por encima del muro, en arco.
+   · segunda mitad, los remaches: clava remaches que atraviesan el muro y cruzan tu lado a toda velocidad.
+   · tercera fase, «El martinete»: un martillo enorme cae del techo de tu lado donde estés, y la onda corre por el suelo.
+   Animaciones propias: el martillazo, el martillo bajado, la tenaza, el yunque y sus chispas, los remaches, el martillo
+   del techo y el retroceso cuando el émbolo le da. */
+const MTB={x0:154,x1:199,suelo:2042,techo:2027,mx:176,rx:163,filas:[2040,2037,2034,2031]};
+let MT_EM=[],MT_CH=[],MT_RE=[],MT_MAZ=null,MT_ON=[];
+const mtbCuerpo=b=>({x:b.bx-.7*T,y:b.by-1.2*T,w:1.4*T,h:2.4*T});
+function mtbLimpiaTodo(){for(const E of MT_EM)emQuitar(E);MT_EM=[];MT_CH=[];MT_RE=[];MT_MAZ=null;MT_ON=[]}
+function mtbEmbolos(){mtbLimpiaTodo();MT_EM=MTB.filas.map((y,i)=>({id:'m'+i,o:'h',jefe:1,y,a:[[178,y],[179,y],[180,y]],b:[[173,y],[174,y],[175,y]],da:'l',st:i%2?'a':'b',an:null,cel:[],tb:0}));
+  for(const E of MT_EM)emPoner(E,1)}
+// ¿le da un émbolo que sale por su lado?
+function mtbPega(b,E){if(E.st!=='b'||b.st==='muere')return;const c=emCaja(E);if(!ov(c,mtbCuerpo(b)))return;const dif=fg14Df();
+  b.hp-=[5,4.4,3.6][dif];b.fl=.2;b.st='retro';b.k=.9;b.v0=[b.bx,b.by];snd('hit',true);shake=Math.max(shake,6);burst(b.bx+14,b.by,'#ffb080',18,220);
+  say('La Martinete',['¡Uf!','¡Mi propio émbolo!','¡Eso no se devuelve!'][Math.floor(Math.random()*3)],1);if(b.hp<=0)killBoss()}
+function mtbElegir(b){const dif=fg14Df(),sp=fg14Spd(),J=fg14Llamas(),l=J[Math.floor(Math.random()*J.length)]||p,ly=(l.y+l.h)/T;
+  const suyos=MT_EM.filter(E=>E.st==='b'&&!E.an),tuyos=MT_EM.filter(E=>E.st==='a'&&!E.an);
+  if(b.f2&&b.remCd<=0&&Math.random()<.35){b.st='remache';b.k=[.75,.65,.55][dif]/sp;const F=[2039,2038,2036,2035,2033,2032,2030].sort((a,c)=>Math.abs(a-ly+1)-Math.abs(c-ly+1));b.remY=F[Math.floor(Math.random()*2)];b.remCd=[5,4.4,3.8][dif];return}
+  if(b.chCd<=0&&Math.random()<.3){b.st='yunque';b.k=.6/sp;b.chCd=[6,5.2,4.5][dif];return}
+  if(suyos.length&&b.golCd<=0){const E=suyos.sort((a,c)=>Math.abs(a.y-ly)-Math.abs(c.y-ly))[Math.random()<.7?0:Math.min(1,suyos.length-1)];b.st='va';b.E=E;b.k=.45/sp;b.v0=[b.bx,b.by];b.golCd=[2.2,1.7,1.3][dif];return}
+  if(!suyos.length&&tuyos.length){const E=tuyos[Math.floor(Math.random()*tuyos.length)];b.st='va';b.E=E;b.tenaza=1;b.k=.45/sp;b.v0=[b.bx,b.by];return}
+  b.st='espera';b.k=.5}
+capJefe('martinete',{
+  nombre:'la Martinete',voz:{g:'f',e:'adulta'},
+  arena:{gx:200,gy:2036,gh:6,x0:154,x1:199,y0:2028,y1:2042,name:'La Martinete del Horno'},
+  intro:['(Un horno enorme, partido en dos por un muro de hierro lleno de émbolos. Al otro lado, una vela de hierro y cera negra, con un mandil de cuero y un martillo más grande que ella, golpea el muro a compás.)',
+    '¿Otra? ¿Otra de raíz? La última empujó uno de mis émbolos y se coló por el agujero. ¡Por el agujero!',
+    'Aquí se golpea a compás. Pom. Pom. Así la fragua duerme. Si paro, se despierta, y si se despierta, se funde todo lo de arriba.',
+    '(Levanta el martillo.) De este lado se forja. De ése, se aguanta. Aguanta, niña.'],
+  corto:['(Pom. Pom.)','De este lado se forja.'],
+  crear(A){mtbEmbolos();
+    return{x:(MTB.rx-.7)*T,y:(MTB.suelo-2.4)*T,w:1.4*T,h:2.4*T,bx:MTB.rx*T,by:(MTB.suelo-1.2)*T,max:40,face:1,st:'espera',k:1.4,ult:'',muerto:0,
+      golCd:.4,chCd:3,remCd:3,E:null}},
+  ia(b,dt){const dif=fg14Df(),sp=fg14Spd(),f2=b.hp<=b.max/2,J=fg14Llamas();
+    if(!b.guia){b.guia=1;if(typeof gtip==='function'&&typeof guideOn==='function'&&guideOn())gtip('boss_martinete','La aguja no pasa el muro. Cuando golpee un émbolo y se te quede delante con el martillo bajado, empújalo de vuelta: le dará a ella.')}
+    if(f2&&!b.f2){b.f2=1;say('La Martinete','¡Más fuerte! ¡Más rápido!',2);shake=Math.max(shake,5);snd('toll',26)}
+    b.golCd=Math.max(0,b.golCd-dt);b.chCd=Math.max(0,b.chCd-dt);b.remCd=Math.max(0,b.remCd-dt);
+    // los émbolos del muro: los empuja la llama (y si salen por el lado de ella con ella delante, le dan)
+    for(const E of MT_EM){const was=E.an;emPaso(E,dt);if(was&&!E.an&&E.st==='b'&&!E.suyo)mtbPega(b,E);if(!E.an)E.suyo=0}
+    for(const l of J){const hb=fg14Caja(l);if(!hb){l._mtA=0;continue}if(l._mtA)continue;
+      for(const E of MT_EM){if(E.an||E.st!=='a')continue;if(!ov(hb,emCaja(E)))continue;l._mtA=1;if(l.adir!=='d'&&l.adir!=='u'&&l.face<0){emEmpuja(E)}else{E.tb=.25;sfx(800,.06,'square',.015,600)}break}}
+    mtbChispas(b,dt);mtbRemaches(b,dt);
+    const fila=E=>(E.y+.5)*T;
+    if(b.st==='espera'){b.k-=dt;b.bx+=(MTB.rx*T-b.bx)*Math.min(1,dt*3);b.by+=((MTB.suelo-1.2)*T-b.by)*Math.min(1,dt*3);if(b.k<=0)mtbElegir(b)}
+    else if(b.st==='va'){b.k-=dt;const u=1-Math.max(0,b.k)/(.45/sp),tx=(MTB.mx-2.4)*T,ty=fila(b.E)-.1*T;b.bx=b.v0[0]+(tx-b.v0[0])*u;b.by=b.v0[1]+(ty-b.v0[1])*u-Math.sin(u*Math.PI)*.6*T;
+      if(b.k<=0){if(b.tenaza){b.st='tenaza';b.k=[1,.9,.8][dif]/sp}else{b.st='alza';b.k=[.85,.75,.65][dif]/sp}sfx(300,.4,'triangle',.02,200)}}
+    else if(b.st==='alza'){b.k-=dt;if(b.k<=0){const E=b.E;b.st='bajado';b.k=[1.4,1.05,.85][dif]/sp;if(E&&E.st==='b'&&!E.an){E.suyo=1;emEmpuja(E,1)}shake=Math.max(shake,5);snd('toll',22);sfx(100,.3,'square',.05,60);
+        if(J.includes(p))fg14Aviso('fg14_contra','El contragolpe','Se ha quedado delante con el martillo bajado: empuja ese émbolo de vuelta y le dará a ella.',4.5)}}
+    else if(b.st==='bajado'){b.k-=dt;if(b.k<=0){b.st='espera';b.k=[.7,.55,.4][dif]/sp;b.E=null}}
+    else if(b.st==='tenaza'){b.k-=dt;if(b.k<=0){const E=b.E;b.tenaza=0;if(E&&E.st==='a'&&!E.an){E.suyo=1;emEmpuja(E)}b.st='espera';b.k=.6/sp;b.E=null}}
+    else if(b.st==='retro'){b.k-=dt;const u=1-b.k/.9;b.bx=b.v0[0]+(MTB.rx*T-b.v0[0])*u;b.by=b.v0[1]+((MTB.suelo-1.2)*T-b.v0[1])*u-Math.sin(u*Math.PI)*1.5*T;if(b.k<=0){b.st='espera';b.k=[.8,.65,.5][dif]/sp;b.E=null;b.tenaza=0}}
+    else if(b.st==='yunque'){b.k-=dt;if(b.k<=0){const n=[3,4,5][dif]+(b.f2?1:0);const lx=(l=>(l.x+l.w/2)/T)(J[Math.floor(Math.random()*J.length)]||p);for(let i=0;i<n;i++){const tx=Math.max(178.6,Math.min(199.4,i%2?rnd(180,198):lx+rnd(-1.6,1.6)))*T,tt=[1.1,1,.9][dif]/sp;MT_CH.push({x0:b.bx+10,y0:b.by-20,tx,t:-i*.12,tt})}
+        sfx(1200,.2,'square',.03,900);snd('toll',18);b.st='espera';b.k=[.9,.75,.6][dif]/sp}}
+    else if(b.st==='remache'){b.k-=dt;if(b.k<=0){MT_RE.push({x:178*T,y:(b.remY+.5)*T,v:[520,580,640][dif]*sp});sfx(900,.15,'square',.03,1600);b.st='espera';b.k=[.6,.5,.4][dif]/sp}}
+    b.face=1;const C=mtbCuerpo(b);b.x=C.x;b.y=C.y;b.w=C.w;b.h=C.h},
+  muere(b,dt){b.muerto+=dt;b.st='muere';MT_CH=[];MT_RE=[];MT_MAZ=null;MT_ON=[];b.by=Math.min((MTB.suelo-1.2)*T,b.by+dt*160)},
+  limpiar(b){mtbLimpiaTodo()},
+  fin(b){this.limpiar(b);if(typeof ambarSoltar==='function')ambarSoltar(b.bx,b.by,50);
+    startTalk('La Martinete',['(Suelta el martillo. El muro de émbolos se queda quieto, y en el silencio se oye, muy hondo, una respiración lenta.)',
+      '¿Lo oyes? Sigue dormida. Sin martillazos. Yo creía que sin mí se despertaba.',
+      'La de raíz me lo dijo: «No la tienes dormida tú. Duerme porque está cansada». No la escuché. Empujó un émbolo y pasó por el agujero.',
+      'Bajó hacia el corazón de la fragua. Ahí abajo hace un calor que no se aguanta. Pero ella iba tranquila, como quien vuelve a casa.',
+      '(Te da un remache caliente.) El montacargas sube a la Boca. Díselo a Tenaza: que coja el martillo si quiere. Ya no hace falta golpear.'],
+      ()=>{flash=.5;say('Tea · Capítulo XIV','Se abre el montacargas a la Boca de la Fragua. Tenaza querrá saberlo',5);saveGame()})},
+  dibujar(b){mtbDibujar(b)},
+  encima(b){}
+});
+// las chispas del yunque: en arco por encima del muro, y caen en tu lado
+function mtbChispas(b,dt){const J=fg14Llamas();for(const C of MT_CH){C.t+=dt;if(C.t<0)continue;const u=Math.min(1,C.t/C.tt);C.x=C.x0+(C.tx-C.x0)*u;C.y=C.y0+((MTB.suelo-.3)*T-C.y0)*u-Math.sin(u*Math.PI)*7*T;
+    if(u>=1){C.fin=1;burst(C.x,(MTB.suelo-.2)*T,'#ffb060',8,120);sfx(400,.08,'square',.015,600)}
+    for(const l of J)if(Math.hypot(l.x+l.w/2-C.x,l.y+l.h/2-C.y)<7+l.w/2)fg14Danar(l,C.x,'una chispa del yunque')}
+  MT_CH=MT_CH.filter(C=>!C.fin)}
+// los remaches: atraviesan el muro y cruzan tu lado
+function mtbRemaches(b,dt){const J=fg14Llamas();for(const R of MT_RE){R.x+=R.v*dt;if(R.x>(MTB.x1+1)*T)R.fin=1;
+    for(const l of J)if(Math.abs(l.x+l.w/2-R.x)<10+l.w/2&&Math.abs(l.y+l.h/2-R.y)<5+l.h/2)fg14Danar(l,R.x-20,'un remache')}
+  MT_RE=MT_RE.filter(R=>!R.fin)}
+// tercera fase: el martinete del techo
+if(typeof F3C!=='undefined'){
+  F3_DICE.martinete=['«El martinete»','Un martillo enorme cae del techo de tu lado donde estés, y la onda corre por el suelo'];
+  F3C.martinete={
+    entra(b){shake=Math.max(shake,7);snd('toll',28);say('La Martinete','¡Que despierte el martillo grande!',2.2);MT_MAZ=null;b.maz=1.5},
+    paso(b,dt){if(b.st==='muere')return;const dif=fg14Df(),sp=fg14Spd(),J=fg14Llamas();
+      if(!MT_MAZ){b.maz-=dt;if(b.maz<=0){const l=J[Math.floor(Math.random()*J.length)]||p;const x=Math.max(179.5*T,Math.min(198.5*T,l.x+l.w/2));MT_MAZ={x,t:0,av:[1,.9,.8][dif]/sp}}}
+      else{const M=MT_MAZ;M.t+=dt;if(M.t>=M.av&&!M.cay){M.cay=1;shake=Math.max(shake,9);sfx(70,.6,'square',.06,50);burst(M.x,MTB.suelo*T-6,'#ffb070',24,260);MT_ON.push({x:M.x,d:-1},{x:M.x,d:1});
+          for(const l of J)if(Math.abs(l.x+l.w/2-M.x)<1.3*T+l.w/2)fg14Danar(l,M.x,'el martinete del techo')}
+        if(M.t>M.av+.6){MT_MAZ=null;b.maz=[3.2,2.8,2.4][dif]/sp}}
+      for(const O of MT_ON){O.x+=O.d*[10,11.5,13][dif]*T*sp*dt;if(O.x<178*T||O.x>(MTB.x1+1)*T)O.fin=1;for(const l of J)if(Math.abs(l.x+l.w/2-O.x)<14+l.w/2&&l.y+l.h>(MTB.suelo-1)*T)fg14Danar(l,O.x-O.d*20,'la onda del martinete')}
+      MT_ON=MT_ON.filter(O=>!O.fin)},
+    limpiar(b){MT_MAZ=null;MT_ON=[]},
+    dibujar(b){}}}
+{const f0=strike;strike=function(e,isBoss){const b=boss;if(isBoss&&b&&b===e&&b.kind==='martinete')return false;return f0.apply(this,arguments)}}
+function mtbDibujar(b){ctx.save();const muerto=b.st==='muere';
+  // la reja de arriba del muro (deja ver el otro lado) y los émbolos
+  for(let y=2028;y<2042;y++){if(MTB.filas.includes(y))continue;ctx.fillStyle='rgba(20,14,12,.35)';ctx.fillRect(176*T,y*T,2*T,T)}
+  ctx.strokeStyle='#4a3a32';ctx.lineWidth=3;for(let x=176*T+8;x<178*T;x+=16){ctx.beginPath();ctx.moveTo(x,2028*T);ctx.lineTo(x,2030*T);ctx.stroke()}
+  for(const E of MT_EM){emDib(E);// el aviso: el émbolo que va a golpear chisporrotea por tu lado
+    if(b.st==='alza'&&b.E===E){const y=(E.y+.5)*T;ctx.fillStyle=`rgba(255,140,60,${.4+.4*Math.sin(time*24)})`;ctx.beginPath();ctx.arc(178*T+4,y,8+4*Math.sin(time*30),0,TAU);ctx.fill();
+      for(let i=0;i<3;i++){ctx.fillStyle='#ffd090';ctx.fillRect(178*T+4+Math.random()*20,y-6+Math.random()*12,2,2)}}
+    if(b.st==='tenaza'&&b.E===E){const c=emCaja(E);ctx.strokeStyle=`rgba(255,180,120,${.5+.3*Math.sin(time*20)})`;ctx.lineWidth=2;ctx.strokeRect(c.x-2,c.y-2,c.w+4,c.h+4)}}
+  // las chispas, los remaches, el martillo del techo y su onda
+  for(const C of MT_CH){if(C.t<0)continue;ctx.fillStyle='#ffd080';ctx.beginPath();ctx.arc(C.x,C.y,4,0,TAU);ctx.fill();ctx.save();ctx.globalCompositeOperation='lighter';glow(C.x,C.y,12,'#ff9040',.35);ctx.restore();
+    const tx=C.tx,u=Math.min(1,C.t/C.tt);ctx.fillStyle=`rgba(255,120,40,${.2+.3*u})`;ctx.beginPath();ctx.ellipse(tx,MTB.suelo*T-2,10,3,0,0,TAU);ctx.fill()}
+  if(b.st==='remache'){const y=(b.remY+.5)*T;ctx.fillStyle=`rgba(255,220,160,${.4+.5*Math.sin(time*30)})`;ctx.beginPath();ctx.arc(178*T+2,y,5,0,TAU);ctx.fill()}
+  for(const R of MT_RE){ctx.fillStyle='#d8c8b8';ctx.fillRect(R.x-12,R.y-3,18,6);ctx.fillStyle='#8a7a6a';ctx.fillRect(R.x+4,R.y-5,4,10);ctx.fillStyle='rgba(255,200,140,.4)';ctx.fillRect(R.x-40,R.y-1,28,2)}
+  if(MT_MAZ){const M=MT_MAZ,u=Math.min(1,M.t/M.av),Y=MTB.suelo*T;ctx.fillStyle=`rgba(255,100,40,${.2+.3*u})`;ctx.beginPath();ctx.ellipse(M.x,Y-2,1.3*T,5,0,0,TAU);ctx.fill();
+    const hy=M.cay?Y-2*T:(MTB.techo+.5)*T+(u>.85?(u-.85)/.15*(Y-2*T-(MTB.techo+.5)*T):Math.sin(time*40)*2);ctx.fillStyle='#3a3a40';ctx.fillRect(M.x-5,MTB.techo*T,10,hy-MTB.techo*T);
+    const g=ctx.createLinearGradient(M.x-1.2*T,0,M.x+1.2*T,0);g.addColorStop(0,'#2a2422');g.addColorStop(.5,'#6a6066');g.addColorStop(1,'#1a1614');ctx.fillStyle=g;ctx.fillRect(M.x-1.2*T,hy,2.4*T,2*T)}
+  for(const O of MT_ON){ctx.fillStyle='rgba(255,180,120,.5)';ctx.beginPath();ctx.moveTo(O.x-O.d*30,MTB.suelo*T);ctx.quadraticCurveTo(O.x,MTB.suelo*T-T,O.x+O.d*8,MTB.suelo*T);ctx.fill()}
+  // el yunque
+  {const X=158*T,Y=MTB.suelo*T;ctx.fillStyle='#2a2a30';ctx.beginPath();ctx.moveTo(X-20,Y);ctx.lineTo(X-12,Y-14);ctx.lineTo(X-24,Y-22);ctx.lineTo(X+26,Y-22);ctx.lineTo(X+14,Y-14);ctx.lineTo(X+20,Y);ctx.closePath();ctx.fill();
+    if(b.st==='yunque'){ctx.save();ctx.globalCompositeOperation='lighter';glow(X,Y-24,30,'#ffb060',.3*(1-b.k));ctx.restore()}}
+  // ella: de hierro y cera negra, con mandil y martillo
+  const X=b.bx,Y=b.by,re=b.st==='retro';ctx.save();ctx.translate(X,Y);if(muerto)ctx.globalAlpha=Math.max(0,1-b.muerto*.25);if(b.fl>0)ctx.filter='brightness(1.7)';if(re)ctx.rotate(-.35*Math.sin((1-b.k/.9)*Math.PI));
+  const g=ctx.createLinearGradient(-20,0,20,0);g.addColorStop(0,'#2a2422');g.addColorStop(.5,'#4a4040');g.addColorStop(1,'#1e1a1a');ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(-18,38);ctx.lineTo(-15,-22);ctx.quadraticCurveTo(0,-28,15,-22);ctx.lineTo(18,38);ctx.closePath();ctx.fill();
+  ctx.fillStyle='#6a4a30';ctx.beginPath();ctx.moveTo(-12,-4);ctx.lineTo(12,-4);ctx.lineTo(15,34);ctx.lineTo(-15,34);ctx.closePath();ctx.fill();ctx.strokeStyle='#3a2818';ctx.lineWidth=1.5;ctx.stroke();
+  ctx.fillStyle='#ffb070';if(re){ctx.fillRect(-8,-12,5,1.5);ctx.fillRect(3,-12,5,1.5)}else{ctx.fillRect(-8,-13,4,3);ctx.fillRect(4,-13,4,3)}
+  ctx.globalCompositeOperation='lighter';glow(0,-34,12,'#ff9040',.35);ctx.globalCompositeOperation='source-over';ctx.fillStyle='#ffe0c0';ctx.beginPath();ctx.ellipse(0,-32,2.5,5+Math.sin(time*9),0,0,TAU);ctx.fill();
+  // el martillo: alzado, bajado o de tenaza
+  {let a=-.6;if(b.st==='alza')a=-1.9+.25*Math.sin(time*18);else if(b.st==='bajado')a=.35;else if(b.st==='yunque')a=-1.6+(1-b.k/.6)*2.2;
+    ctx.save();ctx.translate(14,-6);ctx.rotate(a);if(b.st==='tenaza'){ctx.strokeStyle='#5a5a62';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(44,-4);ctx.moveTo(0,4);ctx.lineTo(44,8);ctx.stroke()}
+    else{ctx.fillStyle='#5a3a24';ctx.fillRect(-3,-46,6,48);ctx.fillStyle='#4a4a52';ctx.fillRect(-16,-60,32,18);ctx.fillStyle='#7a7a84';ctx.fillRect(-16,-60,32,4)}ctx.restore()}
+  ctx.restore();ctx.restore()}
+alaCamara('k_tea_14#3',function(){if(!(boss&&boss.alive&&boss.kind==='martinete'))return;
+  cam.x=Math.max((MTB.x0-1)*T,Math.min((MTB.x1+2)*T-VW,(176.5*T)-VW/2+Math.max(-4*T,Math.min(4*T,(p.x-176.5*T)*.35))));cam.y=(MTB.techo-.6)*T});
 /* ---------- Historia de Tea · Capítulo III: La Turbera ----------
    Desde la Casa de Turba, una raíz vieja se hunde en la tierra; Tea baja agarrada a ella hasta la Turbera: los cortes de
    donde la Raíz sacaba la turba que secaba y mandaba a los hornos de la Ceniza. Por aquí pasaban los carros de turba

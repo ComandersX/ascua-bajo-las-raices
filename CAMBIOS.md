@@ -15,6 +15,22 @@ Las versiones para descargar están en [Releases](https://github.com/ComandersX/
 
 Cambios que ya se pueden probar en la web y que entrarán en la próxima versión para Windows y móvil.
 
+**Añadido (historia de Pavesa, capítulo XIX: El Teatrillo de los Disfraces)**
+- Se baja por la escalera de caracol del fondo de la Pista al acabar el capítulo XVIII de Pavesa. Abajo está el teatrillo donde los niños de la cesta hacían funciones.
+- Mecánica propia, los disfraces: en las perchas cuelgan disfraces de rana, de pájaro y de tortuga. Un golpe de aguja a una percha te pone su disfraz y otro golpe a la misma te lo quita; sólo se lleva uno a la vez. De rana saltas altísimo pero sin doble salto; de pájaro saltas poco, pero si mantienes el salto al caer, planeas; de tortuga vas despacio y casi no saltas, pero los pinchos no te hacen nada y pesas lo bastante para las básculas. Fuera del teatrillo el disfraz se queda en su percha.
+- Cuatro zonas, cada una con su música: El Camerino, El Foso de las Plumas, La Sala de las Básculas y El Escenario.
+- Lentejuela, la costurera, tiene su misión: tres caretas de cartón que escondió Centella, una en una balda alta, otra en una tablilla en medio del foso y otra entre los pinchos de debajo del techo bajo.
+- La Mascarona del Escenario, jefa nueva, lleva puesta una máscara de rana, de pájaro o de tortuga y la cambia dando una vuelta con la capa. Sólo le entra la aguja a quien va disfrazada igual que ella; en el escenario hay una percha de cada. De rana salta adonde estás y levanta ondas por las tablas, de pájaro tira plumas y se lanza en picado, y de tortuga cruza rodando de pared a pared y luego se marea. Al final, «El baile de máscaras»: las perchas se cambian los disfraces entre ellas.
+- Al vencerla, un montacargas sube del Escenario al Camerino.
+
+**Añadido (historia de Tea, capítulo XIX: La Gruta del Rayo)**
+- Se baja por el pozo de la isla del Lago Grande al acabar el capítulo XVIII de Tea. Abajo hay una gruta de cuarzo donde todavía entra un rayo de la luz del día.
+- Mecánica propia, el rayo: baja recto por una grieta y sigue recto hasta chocar con la roca. Los espejos lo tuercen, y un golpe de aguja les da la vuelta (los de marco de piedra no se mueven). Las flores de cuarzo se abren y se pisan cuando el rayo les pasa por encima, y los ojos de cuarzo abren puertas cuando les llega. Tea tapa el rayo con el cuerpo: encima de una flor no te puedes quedar quieta, y si la luz te da por la espalda, te apagas el camino de delante.
+- Cuatro zonas, cada una con su música: La Boca del Rayo, El Puente de las Flores, La Puerta de Cuarzo y La Cámara de la Espejera.
+- Esquirla, la tallista, tiene su misión: las tres cuentas de vidrio del collar de la madre de Tea.
+- La Espejera de la Cámara, jefa nueva, va vestida de placas de espejo y guarda el rayo con un espejo de mano. Mientras lo lleva alzado, la aguja rebota y, si el rayo le da, lo junta y te lo devuelve en un destello. Cuando lo baja para hacer caer esquirlas del techo o después del barrido de luz por el suelo, si le llega el rayo se deslumbra y entonces sí le entra la aguja. Si Tea se queda en medio, tapa el rayo. Al final, «El caleidoscopio»: el espejo del centro se da la vuelta solo.
+- Al vencerla, un montacargas sube de la Cámara a la Boca del Rayo.
+
 **Añadido (historia de Pavesa, capítulo XVIII: El Taller de las Peonzas)**
 - Se baja por una portezuela del suelo de la Cancha Grande al acabar el capítulo XVII de Pavesa. Debajo hay un taller viejo, con tornos y virutas, donde se hacían los juguetes de la cesta.
 - Mecánica propia, las peonzas: un golpe de aguja de lado pone una peonza a girar y la manda rodando hacia ese lado, y hacia arriba gira sin moverse. Mientras gira, Pavesa puede subirse encima y la lleva por encima de los pinchos; un golpe hacia abajo le da más cuerda y Pavesa rebota. Antes de pararse cabecea, y parada se tumba. Los pulsadores del suelo sólo los aprieta una peonza girando, y si una peonza choca fuerte contra una pared, la pared tiembla.

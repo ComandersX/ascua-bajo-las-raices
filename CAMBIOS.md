@@ -31,6 +31,9 @@ Cambios que ya se pueden probar en la web y que entrarán en la próxima versió
 - La Espejera de la Cámara, jefa nueva, va vestida de placas de espejo y guarda el rayo con un espejo de mano. Mientras lo lleva alzado, la aguja rebota y, si el rayo le da, lo junta y te lo devuelve en un destello. Cuando lo baja para hacer caer esquirlas del techo o después del barrido de luz por el suelo, si le llega el rayo se deslumbra y entonces sí le entra la aguja. Si Tea se queda en medio, tapa el rayo. Al final, «El caleidoscopio»: el espejo del centro se da la vuelta solo.
 - Al vencerla, un montacargas sube de la Cámara a la Boca del Rayo.
 
+**Arreglado**
+- Virola, la tornera, y Zancuda, la del lago, salían sin boca: tenían puesta una boca que el juego no sabe dibujar.
+
 **Añadido (historia de Pavesa, capítulo XVIII: El Taller de las Peonzas)**
 - Se baja por una portezuela del suelo de la Cancha Grande al acabar el capítulo XVII de Pavesa. Debajo hay un taller viejo, con tornos y virutas, donde se hacían los juguetes de la cesta.
 - Mecánica propia, las peonzas: un golpe de aguja de lado pone una peonza a girar y la manda rodando hacia ese lado, y hacia arriba gira sin moverse. Mientras gira, Pavesa puede subirse encima y la lleva por encima de los pinchos; un golpe hacia abajo le da más cuerda y Pavesa rebota. Antes de pararse cabecea, y parada se tumba. Los pulsadores del suelo sólo los aprieta una peonza girando, y si una peonza choca fuerte contra una pared, la pared tiembla.

@@ -15,6 +15,23 @@ Las versiones para descargar están en [Releases](https://github.com/ComandersX/
 
 Cambios que ya se pueden probar en la web y que entrarán en la próxima versión para Windows y móvil.
 
+**Añadido (historia de Pavesa, capítulo XX: El Cuarto de los Cubos)**
+- Se baja por la trampilla del apuntador, debajo del Escenario, al acabar el capítulo XIX de Pavesa. Abajo está el cuarto de juegos de los niños de la cesta, lleno de cubos de madera con letras.
+- Mecánica propia, los cubos de letras: un golpe de aguja de lado empuja un cubo un cubo entero, si cabe. Si no tiene nada debajo, cae (y si te pilla debajo, duele); sobre los pinchos los tapa. Encima de un cubo se sube, y dos apilados son una escalera. Cada sala tiene una campanilla que devuelve sus cubos a su sitio.
+- Cuatro zonas, cada una con su música: El Cuarto de los Cubos, La Sala del Botón (un botón que sólo abre la puerta mientras algo pesa encima), La Torre de Cubos (hay que apilar dos cubos para llegar a la repisa) y El Baúl de la Juguetera.
+- Borla, la niñera, tiene su misión: tres dados pequeños que escondió Centella, uno en lo alto del Cuarto, otro encima del botón y otro en lo alto de la Torre.
+- La Juguetera del Baúl, jefa nueva, está subida en uno de los dos balcones altos del Baúl y desde el suelo no se llega. Deja caer cubos donde estás (antes se ve la sombra) y con ellos se hace la escalera; sólo se le pega de pie en su balcón. Tira cajas sorpresa con muñeco de muelle y ratones de cuerda, barre su balcón con la mano y salta al otro. En la última parte, «El derrumbe», los cubos del suelo se deshacen y vuelven a caer de dos en dos.
+- Al vencerla, un montacargas sube del Baúl al Cuarto de los Cubos. La historia sigue abierta: los niños bajaron por el fondo del Baúl.
+
+**Añadido (historia de Tea, capítulo XX: La Sima Anegada)**
+- Se baja por la grieta del fondo de la Cámara al acabar el capítulo XIX de Tea. Abajo hay una sima inundada de agua quieta y fría.
+- Mecánica propia, bucear: en el agua se flota; cada salto es una brazada hacia arriba y abajo se bucea. Con la cabeza bajo el agua se gasta el aire (las burbujas encima de Tea) y se recupera sacando la cabeza: en la superficie, en las bolsas de aire del techo o dentro de una campana. Las grietas del fondo echan burbujas que dan un poco de aire. Sin aire, el agua hace daño.
+- Las campanas de buzo cuelgan de un raíl: dentro hay aire, y un golpe de aguja las empuja raíl adelante.
+- Cuatro zonas, cada una con su música: El Brocal, Los Sifones, La Galería de las Campanas y El Fondo de la Sima.
+- Nasa, la pescadora, tiene su misión: tres corchos de su red que se soltaron cuando pasó la madre de Tea.
+- La Sorbedora del Fondo, jefa nueva, es una medusa de cera que se bebe el aire de las tres campanas del Fondo. Sólo mientras sorbe se le ve la tripa y le entra la aguja, y hay que entrarle de lado porque las mechas le cuelgan debajo. Sopla burbujas que dan aire mezcladas con ampollas que queman, da latigazos de cerca, se lanza contra ti de lejos y gira en un remolino que arrastra. En la última parte, «La marea baja», sorbe dos campanas a la vez y también tu aire si estás cerca.
+- Al vencerla, un montacargas sube del Fondo al Brocal. La historia sigue abierta: la madre de Tea siguió bajando por el agujero del Fondo.
+
 **Añadido (historia de Pavesa, capítulo XIX: El Teatrillo de los Disfraces)**
 - Se baja por la escalera de caracol del fondo de la Pista al acabar el capítulo XVIII de Pavesa. Abajo está el teatrillo donde los niños de la cesta hacían funciones.
 - Mecánica propia, los disfraces: en las perchas cuelgan disfraces de rana, de pájaro y de tortuga. Un golpe de aguja a una percha te pone su disfraz y otro golpe a la misma te lo quita; sólo se lleva uno a la vez. De rana saltas altísimo pero sin doble salto; de pájaro saltas poco, pero si mantienes el salto al caer, planeas; de tortuga vas despacio y casi no saltas, pero los pinchos no te hacen nada y pesas lo bastante para las básculas. Fuera del teatrillo el disfraz se queda en su percha.

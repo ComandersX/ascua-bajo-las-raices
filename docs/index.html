@@ -158,7 +158,7 @@ footer{color:#5d6a7c;font-size:14px;margin-top:18px}
 <script>
 {
 const cv=document.getElementById('c'),ctx=cv.getContext('2d',{alpha:false});
-const VW=960,VH=540,T=32,W=300,H=2510,OCU_H0=185,MAZ_Y0=2468;
+const VW=960,VH=540,T=32,W=300,H=2594,OCU_H0=185,MAZ_Y0=2552;
 const MOVIL=matchMedia('(pointer:coarse)').matches;
 if(MOVIL)document.body.classList.add('movil');
 let RS=1,hiRes=true;try{if(localStorage.getItem('ascua-nitidez')==='0')hiRes=false}catch(e){motorFallo(e)}
@@ -4981,7 +4981,19 @@ function avisoIconoEn(m,yT,ySub){
        guarda el último rayo de luz del día. Con el espejo alzado lo para todo y, si el rayo le da, lo junta y lo
        devuelve en un destello; cuando lo baja para conjurar esquirlas del techo o tras el barrido de luz por el suelo,
        si le llega el rayo se deslumbra y le entra la aguja, y Tea lo tapa con el cuerpo si se queda en medio. Al final,
-       «El caleidoscopio»: el espejo del centro se da la vuelta solo. */
+       «El caleidoscopio»: el espejo del centro se da la vuelta solo.
+     · la Juguetera del Baúl (Pavesa XX): una vela ancha y risueña con delantal de cuadros y gorro de papel de
+       periódico, subida en uno de los dos balcones altos del Baúl. Desde el suelo no se llega: deja caer cubos de letras
+       donde estás (antes se ve la sombra) y con ellos se hace la escalera, empujándolos a golpes; sólo se le pega de pie
+       en su balcón. Tira cajas sorpresa con muñeco de muelle y ratones de cuerda que corren de pared a pared; si te
+       quedas en su balcón, avisa con la mano y te barre, y salta al otro. Al final, «El derrumbe»: los cubos del suelo
+       se deshacen cada poco y vuelven a caer de dos en dos.
+     · la Sorbedora del Fondo (Tea XX): una medusa de cera clara del tamaño de una barca, con la llama dentro del manto
+       como un farol y seis mechas largas, en una sala toda bajo el agua con tres campanas de buzo. Se bebe el aire de
+       las campanas, y sólo mientras sorbe se le ve la tripa y le entra la aguja (de lado: las mechas cuelgan debajo).
+       Hinchada, sopla un chorro de burbujas que dan aire y ampollas de cera que queman; de cerca da un latigazo con las
+       mechas, de lejos se lanza en un empellón, y a veces gira en un remolino que arrastra. Al final, «La marea baja»:
+       sorbe dos campanas a la vez y también el aire de Tea si está cerca. */
 const CAPS=[];
 const capEn=(C,z)=>C.zonas.some(q=>q[0]===z);
 const capZona=id=>{const C=CAPS.find(c=>c.id===id);return!!(C&&capEn(C,zone))};
@@ -32816,6 +32828,341 @@ function mscDibujar(b){ctx.save();const S=MSC.suelo*T,t=time;
   ctx.restore()}
 alaCamara('k_pavesa_19#4',function(){if(!(boss&&boss.alive&&boss.kind==='mascarona'))return;
   cam.x=Math.max((MSC.x0-1)*T,Math.min((MSC.x1+2)*T-VW,(p.x+p.w/2+boss.bx)/2-VW/2));cam.y=(MSC.suelo+3)*T-VH});
+/* ---------- Historia de Pavesa · Capítulo XX: El Cuarto de los Cubos ----------
+   Por la trampilla del apuntador, debajo del escenario del teatrillo, se baja al cuarto de juegos de los niños de la
+   cesta: cubos de madera pintados, con una letra en cada uno, apilados por todas partes. Centella y los niños bajaron
+   por aquí.
+   La mecánica propia: los cubos de letras.
+   · Un cubo ocupa dos casillas por dos. Un golpe de aguja de lado lo empuja un cubo entero hacia ese lado, si cabe.
+   · Si debajo no tiene nada, cae; se para en el suelo, en otro cubo o en una tabla. Sobre los pinchos cae y los tapa.
+   · Encima de un cubo se sube, y dos cubos apilados son una escalera. Si te cae uno encima, duele.
+   · Cada sala tiene una campanilla: un golpe y los cubos de esa sala vuelven a su sitio.
+   En el Cuarto vive Borla, la niñera. Abajo, en el Baúl, la Juguetera.
+   Región: x 8–92, filas 2470–2534 (franja de Pavesa, debajo de su capítulo XIX). */
+const cb20Es=()=>hiloCh==='pavesa';
+const cb20Llamas=()=>typeof jugadores==='function'?jugadores().filter(q=>q&&!q.down):[p];
+const cb20Aqui=q=>q&&q.y/T>2467&&q.y/T<2538&&q.x/T<95;
+const cb20Df=()=>Math.max(0,Math.min(2,typeof diff==='number'?diff:1));
+const cb20Vis=(x,y,w,h)=>x+w>cam.x-80&&x<cam.x+VW+80&&y+h>cam.y-80&&y<cam.y+VH+80;
+function cb20Aviso(k,t,s,d){if(dest.f[k])return;dest.f[k]=1;say(t,s,d||4.5)}
+function cb20Caja(l){if(!(l.atk>0))return null;const o=p;p=l;let hb=null;try{hb=atkBox()}catch(e){motorFallo(e)}finally{p=o}return hb}
+function cb20Danar(l,sx,ult){if(!l||l.inv>0)return false;golpeJ=l;if(boss&&boss.kind==='juguetera')boss.ult=ult||'';return hurt(sx)}
+
+/* ---- los cubos ---- */
+const CB20_K0=[{id:'k1',x:40,y:2481,z:1,le:'C'},{id:'k2',x:58,y:2473,z:2,le:'E'},{id:'k3',x:50,y:2511,z:3,le:'L'},{id:'k4',x:44,y:2507,z:3,le:'A'}];
+const CB20_CAMP=[{z:1,x:20,y:2483},{z:2,x:57,y:2491},{z:3,x:66,y:2513}];
+const CB20_BOT={x:70,y:2491};
+const CB20_G2={x:88,y:2487,w:2,h:4};
+const CB20_L=[{k:1,x:39,y:2473.2,col:'#e05a5a'},{k:2,x:71,y:2481.2,col:'#5a9ae0'},{k:3,x:57,y:2503.4,col:'#e0b84a'}];
+const cb20LN=()=>[1,2,3].filter(k=>dest.f['cb20_l'+k]).length;
+const CB20_COL=['#c84a3a','#3a7ac8','#d8a838','#4a9a5a','#9a5ab8','#d8743a'];
+let CB20={t:0,k:[],base:new Map(),fl:{},bot:0,g2:0,g2t:0,obra:0,n:0};
+const cb20Libre=v=>v===0||v===2;
+function cb20Celda(x,y,v){if(CB20.obra)set(x,y,v);else if(get(x,y)!==v)capCelda(x,y,v)}
+function cb20Pon(K,dentro){for(let i=0;i<2;i++)for(let j=0;j<2;j++){const x=K.x+i,y=K.y+j,key=x+','+y;
+    if(dentro){if(!CB20.base.has(key))CB20.base.set(key,get(x,y));cb20Celda(x,y,1)}else cb20Celda(x,y,CB20.base.has(key)?CB20.base.get(key):0)}}
+function cb20Nuevo(o){const K={id:o.id||('j'+(CB20.n++)),x:o.x,y:o.y,x0:o.x,y0:o.y,z:o.z,le:o.le||'ABCDEFGHIJLMNOPRSTUV'[CB20.n%20],col:o.col||CB20_COL[(CB20.n+o.x)%6],ox:0,oy:0,ft:0,nace:time};CB20.k.push(K);cb20Pon(K,true);return K}
+function cb20Quita(K){cb20Pon(K,false);CB20.k=CB20.k.filter(q=>q!==K);if(cb20Vis(K.x*T,K.y*T,2*T,2*T)){burst((K.x+1)*T,(K.y+1)*T,'#d8b888',16,160);sfx(220,.08,'square',.03,120)}}
+function cb20Limpia(){CB20.obra=1;try{for(const K of CB20.k)cb20Pon(K,false);CB20.t=0;CB20.k=[];CB20.base=new Map();CB20.fl={};CB20.bot=0;CB20.g2=0;CB20.g2t=0;
+    for(const o of CB20_K0)cb20Nuevo(o);const c=CB20_G2;for(let i=c.x;i<c.x+c.w;i++)for(let j=c.y;j<c.y+c.h;j++)set(i,j,1)}finally{CB20.obra=0}mapDirty=true}
+alConstruir('k_pavesa_20#1',function(){try{cb20Limpia()}catch(e){motorFallo(e)}});
+const cb20Ocupa=(x,y,w,h)=>cb20Llamas().some(l=>!l.dead&&l.x+l.w>x+2&&l.x<x+w-2&&l.y+l.h>y+2&&l.y<y+h-2);
+function cb20Empuja(K,d){const nx=K.x+2*d;
+  for(let i=0;i<2;i++)for(let j=0;j<2;j++)if(!cb20Libre(get(nx+i,K.y+j)))return false;
+  if(cb20Ocupa(nx*T,K.y*T,2*T,2*T))return false;
+  cb20Pon(K,false);K.x=nx;cb20Pon(K,true);K.ox=-2*d*T;sfx(160,.07,'triangle',.04,110);return true}
+function cb20Apoyo(K){return!cb20Libre(get(K.x,K.y+2))||!cb20Libre(get(K.x+1,K.y+2))}
+// lo que cae: un cubo que te pilla debajo te hace daño y te aparta
+function cb20Aplasta(K){for(const l of cb20Llamas()){if(l.dead)continue;const X=K.x*T,Y=(K.y+1)*T;if(!(l.x+l.w>X+2&&l.x<X+2*T-2&&l.y<Y+T&&l.y+l.h>Y))continue;
+    cb20Danar(l,X+T,'un cubo');const iz=X-l.w-1,de=X+2*T+1;const lc=l.x+l.w/2<X+T;
+    for(const nx of lc?[iz,de]:[de,iz])if(libreEn(nx,l.y,l.w,l.h)){l.x=nx;break}}}
+function cb20Mueve(dt){for(const K of CB20.k){if(K.ox)K.ox=Math.sign(K.ox)*Math.max(0,Math.abs(K.ox)-dt*2*T/.12);
+    if(!cb20Apoyo(K)){K.ft+=dt;while(K.ft>=.045&&!cb20Apoyo(K)){K.ft-=.045;cb20Pon(K,false);K.y++;cb20Aplasta(K);cb20Pon(K,true);K.oy-=T;K.cae=1}}
+    else{K.ft=0;if(K.cae){K.cae=0;if(cb20Vis(K.x*T,K.y*T,2*T,2*T)){sfx(120,.09,'square',.04,80);shake=Math.max(shake,1.5);burst((K.x+1)*T,(K.y+2)*T,'#b89870',8,110)}}}
+    if(K.oy)K.oy=Math.min(0,K.oy+dt*T/.045)}}
+// los golpes de lado empujan; los de arriba y abajo, no
+function cb20Golpes(L,soloZ){for(const l of L){const hb=cb20Caja(l);if(!hb||(l._cb20P||0)>time)continue;
+    for(const K of CB20.k){if(soloZ&&K.z!==soloZ)continue;const X=K.x*T,Y=K.y*T,c={x:X,y:Y,w:2*T,h:2*T};if(!ov(hb,c))continue;
+      if(!(l.y+l.h>Y+6&&l.y<Y+2*T-6))continue;l._cb20P=time+.3;const d=X+T>l.x+l.w/2?1:-1;CB20.fl[K.id]=.25;
+      if(!cb20Empuja(K,d)){sfx(90,.05,'square',.02,70);if(l===p)cb20Aviso('cb20_nocabe','No cabe','Al otro lado no hay sitio para el cubo.',3)}
+      else if(l===p)cb20Aviso('cb20_cubo','Los cubos de letras','Un golpe de lado lo empuja un cubo entero. Si no tiene nada debajo, cae. Encima se puede subir.',6);
+      break}}}
+function cb20Campana(z){for(const K of CB20.k.filter(q=>q.z===z)){cb20Pon(K,false);if(cb20Vis(K.x*T,K.y*T,2*T,2*T))burst((K.x+1)*T,(K.y+1)*T,'#e8d8b0',10,120)}
+  for(const K of CB20.k.filter(q=>q.z===z)){K.x=K.x0;K.y=K.y0;K.ox=0;K.oy=0;K.ft=0;cb20Pon(K,true)}snd('toll',30)}
+function cb20Paso(dt){CB20.t+=dt;const L=cb20Llamas();cb20Golpes(L,0);cb20Mueve(dt);for(const k in CB20.fl)CB20.fl[k]=Math.max(0,CB20.fl[k]-dt);
+  for(const C of CB20_CAMP){for(const l of L){const hb=cb20Caja(l);if(!hb||(l._cb20C||0)>time||(l._cb20P||0)>time)continue;if(ov(hb,{x:C.x*T-10,y:C.y*T-1.5*T,w:20,h:1.5*T})){l._cb20C=time+.6;CB20.fl['c'+C.z]=.5;cb20Campana(C.z);
+      if(l===p)cb20Aviso('cb20_camp','La campanilla','Los cubos de esta sala vuelven a su sitio.',3)}}}
+  // el botón del suelo: lo aprieta un cubo encima, o quien esté de pie
+  const B=CB20_BOT,cub=CB20.k.some(K=>K.y+2===B.y&&K.x<=B.x+1&&K.x+2>=B.x+1),pis=L.some(l=>l.onG&&Math.abs((l.y+l.h)/T-B.y)<.1&&Math.abs((l.x+l.w/2)/T-(B.x+1))<1.2);
+  CB20.bot=cub||pis;
+  const G=CB20_G2,dentro=L.some(l=>l.x+l.w>G.x*T&&l.x<(G.x+G.w)*T&&l.y+l.h>G.y*T&&l.y<(G.y+G.h)*T);
+  if(CB20.bot){CB20.g2t=0;if(!CB20.g2){CB20.g2=1;for(let i=G.x;i<G.x+G.w;i++)for(let j=G.y;j<G.y+G.h;j++)cb20Celda(i,j,0);snd('door');
+      if(L.includes(p))cb20Aviso('cb20_bot','El botón','Mientras alguien lo pisa, la puerta del fondo está abierta. En cuanto lo suelta, se cierra.',5)}}
+  else if(CB20.g2){CB20.g2t+=dt;if(CB20.g2t>.4&&!dentro){CB20.g2=0;for(let i=G.x;i<G.x+G.w;i++)for(let j=G.y;j<G.y+G.h;j++)cb20Celda(i,j,1);sfx(200,.1,'square',.03,140)}}
+  // las letras
+  if(dest.f.cb20_car)for(const C of CB20_L){if(dest.f['cb20_l'+C.k])continue;const c={x:C.x*T-12,y:C.y*T-12,w:24,h:24};
+    for(const l of L){const hb=cb20Caja(l);if(ov(l,c)||(hb&&ov(hb,c))){dest.f['cb20_l'+C.k]=1;snd('item');burst(C.x*T,C.y*T,C.col,18,180);
+      say('Un dado de madera',cb20LN()>=3?'Los tres. Borla querrá verlos.':['Un dado pequeño de madera, con los puntos pintados de rojo. Está en el uno.','Otro dado, de puntos azules. También en el uno.'][cb20LN()-1]||'Un dado.',4.5);break}}}}
+alPaso('k_pavesa_20#2',function(dt){try{if(state==='play'&&!paused&&cb20Aqui(p)&&!(boss&&boss.kind==='juguetera'))cb20Paso(dt)}catch(e){if(!window._cb20e){window._cb20e=1;console.error(e)}}});
+
+/* ---- el dibujo ---- */
+// debajo de un cubo el suelo se pinta como pared (tiene encima algo sólido): se tapa copiando el suelo de al lado
+function cb20Suelo(K){if(K.oy||K.ox)return;const y2=K.y+2,cubo=(x,y)=>CB20.k.some(Q=>Q!==K&&x>=Q.x&&x<Q.x+2&&y>=Q.y&&y<Q.y+2);
+  if(get(K.x,y2)!==1||get(K.x+1,y2)!==1||cubo(K.x,y2)||cubo(K.x+1,y2))return;
+  for(const sx of[K.x-2,K.x+2,K.x-3,K.x+3]){if(!cb20Libre(get(sx,K.y+1))||!cb20Libre(get(sx+1,K.y+1))||get(sx,y2)!==1||get(sx+1,y2)!==1||cubo(sx,y2)||cubo(sx+1,y2)||cubo(sx,K.y+1)||cubo(sx+1,K.y+1))continue;
+    const m=ctx.getTransform(),X0=sx*T,Y0=y2*T-8,w=2*T,h=T+8;try{ctx.drawImage(ctx.canvas,m.a*X0+m.e,m.d*Y0+m.f,m.a*w,m.d*h,K.x*T,Y0,w,h)}catch(e){motorFallo(e)}return}}
+function cb20DibCubo(K){const X=K.x*T+K.ox,Y=K.y*T+K.oy,W=2*T;if(!cb20Vis(X,Y,W,W))return;const fl=CB20.fl[K.id]||0;cb20Suelo(K);
+  ctx.fillStyle='#8a6440';ctx.fillRect(X,Y,W,W);ctx.fillStyle='#d8b07a';ctx.fillRect(X+2,Y+2,W-4,W-4);
+  ctx.fillStyle='#ecc894';ctx.fillRect(X+2,Y+2,W-4,5);ctx.fillStyle='#b88a58';ctx.fillRect(X+2,Y+W-7,W-4,5);
+  ctx.strokeStyle=K.col;ctx.lineWidth=3;ctx.strokeRect(X+7,Y+9,W-14,W-18);
+  ctx.fillStyle=K.col;ctx.font='bold 34px Georgia,serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(K.le,X+W/2,Y+W/2+2);
+  ctx.fillStyle='rgba(90,60,30,.35)';for(const[a,b]of[[9,W-12],[W-14,12],[W-10,W-16]])ctx.fillRect(X+a,Y+b,3,1.5);
+  if(fl>0){ctx.save();ctx.globalCompositeOperation='lighter';glow(X+W/2,Y+W/2,40,'#fff0c8',fl*1.4);ctx.restore()}}
+function cb20Dibujar(){const t=CB20.t;ctx.save();
+  for(const C of CB20_CAMP){const X=C.x*T,Y=C.y*T;if(!cb20Vis(X-30,Y-60,60,70))continue;const fl=CB20.fl['c'+C.z]||0,sw=Math.sin(time*18)*fl*.6;
+    ctx.fillStyle='#5a4030';ctx.fillRect(X-1.5,Y-1.6*T,3,1.6*T);ctx.fillRect(X-9,Y-3,18,3);ctx.fillRect(X-1.5,Y-1.6*T,12,3);
+    ctx.save();ctx.translate(X+9,Y-1.6*T+3);ctx.rotate(sw);ctx.fillStyle='#e0b850';ctx.beginPath();ctx.moveTo(-6,10);ctx.quadraticCurveTo(-6,0,0,0);ctx.quadraticCurveTo(6,0,6,10);ctx.lineTo(8,12);ctx.lineTo(-8,12);ctx.closePath();ctx.fill();
+    ctx.fillStyle='#8a6420';ctx.beginPath();ctx.arc(0,13,2,0,TAU);ctx.fill();ctx.restore();
+    ctx.save();ctx.globalCompositeOperation='lighter';glow(X+9,Y-1.6*T+10,18,'#ffe0a0',.12+fl*.5);ctx.restore()}
+  // el botón y la puerta que abre
+  {const B=CB20_BOT,X=B.x*T,Y=B.y*T;if(cb20Vis(X-20,Y-20,2*T+40,30)){const h=CB20.bot?1:4;ctx.fillStyle='#4a3a2a';ctx.fillRect(X+2,Y-2,2*T-4,2);ctx.fillStyle=CB20.bot?'#6ab04a':'#c84a3a';ctx.fillRect(X+5,Y-2-h,2*T-10,h);}}
+  if(!CB20.g2){const c=CB20_G2,X=c.x*T,Y=c.y*T;if(cb20Vis(X,Y,c.w*T,c.h*T)){ctx.fillStyle='#5a3a24';ctx.fillRect(X,Y,c.w*T,c.h*T);ctx.strokeStyle='#8a6440';ctx.lineWidth=2;
+      for(let j=0;j<c.h;j++)ctx.strokeRect(X+3,Y+j*T+3,c.w*T-6,T-6);ctx.fillStyle=CB20.bot?'#6ab04a':'#c84a3a';ctx.beginPath();ctx.arc(X+c.w*T/2,Y+8,3,0,TAU);ctx.fill()}}
+  for(const K of CB20.k)cb20DibCubo(K);
+  if(dest.f.cb20_car)for(const C of CB20_L){if(dest.f['cb20_l'+C.k])continue;const X=C.x*T,Y=C.y*T+Math.sin(t*2.4+C.k)*2;if(!cb20Vis(X-20,Y-20,40,40))continue;
+    ctx.save();ctx.globalCompositeOperation='lighter';glow(X,Y,16,C.col,.3);ctx.restore();ctx.save();ctx.translate(X,Y);ctx.rotate(Math.sin(t*1.3+C.k)*.25);ctx.fillStyle='#f0e0c0';ctx.fillRect(-7,-7,14,14);ctx.strokeStyle='#8a6440';ctx.lineWidth=1;ctx.strokeRect(-7,-7,14,14);
+    ctx.fillStyle=C.col;ctx.beginPath();ctx.arc(0,0,2.4,0,TAU);ctx.fill();ctx.fillStyle='#d8c098';ctx.beginPath();ctx.moveTo(7,-7);ctx.lineTo(10,-10);ctx.lineTo(10,4);ctx.lineTo(7,7);ctx.closePath();ctx.fill();ctx.restore()}
+  ctx.restore()}
+enCapa('escenario','pavesa20',()=>{if(cam.y/T>2455&&cam.x/T<110)cb20Dibujar()});
+
+capitulo({
+  id:'pv20',nivel:4.6,H0:2552,
+  tallar(){
+    // el Cuarto de los Cubos: la pared del este, que sólo se sube con un cubo
+    rect(10,2471,40,12,0);rect(46,2475,4,8,1);
+    // el pasillo alto y la Sala del Botón, con su repisa, los pinchos y la puerta del fondo
+    rect(50,2471,6,4,0);rect(56,2471,32,20,0);rect(56,2475,6,2,1);for(let x=74;x<83;x++)set(x,2490,2);rect(88,2487,2,4,0);rect(89,2491,3,10,0);rect(90,2487,2,4,0);
+    // la Torre de Cubos: la repisa alta del oeste, la columna que baja del techo y, debajo, la tabla del cubo de arriba
+    rect(30,2499,62,14,0);rect(30,2503,8,10,1);rect(40,2499,6,8,1);rect(40,2509,8,1,3);rect(20,2499,10,4,0);rect(19,2503,3,31,0);
+    // el Baúl de la Juguetera: dos balcones de tabla
+    rect(22,2530,2,4,0);rect(24,2520,44,14,0);rect(25,2526,6,1,3);rect(61,2526,6,1,3)},
+  zonas:[['El Cuarto de los Cubos',8,2469,44,16,'cb20cua'],['La Sala del Botón',50,2469,44,24,'cb20bot'],['La Torre de Cubos',17,2497,77,18,'cb20tor'],['El Baúl de la Juguetera',17,2515,54,21,'cb20bau']],
+  temas:{
+    cb20cua:{pal:{skyT:'#24201a',skyB:'#090806',far:'#221e18',mid:'#181510',near:'#100e0b',fog:'#f0e2c8',ray:'#fffaf0',dark:'#040302',moss:'#dcc8a0',rim:'#6a5a3e',acc:'#ffe6b8'},
+      musica:{root:55,sc:'maj',bpm:96,ch:[[0,2,4],[3,5,7],[4,6,8],[0,2,4]],mel:'box',den:.11,bass:'walk',pad:.08},base:'pozo',fam:'cera'},
+    cb20bot:{pal:{skyT:'#1e2224',skyB:'#070808',far:'#1c2022',mid:'#141718',near:'#0d1010',fog:'#dce8e4',ray:'#f4fcf8',dark:'#020303',moss:'#b4ccc4',rim:'#405a52',acc:'#d8f4ea'},
+      musica:{root:50,sc:'mix',bpm:108,ch:[[0,2,4],[6,8,10],[3,5,7],[0,2,4]],mel:'pluck',den:.14,bass:'ost',pad:.07},base:'pozo',fam:'cera'},
+    cb20tor:{pal:{skyT:'#241a22',skyB:'#09060a',far:'#22181f',mid:'#181116',near:'#100b0f',fog:'#f0d8e8',ray:'#fff4fa',dark:'#040203',moss:'#dcb4cc',rim:'#6a4060',acc:'#ffd8ee'},
+      musica:{root:53,sc:'dor',bpm:88,ch:[[0,2,4],[3,5,7],[1,3,5],[4,6,8]],mel:'flute',den:.1,bass:'drone',pad:.1,echo:1},base:'pozo',fam:'cera'},
+    cb20bau:{pal:{skyT:'#2a1c10',skyB:'#0b0704',far:'#281a0e',mid:'#1c1209',near:'#140d06',fog:'#ffe0b8',ray:'#fff4e4',dark:'#060301',moss:'#f0c890',rim:'#7a5428',acc:'#ffd8a0'},
+      musica:{root:48,sc:'hm',bpm:144,ch:[[0,2,4],[5,7,9],[3,5,7],[4,6,8]],mel:'saw',den:.22,bass:'ost',pad:.06,choir:.1},base:'bronce',fam:'cera'}},
+  // ni un escondite debajo de los suelos ni en las paredes que se suben
+  puertas:[[48,2474],[52,2475],[90,2491],[20,2503],[32,2505],[35,2509],[33,2511],[42,2502],...[2483,2491,2513,2534].flatMap(y=>Array.from({length:11},(_,i)=>[12+i*8,y]))].map(([x,y])=>({r:[x,y,0,0],abierta:()=>true})),
+  lant:[[16,2483],[53,2475],[86,2491],[88,2513],[20,2534]],
+  tabs:[[26,2483,'En la tapa de una caja de juguetes: «Un golpe de lado y el cubo se mueve. Encima se sube. Y si te equivocas, la campanilla».'],
+    [60,2491,'Escrito en el suelo: «El botón no espera. Déjale algo que pese».'],
+    [70,2513,'En la pared: «Uno no llega. Dos, uno encima de otro, sí».']],
+  carteles:[['La Sala del Botón →',44,2483],['↓ La Torre',89,2491],['← El Baúl',36,2503]],
+  enem:[['f',30,2476],['f',72,2480],['c',75,2512]],
+  vecino:{id:'borla',name:'Borla, la niñera',tx:13,ty:2483,voz:{g:'f',e:'mayor'},
+    spec:{e:'cera',cera:'#f0e4cc',ropa:'#3a5a4a',ropa2:'#243a30',acc:'',ojo:'#2a2018',esc:.84},
+    bark:['(Apila cubos de colores, tararea, los tira y vuelve a empezar.) La, la, la…','Los cubos no se lanzan. Se empujan. Con cuidado.','Una torre bien hecha aguanta lo que le echen. Casi.'],
+    lineas(){
+      if(dest.f.pv20_fin)return['La Juguetera ya no tira cubos. Los ordena por colores, que es lo que le gustaba antes de ponerse así.',
+        'Centella dejó escrito VEN en el suelo del Baúl, con cubos de letras. Para ti, digo yo.',
+        'Debajo del Baúl hay otra cosa. No sé qué. Los niños bajaron cantando, y eso es buena señal.'];
+      if(beaten.juguetera){dest.f.pv20_fin=1;return['(Se le cae el cubo que tenía en la mano.) ¿Has bajado a la Juguetera de sus balcones?',
+        'Era la que más jugaba con los niños. Les construía torres hasta el techo. Pero un día dejó de construir para ellos y empezó a construir para que no salieran.',
+        'Centella le dijo que una torre sólo sirve si alguien se sube a ella. Y se subió, y saltó, y los niños detrás.',
+        'Bajaron por el fondo del Baúl, que no tiene fondo. Lo que hay debajo… eso ya no lo he visto.',
+        '(Señala el montacargas.) Sube cuando quieras. Aquí siempre hay sitio para jugar un rato.']}
+      if(dest.f.cb20_car)return['Un golpe de lado empuja el cubo un cubo entero. Si no tiene nada debajo, se cae.',
+        'Uno encima de otro, son una escalera. Y si te equivocas, la campanilla de la sala lo arregla.',
+        'Cuidado con estar debajo cuando cae uno. Pesan más de lo que parece.'];
+      dest.f.cb20_car=1;return['(Una vela redonda con un delantal lleno de bolsillos y una borla roja en el gorro.) ¡Ay, qué susto! Creía que era otra vez la hora del baño.',
+        'Soy Borla. Cuidaba a los niños de la cesta cuando bajaban a jugar aquí, al cuarto de los cubos: los apilaban, los empujaban, se subían encima.',
+        'Centella pasó con ellos. Antes de irse escondió tres dados pequeños, de los de jugar a la oca, para quien viniera detrás.',
+        'Uno está en lo alto de este cuarto, donde no se llega sin un cubo; otro, encima del botón de la sala de al lado; el tercero, en lo alto de la Torre.',
+        'Tráemelos, que Centella nunca hacía nada porque sí.']}},
+  mision:MB('cb20_le','borla',{t:'Los dados de Centella',cond:()=>cb20Es()&&!!dest.f.cb20_car,
+    res:'Centella escondió tres dados pequeños por el Cuarto de los Cubos, para quien viniera detrás.',
+    of:['Uno está en lo alto del Cuarto de los Cubos, y otro encima del botón de la Sala del Botón.','El tercero está en lo alto de la Torre de Cubos, en medio de la sala.'],
+    pasos:[{txt:'Recoge los tres dados',ok:()=>cb20LN()>=3},
+      {txt:'Vuelve con Borla, al Cuarto de los Cubos',ok:()=>zone==='El Cuarto de los Cubos'}],
+    cie:['(Los pone en fila sobre la mesa.) Uno, uno y uno. Los tres en el uno.',
+      'En la oca, con un uno se avanza poquito. Pero se avanza. Centella decía que eso es lo importante: un paso, y otro, y otro.',
+      'Que no te canses de bajar, quiere decir. ¿Qué hacemos con ellos?'],
+    q:'Borla tiene los tres dados de Centella. ¿Qué le pides?',
+    fin:[['Que los ponga en el tablero de la oca, en la salida','oca',{cera:2},120],
+      ['Que me los dé, para devolvérselos a Centella','llevar',{faro:2},120],
+      ['Que se los quede, para jugar con quien baje','borla',{ceniza:2},120,1]]}),
+  etapa:{n:'Pavesa · Capítulo XX',t:'El Cuarto de los Cubos',ep:'«Uno no llega. Dos, sí.»',au:'Borla',
+    r:'Por la trampilla del apuntador, el cuarto de juegos de los niños: cubos de madera que se empujan a golpes, caen y se apilan para subir. En el Baúl, la Juguetera.'},
+  abierto:()=>cb20Es()&&!!dest.f.pv19_fin,
+  hecho:()=>!!dest.f.pv20_fin,
+  objetivo:()=>cb20Obj(),
+  entra:1});
+function cb20Obj(){
+  if(!dest.f.pv19_fin)return null;
+  if(!dest.f.pv20_baja)return['En el Escenario, baja por la trampilla del apuntador',51,2449];
+  if(!dest.f.cb20_car)return['Habla con la vela del Cuarto de los Cubos',13,2483];
+  if(!beaten.juguetera)return['Empuja los cubos y baja hasta el Baúl',40,2534];
+  if(!dest.f.pv20_fin)return['Sube en el montacargas del Baúl y vuelve con Borla',13,2483];
+  return null}
+{const H=HILOS.pavesa;if(H){const o0=H.objetivo;H.id='pavesa20';H.etapas=[...(H.etapas||[]),'cap_pv20'];H.vecinos=[...(H.vecinos||[]),'borla'];
+  H.hecho=()=>!!dest.f.pv20_fin;H.objetivo=function(){const r=o0?o0.apply(this,arguments):null;return r||cb20Obj()}}}
+if(typeof VECP!=='undefined')VECP.borla={cuerpo:'redondo',tocado:'gorro',pelo:'#d8b8a0',marca:['pecas'],cejas:'alegre',boca:'sonrisa',
+  acc:'',extra:'delantal',edad:'mayor',gesto:'tararear',react:'asiente',habla:'manos'};
+bajada({id:'pv20',x:51,fila:2450,a:[17,2483],abierta:()=>cb20Es()&&!!dest.f.pv19_fin,texto:'bajar por la trampilla del apuntador',dib:BAJ_DIB.escotilla,son:'door',
+  llegar(){dest.f.pv20_baja=1},aviso:['El Cuarto de los Cubos','Uno no llega. Dos, sí']});
+bajada({id:'pv20s',x:11,fila:2483,a:[51,2450],abierta:()=>cb20Es()&&!!dest.f.pv20_baja,texto:'subir al Escenario',dib:BAJ_DIB.escala});
+bajada({id:'pv20m',x:20,fila:2534,a:[22,2483],abierta:()=>cb20Es()&&!!beaten.juguetera,texto:'subir en el montacargas',dib:BAJ_DIB.montacargas,son:'door',
+  aviso:['El montacargas del Baúl','Sube al Cuarto de los Cubos']});
+bajada({id:'pv20mb',x:24,fila:2483,a:[20,2534],abierta:()=>cb20Es()&&!!beaten.juguetera,texto:'bajar en el montacargas al Baúl',dib:BAJ_DIB.montacargas,son:'door'});
+
+/* ---------- la Juguetera: jefa del capítulo XX de Pavesa ----------
+   Una vela ancha y risueña con delantal de cuadros lleno de bolsillos y un gorro de papel de periódico, subida en un
+   balcón alto del Baúl, desde donde deja caer cubos. Mecánicas propias:
+   · los balcones: está arriba, en uno de los dos balcones; desde el suelo no se llega, y desde abajo la aguja no la
+     alcanza. Sólo se le pega de pie en su balcón.
+   · los cubos que suelta: caen donde estás (antes se ve la sombra) y se quedan; con ellos se hace la escalera hasta
+     su balcón, empujándolos a golpes como en todo el capítulo. Si te pilla debajo, duele.
+   · la caja sorpresa: tira una caja que, al rato, suelta un muñeco de muelle hacia arriba.
+   · el ratón de cuerda: corre por el suelo de pared a pared y da la vuelta al chocar con un cubo.
+   · el manotazo: si te subes a su balcón, avisa y te barre; luego salta al otro balcón.
+   · tercera fase, «El derrumbe»: los cubos del suelo se deshacen cada poco y vuelven a caer de dos en dos.
+   Animaciones propias: el gorro de papel que se tambalea, la mano en el bolsillo antes de soltar, el brazo que barre,
+   el salto de balcón a balcón con el delantal al viento y el ratón con la llave dando vueltas. */
+const JG={x0:24,x1:67,suelo:2534,techo:2520,bal:[{x0:25,x1:30,c:28},{x0:61,x1:66,c:64}],fila:2526};
+let JG_SOM=[],JG_CAJ=[],JG_RAT=[];
+function jgCaja(b){return{x:b.bx-.65*T,y:b.by-2.3*T,w:1.3*T,h:2.3*T}}
+function jgLimpia(){for(const K of CB20.k.filter(q=>q.z==='j'))cb20Quita(K);JG_SOM=[];JG_CAJ=[];JG_RAT=[]}
+function jgEnBalcon(l,s){const B=JG.bal[s],cx=(l.x+l.w/2)/T,fy=(l.y+l.h)/T;return fy<=JG.fila+.3&&fy>=JG.fila-3&&cx>=B.x0-1&&cx<=B.x1+1}
+// nunca encima de los balcones: los cubos caen en el suelo de en medio
+function jgSuelta(lx){const dif=cb20Df();let x=2*Math.round((lx/T-1)/2);x=Math.max(JG.bal[0].x1+2,Math.min(JG.bal[1].x0-3,x));
+  // como mucho dos cubos de alto: si ya hay dos, el siguiente cae en la columna de al lado, hacia el centro
+  const cae=x=>{for(let j=JG.techo+2;j<=JG.suelo;j++)if(!cb20Libre(get(x,j))||!cb20Libre(get(x+1,j)))return j;return JG.suelo};
+  for(let k=0;k<8&&(cae(x)<JG.suelo-2||JG_SOM.some(q=>Math.abs(q.x-x)<2));k++)x+=x<(JG.x0+JG.x1)/2?2:-2;
+  if(!cb20Libre(get(x,JG.techo))||!cb20Libre(get(x+1,JG.techo))||!cb20Libre(get(x,JG.techo+1))||!cb20Libre(get(x+1,JG.techo+1)))return;
+  JG_SOM.push({x,t:0,av:[1.1,.95,.85][dif]})}
+capJefe('juguetera',{
+  nombre:'la Juguetera',voz:{g:'f',e:'mayor'},
+  arena:{gx:22,gy:2530,gh:4,x0:24,x1:67,y0:2520,y1:2534,name:'La Juguetera del Baúl'},
+  intro:['(El Baúl es enorme por dentro, forrado de papel pintado. Arriba, a los dos lados, dos balcones de tabla.)',
+    '(En uno de ellos, una vela ancha con delantal de cuadros y un gorro de papel de periódico se asoma, encantada.) ¡Una niña nueva! ¿Juegas?',
+    'Aquí se juega a una cosa: yo tiro y tú apilas. Si llegas arriba, ganas. Si no llegas… te quedas a jugar para siempre.',
+    '(Mete la mano en el bolsillo del delantal.) ¡Cubo va!'],
+  corto:['(Se asoma al balcón.)','¿Otra partida? ¡Cubo va!'],
+  crear(A){jgLimpia();const B=JG.bal[1];return{x:(B.c-.65)*T,y:(JG.fila-2.3)*T,w:1.3*T,h:2.3*T,bx:B.c*T,by:JG.fila*T,max:40,face:-1,s:1,st:'espera',k:0,cd:1.6,hb:0,arriba:0,ult:'',muerto:0}},
+  ia(b,dt){(()=>{const dif=cb20Df(),f2=b.hp<=b.max/2,L=cb20Llamas(),S=JG.suelo*T;
+    if(!b.guia){b.guia=1;if(typeof gtip==='function'&&typeof guideOn==='function'&&guideOn())gtip('boss_juguetera','Desde el suelo no llegas: deja que los cubos caigan cerca de su balcón y empújalos debajo para subir.')}
+    if(f2&&!b.f2){b.f2=1;say('La Juguetera','¡Uy, que me ganas! ¡Más cubos, más cubos!',2);snd('toll',24)}
+    b.fl=Math.max(0,(b.fl||0)-dt);cb20Golpes(L,'j');cb20Mueve(dt);for(const k in CB20.fl)CB20.fl[k]=Math.max(0,CB20.fl[k]-dt);
+    const l0=L.reduce((a,q)=>!a||Math.abs(q.x-b.bx)<Math.abs(a.x-b.bx)?q:a,null)||p,lx=l0.x+l0.w/2;
+    // golpes de aguja: sólo de pie en su balcón
+    const C=jgCaja(b);
+    for(const l of L){const hb=cb20Caja(l);if(!hb||(l._jgH||0)>time||!ov(hb,C))continue;l._jgH=time+.3;
+      if(b.st!=='salta'&&(l.y+l.h)<=(JG.fila+.3)*T){b.hp-=b.max*[.08,.075,.07][dif];b.fl=.15;b.hb++;snd('hit',true);shake=Math.max(shake,3);burst(b.bx,b.by-1.2*T,'#f0d8a0',12,180);if(b.hp<=0){killBoss();return}}
+      else{snd('land');if(!b.dijo){b.dijo=1;say('La Juguetera','¡Desde abajo no vale! ¡Sube!',1.6)}}}
+    // las sombras: luego cae el cubo
+    for(const Sm of JG_SOM){Sm.t+=dt;if(Sm.t>=Sm.av){Sm.fin=1;const v=CB20.k.filter(q=>q.z==='j');if(v.length>=[6,5,5][dif])cb20Quita(v[0]);
+        const K=cb20Nuevo({x:Sm.x,y:JG.techo,z:'j'});K.cae=1;cb20Aplasta(K)}}
+    JG_SOM=JG_SOM.filter(q=>!q.fin);
+    // la caja sorpresa
+    for(const Q of JG_CAJ){Q.t+=dt;if(Q.st==='vuela'){const k=Math.min(1,Q.t/.7);Q.x=Q.sx+(Q.tx-Q.sx)*k;Q.y=Q.sy+(Q.ty-Q.sy)*k-Math.sin(k*Math.PI)*3*T;if(k>=1){Q.st='suelo';Q.t=0;snd('land')}}
+      else if(Q.st==='suelo'){if(Q.t>=[.7,.6,.5][dif]){Q.st='muelle';Q.t=0;snd('jump')}}
+      else if(Q.st==='muelle'){const h=Math.min(1,Q.t/.12)*3.6*T;for(const l of L)if(Math.abs(l.x+l.w/2-Q.x)<.6*T+l.w/2&&l.y+l.h>Q.y-h&&l.y<Q.y)cb20Danar(l,Q.x,'el muñeco de muelle');if(Q.t>=.55)Q.fin=1}}
+    JG_CAJ=JG_CAJ.filter(q=>!q.fin);
+    // el ratón de cuerda
+    for(const R of JG_RAT){R.t+=dt;const nx=R.x+R.d*[6,7,8][dif]*T*dt*(b.F3?1.2:1),c=Math.floor((nx+R.d*.4*T)/T);
+      if(get(c,JG.suelo-1)===1||nx<(JG.x0+.4)*T||nx>(JG.x1+.6)*T){R.d=-R.d;R.v++;sfx(500,.04,'square',.02,300)}else R.x=nx;
+      for(const l of L){const cx=l.x+l.w/2,fy=l.y+l.h;if(Math.abs(cx-R.x)<.5*T+l.w/2&&fy>S-.75*T&&fy<=S+2)cb20Danar(l,R.x,'el ratón de cuerda')}
+      if(R.v>=3||R.t>7){R.fin=1;burst(R.x,S-8,'#a8a8b0',10,120)}}
+    JG_RAT=JG_RAT.filter(q=>!q.fin);
+    // ¿alguien en su balcón?
+    const arriba=L.some(l=>jgEnBalcon(l,b.s));b.arriba=arriba?b.arriba+dt:0;
+    if(b.st==='espera'){b.face=lx<b.bx?-1:1;b.cd-=dt*(arriba?0:1);
+      if(arriba&&b.arriba>[1.1,.9,.75][dif]){b.st='mano';b.k=0;b.barre=0}
+      else if(b.cd<=0){const r=Math.random();b.k=0;b.st=r<.5?'bolsillo':r<.75?'caja':'raton'}
+      if(b.hb>=[5,5,4][dif]){b.st='salta';b.k=0;b.hb=0;b.sx=b.bx;b.sy=b.by;b.s^=1}}
+    else if(b.st==='bolsillo'){b.k+=dt;if(b.k>=.4){const n=(f2?2:1)+(b.F3?1:0);for(let i=0;i<n;i++)jgSuelta(lx+(i?(i%2?1:-1)*Math.ceil(i/2)*3*T:0));b.st='espera';b.cd=[2.6,2.3,2][dif]*(f2?.85:1)}}
+    else if(b.st==='caja'){b.k+=dt;if(b.k>=.35){const ty=(()=>{let y=JG.suelo;const c=Math.floor(lx/T);for(let j=JG.techo;j<JG.suelo;j++)if(get(c,j)===1){y=j;break}return y})()*T;
+        JG_CAJ.push({st:'vuela',t:0,sx:b.bx,sy:b.by-1.5*T,x:b.bx,y:b.by,tx:lx,ty});b.st='espera';b.cd=[2.4,2.1,1.9][dif]}}
+    else if(b.st==='raton'){b.k+=dt;if(b.k>=.35){JG_RAT.push({x:(b.s?JG.x1-1:JG.x0+1.5)*T,d:b.s?-1:1,t:0,v:0});b.st='espera';b.cd=[2.4,2.1,1.9][dif]}}
+    else if(b.st==='mano'){b.k+=dt;if(b.k>=[.6,.55,.5][dif]&&!b.barre){b.barre=1;snd('dash');for(const l of L)if(jgEnBalcon(l,b.s)&&Math.abs(l.x+l.w/2-b.bx)<2.8*T)cb20Danar(l,b.bx,'el manotazo')}
+      if(b.k>=[1.1,1,.9][dif]){b.barre=0;b.st='salta';b.k=0;b.hb=0;b.sx=b.bx;b.sy=b.by;b.s^=1}}
+    else if(b.st==='salta'){b.k+=dt;const D=1.1,k=Math.min(1,b.k/D),tx=JG.bal[b.s].c*T;b.bx=b.sx+(tx-b.sx)*k;b.by=JG.fila*T-Math.sin(k*Math.PI)*2.6*T;b.face=tx<b.sx?-1:1;
+      if(k>=1){b.by=JG.fila*T;b.st='espera';b.cd=1;shake=Math.max(shake,4);snd('toll',18);burst(b.bx,b.by,'#d8b888',16,160)}}
+    })();const C=jgCaja(b);b.x=C.x;b.y=C.y;b.w=C.w;b.h=C.h},
+  muere(b,dt){b.muerto+=dt;b.st='muere';JG_SOM=[];JG_CAJ=[];JG_RAT=[]},
+  limpiar(b){jgLimpia()},
+  fin(b){jgLimpia();if(typeof ambarSoltar==='function')ambarSoltar(b.bx,b.by-T,52);
+    startTalk('La Juguetera',['(Se sienta en el borde del balcón, con las piernas colgando y el gorro de papel torcido.) Has llegado arriba. Has ganado.',
+      'Yo sólo quería que siguieran jugando. Que no bajaran. Abajo ya no hay juegos, ¿sabes? Abajo es todo de verdad.',
+      'La de la estrella en el pelo apiló todos mis cubos en una torre, se subió, y desde arriba me dijo: «ven tú también». Nadie me lo había dicho nunca.',
+      'No fui. Me dio miedo. Y se fueron todos por el fondo del Baúl, cantando.',
+      '(Te tiende un cubo con una uve pintada.) Toma el montacargas. Y esto, para Borla. Dile que lo siento.'],
+      ()=>{flash=.5;say('Pavesa · Capítulo XX','Se abre el montacargas al Cuarto de los Cubos. Borla querrá saberlo',5);saveGame()})},
+  dibujar(b){jgDibujar(b)},
+  encima(b){}
+});
+if(typeof F3C!=='undefined'){
+  F3_DICE.juguetera=['«El derrumbe»','Los cubos del suelo se deshacen cada poco y caen de nuevo de dos en dos: la escalera hay que hacerla rápido'];
+  F3C.juguetera={
+    entra(b){b.F3=1;b.F3c=[12,11,10][cb20Df()];snd('toll',22);shake=Math.max(shake,5);say('La Juguetera','¡Derrumbe! ¡Todo al suelo y a empezar!',2.2)},
+    paso(b,dt){if(b.st==='muere')return;b.F3c-=dt;if(b.F3c<=0){b.F3c=[12,11,10][cb20Df()];for(const K of CB20.k.filter(q=>q.z==='j'))cb20Quita(K);shake=Math.max(shake,4);
+        const l=cb20Llamas()[0]||p;jgSuelta(l.x+l.w/2-3*T);jgSuelta(l.x+l.w/2+3*T)}},
+    limpiar(b){b.F3=0},
+    dibujar(b){}}}
+{const f0=strike;strike=function(e,isBoss){const b=boss;if(isBoss&&b&&b===e&&b.kind==='juguetera')return false;return f0.apply(this,arguments)}}
+function jgDibujar(b){ctx.save();const S=JG.suelo*T,t=time;
+  // los balcones: barandilla de palillos
+  for(const B of JG.bal){const X0=B.x0*T,X1=(B.x1+1)*T,Y=JG.fila*T;ctx.fillStyle='#8a6440';ctx.fillRect(X0,Y,X1-X0,6);ctx.fillStyle='#c8955e';ctx.fillRect(X0,Y-1.1*T,X1-X0,3);
+    for(let x=X0+4;x<X1;x+=10)ctx.fillRect(x,Y-1.1*T,2.5,1.1*T);ctx.fillStyle='#6a4a2e';for(let x=X0+12;x<X1;x+=36)ctx.fillRect(x,Y+6,4,(JG.suelo-JG.fila)*T-6)}
+  // las sombras de los cubos que van a caer
+  for(const Sm of JG_SOM){const a=Math.min(1,Sm.t/Sm.av),X=Sm.x*T;let y=JG.suelo;for(let j=JG.techo+2;j<=JG.suelo;j++)if(!cb20Libre(get(Sm.x,j))||!cb20Libre(get(Sm.x+1,j))){y=j;break}
+    ctx.fillStyle=`rgba(20,10,5,${.35+.4*a})`;ctx.beginPath();ctx.ellipse(X+T,y*T-2,T*(.7+.4*a),6,0,0,TAU);ctx.fill();
+    ctx.strokeStyle=`rgba(255,220,160,${.2+.35*a})`;ctx.lineWidth=2;ctx.setLineDash([6,8]);ctx.lineDashOffset=-t*40;ctx.strokeRect(X+3,JG.techo*T+2,2*T-6,(y-JG.techo)*T-4);ctx.setLineDash([]);
+    for(let k=0;k<3;k++){const yy=JG.techo*T+((t*160+k*50+Sm.x*7)%((y-JG.techo)*T));ctx.fillStyle='rgba(220,190,140,.7)';ctx.fillRect(X+8+k*18,yy,2,2)}
+    ctx.fillStyle=`rgba(255,230,180,${.25+.3*Math.sin(t*20)})`;ctx.fillRect(X+4,JG.techo*T,2*T-8,4)}
+  for(const K of CB20.k.filter(q=>q.z==='j'))cb20DibCubo(K);
+  // la caja sorpresa
+  for(const Q of JG_CAJ){ctx.save();ctx.translate(Q.x,Q.st==='vuela'?Q.y:Q.ty);ctx.fillStyle='#c84a5a';ctx.fillRect(-10,-18,20,18);ctx.strokeStyle='#e8c060';ctx.lineWidth=2;ctx.strokeRect(-10,-18,20,18);
+    if(Q.st==='suelo'){ctx.fillStyle='#e8c060';ctx.fillRect(10,-12+Math.sin(t*30)*2,6,3)}
+    if(Q.st==='muelle'){const h=Math.min(1,Q.t/.12)*3.6*T;ctx.strokeStyle='#b0b0b8';ctx.lineWidth=2;ctx.beginPath();for(let k=0;k<=12;k++){const yy=-18-k/12*(h-22);ctx.lineTo((k%2?-6:6),yy)}ctx.stroke();
+      ctx.fillStyle='#f0e4cc';ctx.beginPath();ctx.arc(0,-h+4,11,0,TAU);ctx.fill();ctx.fillStyle='#c84a3a';ctx.beginPath();ctx.arc(0,-h+6,3,0,TAU);ctx.fill();ctx.fillStyle='#2a1a10';ctx.fillRect(-5,-h,2.5,2.5);ctx.fillRect(3,-h,2.5,2.5);
+      ctx.fillStyle='#e8c060';ctx.beginPath();ctx.moveTo(-10,-h-4);ctx.lineTo(0,-h-16);ctx.lineTo(10,-h-4);ctx.closePath();ctx.fill()}
+    ctx.restore()}
+  // el ratón de cuerda
+  for(const R of JG_RAT){ctx.save();ctx.translate(R.x,S);ctx.scale(R.d,1);ctx.fillStyle='#9a9aa4';ctx.beginPath();ctx.ellipse(0,-9,14,9,0,Math.PI,0);ctx.lineTo(14,0);ctx.lineTo(-14,0);ctx.closePath();ctx.fill();
+    ctx.fillStyle='#d8a8b0';ctx.beginPath();ctx.arc(8,-15,4,0,TAU);ctx.fill();ctx.fillStyle='#1a1a20';ctx.beginPath();ctx.arc(12,-10,1.6,0,TAU);ctx.fill();
+    ctx.strokeStyle='#9a9aa4';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(-14,-4);ctx.quadraticCurveTo(-24,-12,-20,-20);ctx.stroke();
+    ctx.save();ctx.translate(-2,-18);ctx.rotate(t*12);ctx.strokeStyle='#e0b850';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-6,0);ctx.lineTo(6,0);ctx.stroke();ctx.beginPath();ctx.arc(-7,0,2.5,0,TAU);ctx.arc(7,0,2.5,0,TAU);ctx.stroke();ctx.restore();
+    ctx.restore()}
+  // ella
+  const X=b.bx,Y=b.by,st=b.st;ctx.save();ctx.translate(X,Y);if(st==='muere')ctx.globalAlpha=Math.max(0,1-b.muerto*.25);if(b.fl>0)ctx.filter='brightness(1.7)';ctx.scale(b.face*1.15,1.15);
+  if(st==='salta')ctx.rotate(Math.sin(b.k*6)*.15);
+  // delantal de cuadros sobre un cuerpo ancho
+  ctx.fillStyle='#f0e0c4';ctx.beginPath();ctx.ellipse(0,-30,16,30,0,0,TAU);ctx.fill();ctx.strokeStyle='#8a6a48';ctx.lineWidth=1;ctx.stroke();
+  ctx.save();ctx.beginPath();ctx.moveTo(-13,-40);ctx.lineTo(13,-40);ctx.lineTo(15,-2);ctx.lineTo(-15,-2);ctx.closePath();ctx.clip();ctx.fillStyle='#c84a4a';ctx.fillRect(-16,-42,32,42);ctx.fillStyle='rgba(255,240,220,.55)';
+  for(let i=-16;i<16;i+=6)ctx.fillRect(i,-42,3,42);for(let j=-42;j<0;j+=6)ctx.fillRect(-16,j,32,3);ctx.restore();
+  ctx.fillStyle='#e8d0b0';ctx.fillRect(-9,-22,8,7);ctx.fillRect(2,-22,8,7);
+  // la cara redonda, risueña
+  ctx.fillStyle='#f4e6cc';ctx.beginPath();ctx.arc(0,-64,11,0,TAU);ctx.fill();ctx.strokeStyle='#8a6a48';ctx.stroke();ctx.fillStyle='#2a1a10';ctx.beginPath();ctx.arc(-4,-66,1.7,0,TAU);ctx.arc(4,-66,1.7,0,TAU);ctx.fill();
+  ctx.strokeStyle='#8a3a2a';ctx.lineWidth=1.3;ctx.beginPath();ctx.arc(0,-62,4,.2,Math.PI-.2);ctx.stroke();ctx.fillStyle='rgba(220,110,100,.4)';ctx.beginPath();ctx.arc(-7,-61,2.5,0,TAU);ctx.arc(7,-61,2.5,0,TAU);ctx.fill();
+  // el gorro de papel de periódico
+  ctx.save();ctx.translate(0,-74);ctx.rotate(Math.sin(t*3)*.08+(st==='salta'?.3:0));ctx.fillStyle='#e8e4d8';ctx.beginPath();ctx.moveTo(-14,0);ctx.lineTo(0,-20);ctx.lineTo(14,0);ctx.closePath();ctx.fill();ctx.strokeStyle='#8a8a80';ctx.lineWidth=.8;ctx.stroke();
+  ctx.fillStyle='#6a6a62';for(let k=0;k<4;k++)ctx.fillRect(-8+k*2,-4-k*3,10-k*3,1);ctx.restore();
+  // mecha y llama, saliendo por la punta del gorro
+  ctx.strokeStyle='#2a1a10';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(0,-93);ctx.lineTo(0,-97);ctx.stroke();ctx.globalCompositeOperation='lighter';glow(0,-102,11,'#ffc080',.3);ctx.globalCompositeOperation='source-over';
+  ctx.fillStyle='#ffd48a';ctx.beginPath();ctx.ellipse(0,-102,3,5+Math.sin(t*12),0,0,TAU);ctx.fill();
+  // los brazos: la mano al bolsillo, el manotazo o señalando
+  ctx.strokeStyle='#f0e0c4';ctx.lineWidth=5;ctx.lineCap='round';ctx.beginPath();
+  if(st==='bolsillo'){ctx.moveTo(10,-42);ctx.lineTo(8,-18)}else if(st==='mano'){const k=b.k/[.6,.55,.5][cb20Df()];const a=k<1?-1.6+k*.4:-.2+Math.min(1,(k-1)*4)*1.6;ctx.moveTo(10,-42);ctx.lineTo(10+Math.cos(a)*22,-42+Math.sin(a)*22)}
+  else if(st==='caja'||st==='raton'){ctx.moveTo(10,-42);ctx.lineTo(28,-52)}else{ctx.moveTo(10,-42);ctx.lineTo(16,-26)}ctx.moveTo(-10,-42);ctx.lineTo(-16,-26);ctx.stroke();
+  ctx.restore();ctx.restore()}
+alaCamara('k_pavesa_20#3',function(){if(!(boss&&boss.alive&&boss.kind==='juguetera'))return;
+  cam.x=Math.max((JG.x0-1)*T,Math.min((JG.x1+2)*T-VW,(p.x+p.w/2+boss.bx)/2-VW/2));cam.y=(JG.techo-.5)*T});
 /* ---------- Historia de Pavesa · Capítulo III: La Vía del Lampadario ----------
    Desde el Cuarto del Farolero, Moco abre la trampilla del candelero grande y Pavesa baja por su cadena a la Vía del
    Lampadario: el camino por donde el Faro mandaba el fuego hacia abajo, de una vez, a toda la nación. No se llevaba en
@@ -39317,6 +39664,347 @@ function espDibujar(b){ctx.save();const S=ESP.suelo*T,t=time;
   ctx.restore()}
 alaCamara('k_tea_19#3',function(){if(!(boss&&boss.alive&&boss.kind==='lucera'))return;
   cam.x=Math.max((ESP.x0-1)*T,Math.min((ESP.x1+2)*T-VW,(p.x+p.w/2+boss.bx)/2-VW/2));cam.y=(ESP.suelo+3)*T-VH});
+/* ---------- Historia de Tea · Capítulo XX: La Sima Anegada ----------
+   Por la grieta del fondo de la Cámara se baja a una sima inundada: agua quieta, fría y oscura, que llena galerías
+   enteras. La madre de Tea bajó por aquí.
+   La mecánica propia: bucear.
+   · En el agua se flota: cada salto es una brazada hacia arriba; abajo (sostenido) se bucea hacia el fondo.
+   · Con la cabeza bajo el agua se gasta el aire (las burbujas encima de Tea). Se recupera sacando la cabeza:
+     en la superficie, en las bolsas de aire del techo o dentro de una campana.
+   · De las grietas del fondo salen burbujas: tocarlas da un poco de aire.
+   · Las campanas de buzo cuelgan de un raíl: dentro hay aire, y un golpe de aguja las empuja raíl adelante.
+   · Sin aire, el agua hace daño cada poco.
+   En el Brocal vive Nasa, la pescadora. Abajo, en el Fondo, la Sorbedora.
+   Región: x 156–243, filas 2470–2534 (franja de Tea, debajo de su capítulo XIX). */
+const sm20Es=()=>hiloCh==='tea';
+const sm20Llamas=()=>typeof jugadores==='function'?jugadores().filter(q=>q&&!q.down):[p];
+const sm20Aqui=q=>q&&q.y/T>2467&&q.y/T<2538&&q.x/T>153&&q.x/T<246;
+const sm20Df=()=>Math.max(0,Math.min(2,typeof diff==='number'?diff:1));
+const sm20Vis=(x,y,w,h)=>x+w>cam.x-80&&x<cam.x+VW+80&&y+h>cam.y-80&&y<cam.y+VH+80;
+function sm20Aviso(k,t,s,d){if(dest.f[k])return;dest.f[k]=1;say(t,s,d||4.5)}
+function sm20Caja(l){if(!(l.atk>0))return null;const o=p;p=l;let hb=null;try{hb=atkBox()}catch(e){motorFallo(e)}finally{p=o}return hb}
+function sm20Danar(l,sx,ult){if(!l||l.inv>0)return false;golpeJ=l;if(boss&&boss.kind==='sorbedora')boss.ult=ult||'';return hurt(sx)}
+function sm20Salto(l){if(typeof P1==='undefined'||l===P1||typeof unidas!=='function')return!!down.j;const s=unidas().find(s=>s.q===l);return!!(s&&s.down&&s.down.j)}
+function sm20Abajo(l){if(typeof P1==='undefined'||l===P1||typeof unidas!=='function')return!!down.d;const s=unidas().find(s=>s.q===l);return!!(s&&s.down&&s.down.d)}
+
+/* ---- el agua ---- */
+// rectángulos de agua [x,y,w,h] en casillas; lo que no está aquí es aire (las bolsas del techo, la superficie)
+const SM20_AG=[[214,2481,28,6],[236,2487,3,3],[160,2490,82,11],[160,2501,3,4],[160,2505,82,12],[238,2517,3,17],[230,2530,8,4],[166,2521,64,13]];
+const sm20AguaEn=(x,y)=>{const cx=x/T,cy=y/T;for(const a of SM20_AG)if(cx>=a[0]&&cx<a[0]+a[2]&&cy>=a[1]&&cy<a[1]+a[3])return true;return false};
+const SM20_AIRE=()=>[10,9,8][sm20Df()];
+// las grietas que echan burbujas
+const SM20_VENT=[{x:217,y:2501},{x:187,y:2501},{x:174,y:2501},{x:203,y:2517},{x:228,y:2517},{x:239,y:2534},{x:185,y:2534,j:1},{x:207,y:2534,j:1}];
+// las campanas de buzo: cuelgan del raíl (fila y), entre x0 y x1; c:1 = las del Fondo, que no se mueven
+const SM20_C0=[{id:'c1',x:166,y:2505,x0:162,x1:198},{id:'c2',x:205,y:2505,x0:204,x1:236}];
+const SM20_K=[{k:1,x:230.5,y:2485.6},{k:2,x:195,y:2498.7},{k:3,x:221,y:2516}];
+const sm20KN=()=>[1,2,3].filter(k=>dest.f['sm20_k'+k]).length;
+let SM20={t:0,bur:[],c:[],vt:{},fl:{}};
+function sm20Limpia(){SM20.t=0;SM20.bur=[];SM20.c=SM20_C0.map(c=>({...c,v:0}));SM20.vt={};SM20.fl={}}
+sm20Limpia();
+alConstruir('k_tea_20#1',function(){try{sm20Limpia()}catch(e){motorFallo(e)}});
+const sm20EnCampana=(l,C)=>{const cx=(l.x+l.w/2)/T,hy=(l.y+5)/T;return cx>C.x+.2&&cx<C.x+2.8&&hy>=C.y-.2&&hy<C.y+1.55};
+function sm20Respira(l){const hx=l.x+l.w/2,hy=l.y+5;if(!sm20AguaEn(hx,hy))return true;for(const C of SM20.c)if(sm20EnCampana(l,C))return true;
+  if(boss&&boss.kind==='sorbedora'&&boss.alive)for(const C of SB_C)if(C.a>.12&&sm20EnCampana(l,C))return true;return false}
+function sm20Fisica(dt){const MX=SM20_AIRE();for(const l of sm20Llamas()){if(l.dead)continue;
+    if(!sm20Aqui(l)){l._ai20=MX;l._sm20=0;continue}
+    if(l._ai20==null)l._ai20=MX;
+    const cx=l.x+l.w/2,moja=sm20AguaEn(cx,l.y+l.h*.55),sub=moja&&sm20AguaEn(cx,l.y+5),j=sm20Salto(l),jd=j&&!l._sm20j;l._sm20j=j;
+    if(moja){if(!l._sm20&&l.vy>300&&sm20Vis(cx-30,l.y,60,60)){burst(cx,l.y+l.h,'#a8d8f0',14,160);sfx(180,.12,'sine',.05,90)}
+      l._sm20=1;l.air=0;
+      // al soltar el salto el motor corta la subida: bajo el agua no, que cada brazada es soltar y volver a pulsar
+      if(sub&&l._sm20vy!=null&&l.vy>l._sm20vy+G*dt+30&&!l.onG)l.vy=l._sm20vy+G*dt;
+      if(sub){l.vy-=G*dt*.84;if(sm20Abajo(l))l.vy+=520*dt;if(jd){l.vy=Math.min(l.vy,-290);if(sm20Vis(cx-20,l.y-20,40,40))for(let i=0;i<3;i++)parts.push({x:cx+rnd(-6,6),y:l.y+8,vx:rnd(-20,20),vy:rnd(-60,-20),life:.7,max:.7,col:'#d8f0ff',s:2,g:-40})}
+        l.vy=Math.max(-320,Math.min(sm20Abajo(l)?210:150,l.vy))}
+      // con la cabeza fuera se flota: ni se hunde ni sube
+      else{l.vy-=G*dt;l.vy*=Math.exp(-5*dt);if(sm20Abajo(l))l.vy+=260*dt;if(jd)l.vy=-560;l.vy=Math.max(-600,Math.min(120,l.vy))}
+      // en el agua se avanza más despacio
+      if(l._sm20x!=null){const dx=l.x-l._sm20x;if(Math.abs(dx)>0&&Math.abs(dx)<T){const nx=l.x-dx*.24;if(libreEn(nx,l.y,l.w,l.h))l.x=nx}}}
+    else l._sm20=0;
+    l._sm20x=l.x;l._sm20vy=moja?l.vy:null;
+    // el aire
+    if(sm20Respira(l)){if(l._ai20<MX&&l._ai20<MX*.3&&l===p)sfx(520,.06,'sine',.03,700);l._ai20=Math.min(MX,l._ai20+dt*MX*1.3);l._sm20d=0}
+    else{l._ai20=Math.max(0,l._ai20-dt);if(l===p&&l._ai20<MX*.999)sm20Aviso('sm20_aire','El aire','Bajo el agua se gasta el aire: las burbujas encima de Tea. Saca la cabeza para respirar, en la superficie o en una bolsa del techo.',6);
+      if(l._ai20<=0){l._sm20d=(l._sm20d||0)+dt;if(l._sm20d>=1.3){l._sm20d=0;sm20Danar(l,cx,'el agua');if(l===p)sm20Aviso('sm20_ahoga','Sin aire','Sin aire, el agua hace daño. Busca una bolsa, una campana o las burbujas del fondo.',4)}}}}}
+function sm20Burbujas(dt){const MX=SM20_AIRE(),L=sm20Llamas();
+  for(let i=0;i<SM20_VENT.length;i++){const V=SM20_VENT[i];if(V.j&&!(boss&&boss.kind==='sorbedora'&&boss.alive))continue;
+    SM20.vt[i]=(SM20.vt[i]||Math.random()*1.5)-dt;if(SM20.vt[i]<=0){SM20.vt[i]=[1.6,1.9,2.2][sm20Df()]*(boss&&boss.F3&&V.j?.7:1);SM20.bur.push({x:(V.x+.5)*T,y:V.y*T-4,t:0,r:7})}}
+  for(const B of SM20.bur){B.t+=dt;B.y-=62*dt;B.x+=Math.sin(B.t*3+B.y*.05)*14*dt;
+    if(!sm20AguaEn(B.x,B.y-B.r)||solid(get(Math.floor(B.x/T),Math.floor((B.y-B.r)/T)))){B.fin=1;if(sm20Vis(B.x-10,B.y-10,20,20))burst(B.x,B.y,'#d8f0ff',4,60);continue}
+    for(const l of L)if(!l.dead&&B.x>l.x-B.r&&B.x<l.x+l.w+B.r&&B.y>l.y-B.r&&B.y<l.y+l.h+B.r){l._ai20=Math.min(MX,(l._ai20||0)+MX*.35);B.fin=1;sfx(700,.05,'sine',.03,900);if(l===p)sm20Aviso('sm20_bur','Burbujas','Las burbujas que salen del fondo dan un poco de aire.',4);break}}
+  SM20.bur=SM20.bur.filter(b=>!b.fin)}
+// las campanas del raíl: un golpe las empuja
+function sm20Campanas(dt){const L=sm20Llamas();
+  for(const C of SM20.c){for(const l of L){const hb=sm20Caja(l);if(!hb||(l._sm20c||0)>time)continue;if(!ov(hb,{x:C.x*T,y:C.y*T,w:3*T,h:2*T}))continue;l._sm20c=time+.35;
+      const cx=(l.x+l.w/2)/T,d=sm20EnCampana(l,C)||Math.abs(cx-(C.x+1.5))<.6?(l.face||1):(cx<C.x+1.5?1:-1);C.v=d*9*T;SM20.fl[C.id]=.3;snd('toll',40);
+      if(l===p)sm20Aviso('sm20_camp','Las campanas de buzo','Dentro hay aire. Un golpe de aguja la empuja raíl adelante: síguela.',5)}
+    if(C.v){C.x+=C.v*dt/T;C.v*=Math.exp(-2.2*dt);if(Math.abs(C.v)<.3*T)C.v=0;if(C.x<C.x0){C.x=C.x0;C.v=0}if(C.x>C.x1){C.x=C.x1;C.v=0;sfx(140,.08,'triangle',.04,100)}}}
+  for(const k in SM20.fl)SM20.fl[k]=Math.max(0,SM20.fl[k]-dt)}
+function sm20Corchos(){if(!dest.f.sm20_car)return;for(const C of SM20_K){if(dest.f['sm20_k'+C.k])continue;const c={x:C.x*T-14,y:C.y*T-14,w:28,h:28};
+    for(const l of sm20Llamas()){const hb=sm20Caja(l);if(ov(l,c)||(hb&&ov(hb,c))){dest.f['sm20_k'+C.k]=1;snd('item');burst(C.x*T,C.y*T,'#e8c890',16,160);
+      say('Un corcho de la red',sm20KN()>=3?'Los tres. Nasa querrá verlos.':['Un corcho redondo, con una muesca. Flota hacia arriba.','Otro corcho. Lleva una letra grabada a navaja.'][sm20KN()-1]||'Un corcho.',4.5);break}}}}
+alPaso('k_tea_20#2',function(dt){try{if(state==='play'&&!paused&&sm20Llamas().some(sm20Aqui)){SM20.t+=dt;sm20Fisica(dt);sm20Burbujas(dt);sm20Campanas(dt);sm20Corchos()}}catch(e){if(!window._sm20e){window._sm20e=1;console.error(e)}}});
+
+/* ---- el dibujo ---- */
+function sm20DibCampana(X,Y,a,fl,fija){ctx.save();
+  ctx.fillStyle='#4a5a62';ctx.fillRect(X+1.5*T-1.5,Y-6,3,6);
+  const g=ctx.createLinearGradient(X,0,X+3*T,0);g.addColorStop(0,'#6a5a3a');g.addColorStop(.35,'#c8a868');g.addColorStop(.6,'#a8884a');g.addColorStop(1,'#5a4a2e');
+  ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(X+8,Y+2*T-2);ctx.quadraticCurveTo(X+10,Y+4,X+1.5*T,Y);ctx.quadraticCurveTo(X+3*T-10,Y+4,X+3*T-8,Y+2*T-2);ctx.lineTo(X+3*T,Y+2*T+2);ctx.lineTo(X,Y+2*T+2);ctx.closePath();ctx.fill();
+  ctx.strokeStyle='#3a2e1a';ctx.lineWidth=1.2;ctx.stroke();
+  // el aire de dentro, y el ojo de buey
+  ctx.fillStyle=`rgba(220,240,255,${.12+.3*a})`;ctx.fillRect(X+10,Y+2*T-2-Math.max(0,a)*1.3*T,3*T-20,Math.max(0,a)*1.3*T);
+  ctx.fillStyle='#2a3a44';ctx.beginPath();ctx.arc(X+1.5*T,Y+.8*T,6,0,TAU);ctx.fill();ctx.strokeStyle='#e0c080';ctx.lineWidth=2;ctx.stroke();
+  if(a>.12){ctx.globalCompositeOperation='lighter';glow(X+1.5*T,Y+1.2*T,30,'#bfe8ff',.12+.15*a+(fl||0));ctx.globalCompositeOperation='source-over'}
+  ctx.restore()}
+function sm20Dibujar(){const t=SM20.t;ctx.save();
+  // los raíles
+  for(const C of SM20_C0){const y=C.y*T;if(!sm20Vis(C.x0*T,y-8,(C.x1-C.x0+3)*T,16))continue;ctx.fillStyle='#3a4448';ctx.fillRect(C.x0*T,y,(C.x1-C.x0+3)*T,4);ctx.fillStyle='#5a666a';for(let x=C.x0*T;x<(C.x1+3)*T;x+=24)ctx.fillRect(x,y,3,6)}
+  for(const C of SM20.c){const X=C.x*T,Y=C.y*T;if(sm20Vis(X,Y,3*T,2*T))sm20DibCampana(X,Y,1,SM20.fl[C.id]||0)}
+  // las grietas del fondo
+  for(const V of SM20_VENT){if(V.j&&!(boss&&boss.kind==='sorbedora'))continue;const X=(V.x+.5)*T,Y=V.y*T;if(!sm20Vis(X-20,Y-20,40,24))continue;ctx.fillStyle='#14181c';ctx.beginPath();ctx.ellipse(X,Y,9,3,0,0,TAU);ctx.fill();ctx.fillStyle='rgba(200,235,255,.35)';ctx.beginPath();ctx.arc(X+Math.sin(t*5)*2,Y-5,2,0,TAU);ctx.fill()}
+  for(const B of SM20.bur){if(!sm20Vis(B.x-10,B.y-10,20,20))continue;ctx.strokeStyle='rgba(220,245,255,.85)';ctx.lineWidth=1.4;ctx.beginPath();ctx.arc(B.x,B.y,B.r,0,TAU);ctx.stroke();ctx.fillStyle='rgba(255,255,255,.7)';ctx.beginPath();ctx.arc(B.x-2.5,B.y-2.5,1.8,0,TAU);ctx.fill()}
+  if(dest.f.sm20_car)for(const C of SM20_K){if(dest.f['sm20_k'+C.k])continue;const X=C.x*T,Y=C.y*T+Math.sin(t*2+C.k)*2.5;if(!sm20Vis(X-20,Y-20,40,40))continue;
+    ctx.globalCompositeOperation='lighter';glow(X,Y,16,'#ffe0a0',.22);ctx.globalCompositeOperation='source-over';ctx.fillStyle='#c89858';ctx.beginPath();ctx.ellipse(X,Y,8,6,0,0,TAU);ctx.fill();ctx.strokeStyle='#6a4a28';ctx.lineWidth=1;ctx.stroke();
+    ctx.fillStyle='#e8c890';ctx.beginPath();ctx.ellipse(X-2,Y-2,3,2,0,0,TAU);ctx.fill();ctx.strokeStyle='#8a7a5a';ctx.beginPath();ctx.moveTo(X,Y-6);ctx.lineTo(X+Math.sin(t)*3,Y-14);ctx.stroke()}
+  ctx.restore()}
+// el agua, encima de todo lo de dentro: un velo verdoso, la línea de la superficie y los reflejos que se mueven
+function sm20DibAgua(){const t=SM20.t;ctx.save();
+  for(const a of SM20_AG){const X=a[0]*T,Y=a[1]*T,W=a[2]*T,H=a[3]*T;if(!sm20Vis(X,Y,W,H))continue;
+    const g=ctx.createLinearGradient(0,Y,0,Y+H);g.addColorStop(0,'rgba(40,110,130,.26)');g.addColorStop(1,'rgba(10,40,60,.4)');ctx.fillStyle=g;ctx.fillRect(X,Y,W,H);
+    // la superficie, sólo donde encima hay aire
+    ctx.strokeStyle='rgba(200,240,255,.55)';ctx.lineWidth=1.6;
+    for(let i=0;i<a[2];i++){const c=get(a[0]+i,a[1]-1);if(solid(c)||sm20AguaEn((a[0]+i+.5)*T,Y-4))continue;const x0=(a[0]+i)*T;ctx.beginPath();for(let x=x0;x<=x0+T;x+=4)ctx.lineTo(x,Y+1.5+Math.sin(x*.07+t*2.2)*1.5);ctx.stroke()}
+    ctx.globalCompositeOperation='lighter';ctx.fillStyle='rgba(150,220,240,.045)';
+    for(let k=0;k<Math.ceil(W/90);k++){const x=X+((k*90+t*14)%W);ctx.beginPath();ctx.moveTo(x,Y);ctx.lineTo(x+18,Y);ctx.lineTo(x-20,Y+H);ctx.lineTo(x-34,Y+H);ctx.closePath();ctx.fill()}
+    ctx.globalCompositeOperation='source-over'}
+  // el aire que le queda a cada llama: burbujas encima de la cabeza
+  const MX=SM20_AIRE();for(const l of sm20Llamas()){if(!sm20Aqui(l)||l._ai20==null||l._ai20>=MX-.01)continue;const n=5,q=l._ai20/MX,X=l.x+l.w/2,Y=l.y-16;
+    for(let i=0;i<n;i++){const f=Math.max(0,Math.min(1,q*n-i)),x=X+(i-2)*10;ctx.strokeStyle=q<.25&&Math.sin(time*14)>0?'#ff8a7a':'rgba(220,245,255,.9)';ctx.lineWidth=1.3;ctx.beginPath();ctx.arc(x,Y,4,0,TAU);ctx.stroke();
+      if(f>0){ctx.fillStyle='rgba(200,240,255,.75)';ctx.beginPath();ctx.arc(x,Y,3.2*f,0,TAU);ctx.fill()}}}
+  ctx.restore()}
+enCapa('escenario','tea20',()=>{if(cam.y/T>2455&&cam.x/T>140)sm20Dibujar()});
+enCapa('efectos','tea20agua',()=>{if(cam.y/T>2455&&cam.x/T>140)sm20DibAgua()});
+
+capitulo({
+  id:'te20',nivel:4.6,H0:2552,
+  tallar(){
+    // el Brocal: la orilla seca, la poza con dos labios de roca y el agujero del fondo
+    rect(200,2471,42,10,0);rect(214,2481,28,6,0);rect(224,2471,4,12,1);rect(232,2471,2,14,1);rect(236,2487,3,3,0);
+    // los Sifones: la galería inundada, con las bolsas de aire del techo y los tabiques
+    rect(160,2490,82,11,0);for(const x of[227,205,183,161])rect(x,2487,3,3,0);
+    rect(220,2490,2,7,1);rect(212,2494,2,7,1);rect(198,2490,2,7,1);rect(190,2494,2,7,1);rect(176,2490,2,7,1);rect(168,2494,2,7,1);for(let x=193;x<198;x++)set(x,2500,2);
+    rect(160,2501,3,4,0);
+    // la Galería de las Campanas: el saliente que corta el raíl
+    rect(160,2505,82,12,0);rect(201,2505,2,5,1);for(let x=180;x<186;x++)set(x,2516,2);for(let x=214;x<219;x++)set(x,2516,2);
+    // la bajada al Fondo
+    rect(238,2517,3,17,0);rect(230,2530,8,4,0);rect(232,2527,3,3,0);rect(166,2521,64,13,0)},
+  zonas:[['El Brocal',198,2469,46,20,'sm20bro'],['Los Sifones',158,2489,86,14,'sm20sif'],['La Galería de las Campanas',158,2503,86,16,'sm20gal'],['El Fondo de la Sima',164,2519,80,17,'sm20fon']],
+  temas:{
+    sm20bro:{pal:{skyT:'#14222a',skyB:'#04080a',far:'#122028',mid:'#0c161c',near:'#080f13',fog:'#d0eef8',ray:'#f4fcff',dark:'#020405',moss:'#9ad0d8',rim:'#365c66',acc:'#d8f6ff'},
+      musica:{root:50,sc:'dor',bpm:70,ch:[[0,2,4],[3,5,7],[1,3,5],[0,2,4]],mel:'bell',den:.07,bass:'drone',pad:.16,echo:1},base:'pozo',fam:'cera'},
+    sm20sif:{pal:{skyT:'#0e1c24',skyB:'#030608',far:'#0c1a22',mid:'#08131a',near:'#050c10',fog:'#b8e4f4',ray:'#ecfaff',dark:'#010304',moss:'#7ab8c8',rim:'#2a4c58',acc:'#c8f0ff'},
+      musica:{root:45,sc:'aeo',bpm:62,ch:[[0,2,4],[5,7,9],[3,5,7],[4,6,8]],mel:'flute',den:.06,bass:'drone',pad:.2,echo:1},base:'pozo',fam:'cera'},
+    sm20gal:{pal:{skyT:'#141c20',skyB:'#040607',far:'#121a1e',mid:'#0c1316',near:'#080c0e',fog:'#e0e8d8',ray:'#fcfff4',dark:'#020303',moss:'#b8c8a8',rim:'#4a5a44',acc:'#f0f8d8'},
+      musica:{root:47,sc:'mix',bpm:74,ch:[[0,2,4],[6,8,10],[3,5,7],[0,2,4]],mel:'bell',den:.09,bass:'walk',pad:.12,echo:1},base:'pozo',fam:'cera'},
+    sm20fon:{pal:{skyT:'#1a1424',skyB:'#060409',far:'#181222',mid:'#100c18',near:'#0a0710',fog:'#e8d8ff',ray:'#faf4ff',dark:'#030205',moss:'#c0a8e0',rim:'#4e3e6a',acc:'#f0e0ff'},
+      musica:{root:43,sc:'hm',bpm:128,ch:[[0,2,4],[5,7,9],[3,5,7],[4,6,8]],mel:'saw',den:.2,bass:'ost',pad:.1,choir:.16},base:'bronce',fam:'cera'}},
+  puertas:[[212,2478],[226,2484],[233,2486],[237,2486],[200,2488],[162,2502],[239,2516],[236,2529],[231,2528],
+    ...[2481,2489,2501,2504,2517,2520,2534].flatMap(y=>Array.from({length:11},(_,i)=>[162+i*8,y]))].map(([x,y])=>({r:[x,y,0,0],abierta:()=>true})),
+  lant:[[204,2481],[212,2481],[229,2490],[163,2505],[240,2529]],
+  tabs:[[209,2481,'Tallado en la roca, junto a la orilla: «En el agua, salta para subir y agáchate para bajar. Y cuenta las burbujas».'],
+    [200,2501,'En una piedra del fondo, con letra de niña: «Las bolsas del techo guardan aire. Las grietas también echan».'],
+    [170,2517,'En el raíl, con pintura: «La campana va donde la empujes. No la dejes atrás».']],
+  carteles:[['La poza →',212,2481],['↓ Los Sifones',236,2487],['La Galería →',164,2517]],
+  enem:[['f',207,2475]],
+  vecino:{id:'nasa',name:'Nasa, la pescadora',tx:204,ty:2481,voz:{g:'f',e:'mayor'},
+    spec:{e:'cera',cera:'#e4ecec',ropa:'#2a4a5a',ropa2:'#1a2e3a',acc:'',ojo:'#1a2a30',esc:.84},
+    bark:['(Remienda una red con los dedos, sin mirar.) Nudo, vuelta, nudo.','El agua de aquí no se mueve. Por eso no perdona: no te lleva a ninguna parte.','Cuenta las burbujas. Siempre.'],
+    lineas(){
+      if(dest.f.te20_fin)return['La Sorbedora ya no se bebe el aire de las campanas. Dice que tiene bastante con el suyo.',
+        'Tu madre sabía nadar como nadie. Lo que no sabía es esperar. Igual que tú.',
+        'Más abajo el agua se vuelve tibia. Eso no lo he visto nunca, sólo lo he oído.'];
+      if(beaten.sorbedora){dest.f.te20_fin=1;return['(Deja la red en el suelo.) ¿Has vuelto del Fondo? ¿Con la Sorbedora ahí abajo?',
+        'Se bebía el aire de las campanas para que nadie pudiera bajar. Decía que el aire de la sima era suyo, que lo había guardado ella, burbuja a burbuja.',
+        'Tu madre le dejó una campana entera. Le dijo: «quédatela; yo sé aguantar». Y bajó sin aire, por el agujero del Fondo.',
+        'Nadie baja por ahí. Pero tu madre no es nadie, ¿verdad?',
+        '(Señala el montacargas.) Sube cuando quieras. Aquí siempre habrá una red seca para sentarse.']}
+      if(dest.f.sm20_car)return['En el agua, salta para subir y agáchate para bajar. Las burbujas encima de ti son el aire que te queda.',
+        'Las bolsas del techo, las campanas y las grietas del fondo te dan aire. Nada más.',
+        'Y si una campana está lejos, empújala: va por el raíl.'];
+      dest.f.sm20_car=1;return['(Una vela fina, de cera verdosa, con una red echada al hombro como si fuera un chal.) ¿Una llamita? ¿Aquí abajo? Ten cuidado, que esto moja.',
+        'Soy Nasa. Pesco en la sima desde antes de que se inundara. Bueno, desde que se inundó; antes no había nada que pescar.',
+        'Tu madre pasó por aquí. Te pareces: la misma forma de mirar el agua, como si le debiera algo.',
+        'Bajó buceando. Y al pasar se le enganchó mi red y se soltaron tres corchos. Uno se quedó en la poza, otro en los Sifones y otro en la Galería.',
+        'Si me los traes, te digo lo que me dijo ella.']}},
+  mision:MB('sm20_co','nasa',{t:'Los corchos de Nasa',cond:()=>sm20Es()&&!!dest.f.sm20_car,
+    res:'Al pasar, la madre de Tea enganchó la red de Nasa y se soltaron tres corchos, que se quedaron en la sima.',
+    of:['Uno está en la poza del Brocal, detrás del primer labio de roca, y otro en los Sifones, encima de los pinchos.','El tercero está en el fondo de la Galería de las Campanas.'],
+    pasos:[{txt:'Recoge los tres corchos',ok:()=>sm20KN()>=3},
+      {txt:'Vuelve con Nasa, al Brocal',ok:()=>zone==='El Brocal'}],
+    cie:['(Los ensarta en la red, uno detrás de otro.) Tres. La red vuelve a flotar.',
+      'Tu madre me dijo: «si viene una niña con mi cara, dile que no se ahogue por mí. Que respire primero, y luego que baje».',
+      'Ya te lo he dicho. ¿Qué hago con la red?'],
+    q:'Nasa ha arreglado la red con los corchos. ¿Qué le pides?',
+    fin:[['Que la tienda sobre la poza, para que nadie se hunda','tender',{cera:2},120],
+      ['Que me dé un corcho, para llevarlo encima','corcho',{faro:2},120],
+      ['Que siga pescando con ella','pescar',{ceniza:2},120,1]]}),
+  etapa:{n:'Tea · Capítulo XX',t:'La Sima Anegada',ep:'«Respira primero, y luego baja.»',au:'Nasa',
+    r:'Por la grieta del fondo de la Cámara, una sima inundada: se bucea con el aire contado, de bolsa en bolsa y de campana en campana. En el Fondo, la Sorbedora.'},
+  abierto:()=>sm20Es()&&!!dest.f.te19_fin,
+  hecho:()=>!!dest.f.te20_fin,
+  objetivo:()=>sm20Obj(),
+  entra:1});
+function sm20Obj(){
+  if(!dest.f.te19_fin)return null;
+  if(!dest.f.te20_baja)return['En la Cámara, baja por la grieta del fondo',200,2449];
+  if(!dest.f.sm20_car)return['Habla con la vela de la orilla',204,2481];
+  if(!beaten.sorbedora)return['Bucea hasta el Fondo de la Sima',200,2534];
+  if(!dest.f.te20_fin)return['Sube en el montacargas del Fondo y vuelve con Nasa',204,2481];
+  return null}
+{const H=HILOS.tea;if(H){const o0=H.objetivo;H.id='tea20';H.etapas=[...(H.etapas||[]),'cap_te20'];H.vecinos=[...(H.vecinos||[]),'nasa'];
+  H.hecho=()=>!!dest.f.te20_fin;H.objetivo=function(){const r=o0?o0.apply(this,arguments):null;return r||sm20Obj()}}}
+if(typeof VECP!=='undefined')VECP.nasa={cuerpo:'fino',tocado:'pañuelo',pelo:'#a8c0c0',marca:['arrugas','escarcha'],cejas:'gruesa',boca:'torcida',
+  acc:'',extra:'chal',edad:'mayor',gesto:'enrollar',react:'asiente',habla:'quieto'};
+bajada({id:'te20',x:200,fila:2450,a:[203,2481],abierta:()=>sm20Es()&&!!dest.f.te19_fin,texto:'bajar por la grieta del fondo',dib:BAJ_DIB.escotilla,son:'door',
+  llegar(){dest.f.te20_baja=1},aviso:['La Sima Anegada','Respira primero, y luego baja']});
+bajada({id:'te20s',x:201,fila:2481,a:[200,2450],abierta:()=>sm20Es()&&!!dest.f.te20_baja,texto:'subir a la Cámara',dib:BAJ_DIB.escala});
+bajada({id:'te20m',x:168,fila:2534,a:[206,2481],abierta:()=>sm20Es()&&!!beaten.sorbedora,texto:'subir en el montacargas',dib:BAJ_DIB.montacargas,son:'door',
+  aviso:['El montacargas del Fondo','Sube al Brocal']});
+bajada({id:'te20mb',x:208,fila:2481,a:[170,2534],abierta:()=>sm20Es()&&!!beaten.sorbedora,texto:'bajar en el montacargas al Fondo',dib:BAJ_DIB.montacargas,son:'door'});
+
+/* ---------- la Sorbedora: jefa del capítulo XX de Tea ----------
+   Una medusa de cera clara, del tamaño de una barca, con el manto en forma de campana, un volante en el borde y seis
+   mechas largas que cuelgan. Dentro del manto se le ve la llama, como un farol bajo el agua. Mecánicas propias:
+   · se bebe el aire: va a una de las tres campanas del Fondo y la vacía; vacía, la campana tarda en volver a
+     llenarse. Mientras sorbe (y un momento después, hinchada) se le ve la tripa: es entonces cuando la aguja la hiere.
+     El resto del tiempo el manto la protege.
+   · el soplido: hinchada, suelta el aire en un chorro de burbujas que empuja a Tea; cada burbuja clara que te toca te
+     da aire, pero entre ellas van ampollas de cera oscura que queman.
+   · el empellón: si te alejas, encoge el manto y se lanza contra ti en línea recta.
+   · mientras sorbe, las mechas le cuelgan debajo: hay que entrarle de lado.
+   · el latigazo: si estás cerca, encoge las mechas y las suelta en abanico.
+   · el remolino: gira sobre sí misma y arrastra el agua (y a Tea) hacia ella.
+   · tercera fase, «La marea baja»: sorbe dos campanas a la vez y, si estás cerca mientras sorbe, también tu aire.
+   Animaciones propias: el manto que late, el volante que ondula, las mechas que se encogen y se abren, la tripa que se
+   hincha y brilla al sorber, el manto encogido antes del empellón y el giro del remolino. */
+const SB={x0:166,x1:229,y0:2521,suelo:2534};
+let SB_C=[{x:172,y:2521,a:1},{x:196,y:2521,a:1},{x:219,y:2521,a:1}],SB_B=[];
+function sbLimpia(){SB_C.forEach(C=>C.a=1);SB_B=[]}
+function sbCaja(b){const s=(b.hin||1)*1.25;return{x:b.bx-1.3*T*s,y:b.by-1.1*T*s,w:2.6*T*s,h:2.2*T*s}}
+capJefe('sorbedora',{
+  nombre:'la Sorbedora',voz:{g:'f',e:'mayor'},
+  arena:{gx:230,gy:2530,gh:4,x0:166,x1:229,y0:2521,y1:2534,name:'La Sorbedora del Fondo'},
+  intro:['(El Fondo es una sala redonda, toda bajo el agua. Del techo cuelgan tres campanas de buzo, brillando de aire.)',
+    '(Algo grande y claro se despega de la oscuridad: una campana de cera viva, con mechas que se mueven solas.) Shhh. No respires tan fuerte.',
+    'Este aire lo he guardado yo. Burbuja a burbuja, durante años. ¿Y ahora vienes tú a gastarlo?',
+    '(El manto se le hincha.) Pues mira cómo se acaba.'],
+  corto:['(El manto se le hincha.)','Este aire es mío.'],
+  crear(A){sbLimpia();return{x:0,y:0,w:2.6*T,h:2.2*T,bx:198*T,by:2528*T,max:44,face:-1,st:'nada',k:0,cd:1.2,obj:-1,hin:1,vx:0,vy:0,muerto:0,ult:'',gir:0}},
+  ia(b,dt){(()=>{const dif=sm20Df(),f2=b.hp<=b.max/2,L=sm20Llamas();
+    if(!b.guia){b.guia=1;if(typeof gtip==='function'&&typeof guideOn==='function'&&guideOn())gtip('boss_sorbedora','El manto la protege. Pégale cuando se pone debajo de una campana a sorber: se le ve la tripa.')}
+    if(f2&&!b.f2){b.f2=1;say('La Sorbedora','¡Me estás dejando sin aire! ¡A mí!',2);snd('toll',20)}
+    b.fl=Math.max(0,(b.fl||0)-dt);
+    for(const C of SB_C)C.a=Math.min(1,C.a+dt/[9,10,11][dif]*(b.F3?.8:1));
+    const l0=L.reduce((a,q)=>!a||Math.hypot(q.x-b.bx,q.y-b.by)<Math.hypot(a.x-b.bx,a.y-b.by)?q:a,null)||p,lx=l0.x+l0.w/2,ly=l0.y+l0.h/2,dl=Math.hypot(lx-b.bx,ly-b.by)/T;
+    const vul=b.st==='sorbe';
+    // los golpes de aguja
+    const C=sbCaja(b);
+    for(const l of L){const hb=sm20Caja(l);if(!hb||(l._sbH||0)>time||!ov(hb,C))continue;l._sbH=time+.3;
+      if(vul){b.hp-=b.max*[.062,.056,.05][dif];b.fl=.15;snd('hit',true);shake=Math.max(shake,3);burst(b.bx,b.by+.4*T,'#f0d8ff',12,180);if(b.hp<=0){killBoss();return}}
+      else{snd('land');if(!b.dijo){b.dijo=1;say('La Sorbedora','(La aguja resbala en el manto.) Ji, ji. Me haces cosquillas.',1.8)}}}
+    // el cuerpo toca: duele, menos cuando sorbe
+    if(!vul)for(const l of L){if(Math.hypot(l.x+l.w/2-b.bx,l.y+l.h/2-b.by)<(b.st==='embiste'&&b.k>=.6?1.7:1.3)*T)sm20Danar(l,b.bx,b.st==='embiste'?'el empellón':'el manto')}
+    // mientras sorbe, las mechas cuelgan debajo: por abajo no se le puede entrar
+    else for(const l of L){const dx=l.x+l.w/2-b.bx,dy=l.y+l.h/2-b.by;if(dy>1.1*T&&dy<3.8*T&&Math.abs(dx)<1.4*T)sm20Danar(l,b.bx,'las mechas')}
+    // las burbujas del soplido
+    for(const B of SB_B){B.t+=dt;B.x+=B.vx*dt;B.y+=B.vy*dt;B.vx*=Math.exp(-1.2*dt);B.vy-=40*dt;
+      for(const l of L){if(Math.hypot(l.x+l.w/2-B.x,l.y+l.h/2-B.y)<B.r+12){if(B.mala){sm20Danar(l,B.x,'una ampolla');B.fin=1;continue}l.x+=Math.sign(B.vx)*Math.min(5,Math.abs(B.vx)*dt*.8);if(!libreEn(l.x,l.y,l.w,l.h))l.x-=Math.sign(B.vx)*Math.min(5,Math.abs(B.vx)*dt*.8);
+        l.vy=Math.min(l.vy,-60);l._ai20=Math.min(SM20_AIRE(),(l._ai20||0)+SM20_AIRE()*.12);B.fin=1}}
+      if(B.t>2.2||B.y<SB.y0*T+6)B.fin=1}
+    SB_B=SB_B.filter(q=>!q.fin);
+    const ir=(tx,ty,v)=>{const dx=tx-b.bx,dy=ty-b.by,d=Math.hypot(dx,dy)||1,s=Math.min(v,d*4);b.vx+=(dx/d*s-b.vx)*Math.min(1,dt*3);b.vy+=(dy/d*s-b.vy)*Math.min(1,dt*3);return d};
+    const V=[2.6,3,3.4][dif]*T*(b.F3?1.15:1);
+    if(b.st==='nada'){b.cd-=dt;const ox=lx+(b.bx<lx?-4.5:4.5)*T;ir(Math.max((SB.x0+2)*T,Math.min((SB.x1-1)*T,ox)),Math.max((SB.y0+3)*T,Math.min((SB.suelo-2)*T,ly-T)),V);
+      if(b.cd<=0){const r=Math.random();b.k=0;
+        if(dl<4.2&&r<.5){b.st='latigo'}
+        else if(dl>5.5&&r<.4){b.st='embiste';b.ax=lx;b.ay=ly}
+        else if(r<.72||f2&&r<.8){const cs=SB_C.map((c,i)=>({c,i})).filter(o=>o.c.a>.45);if(cs.length){const o=cs.sort((u,v)=>Math.abs(u.c.x-lx/T)-Math.abs(v.c.x-lx/T))[0];b.obj=o.i;b.st='va'}else b.st='remolino'}
+        else b.st='remolino'}}
+    else if(b.st==='va'){const Cb=SB_C[b.obj],tx=(Cb.x+1.5)*T,ty=(Cb.y+3.4)*T;b.k+=dt;if(ir(tx,ty,V*1.3)<.3*T||b.k>3.5){b.st='sorbe';b.k=0;b.vx=b.vy=0;snd('toll',26)}}
+    else if(b.st==='embiste'){b.k+=dt;if(b.k<.6){b.vx*=.85;b.vy*=.85;b.hin=1-b.k*.25;b.ax=lx;b.ay=ly;b.face=lx<b.bx?-1:1}
+      else{if(!b.lan){b.lan=1;snd('dash');const dx=b.ax-b.bx,dy=b.ay-b.by,d=Math.hypot(dx,dy)||1,v=[8.5,9.5,10.5][dif]*T;b.vx=dx/d*v;b.vy=dy/d*v;b.hin=1.1}
+        if(b.k>=1.3||b.bx<=(SB.x0+1.45)*T||b.bx>=(SB.x1-.45)*T||b.by<=(SB.y0+1.45)*T||b.by>=(SB.suelo-1.25)*T&&b.k>.7){b.lan=0;b.st='nada';b.cd=[1.3,1.1,.9][dif];b.vx*=.2;b.vy*=.2;b.hin=1}}}
+    else if(b.st==='sorbe'){b.k+=dt;b.vx*=.8;b.vy*=.8;const D=[2.4,2.1,1.8][dif];b.hin=1+Math.min(.3,b.k/D*.3);
+      const Cb=SB_C[b.obj];Cb.a=Math.max(0,Cb.a-dt/D*1.2);if(b.F3){const o=SB_C[(b.obj+1)%3];o.a=Math.max(0,o.a-dt/D*.9);
+        for(const l of L)if(Math.hypot(l.x+l.w/2-b.bx,l.y+l.h/2-b.by)<4*T){l._ai20=Math.max(0,(l._ai20||0)-dt*.8)}}
+      if(Math.random()<.5&&sm20Vis(b.bx-60,b.by-80,120,120))parts.push({x:(Cb.x+.4+Math.random()*2.2)*T,y:(Cb.y+2)*T,vx:rnd(-10,10),vy:rnd(40,80),life:.5,max:.5,col:'#d8f0ff',s:2,g:0});
+      if(b.k>=D){b.st='hincha';b.k=0}}
+    else if(b.st==='hincha'){b.k+=dt;b.face=lx<b.bx?-1:1;if(b.k>=[1.1,.95,.85][dif]){b.st='sopla';b.k=0;snd('dash')}}
+    else if(b.st==='sopla'){b.k+=dt;b.hin=Math.max(1,b.hin-dt*.5);if(b.k<.9&&Math.random()<.55){const a=Math.atan2(ly-b.by,lx-b.bx)+rnd(-.25,.25),v=[220,250,280][dif];SB_B.push({x:b.bx+Math.cos(a)*T,y:b.by+Math.sin(a)*T,vx:Math.cos(a)*v,vy:Math.sin(a)*v,t:0,r:rnd(5,9),mala:Math.random()<[.3,.38,.45][dif]})}
+      if(b.k>=1.2){b.st='nada';b.cd=[1.6,1.3,1.1][dif];b.hin=1}}
+    else if(b.st==='latigo'){b.k+=dt;b.vx*=.9;b.vy*=.9;b.face=lx<b.bx?-1:1;const W=[.6,.52,.45][dif];
+      if(b.k>=W&&!b.dio){b.dio=1;snd('dash');for(const l of L){const dx=l.x+l.w/2-b.bx,dy=l.y+l.h/2-b.by;if(Math.hypot(dx,dy)<3.4*T&&dy>-1.2*T)sm20Danar(l,b.bx,'el latigazo')}}
+      if(b.k>=W+.5){b.dio=0;b.st='nada';b.cd=[1.4,1.2,1][dif]}}
+    else if(b.st==='remolino'){b.k+=dt;b.vx*=.9;b.vy*=.9;b.gir+=dt*12;const Dr=[1.8,2,2.2][dif];
+      for(const l of L){const dx=b.bx-(l.x+l.w/2),dy=b.by-(l.y+l.h/2),d=Math.hypot(dx,dy);if(d<8*T&&d>4){const f=[70,85,100][dif]*dt*(1-d/(8*T));const nx=l.x+dx/d*f;if(libreEn(nx,l.y,l.w,l.h))l.x=nx;l.vy+=dy/d*f*8}}
+      if(b.k>=Dr){b.st='nada';b.cd=[1.4,1.2,1][dif]}}
+    b.bx+=b.vx*dt;b.by+=b.vy*dt;b.bx=Math.max((SB.x0+1.4)*T,Math.min((SB.x1-.4)*T,b.bx));b.by=Math.max((SB.y0+1.4)*T,Math.min((SB.suelo-1.2)*T,b.by));
+    if(b.st!=='hincha'&&b.st!=='latigo'&&!(b.st==='embiste'&&b.k<.6))b.face=b.vx<0?-1:1;
+    })();const C=sbCaja(b);b.x=C.x;b.y=C.y;b.w=C.w;b.h=C.h},
+  muere(b,dt){b.muerto+=dt;b.st='muere';SB_B=[];b.by-=dt*20},
+  limpiar(b){sbLimpia()},
+  fin(b){sbLimpia();if(typeof ambarSoltar==='function')ambarSoltar(b.bx,b.by,52);
+    startTalk('La Sorbedora',['(Se queda flotando, encogida, con el manto arrugado como una sábana mojada.) Ya está. Respira. Respira todo lo que quieras.',
+      'Yo no lo guardaba por malvada. Lo guardaba porque me daba miedo que un día se acabara. Y cuanto más guardaba, más miedo tenía.',
+      'Una vela con tu misma cara bajó hace tiempo. Le quité el aire de todas las campanas. Y ella se rió, y me dejó la suya, llena, y me dijo: «quédatela, que yo sé aguantar».',
+      'Bajó por el agujero del Fondo, sin aire. Por ahí el agua se vuelve tibia, dicen. Nadie ha vuelto para contarlo.',
+      '(Se aparta del montacargas.) Sube a respirar. Y luego, si quieres, baja.'],
+      ()=>{flash=.5;say('Tea · Capítulo XX','Se abre el montacargas al Brocal. Nasa querrá saberlo',5);saveGame()})},
+  dibujar(b){sbDibujar(b)},
+  encima(b){}
+});
+if(typeof F3C!=='undefined'){
+  F3_DICE.sorbedora=['«La marea baja»','Sorbe dos campanas a la vez, y si estás cerca mientras sorbe, también tu aire: las grietas del fondo echan más burbujas'];
+  F3C.sorbedora={
+    entra(b){b.F3=1;snd('toll',18);shake=Math.max(shake,5);say('La Sorbedora','¡Todo! ¡Me lo bebo todo!',2.2)},
+    paso(b,dt){},
+    limpiar(b){b.F3=0},
+    dibujar(b){}}}
+{const f0=strike;strike=function(e,isBoss){const b=boss;if(isBoss&&b&&b===e&&b.kind==='sorbedora')return false;return f0.apply(this,arguments)}}
+function sbDibujar(b){ctx.save();const t=time;
+  // las campanas del Fondo
+  for(const C of SB_C)sm20DibCampana(C.x*T,C.y*T,C.a,0,1);
+  for(const B of SB_B){if(B.mala){ctx.fillStyle='rgba(150,80,30,.75)';ctx.beginPath();ctx.arc(B.x,B.y,B.r,0,TAU);ctx.fill();ctx.strokeStyle='#e8a050';ctx.lineWidth=1.3;ctx.stroke();ctx.fillStyle='rgba(255,200,120,.8)';ctx.beginPath();ctx.arc(B.x-2,B.y-2,1.6,0,TAU);ctx.fill()}
+    else{ctx.strokeStyle='rgba(230,245,255,.9)';ctx.lineWidth=1.3;ctx.beginPath();ctx.arc(B.x,B.y,B.r,0,TAU);ctx.stroke()}}
+  const X=b.bx,Y=b.by,s=b.hin||1,st=b.st;ctx.save();ctx.translate(X,Y);if(st==='muere')ctx.globalAlpha=Math.max(0,1-b.muerto*.25);if(b.fl>0)ctx.filter='brightness(1.7)';
+  if(st==='remolino')ctx.rotate(Math.sin(b.gir)*.5);ctx.scale(b.face*s*1.25,s*1.25);
+  const late=1+Math.sin(t*3.2)*.05;
+  // las mechas: se encogen antes del latigazo y se abren al soltarlo
+  const W=[.6,.52,.45][sm20Df()],enc=st==='latigo'?(b.k<W?1-b.k/W*.6:.4+Math.min(1,(b.k-W)*5)*1.2):1;
+  ctx.strokeStyle='rgba(230,210,240,.75)';ctx.lineWidth=2.4;ctx.lineCap='round';
+  for(let i=0;i<6;i++){const x0=-30+i*12,len=(48+i%2*14)*enc;ctx.beginPath();ctx.moveTo(x0,14);
+    for(let k=1;k<=6;k++){const yy=14+k/6*len,xx=x0+Math.sin(t*3+i+k*.8)*(4+k*1.5)*(st==='latigo'&&b.k>=W?2:1)+(st==='latigo'&&b.k>=W?(i-2.5)*k*2.2:0);ctx.lineTo(xx,yy)}ctx.stroke();
+    ctx.fillStyle='#ffd8a0';ctx.beginPath();ctx.arc(x0+Math.sin(t*3+i+4.8)*13,14+len,1.8,0,TAU);ctx.fill()}
+  // el manto: una campana translúcida con volante
+  const g=ctx.createRadialGradient(0,-6,4,0,-4,44);g.addColorStop(0,'rgba(255,240,250,.9)');g.addColorStop(.6,'rgba(220,200,235,.7)');g.addColorStop(1,'rgba(160,140,190,.5)');
+  ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(-42*late,12);ctx.bezierCurveTo(-44*late,-30,44*late,-30,42*late,12);
+  for(let k=0;k<=12;k++){const x=42*late-k*7*late;ctx.lineTo(x,12+Math.sin(k*1.7+t*6)*3+(k%2)*3)}ctx.closePath();ctx.fill();ctx.strokeStyle='rgba(120,100,150,.8)';ctx.lineWidth=1.3;ctx.stroke();
+  // las vetas del manto
+  ctx.strokeStyle='rgba(150,120,180,.35)';ctx.lineWidth=1;for(let k=-2;k<=2;k++){ctx.beginPath();ctx.moveTo(k*4,-24);ctx.quadraticCurveTo(k*14,-6,k*18,12);ctx.stroke()}
+  // la tripa (al sorber) y la llama de dentro
+  const vul=st==='sorbe';
+  if(vul){ctx.fillStyle='rgba(255,220,180,.55)';ctx.beginPath();ctx.ellipse(0,4,18*s,12*s,0,0,TAU);ctx.fill();ctx.strokeStyle='rgba(255,180,120,.8)';ctx.lineWidth=1.5;ctx.stroke()}
+  // la llama, arriba, dentro de la cúpula del manto, como un farol
+  ctx.globalCompositeOperation='lighter';glow(0,-14,vul?40:26,vul?'#ffc890':'#ffe0b0',vul?.45:.22);ctx.globalCompositeOperation='source-over';
+  ctx.strokeStyle='rgba(90,60,40,.7)';ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(0,-12);ctx.lineTo(0,-16);ctx.stroke();
+  ctx.fillStyle='rgba(255,216,144,.85)';ctx.beginPath();ctx.ellipse(0,-20,3,5.5+Math.sin(t*10),0,0,TAU);ctx.fill();
+  // los ojos, dos puntos oscuros y separados en el borde del manto
+  ctx.fillStyle='#2a1a3a';ctx.beginPath();ctx.ellipse(-16,-2,2.6,st==='sorbe'?1:3.4,0,0,TAU);ctx.ellipse(16,-2,2.6,st==='sorbe'?1:3.4,0,0,TAU);ctx.fill();
+  ctx.fillStyle='rgba(255,255,255,.6)';ctx.beginPath();ctx.arc(-15.2,-3.2,.9,0,TAU);ctx.arc(16.8,-3.2,.9,0,TAU);ctx.fill();
+  // al sorber, la boca redonda que chupa
+  if(st==='sorbe'){ctx.strokeStyle='#5a3a6a';ctx.lineWidth=1.4;ctx.beginPath();ctx.ellipse(0,-27,4,3,0,0,TAU);ctx.stroke()}
+  ctx.restore();ctx.restore()}
+alaCamara('k_tea_20#3',function(){if(!(boss&&boss.alive&&boss.kind==='sorbedora'))return;
+  cam.x=Math.max((SB.x0-1)*T,Math.min((SB.x1+2)*T-VW,(p.x+p.w/2+boss.bx)/2-VW/2));cam.y=(SB.y0-1)*T});
 /* ---------- Historia de Tea · Capítulo III: La Turbera ----------
    Desde la Casa de Turba, una raíz vieja se hunde en la tierra; Tea baja agarrada a ella hasta la Turbera: los cortes de
    donde la Raíz sacaba la turba que secaba y mandaba a los hornos de la Ceniza. Por aquí pasaban los carros de turba

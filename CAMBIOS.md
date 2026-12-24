@@ -15,6 +15,22 @@ Las versiones para descargar están en [Releases](https://github.com/ComandersX/
 
 Cambios que ya se pueden probar en la web y que entrarán en la próxima versión para Windows y móvil.
 
+**Añadido (historia de Pavesa, capítulo XVIII: El Taller de las Peonzas)**
+- Se baja por una portezuela del suelo de la Cancha Grande al acabar el capítulo XVII de Pavesa. Debajo hay un taller viejo, con tornos y virutas, donde se hacían los juguetes de la cesta.
+- Mecánica propia, las peonzas: un golpe de aguja de lado pone una peonza a girar y la manda rodando hacia ese lado, y hacia arriba gira sin moverse. Mientras gira, Pavesa puede subirse encima y la lleva por encima de los pinchos; un golpe hacia abajo le da más cuerda y Pavesa rebota. Antes de pararse cabecea, y parada se tumba. Los pulsadores del suelo sólo los aprieta una peonza girando, y si una peonza choca fuerte contra una pared, la pared tiembla.
+- Cuatro zonas, cada una con su música: El Taller de las Peonzas, El Foso de las Puntas, La Sala de los Pulsadores y La Pista de la Trompera.
+- Virola, la tornera, tiene su misión: tres peoncitas de Centella, dos al otro lado de los pinchos y una en una vitrina que sólo se cae si la pared tiembla.
+- La Trompera de la Pista, jefa nueva, va subida en la Peonza Mayor, que recorre la Pista y quema si la tocas; mientras gira, la aguja le rebota. Lanza peonzas pequeñas que te persiguen: un golpe de lado las devuelve, y si le llegan a la Peonza Mayor la frenan hasta que se tumba y ella cae mareada. También barre el suelo con un latigazo de cordel. En la tercera fase, «El remolino», la Peonza Mayor lo arrastra todo hacia ella, a ti y a las peonzas.
+- Al vencerla, un montacargas sube de la Pista al Taller.
+
+**Añadido (historia de Tea, capítulo XVIII: El Lago de los Zapateros)**
+- Se baja por un aliviadero del suelo de la Esclusa al acabar el capítulo XVII de Tea. Debajo, toda el agua se junta en un lago negro y quieto.
+- Mecánica propia, correr sobre el agua: el lago aguanta a quien corre deprisa, como a los zapateros. Si vas despacio, te paras o caes de un salto sin carrerilla, te hundes y vuelves a la orilla con una llama menos. Las rocas y las hojas que flotan sirven para descansar; donde burbujea el agua salta un pez, y en el Juncal el techo está tan bajo y tan lleno de pinchos que no se puede saltar.
+- Cuatro zonas, cada una con su música: La Orilla, El Lago de los Zapateros, El Juncal y El Lago Grande.
+- Zancuda, la del lago, tiene su misión: tres botones de nácar que la madre de Tea perdió corriendo, uno en una roca alta del lago, otro en una roca del Juncal y otro encima de una hoja que flota debajo de los pinchos.
+- La Pescadora del Lago Grande, jefa nueva, pesca desde una isla en medio del lago. Lanza el anzuelo adonde estás y, si te engancha, te arrastra y te echa de una patada; sólo cuando se le engancha en un tocón tira y tira, y entonces le entra la aguja. También echa la red, que hunde a quien la pisa, y tira cebo para que salten peces. En la tercera fase, «La gran redada», arrastra una red de orilla a orilla y hay que saltarla sin dejar de correr.
+- Al vencerla, un montacargas sube del Lago Grande a la Orilla.
+
 **Añadido (historia de Pavesa, capítulo XVII: El Cuarto de los Balones)**
 - Se baja por una portezuela del suelo del Patio Grande al acabar el capítulo XVI de Pavesa. Debajo está el cuarto donde se guardaban los balones del recreo, y detrás, las canchas.
 - Mecánica propia, los balones: botan, ruedan y se quedan donde caen. Un golpe de aguja hacia arriba los manda por alto, hacia abajo los clava en el suelo (y Pavesa rebota) y de frente salen rasos y fuertes. Con ellos se tiran latas para abrir cancelas, se encesta en una canasta para abrir una trampilla y se hacen sonar campanas que levantan las rejas un rato, justo lo que se tarda en llegar corriendo.

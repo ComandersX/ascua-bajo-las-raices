@@ -158,7 +158,7 @@ footer{color:#5d6a7c;font-size:14px;margin-top:18px}
 <script>
 {
 const cv=document.getElementById('c'),ctx=cv.getContext('2d',{alpha:false});
-const VW=960,VH=540,T=32,W=300,H=2342,OCU_H0=185,MAZ_Y0=2300;
+const VW=960,VH=540,T=32,W=300,H=2426,OCU_H0=185,MAZ_Y0=2384;
 const MOVIL=matchMedia('(pointer:coarse)').matches;
 if(MOVIL)document.body.classList.add('movil');
 let RS=1,hiRes=true;try{if(localStorage.getItem('ascua-nitidez')==='0')hiRes=false}catch(e){motorFallo(e)}
@@ -4961,7 +4961,17 @@ function avisoIconoEn(m,yT,ySub){
        caseta de la Esclusa, encima de un poste: gira la manivela con las dos manos para soltar una riada que barre el
        suelo de lado a lado, y sólo mientras gira le entra la aguja; si estás en la caseta sin que gire, la pértiga
        para el golpe y te barre abajo. Tira cubos de agua que salpican; en la segunda mitad, de dos en dos; al final,
-       «La esclusa abierta»: las dos riadas chocan en medio y la ola sube hasta la caseta. */
+       «La esclusa abierta»: las dos riadas chocan en medio y la ola sube hasta la caseta.
+     · la Trompera de la Pista (Pavesa XVIII): una vela larga y flaca, con mandil de tornero y el cordel enrollado en el
+       brazo, subida en la Peonza Mayor, que recorre la Pista y quema si la tocas; mientras gira, la aguja rebota. Lanza
+       peonzas pequeñas que te persiguen: un golpe de lado las devuelve, y si le llegan a la Peonza Mayor la frenan hasta
+       que se tumba y ella cae mareada. Barre el suelo con un latigazo de cordel; en la segunda mitad, a los dos lados;
+       al final, «El remolino»: la Peonza Mayor lo arrastra todo hacia ella, a ti y a las peonzas.
+     · la Pescadora del Lago Grande (Tea XVIII): una vela recia y encorvada, con sombrero de ala ancha, chaleco de
+       bolsillos y botas de agua, en una isla en medio de un lago que sólo aguanta a quien corre. Lanza el anzuelo adonde
+       estás y, si te engancha, te arrastra y te echa de una patada; sólo si se le engancha en un tocón tira y tira, y
+       entonces le entra la aguja. Echa la red, que hunde a quien la pisa, y tira cebo para que salten peces; al final,
+       «La gran redada»: arrastra una red de orilla a orilla y hay que saltarla sin dejar de correr. */
 const CAPS=[];
 const capEn=(C,z)=>C.zonas.some(q=>q[0]===z);
 const capZona=id=>{const C=CAPS.find(c=>c.id===id);return!!(C&&capEn(C,zone))};
@@ -32070,6 +32080,376 @@ function capiDibujar(b){ctx.save();
 alaCamara('k_pavesa_17#3',function(){if(!(boss&&boss.alive&&boss.kind==='capitana'))return;
   cam.x=Math.max((CPT.x0-1)*T,Math.min((CPT.x1+2)*T-VW,(p.x+p.w/2+b0x())/2-VW/2));cam.y=(CPT.suelo+4)*T-VH});
 const b0x=()=>boss?boss.bx:p.x;
+/* ---------- Historia de Pavesa · Capítulo XVIII: El Taller de las Peonzas ----------
+   Debajo de la Cancha Grande no hay recreo: hay un taller viejo, con tornos y virutas, donde se
+   hacían los juguetes de la cesta. Centella y los niños pasaron por aquí.
+   La mecánica propia: las peonzas.
+   · Un golpe de aguja de lado pone una peonza a girar y la manda rodando hacia ese lado; hacia arriba, gira sin
+     moverse. Mientras gira se puede subir encima: lleva a quien va montada y pasa por encima de los pinchos.
+   · Gira un rato y se para; antes de pararse, cabecea. Parada, se tumba, y al poco vuelve a su sitio.
+   · Un golpe hacia abajo, montada o saltando encima, le da más cuerda (y tú rebotas).
+   · Los pulsadores del suelo sólo los aprieta una peonza girando: se queda encima hasta que se para.
+   · Si choca fuerte contra una pared, la pared tiembla.
+   En el taller vive Virola, la tornera. Abajo, en la Pista, la Trompera y su Peonza Mayor.
+   Región: x 8–82, filas 2302–2366 (franja de Pavesa, debajo de su capítulo XVII). */
+const pz18Es=()=>hiloCh==='pavesa';
+const pz18Llamas=()=>typeof jugadores==='function'?jugadores().filter(q=>q&&!q.down):[p];
+const pz18Aqui=q=>q&&q.y/T>2299&&q.y/T<2370&&q.x/T<95;
+const pz18Df=()=>Math.max(0,Math.min(2,typeof diff==='number'?diff:1));
+const pz18Vis=(x,y,w,h)=>x+w>cam.x-80&&x<cam.x+VW+80&&y+h>cam.y-80&&y<cam.y+VH+80;
+function pz18Aviso(k,t,s,d){if(dest.f[k])return;dest.f[k]=1;say(t,s,d||4.5)}
+function pz18Caja(l){if(!(l.atk>0))return null;const o=p;p=l;let hb=null;try{hb=atkBox()}catch(e){motorFallo(e)}finally{p=o}return hb}
+function pz18Pogo(l){const o=p;p=l;try{pogo()}catch(e){l.vy=-560}finally{p=o}}
+function pz18Danar(l,sx,ult){if(!l||l.inv>0)return false;golpeJ=l;if(boss&&boss.kind==='trompera')boss.ult=ult||'';return hurt(sx)}
+
+/* ---- las peonzas ---- */
+const PZ18_TH=1.6*T,PZ18_HW=.62*T,PZ18_V=4.5*T;
+const pz18Dur=()=>[9,8,7][pz18Df()];
+const PZ18_PZ=[{id:'p1',x:21,y:2312,s:[8,2302,34,2313]},{id:'p2',x:39,y:2314,s:[36,2304,76,2315]},
+  {id:'p3',x:44,y:2334,s:[20,2324,82,2335]},{id:'p4',x:50,y:2334,s:[20,2324,82,2335]}];
+const PZ18_PUL=[{id:'s1',x:29.5,y:2312},{id:'s2',x:23.5,y:2334},{id:'s3',x:76.5,y:2334}];
+const PZ18_GAT={g1:{x:34,y:2308,w:2,h:4},g3:{x:18,y:2330,w:2,h:4}};
+const PZ18_CHI=[{k:1,x:56,y:2310.6,col:'#e06040'},{k:2,x:33.5,y:2331.6,col:'#40a0e0'},{k:3,x:74.5,y:2307.2,col:'#e0c040',vit:1}];
+const pz18ChiN=()=>[1,2,3].filter(k=>dest.f['pz18_c'+k]).length;
+let PZ18={pz:[],t:0,pul:{},vit:0};
+function pz18Puerta(c,abre){for(let i=c.x;i<c.x+c.w;i++)for(let j=c.y;j<c.y+c.h;j++){if(abre){if(get(i,j)===1)capCelda(i,j,0)}else if(get(i,j)===0)capCelda(i,j,1)}}
+function pz18Limpia(){PZ18.pz=PZ18_PZ.map(P=>({id:P.id,hx:P.x*T,hy:P.y*T,x:P.x*T,y:P.y*T,vx:0,vy:0,giro:0,st:'quieta',t:0,cap:null,s:P.s,fase:Math.random()*6,dx:0,muro:0}));
+  PZ18.pul={};PZ18.t=0;PZ18.vit=dest.f.pz18_vit?1:0;
+  for(const k in PZ18_GAT){const c=PZ18_GAT[k];for(let i=c.x;i<c.x+c.w;i++)for(let j=c.y;j<c.y+c.h;j++)set(i,j,dest.f['pz18_'+k]?0:1)}mapDirty=true}
+alConstruir('k_pavesa_18#1',function(){try{pz18Limpia()}catch(e){motorFallo(e)}});
+const pz18Suelo=(x,y)=>{const v=get(Math.floor(x/T),Math.floor(y/T));return solid(v)||v===3};
+function pz18Casa(P){P.x=P.hx;P.y=P.hy;P.vx=P.vy=0;P.giro=0;P.st='quieta';P.cap=null;P.t=0;if(pz18Vis(P.x-40,P.y-60,80,80))burst(P.x,P.y-PZ18_TH/2,'#e8d8b8',10,110)}
+function pz18Gira(P,dir,l){const nueva=P.st!=='gira';P.st='gira';P.giro=1;P.t=0;if(dir!=null){P.vx=dir*PZ18_V;P.cap=null}else if(nueva)P.vx=0;
+  sfx(520,.08,'triangle',.03,880);if(l===p)pz18Aviso('pz18_gira','Las peonzas','Un golpe de lado la pone a girar y la manda rodando; hacia arriba, gira en el sitio. Mientras gira, se puede subir encima.',6)}
+function pz18Mover(P,dt){const x0=P.x;
+  if(P.st==='cae'){P.t+=dt;if(P.t>1.4)pz18Casa(P);P.dx=0;return}
+  if(P.st==='gira'){P.giro-=dt/pz18Dur();P.fase+=dt*(8+14*P.giro);
+    if(P.giro<=0){P.st='cae';P.t=0;P.cap=null;P.giro=0;sfx(200,.1,'square',.02,120);P.dx=0;return}
+    if(!P.cap){const v=P.vx*Math.min(1,P.giro/.15);P.x+=v*dt;
+      const lado=Math.sign(P.vx);if(lado&&(solid(get(Math.floor((P.x+lado*PZ18_HW)/T),Math.floor((P.y-PZ18_TH*.45)/T)))||solid(get(Math.floor((P.x+lado*PZ18_HW)/T),Math.floor((P.y-4)/T))))){
+        P.x=x0;P.vx=-P.vx;sfx(300,.06,'square',.03,180);if(P.giro>.3)P.muro=.35}}}
+  P.vy+=G*dt;P.y+=P.vy*dt;
+  if(P.vy>=0&&(pz18Suelo(P.x-PZ18_HW*.7,P.y)||pz18Suelo(P.x+PZ18_HW*.7,P.y))){P.y=Math.floor(P.y/T)*T;P.vy=0}
+  const s=P.s;if(P.x<s[0]*T||P.x>s[2]*T||P.y>s[3]*T+2*T)pz18Casa(P);
+  P.muro=Math.max(0,P.muro-dt);P.dx=P.x-x0}
+function pz18Paso(dt){PZ18.t+=dt;const L=pz18Llamas();
+  for(const P of PZ18.pz)pz18Mover(P,dt);
+  // dos peonzas girando que se tocan, rebotan
+  for(let i=0;i<PZ18.pz.length;i++)for(let j=i+1;j<PZ18.pz.length;j++){const A=PZ18.pz[i],B=PZ18.pz[j];if(A.st!=='gira'||B.st!=='gira')continue;
+    if(Math.abs(A.y-B.y)<8&&Math.abs(A.x-B.x)<PZ18_HW*2){const t=A.vx;A.vx=B.vx;B.vx=t;const m=(A.x+B.x)/2,sg=A.x<B.x?-1:1;A.x=m+sg*PZ18_HW;B.x=m-sg*PZ18_HW;A.cap=B.cap=null;sfx(420,.05,'square',.03,260)}}
+  // los pulsadores
+  const on={};for(const S of PZ18_PUL){const X=S.x*T,Y=S.y*T;for(const P of PZ18.pz){if(P.st!=='gira'||Math.abs(P.y-Y)>4)continue;
+      if(P.cap===S.id||(!P.cap&&Math.abs(P.x-X)<.45*T)){if(P.cap!==S.id){P.cap=S.id;P.x=X;P.vx=0;snd('door')}on[S.id]=1}}}
+  PZ18.pul=on;
+  if(on.s1&&!dest.f.pz18_g1){dest.f.pz18_g1=1;pz18Puerta(PZ18_GAT.g1,1);snd('door');shake=Math.max(shake,2);pz18Aviso('pz18_pul','Un pulsador','Lo aprieta la peonza mientras gira. A ti no te hace caso: pesas poco.',4.5)}
+  if(on.s2&&on.s3&&!dest.f.pz18_g3){dest.f.pz18_g3=1;pz18Puerta(PZ18_GAT.g3,1);snd('door');shake=Math.max(shake,3);say('Los dos pulsadores','Se abre la puerta del fondo',3)}
+  else if((on.s2||on.s3)&&!dest.f.pz18_g3)pz18Aviso('pz18_dos','Dos pulsadores','La puerta del fondo quiere los dos a la vez.',4);
+  // la vitrina: si una peonza choca fuerte contra la pared de abajo, tiembla y se cae lo de arriba
+  if(!PZ18.vit)for(const P of PZ18.pz)if(P.muro>0&&Math.abs(P.x/T-74.5)<2.2&&Math.abs(P.y/T-2314)<.5){PZ18.vit=1;dest.f.pz18_vit=1;shake=Math.max(shake,2.5);snd('land');burst(74.5*T,2307.5*T,'#e8e0c8',14,160)}
+  // montarse: se pisa desde arriba y lleva a quien está encima
+  for(const l of L){if(l.dead)continue;const cx=l.x+l.w/2,fy=l.y+l.h,pf=l._p18fy==null||Math.abs(l._p18fy-fy)>2*T?fy:l._p18fy;l._p18fy=fy;let el=null,top=0;
+    for(const P of PZ18.pz){if(P.st!=='gira')continue;const ty=P.y-PZ18_TH;if(Math.abs(cx-P.x)>PZ18_HW+4)continue;
+      if(l._p18===P){if(l.vy<-60||Math.abs(fy-ty)>14)continue}else{if(l.vy<0||pf>ty+5||fy<ty-3)continue}
+      if(!el||ty<top){el=P;top=ty}}
+    if(el){const yo=l._p18===el;let nx=l.x+(yo?el.dx:0);if(!libreEn(nx,top-l.h,l.w,l.h))nx=l.x;
+      if(!libreEn(nx,top-l.h,l.w,l.h)){l._p18=null;continue}
+      if(!yo&&l===p)pz18Aviso('pz18_monta','Montada','La peonza te lleva y no le hacen nada los pinchos. Un golpe hacia abajo le da más cuerda.',5);
+      l.x=nx;l.y=top-l.h;l.vy=0;l.onG=true;l._p18=el;l._p18fy=top;if(l.coy!=null)l.coy=Math.max(l.coy||0,.08)}
+    else if(l._p18)l._p18=null}
+  // los golpes de aguja
+  for(const l of L){const hb=pz18Caja(l);if(!hb){l._p18A=0;continue}if(l._p18A)continue;
+    for(const P of PZ18.pz){if(P.st==='cae')continue;const c={x:P.x-PZ18_HW,y:P.y-PZ18_TH,w:PZ18_HW*2,h:PZ18_TH};if(!ov(hb,c))continue;l._p18A=1;
+      if(l.adir==='d'){if(P.st==='gira'){P.giro=Math.min(1,P.giro+.35);sfx(700,.06,'triangle',.03,1000)}else pz18Gira(P,null,l);pz18Pogo(l)}
+      else if(l.adir==='u')pz18Gira(P,null,l);
+      else pz18Gira(P,l.face,l);
+      burst(P.x,P.y-PZ18_TH*.6,'#ffe0a0',6,120);break}}
+  // las peonzas pequeñas de Centella
+  if(dest.f.pz18_vir)for(const C of PZ18_CHI){if(dest.f['pz18_c'+C.k])continue;let x=C.x,y=C.y;if(C.vit){if(!PZ18.vit)continue;y=2313.4}
+    for(const l of L){const hb=pz18Caja(l);const c={x:x*T-12,y:y*T-12,w:24,h:24};if(ov(l,c)||(hb&&ov(hb,c))){dest.f['pz18_c'+C.k]=1;snd('item');burst(x*T,y*T,C.col,18,180);
+      say('Una peoncita',pz18ChiN()>=3?'Las tres. Virola querrá verlas.':['Pequeña como una bellota, pintada a mano. Tiene una C grabada en la punta.','Otra, de las de Centella. Ésta todavía da vueltas si la soplas.'][pz18ChiN()-1]||'Una peoncita.',4.5)}}}}
+alPaso('k_pavesa_18#2',function(dt){try{if(state==='play'&&!paused&&pz18Aqui(p)&&!(boss&&boss.kind==='trompera'))pz18Paso(dt)}catch(e){if(!window._pz18e){window._pz18e=1;console.error(e)}}});
+
+/* ---- el dibujo de una peonza ---- */
+function pz18Peonza(X,Y,esc,giro,fase,st,t,cols){ctx.save();ctx.translate(X,Y);
+  let ang=0;if(st==='quieta'||st==='cae')ang=st==='cae'?Math.min(1.25,t*3):1.25;else if(giro<.3)ang=Math.sin(fase*.6)*(.3-giro)*1.4;
+  ctx.rotate(ang);ctx.scale(esc,esc);const H=PZ18_TH,W=PZ18_HW;
+  ctx.fillStyle='rgba(0,0,0,.25)';if(st==='gira'){ctx.beginPath();ctx.ellipse(0,1,W*.9,4,0,0,TAU);ctx.fill()}
+  // la punta de hierro, el cuerpo de madera torneado y la cabeza
+  ctx.fillStyle='#8a8f96';ctx.beginPath();ctx.moveTo(-3,-6);ctx.lineTo(3,-6);ctx.lineTo(0,0);ctx.closePath();ctx.fill();
+  ctx.beginPath();ctx.moveTo(-W,-H*.62);ctx.quadraticCurveTo(-W*.95,-H*.22,-3,-6);ctx.lineTo(3,-6);ctx.quadraticCurveTo(W*.95,-H*.22,W,-H*.62);ctx.closePath();
+  ctx.fillStyle=cols[0];ctx.fill();ctx.save();ctx.clip();
+  for(let k=0;k<6;k++){const u=((k/6+fase*.08)%1)*2-1;ctx.fillStyle=k%2?cols[1]:cols[2];ctx.fillRect(u*W*1.2-W*.12,-H,W*.24,H)}
+  ctx.fillStyle='rgba(255,255,255,.18)';ctx.fillRect(-W*.55,-H*.62,W*.25,H*.5);ctx.restore();
+  ctx.fillStyle=cols[1];ctx.beginPath();ctx.ellipse(0,-H*.62,W,H*.12,0,0,TAU);ctx.fill();ctx.fillStyle='#e8d4a8';ctx.beginPath();ctx.ellipse(0,-H*.66,W*.55,H*.07,0,0,TAU);ctx.fill();
+  ctx.fillStyle='#6a4a2a';ctx.fillRect(-2.5,-H,5,H*.36);ctx.fillStyle='#8a6a40';ctx.beginPath();ctx.arc(0,-H,3.5,0,TAU);ctx.fill();
+  if(st==='gira'&&giro>.3){ctx.strokeStyle='rgba(255,240,210,.35)';ctx.lineWidth=1.5;for(let k=0;k<3;k++){ctx.beginPath();ctx.ellipse(0,-H*.4,W*(1.1+k*.15),H*.1,0,fase*2+k,fase*2+k+1.4);ctx.stroke()}}
+  ctx.restore()}
+const PZ18_COL={p1:['#b84a32','#f0d8a8','#7a2a1a'],p2:['#3a7ab8','#e8e0c8','#1a4a7a'],p3:['#4a9a5a','#f0e8c0','#2a6a3a'],p4:['#c89a30','#f8ecc8','#8a6418']};
+function pz18Dibujar(){const t=PZ18.t;ctx.save();
+  // los pulsadores
+  for(const S of PZ18_PUL){const X=S.x*T,Y=S.y*T;if(!pz18Vis(X-30,Y-20,60,30))continue;const on=PZ18.pul[S.id];ctx.fillStyle='#3a2a1c';ctx.fillRect(X-22,Y-4,44,5);
+    ctx.fillStyle=on?'#ffd060':'#8a5a2a';ctx.fillRect(X-16,Y-(on?3:6),32,on?3:6);if(on){ctx.save();ctx.globalCompositeOperation='lighter';glow(X,Y-4,26,'#ffc040',.35);ctx.restore()}}
+  // las puertas cerradas
+  for(const k in PZ18_GAT){if(dest.f['pz18_'+k])continue;const c=PZ18_GAT[k],X=c.x*T,Y=c.y*T;if(!pz18Vis(X,Y,c.w*T,c.h*T))continue;ctx.fillStyle='#4a3424';ctx.fillRect(X,Y,c.w*T,c.h*T);
+    ctx.strokeStyle='#7a5a3a';ctx.lineWidth=2;for(let j=0;j<c.h;j++)ctx.strokeRect(X+3,Y+j*T+3,c.w*T-6,T-6);ctx.fillStyle='#c09050';ctx.beginPath();ctx.arc(X+c.w*T/2,Y+c.h*T/2,4,0,TAU);ctx.fill()}
+  // la vitrina de la pared
+  {const X=74.5*T,Y=2307.6*T;if(pz18Vis(X-40,Y-40,80,60)){ctx.fillStyle='#5a4028';ctx.fillRect(X-26,Y,52,5);ctx.strokeStyle='rgba(200,230,255,.45)';ctx.lineWidth=1.5;ctx.strokeRect(X-24,Y-26,48,26);
+    if(!PZ18.vit){ctx.fillStyle='rgba(200,230,255,.08)';ctx.fillRect(X-24,Y-26,48,26)}else{ctx.strokeStyle='rgba(200,230,255,.6)';ctx.beginPath();ctx.moveTo(X-10,Y-26);ctx.lineTo(X+2,Y-12);ctx.lineTo(X-4,Y);ctx.stroke()}}}
+  // las peonzas
+  for(const P of PZ18.pz){if(!pz18Vis(P.x-60,P.y-60,120,80))continue;pz18Peonza(P.x,P.y,1,P.giro,P.fase,P.st,P.t,PZ18_COL[P.id]);
+    if(P.st==='gira'&&P.giro<.3&&Math.sin(t*20)>0){ctx.fillStyle='rgba(255,220,160,.8)';ctx.font='bold 12px sans-serif';ctx.textAlign='center';ctx.fillText('!',P.x,P.y-PZ18_TH-6)}}
+  // las peoncitas de Centella
+  if(dest.f.pz18_vir)for(const C of PZ18_CHI){if(dest.f['pz18_c'+C.k])continue;if(C.vit&&!PZ18.vit){const X=C.x*T,Y=C.y*T;if(pz18Vis(X-20,Y-20,40,40))pz18Peonza(X,Y+6,.45,1,t*2,'gira',0,[C.col,'#f8f0e0',C.col]);continue}
+    const y=C.vit?2313.4:C.y,X=C.x*T,Y=y*T+Math.sin(t*3+C.k)*2;if(!pz18Vis(X-20,Y-20,40,40))continue;ctx.save();ctx.globalCompositeOperation='lighter';glow(X,Y,15,C.col,.3);ctx.restore();
+    pz18Peonza(X,Y+7,.45,1,t*4+C.k,'gira',0,[C.col,'#f8f0e0',C.col])}
+  ctx.restore()}
+enCapa('escenario','pavesa18',()=>{if(cam.y/T>2290&&cam.x/T<100)pz18Dibujar()});
+
+capitulo({
+  id:'pv18',nivel:4.2,H0:2384,
+  tallar(){
+    // el Taller (donde se llega), con el pulsador y la puerta
+    rect(8,2304,26,8,0);rect(12,2302,12,2,0);rect(34,2308,2,4,0);
+    // el Foso de las Puntas: un suelo de pinchos de pared a pared; la vitrina y la salida alta
+    rect(36,2306,40,8,0);for(let x=42;x<68;x++)set(x,2313,2);rect(76,2307,4,3,0);rect(78,2310,3,16,0);
+    // la Sala de los Pulsadores: otro tramo de pinchos, la puerta del fondo y el pozo
+    rect(20,2326,62,8,0);for(let x=28;x<40;x++)set(x,2333,2);rect(18,2330,2,4,0);rect(14,2330,4,4,0);rect(14,2334,3,32,0);
+    // la Pista de la Trompera
+    rect(17,2362,2,4,0);rect(19,2354,56,12,0);rect(24,2352,46,2,0)},
+  zonas:[['El Taller de las Peonzas',6,2300,30,14,'pz18tal'],['El Foso de las Puntas',35,2304,46,22,'pz18fos'],['La Sala de los Pulsadores',12,2324,72,12,'pz18pul'],['La Pista de la Trompera',12,2336,66,32,'pz18pis']],
+  temas:{
+    pz18tal:{pal:{skyT:'#241a12',skyB:'#090604',far:'#221810',mid:'#18110b',near:'#100b07',fog:'#f4dcc0',ray:'#fff4e4',dark:'#040302',moss:'#dcb890',rim:'#62462c',acc:'#ffd4a0'},
+      musica:{root:53,sc:'maj',bpm:98,ch:[[0,2,4],[4,6,8],[5,7,9],[3,5,7]],mel:'box',den:.11,bass:'walk',pad:.08},base:'pozo',fam:'cera'},
+    pz18fos:{pal:{skyT:'#1e1a22',skyB:'#070609',far:'#1c1820',mid:'#141118',near:'#0d0b10',fog:'#e4dcec',ray:'#f8f4fc',dark:'#030204',moss:'#c4b8d4',rim:'#463e52',acc:'#ece0ff'},
+      musica:{root:50,sc:'dor',bpm:122,ch:[[0,2,4],[3,5,7],[6,8,10],[4,6,8]],mel:'pluck',den:.15,bass:'ost',pad:.06},base:'pozo',fam:'cera'},
+    pz18pul:{pal:{skyT:'#14201a',skyB:'#050806',far:'#121e18',mid:'#0d1511',near:'#090e0b',fog:'#d4ecdc',ray:'#f0fcf4',dark:'#020302',moss:'#a8d4b4',rim:'#365a42',acc:'#c8ffd8'},
+      musica:{root:55,sc:'mix',bpm:110,ch:[[0,2,4],[6,8,10],[3,5,7],[0,2,4]],mel:'flute',den:.12,bass:'walk',pad:.07},base:'pozo',fam:'cera'},
+    pz18pis:{pal:{skyT:'#2a1a0e',skyB:'#0b0604',far:'#28180c',mid:'#1c1108',near:'#140c06',fog:'#ffe0c0',ray:'#fff4e8',dark:'#060302',moss:'#f0b880',rim:'#7a4a24',acc:'#ffd0a0'},
+      musica:{root:48,sc:'phr',bpm:144,ch:[[0,2,4],[1,3,5],[4,6,8],[0,2,4]],mel:'saw',den:.22,bass:'ost',pad:.05,choir:.09},base:'bronce',fam:'cera'}},
+  puertas:[[10,2312],[20,2312],[30,2312],[38,2314],[50,2314],[60,2314],[70,2314],[78,2310],[24,2334],[44,2334],[56,2334],[70,2334],[16,2334],
+    [22,2366],[34,2366],[46,2366],[58,2366],[70,2366]].map(([x,y])=>({r:[x,y,0,0],abierta:()=>true})),
+  lant:[[10,2312],[38,2314],[22,2334],[80,2334],[20,2366]],
+  tabs:[[24,2312,'En el banco, grabado a navaja: «De lado, rueda. Para arriba, baila. Encima, no pincha».'],
+    [40,2314,'Una tabla: «Montada, dale para abajo y aguanta más».'],
+    [62,2334,'Pintado en el suelo: «Las dos a la vez. La de lejos, primero».']],
+  carteles:[['El Foso de las Puntas →',32,2312],['↓ Los pulsadores',74,2310],['← La puerta del fondo',58,2334]],
+  enem:[['f',58,2309],['c',62,2333],['f',30,2329]],
+  vecino:{id:'virola',name:'Virola, la tornera',tx:16,ty:2312,voz:{g:'f',e:'mayor'},
+    spec:{e:'cera',cera:'#e8d4b0',ropa:'#5a4a3a',ropa2:'#3a2e24',acc:'',ojo:'#3a2a1a',esc:.82},
+    bark:['(Le da vueltas a una peonza a medio tornear, mirándola contra la luz.) Torcida. Otra vez torcida.','La madera tiene que querer girar. Si no quiere, no hay cuerda que valga.','Cuidado con las virutas. Se pegan a la cera.'],
+    lineas(){
+      if(dest.f.pv18_fin)return['La Trompera ha vuelto al banco. Me ayuda a tornear. Le salen derechas a la primera, la muy presumida.',
+        'Centella me dejó una peonza a medias para que la acabara. Todavía no me atrevo.',
+        'Los niños bajaron por la escalera de caracol del fondo de la Pista. Centella les contaba los escalones en voz alta.'];
+      if(beaten.trompera){dest.f.pv18_fin=1;return['(Se le cae la peonza de las manos.) ¿Has tumbado la Peonza Mayor? ¿Tú?',
+        'La Trompera la torneó con un tronco entero. Decía que mientras girara, el taller seguiría abierto y los niños volverían a por juguetes.',
+        'Los niños no volvieron. Y ella no dejó de darle cuerda.',
+        'Centella le ganó una vez, ¿sabes? Le tiró una peoncita de nada, la más pequeña que había hecho. Le dio justo en la punta.',
+        '(Señala el montacargas.) Ya sube. Vuelve cuando quieras, que aquí siempre hay virutas.']}
+      if(dest.f.pz18_vir)return['De lado, rueda; para arriba, gira en el sitio. Mientras gira, súbete: te lleva y no le hacen nada los pinchos.',
+        'Si cabecea, se va a parar. Un golpe hacia abajo le da más cuerda.',
+        'Los pulsadores sólo los aprieta una peonza girando. Tú pesas poco.'];
+      dest.f.pz18_vir=1;return['(Una vela baja y recia, con delantal de cuero lleno de virutas y unas gafas de tornero en la frente.) ¿Otra que viene de la cancha? Pasa, pasa, pero no pises lo torneado.',
+        'Soy Virola. Aquí se hacían los juguetes de la cesta: las peonzas, los aros, los balones de trapo.',
+        'Por aquí pasó Centella con los niños, corriendo. Se paró lo justo para esconder tres peoncitas suyas, de las que hacía ella, y me dijo: «que las encuentre quien venga detrás».',
+        'Una está encima de los pinchos del Foso; otra, encima de los de la Sala de los Pulsadores. La tercera la metió en la vitrina del fondo del Foso, y esa vitrina sólo se abre a golpes de peonza.',
+        'Tráemelas, y te digo qué ponía en la punta.']}},
+  mision:MB('pz18_chi','virola',{t:'Las peoncitas de Centella',cond:()=>pz18Es()&&!!dest.f.pz18_vir,
+    res:'Centella escondió tres peoncitas suyas en el taller, para que las encontrara quien viniera detrás.',
+    of:['Dos están encima de los pinchos: hay que llegar montada en una peonza.','La tercera está en la vitrina del fondo del Foso, que sólo tiembla si una peonza choca fuerte contra la pared de debajo.'],
+    pasos:[{txt:'Recoge las tres peoncitas',ok:()=>pz18ChiN()>=3},
+      {txt:'Vuelve con Virola, al Taller de las Peonzas',ok:()=>zone==='El Taller de las Peonzas'}],
+    cie:['(Las pone a girar a las tres a la vez sobre el banco, con un solo gesto.) Mira cómo bailan. Centella las torneaba mejor que yo, y eso que no llegaba al pedal.',
+      'En la punta tienen una letra cada una. C. E. N. …No: es el principio de su nombre. Le faltó tiempo para las demás.',
+      '¿Qué hacemos con ellas?'],
+    q:'Virola tiene las tres peoncitas de Centella. ¿Qué le pides?',
+    fin:[['Que las guarde en la vitrina, ya arreglada','vitrina',{cera:2},120],
+      ['Que me deje una, para dársela a Centella cuando la encuentre','centella',{faro:2},120],
+      ['Que acabe las letras que faltan','virola',{ceniza:2},120,1]]}),
+  etapa:{n:'Pavesa · Capítulo XVIII',t:'El Taller de las Peonzas',ep:'«La madera tiene que querer girar.»',au:'Virola',
+    r:'Detrás de la puerta pequeña de la Cancha Grande, el taller donde se hacían los juguetes: peonzas que se ponen a girar a golpes, que llevan encima y aprietan pulsadores. Abajo, en la Pista, la Trompera y su Peonza Mayor.'},
+  abierto:()=>pz18Es()&&!!dest.f.pv17_fin,
+  hecho:()=>!!dest.f.pv18_fin,
+  objetivo:()=>pz18Obj(),
+  entra:1});
+function pz18Obj(){
+  if(!dest.f.pv17_fin)return null;
+  if(!dest.f.pv18_baja)return['En la Cancha Grande, cruza la puerta pequeña del fondo',62,2291];
+  if(!dest.f.pz18_vir)return['Habla con la vela del Taller de las Peonzas',16,2312];
+  if(!beaten.trompera)return['Pon las peonzas a girar y baja hasta la Pista',40,2366];
+  if(!dest.f.pv18_fin)return['Sube en el montacargas de la Pista y vuelve con Virola',16,2312];
+  return null}
+{const H=HILOS.pavesa;if(H){const o0=H.objetivo;H.id='pavesa18';H.etapas=[...(H.etapas||[]),'cap_pv18'];H.vecinos=[...(H.vecinos||[]),'virola'];
+  H.hecho=()=>!!dest.f.pv18_fin;H.objetivo=function(){const r=o0?o0.apply(this,arguments):null;return r||pz18Obj()}}}
+if(typeof VECP!=='undefined')VECP.virola={cuerpo:'redondo',tocado:'gafas',pelo:'#a08868',marca:['ojeras'],cejas:'enfadada',boca:'seria',
+  acc:'',extra:'delantal',edad:'mayor',gesto:'enrollar',react:'asiente',habla:'manos'};
+bajada({id:'pv18',x:62,fila:2292,a:[12,2312],abierta:()=>pz18Es()&&!!dest.f.pv17_fin,texto:'bajar por la portezuela del suelo',dib:BAJ_DIB.escotilla,son:'door',
+  llegar(){dest.f.pv18_baja=1},aviso:['El Taller de las Peonzas','La madera tiene que querer girar']});
+bajada({id:'pv18s',x:9,fila:2312,a:[62,2292],abierta:()=>pz18Es()&&!!dest.f.pv18_baja,texto:'subir a la Cancha Grande',dib:BAJ_DIB.escala});
+bajada({id:'pv18m',x:24,fila:2366,a:[13,2312],abierta:()=>pz18Es()&&!!beaten.trompera,texto:'subir en el montacargas',dib:BAJ_DIB.montacargas,son:'door',
+  aviso:['El montacargas de la Pista','Sube al Taller de las Peonzas']});
+bajada({id:'pv18mb',x:13,fila:2312,a:[24,2366],abierta:()=>pz18Es()&&!!beaten.trompera,texto:'bajar en el montacargas a la Pista',dib:BAJ_DIB.montacargas,son:'door'});
+
+/* ---------- la Trompera: jefa del capítulo XVIII de Pavesa ----------
+   Una vela larga y flaca, con mandil de tornero y el cordel enrollado en el brazo, subida en lo alto de la Peonza
+   Mayor, una peonza del tamaño de un carro que recorre la Pista de pared a pared. Mecánicas propias:
+   · la Peonza Mayor: mientras gira, a ella no le entra la aguja (rebota) y tocar la peonza quema. Sólo se para si le
+     llegan peonzas pequeñas girando: cada una la frena. Al pararse se tumba, ella cae al suelo mareada, y ahí sí le
+     entra. Luego levanta la peonza y le da cuerda de un tirón.
+   · las peonzas que lanza: caen girando y van hacia ti; si te tocan, queman. Un golpe de aguja de lado las devuelve,
+     ya tuyas, más deprisa: si le llegan a la Peonza Mayor, la frenan.
+   · el latigazo: barre el suelo con el cordel hacia un lado; se salta. En la segunda mitad, hacia los dos lados, y
+     lanza las peonzas de dos en dos.
+   · tercera fase, «El remolino»: la Peonza Mayor gira tan deprisa que lo arrastra todo hacia ella: a ti, y también a
+     las peonzas, que la frenan si la tocan.
+   Animaciones propias: el equilibrio con los brazos abiertos encima de la peonza, el lanzamiento de muñeca con el
+   cordel, el latigazo que serpentea por el suelo, la caída mareada con estrellas de viruta y el tirón del cordel. */
+const TRP={x0:19,x1:74,suelo:2366};
+let TRP_P=[],TRP_LAT=null;
+const TRP_W=1.5*T,TRP_H=2.2*T;
+function trpPM(b){return b.st==='tumbada'||b.st==='cae'?{x:b.bx-1.7*T,y:b.by-.9*T,w:3.4*T,h:.9*T}:{x:b.bx-TRP_W,y:b.by-TRP_H,w:TRP_W*2,h:TRP_H}}
+function trpCuerpo(b){return b.st==='tumbada'?{x:b.cx-.8*T,y:b.by-1.2*T,w:1.6*T,h:1.2*T}:{x:b.bx-.6*T,y:b.by-TRP_H-2.3*T,w:1.2*T,h:2.3*T}}
+function trpLimpia(){TRP_P=[];TRP_LAT=null}
+function trpLanza(b,l,off){const dif=pz18Df(),x0=b.bx+b.face*.6*T,y0=b.by-TRP_H-2*T,tx=Math.max((TRP.x0+1)*T,Math.min((TRP.x1)*T,l.x+l.w/2+off-Math.sign(l.x-b.bx||1)*2.5*T)),tt=.75;
+  TRP_P.push({x:x0,y:y0,vx:(tx-x0)/tt,vy:(TRP.suelo*T-y0)/tt-.5*G*tt,st:'vuela',d:'ella',t:0,rb:0,fase:0,v:[3.2,3.6,4][dif]*T})}
+capJefe('trompera',{
+  nombre:'la Trompera',voz:{g:'f',e:'mayor'},
+  arena:{gx:18,gy:2362,gh:4,x0:19,x1:74,y0:2352,y1:2366,name:'La Trompera de la Pista'},
+  intro:['(Una pista redonda de tablones, marcada con rayas de tiza. En medio, girando sin ruido, una peonza del tamaño de un carro. Y encima, de pie, con los brazos abiertos, una vela flaca con el cordel enrollado en el brazo.)',
+    '¡Quieta ahí! ¡No pises la raya! La pista es de la Peonza Mayor.',
+    'Mientras gire, el taller sigue abierto. Mientras gire, los niños vuelven a por juguetes.',
+    '(Saca una peonza pequeña del mandil y la hace bailar en la palma.) ¿Sabes jugar? Pues a ver cuánto aguantas.'],
+  corto:['(Saca una peonza pequeña del mandil.)','¿Otra partida? Venga.'],
+  crear(A){trpLimpia();const x=46*T;return{x:x-.6*T,y:(TRP.suelo-4.5)*T,w:1.2*T,h:2.3*T,bx:x,by:TRP.suelo*T,cx:x,max:40,face:-1,st:'gira',k:0,cd:2.4,giro:1,vm:1,fase:0,ult:'',muerto:0,lat:0}},
+  ia(b,dt){(()=>{const dif=pz18Df(),f2=b.hp<=b.max/2,L=pz18Llamas();
+    if(!b.guia){b.guia=1;if(typeof gtip==='function'&&typeof guideOn==='function'&&guideOn())gtip('boss_trompera','Mientras la Peonza Mayor gira, a ella no le entra la aguja. Devuélvele sus peonzas de un golpe de lado: si le llegan a la grande, la frenan.')}
+    if(f2&&!b.f2){b.f2=1;say('La Trompera','¡Más cuerda! ¡Que baile!',2);snd('toll',26)}
+    b.fl=Math.max(0,(b.fl||0)-dt);b.fase+=dt*(b.st==='gira'?10+8*b.giro:b.st==='cuerda'?b.k*12:0);
+    const l0=L.reduce((a,q)=>!a||Math.abs(q.x-b.bx)<Math.abs(a.x-b.bx)?q:a,null)||p;
+    // la Peonza Mayor recorre la pista
+    if(b.st==='gira'){const v=[2.6,3,3.4][dif]*T*(f2?1.2:1)*(b.F3st==='rem'?.55:1);b.bx+=b.vm*v*dt;if(b.bx<(TRP.x0+1.7)*T){b.bx=(TRP.x0+1.7)*T;b.vm=1}if(b.bx>(TRP.x1+1-1.7)*T){b.bx=(TRP.x1+1-1.7)*T;b.vm=-1}b.cx=b.bx;
+      b.face=l0.x+l0.w/2<b.bx?-1:1}
+    // quema al tocarla mientras gira
+    if(b.st==='gira'||b.st==='cuerda'&&b.k>.8){const M=trpPM(b);for(const l of L)if(ov(l,M)&&pz18Danar(l,b.bx,'la Peonza Mayor')){l.vx=(l.x+l.w/2<b.bx?-1:1)*420;l.vy=-360}}
+    // los golpes de aguja
+    for(const l of L){const hb=pz18Caja(l);if(!hb||l._trH>time)continue;
+      // a las peonzas pequeñas: se devuelven
+      let hecho=0;for(const P of TRP_P){if(P.st!=='gira'||P.d==='tuya')continue;if(!ov(hb,{x:P.x-PZ18_HW-4,y:P.y-PZ18_TH-4,w:PZ18_HW*2+8,h:PZ18_TH+8}))continue;
+        P.d='tuya';P.vx=(l.adir==='u'||l.adir==='d'?Math.sign(b.bx-P.x)||1:l.face)*7*T;P.t=0;P.rb=0;l._trH=time+.25;hecho=1;sfx(760,.07,'triangle',.04,1100);burst(P.x,P.y-PZ18_TH*.6,'#ffe0a0',8,140);
+        if(l.adir==='d')pz18Pogo(l);break}
+      if(hecho)continue;
+      if(ov(hb,trpCuerpo(b))){l._trH=time+.3;
+        if(b.st==='tumbada'){b.hp-=b.max*[.08,.075,.07][dif];b.fl=.15;snd('hit',true);shake=Math.max(shake,3);burst(b.cx,b.by-.8*T,'#ffd8a0',12,180);if(b.hp<=0){killBoss();return}}
+        else{snd('land');burst(b.bx,b.by-TRP_H-1.2*T,'#e0e0e0',6,120)}}
+      else if(b.st==='gira'&&ov(hb,trpPM(b))){l._trH=time+.3;snd('land');burst(l.x+l.w/2+l.face*20,l.y+l.h/2,'#e8d8b8',5,100);if(l.adir==='d')pz18Pogo(l)}}
+    // las peonzas pequeñas
+    const rem=b.F3st==='rem';
+    for(const P of TRP_P){P.t+=dt;P.fase+=dt*14;
+      if(P.st==='vuela'){P.vy+=G*dt;P.x+=P.vx*dt;P.y+=P.vy*dt;if(P.y>=TRP.suelo*T){P.y=TRP.suelo*T;P.st='gira';P.t=0;P.vx=(l0.x+l0.w/2<P.x?-1:1)*P.v;snd('land')}continue}
+      if(P.st!=='gira')continue;
+      if(rem){P.vx+=Math.sign(b.bx-P.x)*[260,300,340][dif]*dt}
+      P.x+=P.vx*dt;if(P.x<(TRP.x0+.6)*T||P.x>(TRP.x1+.4)*T){P.vx=-P.vx;P.x=Math.max((TRP.x0+.6)*T,Math.min((TRP.x1+.4)*T,P.x));P.rb++;sfx(300,.05,'square',.03,180)}
+      if(P.d==='ella')for(const l of L){if(ov(l,{x:P.x-PZ18_HW,y:P.y-PZ18_TH,w:PZ18_HW*2,h:PZ18_TH})&&pz18Danar(l,P.x,'una peonza')){P.st='fin';break}}
+      // las que le llegan a la Peonza Mayor la frenan (las tuyas siempre; en el remolino, todas)
+      if(P.st==='gira'&&b.st==='gira'&&(P.d==='tuya'||rem&&P.t>.4)&&Math.abs(P.x-b.bx)<TRP_W+PZ18_HW){P.st='fin';b.giro-=.34;shake=Math.max(shake,3);snd('hit',true);burst(b.bx-Math.sign(b.bx-P.x)*TRP_W,b.by-TRP_H*.5,'#ffd090',14,200);
+        if(b.giro<=.01){b.st='cae';b.k=0;b.giro=0;say('La Trompera','¡No, no, no! ¡Que se para!',1.6)}}
+      if(P.t>[5,4.6,4.2][dif]||P.rb>2)P.st='fin'}
+    for(const P of TRP_P)if(P.st==='fin'&&!P.puf){P.puf=1;burst(P.x,P.y-PZ18_TH/2,'#e8d8b8',8,110)}
+    TRP_P=TRP_P.filter(P=>P.st!=='fin');
+    // el latigazo
+    if(TRP_LAT){const Z=TRP_LAT;Z.t+=dt;if(Z.t>=Z.av&&!Z.da){Z.da=1;snd('dash');shake=Math.max(shake,2)}
+      if(Z.t>=Z.av&&Z.t<Z.av+.25)for(const l of L){const cx=(l.x+l.w/2)/T,fy=(l.y+l.h)/T;for(const s of Z.lados){const a=s<0?Z.x-11:Z.x,z=s<0?Z.x:Z.x+11;if(cx>a&&cx<z&&fy>TRP.suelo-1.25)pz18Danar(l,Z.x*T,'el latigazo')}}
+      if(Z.t>Z.av+.45)TRP_LAT=null}
+    // los estados
+    if(b.st==='gira'){if(b.F3st)return;b.cd-=dt;if(b.cd<=0&&!TRP_LAT){const r=Math.random();
+        if(r<.62){const n=f2?2:1;for(let i=0;i<n;i++)trpLanza(b,l0,i?(Math.random()<.5?-3:3)*T:0);b.lan=.5;b.cd=[2.6,2.3,2][dif]*(f2?1.1:1);snd('dash')}
+        else{TRP_LAT={x:b.bx/T,t:0,av:[.6,.52,.45][dif],lados:f2?[-1,1]:[b.face]};b.lat=1;b.cd=[2.2,1.9,1.7][dif]}}
+      b.lan=Math.max(0,(b.lan||0)-dt)}
+    else if(b.st==='cae'){b.k+=dt;if(b.k>=.5){b.st='tumbada';b.k=0;b.cx=b.bx+b.face*2.4*T;b.cx=Math.max((TRP.x0+1)*T,Math.min(TRP.x1*T,b.cx));snd('land');shake=Math.max(shake,5)}}
+    else if(b.st==='tumbada'){b.k+=dt;if(b.k>=[2.9,2.7,2.5][dif]){b.st='cuerda';b.k=0}}
+    else if(b.st==='cuerda'){b.k+=dt;if(b.k>=1.3){b.st='gira';b.k=0;b.giro=1;b.cd=1.2;b.cx=b.bx;snd('toll',30)}}})();
+    const C=trpCuerpo(b);b.x=C.x;b.y=C.y;b.w=C.w;b.h=C.h},
+  muere(b,dt){b.muerto+=dt;b.st='muere';trpLimpia()},
+  limpiar(b){trpLimpia()},
+  fin(b){trpLimpia();if(typeof ambarSoltar==='function')ambarSoltar(b.cx,b.by-T,50);
+    startTalk('La Trompera',['(Se queda sentada en el suelo, al lado de la Peonza Mayor tumbada, con el cordel suelto en la mano.)',
+      'Se ha parado. Se ha parado y no ha pasado nada. El taller sigue aquí. Las virutas siguen aquí.',
+      'Los niños no vuelven por las peonzas. Ya lo sabía. Pero si giraba, podía hacer como que no lo sabía.',
+      'La pequeña, la de la mecha corta, Centella… me la tumbó con una peoncita así de pequeña. Se rió. Y se llevó a los niños por la escalera de caracol, hacia abajo.',
+      'Toma el montacargas. Y dile a Virola que mañana… que mañana me enseñe a tornear otra cosa.'],
+      ()=>{flash=.5;say('Pavesa · Capítulo XVIII','Se abre el montacargas al Taller. Virola querrá saberlo',5);saveGame()})},
+  dibujar(b){trpDibujar(b)},
+  encima(b){}
+});
+// tercera fase: el remolino
+if(typeof F3C!=='undefined'){
+  F3_DICE.trompera=['«El remolino»','La Peonza Mayor gira tan deprisa que lo arrastra todo hacia ella: a ti, y también a las peonzas, que la frenan si la tocan'];
+  F3C.trompera={
+    entra(b){snd('toll',22);shake=Math.max(shake,5);say('La Trompera','¡Que gire! ¡Que lo arrastre todo!',2.2);b.F3c=2.5;b.F3st=''},
+    paso(b,dt){if(b.st==='muere')return;const dif=pz18Df(),L=pz18Llamas();
+      if(b.F3st==='rem'){b.F3k+=dt;
+        if(b.st==='gira'){for(const l of L){const d=b.bx-(l.x+l.w/2);if(Math.abs(d)<2*T)continue;const nx=l.x+Math.sign(d)*[150,170,190][dif]*dt;if(libreEn(nx,l.y,l.w,l.h))l.x=nx}
+          if(b.F3k>.6&&b.F3k%1.1<dt*1.5)for(let i=0;i<2;i++)trpLanza(b,L[0]||p,(i?-4:4)*T)}
+        if(b.F3k>=4.5||b.st!=='gira'){b.F3st='';b.F3c=[9,8,7][dif]}return}
+      b.F3c-=dt;if(b.F3c<=0&&b.st==='gira'&&!TRP_LAT){b.F3st='rem';b.F3k=0;snd('toll',18);say('La Trompera','¡Remolino!',1.4)}},
+    limpiar(b){b.F3st=''},
+    dibujar(b){if(b.F3st!=='rem')return;const X=b.bx,Y=b.by-TRP_H*.5;ctx.save();ctx.strokeStyle='rgba(255,230,190,.35)';ctx.lineWidth=2;
+      for(let k=0;k<7;k++){const r0=60+k*38-((time*120)%38),a0=time*4+k;ctx.beginPath();for(let a=0;a<2.4;a+=.15){const r=r0*(1-a/6);ctx.lineTo(X+Math.cos(a0+a)*r*1.6,Y+Math.sin(a0+a)*r*.35)}ctx.stroke()}
+      ctx.restore()}}}
+{const f0=strike;strike=function(e,isBoss){const b=boss;if(isBoss&&b&&b===e&&b.kind==='trompera')return false;return f0.apply(this,arguments)}}
+function trpDibujar(b){ctx.save();const S=TRP.suelo*T;
+  // la raya de tiza
+  ctx.strokeStyle='rgba(255,245,225,.18)';ctx.lineWidth=3;ctx.setLineDash([14,10]);ctx.beginPath();ctx.moveTo(TRP.x0*T,S-2);ctx.lineTo((TRP.x1+1)*T,S-2);ctx.stroke();ctx.setLineDash([]);
+  // el latigazo
+  if(TRP_LAT){const Z=TRP_LAT,X=Z.x*T;for(const s of Z.lados){if(Z.t<Z.av){ctx.fillStyle=`rgba(255,200,120,${.15+.2*Math.sin(time*30)})`;ctx.fillRect(s<0?X-11*T:X,S-1.25*T,11*T,1.25*T)}
+      else{const k=Math.min(1,(Z.t-Z.av)/.12),a=Math.max(0,1-(Z.t-Z.av-.25)/.2);ctx.strokeStyle=`rgba(230,200,150,${a})`;ctx.lineWidth=3;ctx.beginPath();for(let i=0;i<=40;i++){const u=i/40*k;ctx.lineTo(X+s*u*11*T,S-14-Math.sin(u*18+time*30)*10*(1-u))}ctx.stroke()}}}
+  // las peonzas pequeñas
+  for(const P of TRP_P){if(P.st==='vuela'){pz18Peonza(P.x,P.y,.8,1,P.fase,'gira',0,['#a03a3a','#f0e0c0','#6a1a1a']);continue}
+    pz18Peonza(P.x,P.y,.85,1,P.fase,'gira',0,P.d==='tuya'?['#e0b040','#fff4d0','#a07818']:['#a03a3a','#f0e0c0','#6a1a1a']);
+    if(P.d==='tuya'){ctx.save();ctx.globalCompositeOperation='lighter';glow(P.x,P.y-PZ18_TH*.5,22,'#ffd060',.3);ctx.restore()}}
+  // la Peonza Mayor
+  const tumb=b.st==='tumbada'||b.st==='cae'||b.st==='muere',X=b.bx,cg=b.st==='cuerda'?Math.min(1,b.k/.6):1;
+  ctx.save();ctx.translate(X,S);if(tumb)ctx.rotate(b.st==='cae'?Math.min(1.45,b.k*3)*b.face:1.45*b.face);else if(b.st==='cuerda')ctx.rotate((1-cg)*1.45*b.face);else ctx.rotate(Math.sin(b.fase*.3)*(1-b.giro)*.12);
+  {const H=TRP_H,W=TRP_W;ctx.fillStyle='rgba(0,0,0,.3)';if(!tumb){ctx.beginPath();ctx.ellipse(0,2,W*1.1,6,0,0,TAU);ctx.fill()}
+    ctx.fillStyle='#7a7f86';ctx.beginPath();ctx.moveTo(-6,-12);ctx.lineTo(6,-12);ctx.lineTo(0,0);ctx.closePath();ctx.fill();
+    ctx.beginPath();ctx.moveTo(-W,-H*.66);ctx.quadraticCurveTo(-W*.95,-H*.2,-6,-12);ctx.lineTo(6,-12);ctx.quadraticCurveTo(W*.95,-H*.2,W,-H*.66);ctx.closePath();ctx.fillStyle='#8a3a22';ctx.fill();
+    ctx.save();ctx.clip();for(let k=0;k<8;k++){const u=((k/8+b.fase*.05)%1)*2-1;ctx.fillStyle=k%2?'#f0d8a8':'#c86a30';ctx.fillRect(u*W*1.15-W*.08,-H,W*.16,H)}
+    ctx.fillStyle='rgba(0,0,0,.25)';for(let j=0;j<3;j++)ctx.fillRect(-W,-H*.25-j*H*.13,W*2,2);ctx.fillStyle='rgba(255,255,255,.14)';ctx.fillRect(-W*.6,-H*.66,W*.3,H*.55);ctx.restore();
+    ctx.fillStyle='#6a2a18';ctx.beginPath();ctx.ellipse(0,-H*.66,W,H*.1,0,0,TAU);ctx.fill();ctx.fillStyle='#d8b880';ctx.beginPath();ctx.ellipse(0,-H*.69,W*.62,H*.06,0,0,TAU);ctx.fill();
+    ctx.fillStyle='#4a3020';ctx.fillRect(-5,-H,10,H*.32)}
+  ctx.restore();
+  // la cuerda tensa del tirón
+  if(b.st==='cuerda'&&b.k>.6){ctx.strokeStyle='#d8c8a0';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(X,S-TRP_H*.8);ctx.lineTo(b.cx+b.face*10,S-1.4*T);ctx.stroke()}
+  // la cuerda del remolino, alrededor
+  if(b.st==='gira'&&b.giro<.4){ctx.fillStyle='rgba(255,200,140,.8)';for(let k=0;k<3;k++){ctx.beginPath();ctx.arc(X+Math.cos(time*12+k*2)*TRP_W*1.1,S-TRP_H*.4,2,0,TAU);ctx.fill()}}
+  // ella
+  const muerto=b.st==='muere',enc=!tumb&&b.st!=='cuerda';const hx=enc?X:b.cx,hy=enc?S-TRP_H:S;
+  ctx.save();ctx.translate(hx,hy);if(muerto)ctx.globalAlpha=Math.max(0,1-b.muerto*.25);if(b.fl>0)ctx.filter='brightness(1.7)';ctx.scale(b.face*1.15,1.15);
+  if(b.st==='tumbada'){ctx.rotate(-.25);
+    for(let k=0;k<4;k++){const a=time*4+k*1.6;ctx.fillStyle='#f0d8a0';ctx.save();ctx.translate(Math.cos(a)*16,-50+Math.sin(a)*5);ctx.rotate(a);ctx.fillRect(-4,-1,8,2);ctx.fillRect(-1,-4,2,8);ctx.restore()}}
+  const bal=enc?Math.sin(time*5)*.18:0,lan=b.lan>0;
+  // piernas, mandil de tornero, cuerpo flaco de cera
+  ctx.fillStyle='#3a2a1e';ctx.fillRect(-7,-14,5,14);ctx.fillRect(2,-14,5,14);
+  ctx.fillStyle='#ecdcc0';ctx.beginPath();ctx.moveTo(-9,-14);ctx.lineTo(-8,-64);ctx.quadraticCurveTo(0,-70,8,-64);ctx.lineTo(9,-14);ctx.closePath();ctx.fill();
+  ctx.fillStyle='#6a4a2c';ctx.beginPath();ctx.moveTo(-10,-16);ctx.lineTo(-8,-50);ctx.lineTo(8,-50);ctx.lineTo(10,-16);ctx.closePath();ctx.fill();ctx.strokeStyle='#4a3020';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(-8,-50);ctx.lineTo(-3,-58);ctx.moveTo(8,-50);ctx.lineTo(3,-58);ctx.stroke();
+  ctx.fillStyle='#d8b880';for(let k=0;k<4;k++){ctx.beginPath();ctx.arc(-5+k*3.5,-26+((k*7)%10),1.4,0,TAU);ctx.fill()}
+  // brazos: equilibrio, lanzamiento o latigazo; el cordel enrollado
+  ctx.strokeStyle='#ecdcc0';ctx.lineWidth=4.5;ctx.lineCap='round';
+  if(b.st==='cuerda'){ctx.beginPath();ctx.moveTo(4,-56);ctx.lineTo(18,-44+Math.sin(b.k*20)*4);ctx.moveTo(-4,-56);ctx.lineTo(14,-40);ctx.stroke()}
+  else if(lan){ctx.beginPath();ctx.moveTo(4,-56);ctx.lineTo(16,-70+b.lan*30);ctx.moveTo(-4,-56);ctx.lineTo(-16,-50);ctx.stroke()}
+  else if(TRP_LAT&&TRP_LAT.t<TRP_LAT.av+.3){const k=Math.min(1,TRP_LAT.t/TRP_LAT.av);ctx.beginPath();ctx.moveTo(4,-56);ctx.lineTo(10+k*10,-72+k*40);ctx.stroke();ctx.strokeStyle='#d8c8a0';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(20,-32);ctx.quadraticCurveTo(30,-20,24,-8);ctx.stroke()}
+  else{ctx.beginPath();ctx.moveTo(4,-56);ctx.lineTo(22,-58+bal*30);ctx.moveTo(-4,-56);ctx.lineTo(-22,-58-bal*30);ctx.stroke()}
+  ctx.strokeStyle='#d8c8a0';ctx.lineWidth=2;for(let k=0;k<4;k++){ctx.beginPath();ctx.ellipse(-10,-52+k*3,3,1.5,0,0,TAU);ctx.stroke()}
+  // cabeza: gafas de tornero subidas, nariz larga
+  ctx.fillStyle='#f0e2c8';ctx.beginPath();ctx.ellipse(0,-74,8,8,0,0,TAU);ctx.fill();ctx.fillStyle='#6a5a4a';ctx.fillRect(-8,-82,16,3);ctx.fillStyle='#a8c8d8';ctx.beginPath();ctx.arc(-3.5,-82,3,0,TAU);ctx.arc(3.5,-82,3,0,TAU);ctx.fill();
+  ctx.fillStyle='#2a2020';if(b.st==='tumbada'){ctx.font='bold 7px sans-serif';ctx.fillText('x',1,-73);ctx.fillText('x',-6,-73)}else{ctx.fillRect(2,-76,2.5,2);ctx.fillRect(-4,-76,2.5,2)}
+  ctx.fillStyle='#e0ccb0';ctx.beginPath();ctx.moveTo(6,-74);ctx.lineTo(11,-72);ctx.lineTo(6,-70);ctx.fill();
+  // mecha y llama
+  ctx.strokeStyle='#2a1a10';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(0,-84);ctx.lineTo(0,-90);ctx.stroke();ctx.globalCompositeOperation='lighter';glow(0,-96,12,'#ffb060',.3);ctx.globalCompositeOperation='source-over';
+  ctx.fillStyle='#ffd080';ctx.beginPath();ctx.ellipse(0,-96,3.2,5.5+Math.sin(time*12),0,0,TAU);ctx.fill();ctx.restore();
+  ctx.restore()}
+alaCamara('k_pavesa_18#3',function(){if(!(boss&&boss.alive&&boss.kind==='trompera'))return;
+  cam.x=Math.max((TRP.x0-1)*T,Math.min((TRP.x1+2)*T-VW,(p.x+p.w/2+boss.bx)/2-VW/2));cam.y=(TRP.suelo+4)*T-VH});
 /* ---------- Historia de Pavesa · Capítulo III: La Vía del Lampadario ----------
    Desde el Cuarto del Farolero, Moco abre la trampilla del candelero grande y Pavesa baja por su cadena a la Vía del
    Lampadario: el camino por donde el Faro mandaba el fuego hacia abajo, de una vez, a toda la nación. No se llevaba en
@@ -37898,6 +38278,340 @@ function esclDibujar(b){ctx.save();const S=ESC.suelo*T;
   ctx.restore()}
 alaCamara('k_tea_17#3',function(){if(!(boss&&boss.alive&&boss.kind==='esclusera'))return;
   cam.x=Math.max((ESC.x0-1)*T,Math.min((ESC.x1+2)*T-VW,(p.x+p.w/2+ESC.px*T)/2-VW/2));cam.y=(ESC.suelo+4)*T-VH});
+/* ---------- Historia de Tea · Capítulo XVIII: El Lago de los Zapateros ----------
+   Debajo de la Esclusa, toda el agua se junta en un lago quieto y negro, tan grande que no se le ven las orillas.
+   La madre de Tea bajó con el agua hasta aquí.
+   La mecánica propia: correr sobre el agua.
+   · El agua del lago aguanta a una vela que corre deprisa, como a los zapateros. Si vas despacio o te paras, te hundes
+     poco a poco; si te hundes del todo, el agua te apaga un poco y vuelves a la orilla.
+   · Para darse la vuelta hay que hacerlo rápido. Saltar se puede, pero al caer hay que llevar carrerilla.
+   · Las rocas y las hojas grandes que flotan sirven para descansar. Los peces saltan donde burbujea el agua.
+   · En el Juncal el techo está bajo y lleno de pinchos: allí no se salta.
+   En la Orilla vive Zancuda, la del lago. En medio del Lago Grande, en su isla, la Pescadora.
+   Región: x 158–243, filas 2302–2363 (franja de Tea, debajo de su capítulo XVII). */
+const lg18Es=()=>hiloCh==='tea';
+const lg18Llamas=()=>typeof jugadores==='function'?jugadores().filter(q=>q&&!q.down):[p];
+const lg18Aqui=q=>q&&q.y/T>2299&&q.y/T<2366&&q.x/T>156&&q.x/T<246;
+const lg18Df=()=>Math.max(0,Math.min(2,typeof diff==='number'?diff:1));
+const lg18Vis=(x,y,w,h)=>x+w>cam.x-80&&x<cam.x+VW+80&&y+h>cam.y-80&&y<cam.y+VH+80;
+function lg18Aviso(k,t,s,d){if(dest.f[k])return;dest.f[k]=1;say(t,s,d||4.5)}
+function lg18Caja(l){if(!(l.atk>0))return null;const o=p;p=l;let hb=null;try{hb=atkBox()}catch(e){motorFallo(e)}finally{p=o}return hb}
+function lg18Danar(l,sx,ult){if(!l||l.inv>0)return false;golpeJ=l;if(boss&&boss.kind==='pescadora')boss.ult=ult||'';return hurt(sx)}
+
+/* ---- el agua que se pisa corriendo ---- */
+const LG18_AG=[{x0:166,x1:225,y:2312},{x0:165,x1:226,y:2332},{x0:168,x1:225,y:2358}];
+const lg18Umbral=()=>[165,180,195][lg18Df()];
+const lg18Gracia=()=>[.46,.38,.32][lg18Df()];
+// las hojas que flotan: plataformas que van y vienen despacio
+const LG18_HO=[{id:'h1',x0:188,x1:200,y:2332,v:1.1},{id:'h2',x0:219.5,x1:224,y:2332,v:1.3},{id:'h3',x0:190,x1:203,y:2312,v:1}];
+const LG18_HW=1.2*T;
+// los peces: saltan donde burbujea el agua
+const LG18_PEZ=[{x:196,y:2312,f:0},{x:215,y:2312,f:1.1},{x:180,y:2312,f:.5},{x:173,y:2332,f:.3},{x:210,y:2332,f:1.4}];
+const LG18_CON=[{k:1,x:176,y:2309.4},{k:2,x:217,y:2329.4},{k:3,ho:'h1'}];
+const lg18ConN=()=>[1,2,3].filter(k=>dest.f['lg18_c'+k]).length;
+let LG={t:0,ho:[],pez:[],red:null};
+function lg18Limpia(){LG.t=0;LG.ho=LG18_HO.map(H=>({id:H.id,x:(H.x0+H.x1)/2*T,y:H.y*T,v:H.v*T*(Math.random()<.5?1:-1),x0:H.x0*T,x1:H.x1*T,dx:0}));
+  LG.pez=LG18_PEZ.map(P=>({x:P.x,y:P.y,t:-P.f,st:'espera'}));LG.red=null}
+alConstruir('k_tea_18#1',function(){try{lg18Limpia()}catch(e){motorFallo(e)}});
+function lg18EnAgua(x,fy){for(const W of LG18_AG)if(x>W.x0*T&&x<(W.x1+1)*T&&Math.abs(fy-W.y*T)<.75*T)return W;return null}
+const lg18Solido=(x,y)=>{const v=get(Math.floor(x/T),Math.floor(y/T));return solid(v)||v===3};
+// cada llama: si corre deprisa, el agua la aguanta; si no, se hunde
+function lg18Agua(dt,red){const L=lg18Llamas(),U=lg18Umbral(),gr=lg18Gracia();
+  for(const l of L){if(l.dead)continue;const cx=l.x+l.w/2,fy=l.y+l.h;
+    if(l.onG&&!l._lgW&&lg18Solido(cx-l.w*.4,fy+2)&&lg18Solido(cx+l.w*.4,fy+2)&&!l._lgH)l._lgSafe={x:l.x,y:l.y};
+    // en una hoja: descansa
+    if(l._lgH)continue;
+    // hundiéndose: en cuanto pasa del todo bajo el agua, vuelve a la orilla
+    // (también si llega ahí de otra manera: de un tirón, de una patada, de un salto mal caído)
+    const Hd=LG18_AG.find(H=>cx>H.x0*T&&cx<(H.x1+1)*T&&fy>H.y*T+.7*T&&fy<H.y*T+6*T);
+    if(Hd){const sh=Hd.y*T;l._lgHund=0;l._lgW=null;l._lgS=0;lg18Danar(l,cx,'el agua');if(l.hp>0){const sf=l._lgSafe||l.safe;if(sf){l.x=sf.x;l.y=sf.y;l.vx=l.vy=0}}
+      if(lg18Vis(cx-30,sh-20,60,40))burst(cx,sh,'#a8d0f0',16,180);continue}
+    if(l._lgHund){const H=l._lgHund;if(cx<H.x0*T-4||cx>(H.x1+1)*T+4)l._lgHund=0;else continue}
+    const W=lg18EnAgua(cx,fy);if(!W){l._lgW=null;l._lgS=0;continue}
+    const sup=W.y*T,s=Math.abs(l.vx||0),enRed=red&&red(l,cx);const umb=enRed?U*2.2:U;
+    if(l.vy<-1){l._lgW=null;continue}
+    if(fy<sup-6){continue}
+    // acaba de caer al agua: sólo aguanta si viene con carrerilla
+    if(!l._lgW){if(s<umb*.75){l._lgHund=W;sfx(160,.18,'noise',.04,90);if(lg18Vis(cx-30,sup-20,60,40))burst(cx,sup,'#c8e4ff',14,160);if(l===p)lg18Aviso('lg18_hunde','Te hundes','El agua sólo aguanta a quien corre deprisa. Si caes despacio, te hundes.',4.5);continue}
+      l._lgW=W;l._lgS=0;sfx(520,.05,'sine',.02,700);if(l===p)lg18Aviso('lg18_corre','Sobre el agua','Mientras corras deprisa, el agua te aguanta. Si te paras, te hundes. Las rocas y las hojas sirven para descansar.',6)}
+    l._lgS=s>=umb?Math.max(0,l._lgS-dt*3):l._lgS+dt/gr;
+    if(l._lgS>=1){l._lgHund=W;l._lgW=null;sfx(160,.18,'noise',.04,90);continue}
+    l.y=sup-l.h+l._lgS*.35*T;l.vy=0;l.onG=true;if(l.coy!=null)l.coy=Math.max(l.coy||0,.08);
+    if(s>60&&Math.random()<.5)parts.push({x:cx-Math.sign(l.vx)*8,y:sup,vx:-Math.sign(l.vx)*rnd(20,80),vy:-rnd(20,90),life:.4,max:.4,col:'#cfe6ff',s:rnd(1.5,3),g:300})}}
+// las hojas: se pisan desde arriba y llevan
+function lg18Hojas(dt){const L=lg18Llamas();
+  for(const H of LG.ho){const x0=H.x;H.x+=H.v*dt;if(H.x<H.x0){H.x=H.x0;H.v=Math.abs(H.v)}if(H.x>H.x1){H.x=H.x1;H.v=-Math.abs(H.v)}H.dx=H.x-x0}
+  for(const l of L){if(l.dead)continue;const cx=l.x+l.w/2,fy=l.y+l.h;let el=null;
+    for(const H of LG.ho){const ty=H.y-4;if(Math.abs(cx-H.x)>LG18_HW)continue;if(l._lgH===H){if(l.vy<-60||Math.abs(fy-ty)>10)continue}else{if(l.vy<0||fy<ty-3||fy>ty+8)continue}el=H}
+    if(el){const yo=l._lgH===el;let nx=l.x+(yo?el.dx:0);if(!libreEn(nx,el.y-4-l.h,l.w,l.h))nx=l.x;l.x=nx;l.y=el.y-4-l.h;l.vy=0;l.onG=true;l._lgH=el;l._lgW=null;l._lgS=0;l._lgHund=0;if(l.coy!=null)l.coy=Math.max(l.coy||0,.08)}
+    else l._lgH=null}}
+// los peces
+function lg18Peces(dt){const L=lg18Llamas(),dif=lg18Df(),cada=[2.7,2.35,2.05][dif];
+  for(const P of LG.pez){P.t+=dt;if(P.st==='espera'&&P.t>=cada-.55){P.st='burbuja'}
+    if(P.st==='burbuja'&&P.t>=cada){P.st='salta';P.t=0;P.dir=Math.random()<.5?-1:1;if(lg18Vis(P.x*T-40,P.y*T-120,80,140))sfx(300,.12,'noise',.03,500)}
+    if(P.st==='salta'){const k=P.t/.9;if(k>=1){P.st='espera';P.t=0;continue}const X=(P.x+P.dir*(k*3.2-1.6))*T,Y=P.y*T-Math.sin(k*Math.PI)*3.2*T;P.px=X;P.py=Y;
+      for(const l of L)if(Math.hypot(l.x+l.w/2-X,l.y+l.h/2-Y)<16+l.w/2)lg18Danar(l,X,'un pez')}}}
+function lg18Paso(dt){LG.t+=dt;lg18Hojas(dt);lg18Agua(dt);lg18Peces(dt);const L=lg18Llamas();
+  if(dest.f.lg18_zan)for(const C of LG18_CON){if(dest.f['lg18_c'+C.k])continue;let x=C.x,y=C.y;if(C.ho){const H=LG.ho.find(h=>h.id===C.ho);x=H.x/T;y=H.y/T-.7}
+    for(const l of L){const hb=lg18Caja(l);const c={x:x*T-12,y:y*T-12,w:24,h:24};if(ov(l,c)||(hb&&ov(hb,c))){dest.f['lg18_c'+C.k]=1;snd('item');burst(x*T,y*T,'#f0f4ff',18,180);
+      say('Un botón de nácar',lg18ConN()>=3?'Los tres. Zancuda querrá verlos.':['Un botón redondo, de nácar, con cuatro agujeros. De un abrigo.','Otro botón igual. Huele a humo de mecha, todavía.'][lg18ConN()-1]||'Un botón.',4.5)}}}}
+alPaso('k_tea_18#2',function(dt){try{if(state==='play'&&!paused&&lg18Aqui(p)&&!(boss&&boss.kind==='pescadora'))lg18Paso(dt)}catch(e){if(!window._lg18e){window._lg18e=1;console.error(e)}}});
+
+/* ---- el dibujo: el agua, las hojas, los peces y los botones ---- */
+function lg18DibAgua(W,t){const X0=W.x0*T,X1=(W.x1+1)*T,S=W.y*T;if(!lg18Vis(X0,S-20,X1-X0,6*T))return;
+  const g=ctx.createLinearGradient(0,S,0,S+5*T);g.addColorStop(0,'rgba(60,100,140,.75)');g.addColorStop(1,'rgba(6,14,26,.96)');ctx.fillStyle=g;ctx.fillRect(X0,S,X1-X0,5*T);
+  ctx.strokeStyle='rgba(200,230,255,.55)';ctx.lineWidth=1.5;ctx.beginPath();for(let x=X0;x<=X1;x+=8)ctx.lineTo(x,S+Math.sin(x*.05+t*2)*1.2);ctx.stroke();
+  ctx.fillStyle='rgba(220,240,255,.12)';for(let k=0;k<18;k++){const x=X0+((k*137+t*14)%(X1-X0));ctx.fillRect(x,S+3+((k*7)%10),18,1)}}
+function lg18Dibujar(){const t=LG.t;ctx.save();
+  for(const W of LG18_AG)lg18DibAgua(W,t);
+  // las ondas detrás de quien corre por el agua
+  for(const l of lg18Llamas())if(l._lgW){const cx=l.x+l.w/2,S=l._lgW.y*T;ctx.strokeStyle=`rgba(220,240,255,${.5-(l._lgS||0)*.3})`;ctx.lineWidth=1.5;for(let k=1;k<4;k++){ctx.beginPath();ctx.ellipse(cx-Math.sign(l.vx||1)*k*10,S+1,6+k*6,1.5+k*.5,0,0,TAU);ctx.stroke()}
+    if((l._lgS||0)>.3){ctx.fillStyle=`rgba(255,120,80,${(l._lgS-.3)*.8})`;ctx.fillRect(cx-10,l.y-10,20*(1-l._lgS),3)}}
+  // las hojas
+  for(const H of LG.ho){if(!lg18Vis(H.x-50,H.y-20,100,30))continue;ctx.save();ctx.translate(H.x,H.y);ctx.fillStyle='#3a6a3a';ctx.beginPath();ctx.ellipse(0,-2,LG18_HW+4,6,0,0,TAU);ctx.fill();
+    ctx.fillStyle='#4e8a48';ctx.beginPath();ctx.ellipse(0,-4,LG18_HW,5,0,0,TAU);ctx.fill();ctx.strokeStyle='#2a4a2a';ctx.lineWidth=1;for(let k=-3;k<=3;k++){ctx.beginPath();ctx.moveTo(0,-4);ctx.lineTo(k*10,-2);ctx.stroke()}
+    ctx.fillStyle='#0c1a10';ctx.beginPath();ctx.moveTo(0,-4);ctx.lineTo(LG18_HW,-6);ctx.lineTo(LG18_HW,-1);ctx.closePath();ctx.fill();ctx.restore()}
+  // los peces: burbujas y salto
+  for(const P of LG.pez){const X=P.x*T,S=P.y*T;if(!lg18Vis(X-80,S-130,160,140))continue;
+    if(P.st==='burbuja'){ctx.fillStyle='rgba(220,240,255,.8)';for(let k=0;k<5;k++){const a=t*6+k*1.3;ctx.beginPath();ctx.arc(X+Math.cos(a)*10,S-2-((t*30+k*5)%8),2,0,TAU);ctx.fill()}}
+    if(P.st==='salta'&&P.px!=null){ctx.save();ctx.translate(P.px,P.py);const k=P.t/.9;ctx.rotate(P.dir*(k-.5)*2.2);ctx.scale(P.dir,1);
+      ctx.fillStyle='#5a7a8a';ctx.beginPath();ctx.ellipse(0,0,14,6,0,0,TAU);ctx.fill();ctx.fillStyle='#8ab0c0';ctx.beginPath();ctx.ellipse(2,2,10,3,0,0,TAU);ctx.fill();
+      ctx.fillStyle='#3a5a6a';ctx.beginPath();ctx.moveTo(-12,0);ctx.lineTo(-20,-6);ctx.lineTo(-20,6);ctx.closePath();ctx.fill();ctx.fillStyle='#e8f0f0';ctx.beginPath();ctx.arc(8,-2,2,0,TAU);ctx.fill();ctx.fillStyle='#101818';ctx.fillRect(8,-2.5,1.2,1.2);ctx.restore()}}
+  // los botones
+  if(dest.f.lg18_zan)for(const C of LG18_CON){if(dest.f['lg18_c'+C.k])continue;let x=C.x,y=C.y;if(C.ho){const H=LG.ho.find(h=>h.id===C.ho);if(!H)continue;x=H.x/T;y=H.y/T-.7}const X=x*T,Y=y*T+Math.sin(t*3+C.k)*1.5;if(!lg18Vis(X-20,Y-20,40,40))continue;
+    ctx.save();ctx.globalCompositeOperation='lighter';glow(X,Y,14,'#dfe8ff',.3);ctx.restore();ctx.fillStyle='#eef0f6';ctx.beginPath();ctx.arc(X,Y,6,0,TAU);ctx.fill();ctx.strokeStyle='#c0c8d8';ctx.lineWidth=1;ctx.stroke();
+    ctx.fillStyle='#9aa4b8';for(const[a,b]of[[-2,-2],[2,-2],[-2,2],[2,2]]){ctx.beginPath();ctx.arc(X+a,Y+b,1,0,TAU);ctx.fill()}}
+  ctx.restore()}
+enCapa('escenario','tea18',()=>{if(cam.y/T>2290&&cam.x/T>140)lg18Dibujar()});
+
+capitulo({
+  id:'te18',nivel:4.3,H0:2384,
+  tallar(){
+    // la Orilla (donde se llega)
+    rect(226,2304,18,8,0);rect(230,2302,10,2,0);
+    // el Lago de los Zapateros: el agua honda, las rocas, la roca alta de un botón y el pozo de la orilla de poniente
+    rect(160,2302,66,10,0);rect(166,2312,60,5,0);rect(186,2311,2,6,1);rect(205,2311,2,6,1);rect(175,2310,2,7,1);rect(160,2312,3,12,0);
+    // el Juncal: el techo bajo con pinchos, el agua, la roca del segundo botón y el pozo de levante
+    rect(160,2324,70,8,0);rect(165,2332,62,5,0);rect(182,2324,26,3,1);for(let x=182;x<208;x++)set(x,2327,2);rect(216,2330,2,7,1);rect(230,2328,3,30,0);
+    // el Lago Grande: el agua, la isla de la Pescadora y los dos tocones
+    rect(228,2354,2,4,0);rect(166,2346,62,12,0);rect(176,2344,42,2,0);rect(168,2358,58,5,0);rect(196,2356,6,7,1);rect(186,2357,2,6,1);rect(210,2357,2,6,1)},
+  zonas:[['La Orilla',224,2300,22,14,'lg18ori'],['El Lago de los Zapateros',158,2300,68,18,'lg18lag'],['El Juncal',158,2322,76,16,'lg18jun'],['El Lago Grande',164,2340,70,24,'lg18gra']],
+  temas:{
+    lg18ori:{pal:{skyT:'#0e1620',skyB:'#030509',far:'#0c141e',mid:'#080e16',near:'#05090e',fog:'#c4d8ec',ray:'#e8f2fc',dark:'#010203',moss:'#90acc8',rim:'#2c3e52',acc:'#c8e0ff'},
+      musica:{root:45,sc:'aeo',bpm:70,ch:[[0,2,4],[5,7,9],[3,5,7],[0,2,4]],mel:'flute',den:.07,bass:'drone',pad:.14,echo:1},base:'pozo',fam:'cera'},
+    lg18lag:{pal:{skyT:'#0a1422',skyB:'#02050a',far:'#09121e',mid:'#060c16',near:'#04080e',fog:'#b4cce8',ray:'#e0ecfc',dark:'#010204',moss:'#7c9cc4',rim:'#243a56',acc:'#bcd8ff'},
+      musica:{root:50,sc:'lyd',bpm:132,ch:[[0,2,4],[1,3,5],[4,6,8],[0,2,4]],mel:'pluck',den:.17,bass:'ost',pad:.06},base:'pozo',fam:'cera'},
+    lg18jun:{pal:{skyT:'#0e1a12',skyB:'#030604',far:'#0c1810',mid:'#08110b',near:'#050b07',fog:'#c0e0c8',ray:'#e8fcec',dark:'#010302',moss:'#88c098',rim:'#2a4a34',acc:'#c0ffd0'},
+      musica:{root:47,sc:'dor',bpm:118,ch:[[0,2,4],[3,5,7],[6,8,10],[4,6,8]],mel:'box',den:.14,bass:'walk',pad:.07},base:'pozo',fam:'cera'},
+    lg18gra:{pal:{skyT:'#0c1626',skyB:'#02040a',far:'#0a1422',mid:'#070e18',near:'#040910',fog:'#b0cceb',ray:'#e0eeff',dark:'#010203',moss:'#78a0d0',rim:'#22406a',acc:'#b8d8ff'},
+      musica:{root:43,sc:'phr',bpm:146,ch:[[0,2,4],[1,3,5],[4,6,8],[0,2,4]],mel:'saw',den:.22,bass:'ost',pad:.05,choir:.1},base:'bronce',fam:'cera'}},
+  // el fondo de los lagos no se alcanza (quien se hunde vuelve a la orilla): ningún escondite ahí abajo
+  puertas:[[230,2312],[240,2312],[164,2312],[162,2332],[228,2332],[167,2358],[231,2358],...[2317,2337,2363].flatMap(y=>Array.from({length:11},(_,i)=>[160+i*8,y]))].map(([x,y])=>({r:[x,y,0,0],abierta:()=>true})),
+  lant:[[228,2312],[163,2312],[162,2332],[228,2332],[227,2358]],
+  tabs:[[229,2312,'Arañado en una piedra: «Sobre el agua, sin parar. Si te paras, abajo».'],
+    [164,2312,'En la roca de la orilla: «Donde burbujea, salta un pez».'],
+    [162,2332,'Una tabla podrida: «En el Juncal, ni se te ocurra saltar».']],
+  carteles:[['← El Lago',226,2312],['↓ El Juncal',164,2312],['El Lago Grande ↓',228,2332]],
+  enem:[['f',200,2306],['f',220,2328]],
+  vecino:{id:'zancuda',name:'Zancuda, la del lago',tx:234,ty:2312,voz:{g:'f',e:'mayor'},
+    spec:{e:'cera',cera:'#d8e0e8',ropa:'#2a4a5a',ropa2:'#1a3040',acc:'',ojo:'#1a2a3a',esc:.85},
+    bark:['(Mira el agua sin parpadear, apoyada en una pierna.) Quieta, quieta. Que no se entere.','El agua de aquí no perdona a las que se paran a pensar.','Correr, correr. Ya pensarás en la orilla.'],
+    lineas(){
+      if(dest.f.te18_fin)return['La Pescadora ya no pesca. Se sienta en su isla y mira el agua, como yo. Dice que se le hace raro no tener prisa.',
+        'Tu madre corría sobre el agua mejor que nadie. Sin mirar abajo.',
+        'En la isla hay un pozo que baja más todavía. Dicen que abajo el agua se vuelve hielo. O cristal. No lo sé: yo nunca he bajado.'];
+      if(beaten.pescadora){dest.f.te18_fin=1;return['(Se le doblan las piernas largas, de la sorpresa.) ¿Le has ganado a la Pescadora? ¿En su lago?',
+        'Llevaba años pescando velas que se caían al agua. Decía que las guardaba para que no se apagaran del todo. Las guardaba en nasas, en el fondo.',
+        'Tu madre no se dejó pescar. Le enredó el anzuelo en un tocón y le soltó las nasas mientras ella tiraba y tiraba.',
+        'Luego se fue por el pozo de la isla. Hacia abajo, como siempre.',
+        '(Señala el montacargas.) Sube cuando quieras. Pero no te pares en el agua, ¿eh?']}
+      if(dest.f.lg18_zan)return['Corre y no te pares. Para darte la vuelta, rápido. Si caes de un salto, cae corriendo.',
+        'Las rocas y las hojas que flotan sirven para descansar.',
+        'En el Juncal el techo está bajo y tiene pinchos. Allí, ni un salto.'];
+      dest.f.lg18_zan=1;return['(Una vela altísima y flaca, de cera gris azulada, con las piernas largas como palos.) ¡Shh! No hables tan alto, que el agua escucha.',
+        'Soy Zancuda. Vivo en la orilla y miro el lago. Es lo que hago.',
+        'Aquí abajo el agua aguanta a las que corren. Como a los zapateros, que patinan por encima. Si te paras, te traga.',
+        'Tu madre pasó corriendo, hace mucho. Iba perdiendo botones del abrigo, de tanto correr: uno en la roca alta del lago, otro en la roca del Juncal y otro encima de una hoja que flota debajo de los pinchos.',
+        'Tráemelos, y te cuento lo que me dijo al pasar.']}},
+  mision:MB('lg18_bot','zancuda',{t:'Los botones de nácar',cond:()=>lg18Es()&&!!dest.f.lg18_zan,
+    res:'La madre de Tea perdió tres botones de nácar de su abrigo corriendo sobre el lago.',
+    of:['Uno está en la roca alta del Lago de los Zapateros, y otro en la roca del Juncal: hay que llegar corriendo por el agua.','El tercero va encima de una hoja que flota debajo de los pinchos del Juncal.'],
+    pasos:[{txt:'Recoge los tres botones de nácar',ok:()=>lg18ConN()>=3},
+      {txt:'Vuelve con Zancuda, a la Orilla',ok:()=>zone==='La Orilla'}],
+    cie:['(Los pone en fila en la palma, uno al lado del otro.) Tres. Le faltaban más, ¿sabes? Corría con el abrigo abierto.',
+      'Al pasar me dijo: «Si viene una niña con mi mecha, dile que no se pare. Que ya descansaremos juntas».',
+      '¿Qué hacemos con los botones?'],
+    q:'Zancuda tiene los tres botones de nácar. ¿Qué le pides?',
+    fin:[['Que los cosa a mi ropa, para llevarlos','abrigo',{faro:2},120],
+      ['Que los tire al lago, para que la madre los vea brillar desde abajo','lago',{ceniza:2},120],
+      ['Que se los quede, para mirarlos en la orilla','zancuda',{cera:2},120,1]]}),
+  etapa:{n:'Tea · Capítulo XVIII',t:'El Lago de los Zapateros',ep:'«Correr, correr. Ya pensarás en la orilla.»',au:'Zancuda',
+    r:'Debajo de la Esclusa, un lago negro y quieto que sólo aguanta a quien corre deprisa: rocas y hojas para descansar, peces que saltan y un Juncal sin sitio para saltar. En medio del Lago Grande, la Pescadora.'},
+  abierto:()=>lg18Es()&&!!dest.f.te17_fin,
+  hecho:()=>!!dest.f.te18_fin,
+  objetivo:()=>lg18Obj(),
+  entra:1});
+function lg18Obj(){
+  if(!dest.f.te17_fin)return null;
+  if(!dest.f.te18_baja)return['En la Esclusa, baja por el aliviadero del suelo',210,2291];
+  if(!dest.f.lg18_zan)return['Habla con la vela de la Orilla',234,2312];
+  if(!beaten.pescadora)return['Cruza el lago corriendo y baja hasta el Lago Grande',198,2356];
+  if(!dest.f.te18_fin)return['Sube en el montacargas del Lago Grande y vuelve con Zancuda',234,2312];
+  return null}
+{const H=HILOS.tea;if(H){const o0=H.objetivo;H.id='tea18';H.etapas=[...(H.etapas||[]),'cap_te18'];H.vecinos=[...(H.vecinos||[]),'zancuda'];
+  H.hecho=()=>!!dest.f.te18_fin;H.objetivo=function(){const r=o0?o0.apply(this,arguments):null;return r||lg18Obj()}}}
+if(typeof VECP!=='undefined')VECP.zancuda={cuerpo:'fino',tocado:'capucha',pelo:'#9aa8b8',marca:['ojeras'],cejas:'triste',boca:'seria',
+  acc:'',extra:'bufanda',edad:'mayor',gesto:'balanceo',react:'asiente',habla:'manos'};
+bajada({id:'te18',x:210,fila:2292,a:[237,2312],abierta:()=>lg18Es()&&!!dest.f.te17_fin,texto:'bajar por el aliviadero',dib:BAJ_DIB.escotilla,son:'door',
+  llegar(){dest.f.te18_baja=1},aviso:['El Lago de los Zapateros','Correr, correr']});
+bajada({id:'te18s',x:242,fila:2312,a:[210,2292],abierta:()=>lg18Es()&&!!dest.f.te18_baja,texto:'subir a la Esclusa',dib:BAJ_DIB.escala});
+bajada({id:'te18m',x:231,fila:2358,a:[239,2312],abierta:()=>lg18Es()&&!!beaten.pescadora,texto:'subir en el montacargas',dib:BAJ_DIB.montacargas,son:'door',
+  aviso:['El montacargas del Lago Grande','Sube a la Orilla']});
+bajada({id:'te18mb',x:239,fila:2312,a:[231,2358],abierta:()=>lg18Es()&&!!beaten.pescadora,texto:'bajar en el montacargas al Lago Grande',dib:BAJ_DIB.montacargas,son:'door'});
+
+/* ---------- la Pescadora: jefa del capítulo XVIII de Tea ----------
+   Una vela recia y encorvada, con sombrero de ala ancha, chaleco de bolsillos, botas de agua y una caña larguísima,
+   en la isla del Lago Grande. Alrededor sólo hay agua (que aguanta a quien corre) y dos tocones. Mecánicas propias:
+   · el anzuelo: lo lanza adonde estás. Si te engancha, te arrastra hasta la isla y te echa de una patada. Si cae al
+     agua, lo recoge. Si se engancha en un tocón, tira y tira para soltarlo, inclinada hacia atrás: sólo entonces le
+     entra la aguja. Para engañarla hay que esperarla en un tocón y salir corriendo cuando lanza.
+   · la red: la echa por delante de ti; sobre la red el agua no aguanta, así que se salta.
+   · el cebo: tira cebo al agua y saltan peces alrededor.
+   · en la isla, si no está tirando, te echa de una patada.
+   · tercera fase, «La gran redada»: arrastra una red de orilla a orilla por todo el lago; hay que saltarla corriendo.
+   Animaciones propias: el lanzamiento de caña con el sedal que silba, la caña doblada al tirar del tocón, la red que
+   se abre en el aire, el puñado de cebo y la patada con la bota. */
+const PSC={x0:166,x1:227,ag:2358,isla:{x0:196,x1:202,y:2356},toc:[187,211],bx:199};
+let PSC_A=null,PSC_RED=null,PSC_PEZ=[],PSC_GR=null;
+function pscCuerpo(b){return{x:b.bx-.7*T,y:b.by-2.5*T,w:1.4*T,h:2.5*T}}
+function pscLimpia(){PSC_A=null;PSC_RED=null;PSC_PEZ=[];PSC_GR=null;for(const l of lg18Llamas()){l._pscH=0}}
+function pscEnRed(l,cx){if(PSC_RED&&PSC_RED.st==='agua'&&cx>PSC_RED.x0&&cx<PSC_RED.x1)return true;return false}
+capJefe('pescadora',{
+  nombre:'la Pescadora',voz:{g:'f',e:'mayor'},
+  arena:{gx:228,gy:2354,gh:4,x0:166,x1:227,y0:2344,y1:2358,name:'La Pescadora del Lago Grande'},
+  intro:['(El lago se abre, negro y liso. En medio, una isla pequeña con una vela encorvada, de sombrero ancho, sentada en un cubo boca abajo. A su lado, nasas de mimbre amontonadas. Y una caña larguísima.)',
+    '(Sin volverse.) Shh. Que espantas a los peces.',
+    'Otra que viene corriendo por mi agua. Todas corren. Hasta que se cansan.',
+    '(Se levanta y saca el anzuelo del sombrero.) Y cuando se cansan, las pesco yo. Por su bien.'],
+  corto:['(Saca el anzuelo del sombrero.)','¿Otra vez corriendo?'],
+  crear(A){pscLimpia();return{x:(PSC.bx-.7)*T,y:(PSC.isla.y-2.5)*T,w:1.4*T,h:2.5*T,bx:PSC.bx*T,by:PSC.isla.y*T,max:40,face:1,st:'lista',k:0,cd:2,ult:'',muerto:0}},
+  ia(b,dt){(()=>{const dif=lg18Df(),f2=b.hp<=b.max/2,L=lg18Llamas();
+    if(!b.guia){b.guia=1;if(typeof gtip==='function'&&typeof guideOn==='function'&&guideOn())gtip('boss_pescadora','Espérala en un tocón y sal corriendo cuando lance: si el anzuelo se engancha en el tocón, tira y tira, y sólo entonces le entra la aguja.')}
+    if(f2&&!b.f2){b.f2=1;say('La Pescadora','Se me acaba la paciencia, y eso que tengo mucha.',2);snd('toll',24)}
+    b.fl=Math.max(0,(b.fl||0)-dt);
+    lg18Agua(dt,pscEnRed);
+    const l0=L.reduce((a,q)=>!a||Math.abs(q.x-b.bx)<Math.abs(a.x-b.bx)?q:a,null)||p;if(b.st!=='tira')b.face=l0.x+l0.w/2<b.bx?-1:1;
+    // los golpes de aguja: tirando, entran; si no, la caña los para
+    for(const l of L){const hb=lg18Caja(l);if(!hb||l._pscH>time||!ov(hb,pscCuerpo(b)))continue;l._pscH=time+.3;
+      if(b.st==='tira'){b.hp-=b.max*[.055,.06,.062][dif];b.fl=.15;snd('hit',true);shake=Math.max(shake,3);burst(b.bx,b.by-1.4*T,'#c8e0ff',12,180);if(b.hp<=0){killBoss();return}}
+      else{snd('land');burst(b.bx+b.face*14,b.by-1.4*T,'#e0e0e0',6,120)}}
+    // en la isla, si no tira: patada
+    const enIsla=L.filter(l=>{const cx=(l.x+l.w/2)/T,fy=(l.y+l.h)/T;return cx>PSC.isla.x0-.2&&cx<PSC.isla.x1+.2&&fy<=PSC.isla.y+.1&&fy>PSC.isla.y-1.5});
+    if(b.st!=='tira'&&b.st!=='patada'&&enIsla.length){b.isl=(b.isl||0)+dt;if(b.isl>.35){b.st='patada';b.k=0;b.isl=0}}else b.isl=0;
+    // el anzuelo
+    if(PSC_A){const A=PSC_A;A.t+=dt;
+      if(A.st==='vuela'){A.vy+=G*dt;A.x+=A.vx*dt;A.y+=A.vy*dt;
+        for(const l of L)if(Math.hypot(l.x+l.w/2-A.x,l.y+l.h/2-A.y)<18+l.w/2&&l.inv<=0){A.st='presa';A.l=l;A.t=0;snd('dash');break}
+        if(A.st==='vuela'){const tx=A.x/T,ty=A.y/T;const toc=PSC.toc.find(c=>Math.abs(tx-c)<1.4);
+          if(toc!=null&&ty>=PSC.ag-1.1){A.st='tocon';A.x=toc*T;A.y=(PSC.ag-1)*T;A.t=0;b.st='tira';b.k=0;b.face=toc<PSC.bx?-1:1;snd('door');shake=Math.max(shake,2);say('La Pescadora','¡Ay! ¡Se ha enganchado! ¡Suelta, suelta!',1.6)}
+          else if(ty>=PSC.ag){A.st='agua';A.t=0;A.y=PSC.ag*T;burst(A.x,A.y,'#c8e4ff',10,140)}}}
+      else if(A.st==='presa'){const l=A.l;A.x=l.x+l.w/2;A.y=l.y+l.h/2;const d=b.bx-A.x;l.vx=Math.sign(d)*360;l.vy=Math.min(l.vy,-80);l.x+=Math.sign(d)*360*dt;l._lgW=null;l._lgHund=0;
+        if(Math.abs(d)<1.4*T||A.t>1.1){lg18Danar(l,b.bx,'el anzuelo');l.vx=-Math.sign(d)*520;l.vy=-420;PSC_A=null;b.st='lista';b.cd=[2,1.8,1.6][dif]}}
+      else if(A.st==='agua'){const d=b.bx-A.x;A.x+=Math.sign(d)*Math.min(Math.abs(d),900*dt);A.y-=200*dt;if(Math.abs(d)<10||A.t>1){PSC_A=null;if(b.st==='recoge'){b.st='lista';b.cd=[1.7,1.5,1.3][dif]*(f2?.85:1)}}}
+      else if(A.st==='tocon'){if(b.st!=='tira')PSC_A=null}}
+    // la red
+    if(PSC_RED){const R=PSC_RED;R.t+=dt;if(R.st==='vuela'&&R.t>=.6){R.st='agua';R.t=0;snd('land')}if(R.st==='agua'&&R.t>=[2.4,2.1,1.8][dif])PSC_RED=null}
+    // los peces del cebo
+    for(const P of PSC_PEZ){P.t+=dt;if(P.t<0)continue;const k=P.t/.85;if(k>=1){P.fin=1;continue}const X=(P.x+P.dir*(k*3-1.5))*T,Y=PSC.ag*T-Math.sin(k*Math.PI)*3*T;P.px=X;P.py=Y;
+      for(const l of L)if(Math.hypot(l.x+l.w/2-X,l.y+l.h/2-Y)<16+l.w/2)lg18Danar(l,X,'un pez')}
+    PSC_PEZ=PSC_PEZ.filter(P=>!P.fin);
+    // la gran redada (tercera fase)
+    if(PSC_GR){const R=PSC_GR;R.t+=dt;if(R.t>=R.av){R.x+=R.d*[8,9,10][dif]*T*dt;
+        for(const l of L){const cx=l.x+l.w/2,fy=(l.y+l.h)/T;if(Math.abs(cx-R.x)<14&&fy>PSC.ag-1.35&&fy<PSC.ag+.5)lg18Danar(l,R.x,'la gran redada')}
+        if(R.x<(PSC.x0-1)*T||R.x>(PSC.x1+2)*T)PSC_GR=null}}
+    // los estados
+    if(b.st==='lista'){if(b.F3st==='red')return;b.cd-=dt;if(b.cd<=0&&!PSC_A){const r=Math.random(),pa=f2?.5:.55,pr=f2?.78:.8;
+        if(r<pa){b.st='arma';b.k=0}else if(r<pr&&!PSC_RED){b.st='red';b.k=0}else{b.st='cebo';b.k=0}}}
+    else if(b.st==='arma'){b.k+=dt;if(b.k>=[.55,.48,.42][dif]){const tx=l0.x+l0.w/2+(l0.vx||0)*.25,x0=b.bx+b.face*.9*T,y0=b.by-2.6*T,tt=.8,ty=Math.min((l0.y+l0.h/2),PSC.ag*T-4);
+        PSC_A={x:x0,y:y0,vx:(tx-x0)/tt,vy:(ty-y0)/tt-.5*G*tt,st:'vuela',t:0};b.st='recoge';b.k=0;snd('dash')}}
+    else if(b.st==='recoge'){b.k+=dt;if(!PSC_A){b.st='lista';b.cd=[1.7,1.5,1.3][dif]*(f2?.85:1)}}
+    else if(b.st==='tira'){b.k+=dt;if(b.k>=[2.8,2.6,2.5][dif]){b.st='lista';b.k=0;b.cd=1.3;PSC_A=null;say('La Pescadora','¡Por fin!',1)}}
+    else if(b.st==='red'){b.k+=dt;if(b.k>=.45){const tx=(l0.x+l0.w/2+(l0.vx||0)*.55)/T,w=f2?5.5:4.5;PSC_RED={x0:(tx-w/2)*T,x1:(tx+w/2)*T,st:'vuela',t:0,x:b.bx};b.st='lista';b.cd=[2.2,1.9,1.6][dif];snd('dash')}}
+    else if(b.st==='cebo'){b.k+=dt;if(b.k>=.5){const tx=(l0.x+l0.w/2)/T,n=f2?3:2;for(let i=0;i<n;i++)PSC_PEZ.push({x:tx+(i-(n-1)/2)*2.6,dir:Math.random()<.5?-1:1,t:-.6-i*.15});b.st='lista';b.cd=[2,1.8,1.5][dif];snd('land')}}
+    else if(b.st==='patada'){b.k+=dt;if(b.k>=.3&&!b.pat){b.pat=1;snd('dash');for(const l of enIsla)if(lg18Danar(l,b.bx,'la patada')){l.vx=(l.x+l.w/2<b.bx?-1:1)*560;l.vy=-380}}if(b.k>=.7){b.st='lista';b.pat=0;b.cd=Math.max(b.cd,.6)}}})();
+    const C=pscCuerpo(b);b.x=C.x;b.y=C.y;b.w=C.w;b.h=C.h},
+  muere(b,dt){b.muerto+=dt;b.st='muere';pscLimpia()},
+  limpiar(b){pscLimpia()},
+  fin(b){pscLimpia();if(typeof ambarSoltar==='function')ambarSoltar(b.bx,b.by-T,50);
+    startTalk('La Pescadora',['(Suelta la caña. Se sienta en el cubo, despacio, con el sombrero entre las manos.)',
+      'Las pescaba para que no se apagaran. En las nasas, en el fondo, quietas. Quietas no se cansan, ¿ves?',
+      'Pero quietas tampoco… (Mira las nasas.) Tampoco brillaban.',
+      'La de la mecha larga me enredó el anzuelo en ese tocón. Mientras yo tiraba, abrió las nasas una por una. Se fueron todas nadando, hacia arriba.',
+      'Y ella bajó por el pozo de la isla. Hacia abajo. Toma el montacargas, anda. Y no te pares en el agua.'],
+      ()=>{flash=.5;say('Tea · Capítulo XVIII','Se abre el montacargas a la Orilla. Zancuda querrá saberlo',5);saveGame()})},
+  dibujar(b){pscDibujar(b)},
+  encima(b){}
+});
+// tercera fase: la gran redada
+if(typeof F3C!=='undefined'){
+  F3_DICE.pescadora=['«La gran redada»','Arrastra una red de orilla a orilla por todo el lago: hay que saltarla sin dejar de correr'];
+  F3C.pescadora={
+    entra(b){snd('toll',22);shake=Math.max(shake,5);say('La Pescadora','¡Redada! ¡Todas a la red!',2.2);b.F3c=2.2;b.F3st=''},
+    paso(b,dt){if(b.st==='muere')return;const dif=lg18Df();
+      if(b.F3st==='red'){if(!PSC_GR){b.F3st='';b.F3c=[8,7,6][dif]}return}
+      b.F3c-=dt;if(b.F3c<=0&&b.st==='lista'&&!PSC_A&&!PSC_GR){b.F3st='red';const d=Math.random()<.5?1:-1;PSC_GR={x:(d>0?PSC.x0-1:PSC.x1+2)*T,d,t:0,av:.8};snd('toll',18)}},
+    limpiar(b){b.F3st='';PSC_GR=null},
+    dibujar(b){}}}
+{const f0=strike;strike=function(e,isBoss){const b=boss;if(isBoss&&b&&b===e&&b.kind==='pescadora')return false;return f0.apply(this,arguments)}}
+function pscDibujar(b){ctx.save();const S=PSC.ag*T,t=time;
+  // las nasas de la isla
+  for(let k=0;k<3;k++){const X=(PSC.isla.x0+.6+k*.9)*T+(k===1?60:0),Y=PSC.isla.y*T;ctx.fillStyle='#7a6440';ctx.beginPath();ctx.ellipse(X,Y-9,9,9,0,0,TAU);ctx.fill();ctx.strokeStyle='#4a3a24';ctx.lineWidth=1;for(let j=-2;j<=2;j++){ctx.beginPath();ctx.moveTo(X+j*3.5,Y-17);ctx.lineTo(X+j*4,Y);ctx.stroke()}}
+  // la red
+  if(PSC_RED){const R=PSC_RED;if(R.st==='vuela'){const k=R.t/.6,X=b.bx+((R.x0+R.x1)/2-b.bx)*k,Y=b.by-2.5*T-Math.sin(k*Math.PI)*3*T+(S-b.by+2.5*T)*k,w=(R.x1-R.x0)*(.3+.7*k);
+      ctx.strokeStyle='rgba(220,210,180,.8)';ctx.lineWidth=1;for(let i=0;i<=8;i++){ctx.beginPath();ctx.moveTo(X-w/2+i*w/8,Y-8);ctx.lineTo(X-w/2+i*w/8,Y+8);ctx.stroke()}ctx.beginPath();ctx.moveTo(X-w/2,Y);ctx.lineTo(X+w/2,Y);ctx.stroke()}
+    else{const a=Math.min(1,(([2.4,2.1,1.8][lg18Df()])-R.t)/.4);ctx.strokeStyle=`rgba(225,215,185,${.75*a})`;ctx.lineWidth=1.2;for(let x=R.x0;x<=R.x1;x+=10){ctx.beginPath();ctx.moveTo(x,S-3);ctx.lineTo(x+8,S+3);ctx.moveTo(x+8,S-3);ctx.lineTo(x,S+3);ctx.stroke()}
+      ctx.fillStyle=`rgba(230,200,140,${a})`;for(let x=R.x0;x<=R.x1;x+=26){ctx.beginPath();ctx.arc(x,S-2,2.5,0,TAU);ctx.fill()}}}
+  // los peces del cebo
+  for(const P of PSC_PEZ){if(P.t<0){ctx.fillStyle='rgba(220,240,255,.8)';for(let k=0;k<4;k++){ctx.beginPath();ctx.arc(P.x*T+Math.cos(t*7+k)*8,S-2,2,0,TAU);ctx.fill()}continue}
+    if(P.px==null)continue;ctx.save();ctx.translate(P.px,P.py);ctx.rotate(P.dir*(P.t/.85-.5)*2.2);ctx.scale(P.dir,1);ctx.fillStyle='#6a5a7a';ctx.beginPath();ctx.ellipse(0,0,14,6,0,0,TAU);ctx.fill();ctx.fillStyle='#4a3a5a';ctx.beginPath();ctx.moveTo(-12,0);ctx.lineTo(-20,-6);ctx.lineTo(-20,6);ctx.closePath();ctx.fill();ctx.restore()}
+  // la gran redada
+  if(PSC_GR){const R=PSC_GR;if(R.t<R.av){ctx.fillStyle=`rgba(230,210,160,${.2+.2*Math.sin(t*30)})`;ctx.fillRect(R.d>0?PSC.x0*T:(PSC.x1-1)*T,S-1.35*T,2*T,1.35*T)}
+    else{const hT=1.35*T,cola=70,x1=R.x-R.d*cola;
+      // la cuerda que tira, de la isla a la red
+      ctx.strokeStyle='rgba(200,180,140,.7)';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(b.bx,b.by-2.2*T);ctx.quadraticCurveTo((b.bx+R.x)/2,S-hT-30,R.x,S-hT);ctx.stroke();
+      // el paño de red, combado por el agua
+      ctx.fillStyle='rgba(210,195,160,.14)';ctx.beginPath();ctx.moveTo(R.x,S-hT);ctx.quadraticCurveTo((R.x+x1)/2,S-hT+10,x1,S-hT+14);ctx.lineTo(x1,S+4);ctx.lineTo(R.x,S+4);ctx.closePath();ctx.fill();
+      ctx.strokeStyle='rgba(230,215,180,.55)';ctx.lineWidth=1;for(let k=0;k<=7;k++){const xx=R.x-R.d*k*cola/7;ctx.beginPath();ctx.moveTo(xx,S-hT+k*2);ctx.lineTo(xx,S+4);ctx.stroke()}
+      for(let j=0;j<=5;j++){const yy=S-hT+j*hT/5;ctx.beginPath();ctx.moveTo(R.x,yy);ctx.lineTo(x1,yy+(1-j/5)*14);ctx.stroke()}
+      ctx.strokeStyle='rgba(240,225,190,.95)';ctx.lineWidth=2.5;ctx.beginPath();ctx.moveTo(R.x,S+4);ctx.lineTo(R.x,S-hT);ctx.stroke();
+      ctx.fillStyle='#e8a040';for(let j=0;j<4;j++){ctx.beginPath();ctx.arc(R.x-R.d*j*cola/3,S-hT+j*4.5,3.5,0,TAU);ctx.fill()}
+      if(Math.random()<.6)parts.push({x:R.x,y:S,vx:R.d*rnd(40,120),vy:-rnd(40,140),life:.4,max:.4,col:'#cfe6ff',s:rnd(1.5,3),g:400})}}
+  // el sedal y el anzuelo
+  const tip={x:b.bx+b.face*(b.st==='tira'?1.6:1.1)*T,y:b.by-(b.st==='tira'?2.2:3)*T};
+  if(PSC_A){const A=PSC_A;ctx.strokeStyle='rgba(230,230,220,.75)';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(tip.x,tip.y);const mx=(tip.x+A.x)/2,my=Math.max(tip.y,A.y)+(A.st==='tocon'?-10:30);ctx.quadraticCurveTo(mx,my,A.x,A.y);ctx.stroke();
+    ctx.strokeStyle='#c8ccd4';ctx.lineWidth=2;ctx.beginPath();ctx.arc(A.x,A.y+4,5,Math.PI*.1,Math.PI*1.2);ctx.stroke();ctx.fillStyle='#e04030';ctx.beginPath();ctx.arc(A.x,A.y-6,3,0,TAU);ctx.fill()}
+  // ella
+  const X=b.bx,Y=b.by,muerto=b.st==='muere';ctx.save();ctx.translate(X,Y);if(muerto)ctx.globalAlpha=Math.max(0,1-b.muerto*.25);if(b.fl>0)ctx.filter='brightness(1.7)';ctx.scale(b.face*1.2,1.2);
+  const tir=b.st==='tira',arma=b.st==='arma',pat=b.st==='patada';ctx.rotate(tir?-.22:0);
+  // botas de agua, pantalón, chaleco de bolsillos, cuerpo recio de cera
+  ctx.fillStyle='#2a3a30';ctx.fillRect(-10,-16,8,16);if(pat&&b.k>.15){ctx.save();ctx.translate(6,-14);ctx.rotate(-1.1);ctx.fillRect(-4,0,8,16);ctx.restore()}else ctx.fillRect(2,-16,8,16);
+  ctx.fillStyle='#d8ccb4';ctx.beginPath();ctx.moveTo(-15,-14);ctx.lineTo(-13,-54);ctx.quadraticCurveTo(0,-62,13,-54);ctx.lineTo(15,-14);ctx.closePath();ctx.fill();
+  ctx.fillStyle='#4a5a3a';ctx.beginPath();ctx.moveTo(-14,-20);ctx.lineTo(-12,-52);ctx.lineTo(12,-52);ctx.lineTo(14,-20);ctx.closePath();ctx.fill();ctx.fillStyle='#3a4a2a';for(const[a,c]of[[-9,-40],[3,-40],[-9,-30],[3,-30]])ctx.fillRect(a,c,6,6);
+  ctx.fillStyle='#d8ccb4';ctx.fillRect(-3,-54,6,34);
+  // la caña
+  ctx.save();ctx.translate(8,-40);const ang=arma?-2.2+b.k*1.2:tir?-.55:b.st==='recoge'?-.9:-1.1;ctx.rotate(ang);ctx.strokeStyle='#8a6a3a';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(0,0);
+  if(tir)ctx.quadraticCurveTo(30,-18,52,6);else ctx.lineTo(58,0);ctx.stroke();ctx.fillStyle='#5a4a3a';ctx.beginPath();ctx.arc(6,3,4,0,TAU);ctx.fill();ctx.restore();
+  ctx.strokeStyle='#d8ccb4';ctx.lineWidth=5;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(6,-50);ctx.lineTo(10,-40);ctx.moveTo(-6,-50);ctx.lineTo(b.st==='cebo'?-16:6,b.st==='cebo'?-62+b.k*30:-38);ctx.stroke();
+  // cabeza con sombrero de ala ancha
+  ctx.fillStyle='#e4dac6';ctx.beginPath();ctx.ellipse(0,-62,9,8,0,0,TAU);ctx.fill();ctx.fillStyle='#1a1410';ctx.fillRect(2,-63,2.5,2);ctx.fillRect(-4,-63,2.5,2);ctx.strokeStyle='#8a7a6a';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(-4,-57);ctx.lineTo(4,-57);ctx.stroke();
+  ctx.fillStyle='#6a5a3a';ctx.beginPath();ctx.ellipse(0,-68,20,4,0,0,TAU);ctx.fill();ctx.beginPath();ctx.moveTo(-10,-68);ctx.quadraticCurveTo(0,-82,10,-68);ctx.closePath();ctx.fill();ctx.fillStyle='#c04030';ctx.fillRect(-10,-71,20,2);
+  // mecha y llama, por debajo del ala
+  ctx.strokeStyle='#2a1a10';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(0,-78);ctx.lineTo(0,-82);ctx.stroke();ctx.globalCompositeOperation='lighter';glow(0,-88,11,'#ffc080',.28);ctx.globalCompositeOperation='source-over';
+  ctx.fillStyle='#ffd48a';ctx.beginPath();ctx.ellipse(0,-88,3,5+Math.sin(t*12),0,0,TAU);ctx.fill();ctx.restore();
+  if(tir){ctx.fillStyle='rgba(255,220,160,.85)';ctx.font='bold 14px sans-serif';ctx.textAlign='center';ctx.fillText('!',X,Y-3.3*T)}
+  ctx.restore()}
+alaCamara('k_tea_18#3',function(){if(!(boss&&boss.alive&&boss.kind==='pescadora'))return;
+  cam.x=Math.max((PSC.x0-1)*T,Math.min((PSC.x1+2)*T-VW,(p.x+p.w/2+boss.bx)/2-VW/2));cam.y=(PSC.ag+4)*T-VH});
 /* ---------- Historia de Tea · Capítulo III: La Turbera ----------
    Desde la Casa de Turba, una raíz vieja se hunde en la tierra; Tea baja agarrada a ella hasta la Turbera: los cortes de
    donde la Raíz sacaba la turba que secaba y mandaba a los hornos de la Ceniza. Por aquí pasaban los carros de turba

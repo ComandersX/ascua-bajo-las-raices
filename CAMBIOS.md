@@ -26,13 +26,14 @@ Cambios que ya se pueden probar en la web y que entrarán en la próxima versió
 **Añadido (historia de Tea, capítulo XIX: La Gruta del Rayo)**
 - Se baja por el pozo de la isla del Lago Grande al acabar el capítulo XVIII de Tea. Abajo hay una gruta de cuarzo donde todavía entra un rayo de la luz del día.
 - Mecánica propia, el rayo: baja recto por una grieta y sigue recto hasta chocar con la roca. Los espejos lo tuercen, y un golpe de aguja les da la vuelta (los de marco de piedra no se mueven). Las flores de cuarzo se abren y se pisan cuando el rayo les pasa por encima, y los ojos de cuarzo abren puertas cuando les llega. Tea tapa el rayo con el cuerpo: encima de una flor no te puedes quedar quieta, y si la luz te da por la espalda, te apagas el camino de delante.
-- Cuatro zonas, cada una con su música: La Boca del Rayo, El Puente de las Flores, La Puerta de Cuarzo y La Cámara de la Espejera.
+- Cuatro zonas, cada una con su música: La Boca del Rayo, El Puente de las Flores, La Puerta de Cuarzo y La Cámara de la Lucera.
 - Esquirla, la tallista, tiene su misión: las tres cuentas de vidrio del collar de la madre de Tea.
-- La Espejera de la Cámara, jefa nueva, va vestida de placas de espejo y guarda el rayo con un espejo de mano. Mientras lo lleva alzado, la aguja rebota y, si el rayo le da, lo junta y te lo devuelve en un destello. Cuando lo baja para hacer caer esquirlas del techo o después del barrido de luz por el suelo, si le llega el rayo se deslumbra y entonces sí le entra la aguja. Si Tea se queda en medio, tapa el rayo. Al final, «El caleidoscopio»: el espejo del centro se da la vuelta solo.
+- La Lucera de la Cámara, jefa nueva, va vestida de placas de espejo y guarda el rayo con un espejo de mano. Mientras lo lleva alzado, la aguja rebota y, si el rayo le da, lo junta y te lo devuelve en un destello. Cuando lo baja para hacer caer esquirlas del techo o después del barrido de luz por el suelo, si le llega el rayo se deslumbra y entonces sí le entra la aguja. Si Tea se queda en medio, tapa el rayo. Al final, «El caleidoscopio»: el espejo del centro se da la vuelta solo.
 - Al vencerla, un montacargas sube de la Cámara a la Boca del Rayo.
 
 **Arreglado**
 - Virola, la tornera, y Zancuda, la del lago, salían sin boca: tenían puesta una boca que el juego no sabe dibujar.
+- La jefa del capítulo XIX de Tea se llamaba igual por dentro que la Espejera del capítulo VIII de Ascua, y una pisaba a la otra: la de Ascua cambiaba de ataques y, si ya la habías vencido, la de Tea salía por vencida. La de Tea se llama ahora la Lucera, y cada una vuelve a ser la suya.
 
 **Añadido (historia de Pavesa, capítulo XVIII: El Taller de las Peonzas)**
 - Se baja por una portezuela del suelo de la Cancha Grande al acabar el capítulo XVII de Pavesa. Debajo hay un taller viejo, con tornos y virutas, donde se hacían los juguetes de la cesta.

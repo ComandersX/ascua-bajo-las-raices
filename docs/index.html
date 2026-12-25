@@ -447,12 +447,17 @@ function reveal(){
       const j=ny*W+nx;if(vis.has(j))continue;vis.add(j);
       if(solid(map[j])){if(!seen[j]){seen[j]=1;mapDirty=true}}else q.push([nx,ny])}}
 }
+/* la imagen del mapa: se rehacía entera (más de 600 000 casillas) varias veces por segundo mientras exploras, y cada vez
+   daba un tirón. Da el mismo resultado mirando sólo lo ya visto. */
+let mapaAireN=null,mapaAireDe=null,mapaAireT=0;
+function mapaAire(){if(mapaAireN==null||mapaAireDe!==map||++mapaAireT>=60){mapaAireT=0;mapaAireDe=map;mapaAireN=0;for(let y=0,i=0;y<H;y++)for(let x=0;x<W;x++,i++)if(!solid(map[i])&&zoneAt(x,y))mapaAireN++}return mapaAireN}
 function buildMapImage(){
-  mapCv=mapCv||document.createElement('canvas');mapCv.width=W;mapCv.height=H;const mc=mapCv.getContext('2d'),img=mc.createImageData(W,H),d=img.data;
-  const zb={};let air=0,airSeen=0,bx0=W,by0=H,bx1=0,by1=0;
-  for(let y=0;y<H;y++)for(let x=0;x<W;x++){const i=y*W+x,t=map[i],z=zoneAt(x,y);
-    if(z&&!solid(t)){air++;if(seen[i])airSeen++}
-    if(!seen[i])continue;bx0=Math.min(bx0,x);by0=Math.min(by0,y);bx1=Math.max(bx1,x);by1=Math.max(by1,y);
+  mapCv=mapCv||document.createElement('canvas');mapCv.width=W;mapCv.height=H;const mc=mapCv.getContext('2d');
+  // el aire del mapa entero se cuenta sólo al tallarlo; y se pinta sólo el recuadro de lo ya visto
+  let sx0=W,sy0=H,sx1=-1,sy1=-1;for(let y=0,i=0;y<H;y++)for(let x=0;x<W;x++,i++)if(seen[i]){if(x<sx0)sx0=x;if(x>sx1)sx1=x;if(y<sy0)sy0=y;sy1=y}
+  const IW=Math.max(1,sx1-sx0+1),IH=Math.max(1,sy1-sy0+1),img=mc.createImageData(IW,IH),d=img.data;
+  const zb={};let air=mapaAire(),airSeen=0,bx0=W,by0=H,bx1=0,by1=0;
+  for(let y=sy0;y<=sy1;y++)for(let x=sx0;x<=sx1;x++){const i=y*W+x;if(!seen[i])continue;const t=map[i],z=zoneAt(x,y);if(z&&!solid(t))airSeen++;bx0=Math.min(bx0,x);by0=Math.min(by0,y);bx1=Math.max(bx1,x);by1=Math.max(by1,y);
     let c=null;
     if(solid(t)){const edge=[[1,0],[-1,0],[0,1],[0,-1]].some(([dx,dy])=>{const j=(y+dy)*W+x+dx;return x+dx>=0&&x+dx<W&&y+dy>=0&&y+dy<H&&seen[j]&&!solid(map[j])});
       if(edge)c=t===5?[255,200,110,255]:[226,210,182,235]}
@@ -460,8 +465,8 @@ function buildMapImage(){
     else if(t===3)c=[170,150,120,235];
     else{const k=z?z[5]:'umbral',f=PR[k].fog,m=PR[k].mid;c=[(f[0]*.32+m[0]*.68)|0,(f[1]*.32+m[1]*.68)|0,(f[2]*.32+m[2]*.68)|0,215];
       if(z){const b=zb[z[0]]||(zb[z[0]]={x0:x,y0:y,x1:x,y1:y,n:0,k});b.x0=Math.min(b.x0,x);b.y0=Math.min(b.y0,y);b.x1=Math.max(b.x1,x);b.y1=Math.max(b.y1,y);b.n++}}
-    if(c){const o=i*4;d[o]=c[0];d[o+1]=c[1];d[o+2]=c[2];d[o+3]=c[3]}}
-  mc.putImageData(img,0,0);
+    if(c){const o=((y-sy0)*IW+x-sx0)*4;d[o]=c[0];d[o+1]=c[1];d[o+2]=c[2];d[o+3]=c[3]}}
+  if(sx1>=0)mc.putImageData(img,sx0,sy0);
   if(bx0>bx1){bx0=0;by0=30;bx1=42;by1=59}
   mapInfo={zb,pct:Math.round(airSeen/air*100),bx0,by0,bx1,by1};mapDirty=false;
 }
@@ -3760,10 +3765,13 @@ function enemigoAjustar(e,a){
       if(SUELO_T[t]?pisable(nx,ty):libre(nx,ty)){const dx=(nx-nt)*T;e.x+=dx;if(e.hx!=null)e.hx+=dx;ok=true}}
     if(!ok){e.dead=true;e._dm=1;e.lejos=1}break}}
 }
+const ZS_F=8*T;let zsFr=null,zsN=0,zsT=0;
 function zonaSegura(dt){
   if(typeof redInv==='function'&&redInv())return;
-  for(const e of enemies){if(e.dead)continue;const cx=e.x+e.w/2,cy=e.y+e.h/2;
-    for(const L of LANT){const dx=cx-L.x;if(Math.abs(dx)<6*T&&Math.abs(cy-L.y)<3.5*T){const s=Math.sign(dx)||1,nx=e.x+s*140*dt,tx=Math.floor((nx+(s>0?e.w:0))/T),tyy=Math.floor(cy/T);
+  // los faroles, repartidos por franjas de altura (se rehace cada segundo: hay cientos de faroles y de criaturas)
+  if(!zsFr||zsN!==LANT.length||(zsT-=dt)<=0){zsT=1;zsN=LANT.length;zsFr=new Map();for(const L of LANT)for(let k=Math.floor((L.y-3.5*T)/ZS_F);k<=Math.floor((L.y+3.5*T)/ZS_F);k++){let q=zsFr.get(k);if(!q)zsFr.set(k,q=[]);q.push(L)}}
+  for(const e of enemies){if(e.dead)continue;const cx=e.x+e.w/2,cy=e.y+e.h/2,cerca=zsFr.get(Math.floor(cy/ZS_F));if(!cerca)continue;
+    for(const L of cerca){const dx=cx-L.x;if(Math.abs(dx)<6*T&&Math.abs(cy-L.y)<3.5*T){const s=Math.sign(dx)||1,nx=e.x+s*140*dt,tx=Math.floor((nx+(s>0?e.w:0))/T),tyy=Math.floor(cy/T);
       if(libre(tx,tyy))e.x=nx;if(e.dir!=null)e.dir=s;if(e.vx)e.vx=Math.abs(e.vx)*s;if(e.hx!=null)e.hx+=s*140*dt;break}}}
 }
 function drawRangos(){
@@ -3889,7 +3897,7 @@ function drawAmbiente(){
 function hudEstado(){
   const yo=yoJ(),e=estadoJ(yo),x=110+yo.maxHp*30+4;let y=56;ctx.textAlign='left';
   if(e){const E=ESTADOS[e];ctx.font='bold 14px "Alegreya Sans",sans-serif';ctx.fillStyle=E.col;ctx.fillText(E.n,x,y);const w=ctx.measureText(E.n).width;
-    ctx.font='13px "Alegreya Sans",sans-serif';ctx.fillStyle='rgba(225,215,200,.75)';ctx.fillText('· '+E.d,x+w+6,y);y+=18}
+    ctx.font='13px "Alegreya Sans",sans-serif';ctx.fillStyle='rgba(225,215,200,.75)';if(!(chapter&&chapter.ov&&chapter.t<6.5))ctx.fillText('· '+E.d,x+w+6,y);y+=18}
   if(yo.sang>0){ctx.font='bold 14px "Alegreya Sans",sans-serif';ctx.fillStyle='#ff5a3a';ctx.fillText(`Desangrándote · cúrate (${Math.ceil(yo.sang)})`,x,y)}
   if(boss&&boss.alive&&boss.bleed>0){ctx.font='14px "Alegreya Sans",sans-serif';ctx.textAlign='left';ctx.fillStyle=hexA(ambJ.col,.9);ctx.fillText('Se desangra',VW/2+246,VH-22)}
   hudAnim();drawMinimapa();
@@ -6309,7 +6317,7 @@ const CDN_BASE=[
    if(t>=.5&&t<.92)cdnBola(sx,CDN_G-24,5,'#ff9a3a');if(cdnEn(t,.4,.6)){P.f=1;cdnPop(x,CDN_G-70,'f','¡ahora!')}cdnLlama(x,CDN_G,{atk:P.f});return P}},
  {id:'hab',sec:'poder',n:()=>'Habilidad: '+cdnHab().n,k:['g'],dur:3,tiene:()=>typeof HB==='object',
   como:()=>'Pulsa {g}. '+(cdnHab().d||'')+'.',cuando:'Cuando tengas brillo de sobra y varias criaturas cerca.',
-  mas:()=>chId==='pavesa'?['Salta sola de una criatura a otra, hasta cuatro','No hace falta apuntar']:chId==='tea'?['Golpea a los dos lados a la vez','Deshace los proyectiles que pilla']:['Atraviesa todo lo que pilla','Llega lejos en línea recta'],
+  mas:()=>chId==='pavesa'?['Salta sola de una criatura a otra, hasta cuatro','No hace falta apuntar']:chId==='tea'?['Golpea a los dos lados a la vez','Deshace los proyectiles que pilla']:chId==='comander'?['Al reventar alcanza a todas las que estén cerca','Las deja tontas un momento']:['Atraviesa todo lo que pilla','Llega lejos en línea recta'],
   menos:['Gasta brillo (el de curarte)','Después tiene una espera corta'],
   v(t){cdnFondo();cdnSuelo(0,400);const P={},H=cdnHab(),col=H.col||'#ffb45a',ch=chId;let x=ch==='tea'?200:90,y=CDN_G;cdnHud(4,4,t<.4?.8:.6);
    if(cdnEn(t,.3,.5)){P.g=1;cdnPop(x,CDN_G-70,'g','¡ahora!')}
@@ -6317,12 +6325,16 @@ const CDN_BASE=[
      for(const[bx,s]of[[120,-1],[285,1]]){const empuje=t>=.6+Math.abs(bx-x)/150*.7?Math.min(30,(t-.6)*60):0;cdnBicho(bx+s*empuje,CDN_G,-s,{g:empuje>0&&empuje<10})}}
    else if(ch==='pavesa'){const B=[180,250,320];B.forEach((bx,i)=>cdnBicho(bx,CDN_G,-1,{g:cdnEn(t,.5+i*.25,.6+i*.25)}));
      if(t>=.4&&t<1.3){const i=Math.min(2,Math.floor((t-.4)/.25)),u=((t-.4)%.25)/.25,ax=i===0?x+10:B[i-1],bx=B[i];cdnBola(ax+(bx-ax)*u,CDN_G-20-cdnArco(u,0,1,50),4,col)}}
+   else if(ch==='comander'){const pum=1.35,gol=cdnEn(t,pum,pum+.2);for(const bx of[235,300])cdnBicho(bx,CDN_G,-1,{g:gol});
+     // el petardo: sale en arco, bota una vez y revienta entre las dos
+     if(t>=.4&&t<pum){const a=(t-.4)/.6,bt=t<1,u=bt?a:(t-1)/.35,bx=bt?100+110*u:210+58*u,by=CDN_G-6-cdnArco(u,0,1,bt?62:26);cdnBola(bx,by,5,col);if(Math.floor(t*30)%2)cdnBola(bx+3,by-7,2,'#ffe27a')}
+     if(t>=pum){cdnPuf(268,CDN_G-14,(t-pum)/.5,'#ffd0e0');cdnAro(268,CDN_G-14,cdnSg(t,pum,pum+.5),col,70)}}
    else{for(const bx of[220,290])cdnBicho(bx,CDN_G,-1,{g:t>=.4&&Math.abs(100+(t-.4)*600-bx)<24});
      if(t>=.4&&t<1.1){const mx=100+(t-.4)*600;ctx.save();ctx.globalCompositeOperation='lighter';ctx.strokeStyle=col;ctx.lineWidth=6;ctx.beginPath();ctx.arc(mx,CDN_G-24,20,-1.2,1.2);ctx.stroke();glow(mx,CDN_G-24,30,col,.5);ctx.restore()}}
    cdnLlama(x,y,{atk:P.g,air:y<CDN_G});return P}},
  {id:'def',sec:'poder',n:()=>'Definitiva: '+cdnDef().n,k:['a','k','u'],dur:4.4,tiene:()=>typeof HZ==='object',
-  como:'Acierta golpes para llenar la energía (la barra de abajo). Llena, pulsa {k}. Con {u} {d} o el ratón la apuntas.',cuando:()=>chId==='pavesa'?'En un combate largo o rodeada: cura y envenena a toda la zona.':chId==='tea'?'Cuando te va a caer de todo a la vez.':'Contra un guardián, para un golpe enorme.',
-  mas:()=>chId==='pavesa'?['Cura a las llamas cercanas mientras dura','Frena y envenena a toda la zona: el veneno muerde más cada segundo']:chId==='tea'?['Dentro de la cúpula nadie recibe daño','Al levantarse empuja y hace daño']:['Muchísimo daño y deja lento al que pilla','Contra un guardián puede ser crítico (×2,2)'],
+  como:'Acierta golpes para llenar la energía (la barra de abajo). Llena, pulsa {k}. Con {u} {d} o el ratón la apuntas.',cuando:()=>chId==='pavesa'?'En un combate largo o rodeada: cura y envenena a toda la zona.':chId==='tea'?'Cuando te va a caer de todo a la vez.':chId==='comander'?'Con varias criaturas juntas, o para marcar a un guardián antes de pegarle.':'Contra un guardián, para un golpe enorme.',
+  mas:()=>chId==='pavesa'?['Cura a las llamas cercanas mientras dura','Frena y envenena a toda la zona: el veneno muerde más cada segundo']:chId==='tea'?['Dentro de la cúpula nadie recibe daño','Al levantarse empuja y hace daño']:chId==='comander'?['Toca hasta seis criaturas, y mientras corre no le pasa nada','A las que toca, luego les duele más todo']:['Muchísimo daño y deja lento al que pilla','Contra un guardián puede ser crítico (×2,2)'],
   menos:['Se carga despacio: hay que luchar bien','Si fallas los golpes, no se llena'],
   v(t){cdnFondo('#18121e');cdnSuelo(0,400);const P={},D=cdnDef(),col=D.col||'#ffb45a',x=150,H=[.2,.5,.8,1.1],u=Math.min(1,.6+H.filter(h=>t>=h).length*.1),lanza=t>=2;
    cdnHud(chId==='pavesa'&&t>=2.6?4:3,4,.5,{ult:lanza?Math.max(0,1-cdnSg(t,2,2.3)):u});
@@ -6332,6 +6344,11 @@ const CDN_BASE=[
      for(let k=0;k<3;k++)cdnAro(tx,ty-30,((t-2+k*.6)%1.8)/1.8,col,90)}}
    else if(chId==='tea'){cdnBicho(200,CDN_G,-1,{g:H.some(h=>cdnEn(t,h,h+.08))});if(lanza){const r=70*cdnEz(cdnSg(t,2,2.3));ctx.save();ctx.globalAlpha=.35;ctx.fillStyle=col;ctx.beginPath();ctx.arc(x,CDN_G,r,Math.PI,0);ctx.fill();ctx.globalAlpha=1;ctx.strokeStyle='#ffe0b0';ctx.lineWidth=2;ctx.stroke();ctx.restore();
      for(const t0 of[2.4,3,3.5]){const v=cdnSg(t,t0,t0+.4);if(v>0&&v<1)cdnBola(390-(390-(x+70))*v,CDN_G-60+v*20,4,'#ff6040');else if(v>=1&&t<t0+.7)cdnPuf(x+70,CDN_G-40,(t-t0-.4)/.3,'#ffd0a0')}}}
+   else if(chId==='comander'){const B=[200,262,324];B.forEach((bx,i)=>cdnBicho(bx,CDN_G,-1,{g:H.some(h=>i===0&&cdnEn(t,h,h+.08))||cdnEn(t,2.1+i*.22,2.2+i*.22)}));
+     // corre de una a otra y las deja marcadas
+     if(lanza){const i=Math.min(2,Math.floor((t-2)/.22)),u=Math.min(1,((t-2)-i*.22)/.18),ax=i?B[i-1]:x,fin=t>=2.66;
+       if(!fin){const bx=ax+(B[i]-ax)*u;ctx.save();ctx.globalCompositeOperation='lighter';ctx.strokeStyle=col;ctx.lineWidth=7;ctx.beginPath();ctx.moveTo(ax,CDN_G-22);ctx.lineTo(bx,CDN_G-22);ctx.stroke();glow(bx,CDN_G-22,26,col,.6);ctx.restore()}
+       B.forEach((bx,k)=>{if(t>=2.18+k*.22)cdnAro(bx,CDN_G-18,.25+.1*Math.sin(t*8+k),col,70)});if(t>=2.8&&t<3.8)cdnTxt('¡Tú la llevas!',262,CDN_G-90,15,col)}}
    else{ctx.fillStyle='#120c12';ctx.beginPath();ctx.ellipse(330,CDN_G-46,36,50,0,0,TAU);ctx.fill();cdnBicho(200,CDN_G,-1,{g:H.some(h=>cdnEn(t,h,h+.08))});
      if(lanza&&t<2.5){const v=cdnSg(t,2,2.25);ctx.save();ctx.globalCompositeOperation='lighter';ctx.strokeStyle=col;ctx.lineWidth=8*(1-cdnSg(t,2.25,2.5))+1;ctx.beginPath();ctx.moveTo(x+10,CDN_G-30);ctx.lineTo(x+10+(330-x-10)*v,CDN_G-30-16*v);ctx.stroke();ctx.restore()}
      cdnAro(330,CDN_G-46,cdnSg(t,2.25,2.9),col,80);cdnAro(330,CDN_G-46,cdnSg(t,2.35,3.1),'#fff0ff',50);if(t>=2.3&&t<3.2)cdnTxt('¡Crítico!',330,CDN_G-110,16,'#d8c0ff')}
@@ -8383,7 +8400,7 @@ const hiloCompleto=ch=>{const m=hilosMarcas()[ch];return!!m&&m.hilo===hiloId(ch)
 const hilosTodos=()=>CHARS.filter(c=>!c.dlc).every(c=>hiloCompleto(c.id));
 function hiloMarcar(ch){const M=hilosMarcas();M[ch]={hilo:hiloId(ch),t:Date.now()};try{localStorage.setItem(HILO_KEY,JSON.stringify(M))}catch(e){motorFallo(e)}}
 // la partida nueva: cada llama despierta en su sitio
-{const f0=newGame;newGame=function(){hiloCh=chId;hiloViejo=false;const r=f0.apply(this,arguments);const H=hiloDe();
+{const f0=newGame;newGame=function(){if(!hilosListo&&hilosCargado)hilosInstalar();hiloCh=chId;hiloViejo=false;const r=f0.apply(this,arguments);const H=hiloDe();
   if(H&&H.inicio&&LANT[H.inicio.farol]){curL=H.inicio.farol;const L=LANT[curL];cp={x:L.x,y:L.y};placePlayer();cam.x=p.x-VW/2;cam.y=p.y-VH/2;clampCam()}
   hiloAviso=hiloCompleto(hiloCh);return r}}
 /* el farol de la partida se guarda también por su sitio: los faroles se cuentan en el orden en que se cargan las regiones,
@@ -8392,7 +8409,9 @@ function hiloMarcar(ch){const M=hilosMarcas();M[ch]={hilo:hiloId(ch),t:Date.now(
   try{const k=slotKey(slot),d=JSON.parse(localStorage.getItem(k)||'null'),L=LANT[curL];if(d){if(L)d.curLxy=[L.x,L.y];d.hiloP=hiloViejo?'comun':hiloId();localStorage.setItem(k,JSON.stringify(d))}}catch(e){motorFallo(e)}return r}}
 {const f0=loadGame;loadGame=function(){const r=f0.apply(this,arguments);
   try{const d=r&&readSave(),xy=d&&d.curLxy,L=LANT[curL];
-    if(xy&&!(L&&L.x===xy[0]&&L.y===xy[1])){const j=LANT.findIndex(q=>q.x===xy[0]&&q.y===xy[1]);
+    if(xy&&!(L&&L.x===xy[0]&&L.y===xy[1])){let j=LANT.findIndex(q=>q.x===xy[0]&&q.y===xy[1]);
+      // partida guardada cuando ese farol estaba metido en el suelo o en el aire (ver asentar): el que haya quedado más cerca
+      if(j<0){let m=1e9;LANT.forEach((q,i)=>{const dx=Math.abs(q.x-xy[0]),dy=Math.abs(q.y-xy[1]);if(dx<=7*T&&dy<=16*T&&dx+dy<m){m=dx+dy;j=i}})}
       if(j>=0){curL=j;cp={x:LANT[j].x,y:LANT[j].y};placePlayer();cam.x=p.x-VW/2;cam.y=p.y-VH/2;clampCam();
         const z=zoneAt((p.x+p.w/2)/T,(p.y+p.h/2)/T);if(z){zone=z[0];zoneKey=z[5];zoneT=3.2;const t=PR[zoneKey];for(const c in cur)cur[c]=t[c].slice()}}}
     // ¿partida de antes del hilo de su llama? (sin hiloP, y con su farol fuera de las regiones de ese hilo)
@@ -8405,12 +8424,34 @@ function hiloMarcar(ch){const M=hilosMarcas();M[ch]={hilo:hiloId(ch),t:Date.now(
   startStory(H.prologo.slice(),()=>{state='play';fade=1;saveGame();say(d[0],d[1],4)})}}
 /* lo que tiene que envolver a todo lo demás (la guía y el mapa, que los capítulos de cada parte también envuelven)
    se pone al dar el primer paso, cuando ya se han cargado todas las partes */
+/* todo lo que se apoya en el suelo (faroles, tablas, vecinos y cofres) tiene que estar encima de él. Muchos capítulos daban
+   la fila del suelo en vez de la de encima, y ahí se aparecía hundido en la tierra, sin poder andar. Al construir el mapa,
+   ya con todas las regiones talladas, lo que esté dentro de la roca sube hasta la primera casilla libre (tres como mucho).
+   Y un farol que quede en el aire pasa al suelo de al lado, o baja al que tenga debajo. */
+function asentar(){
+  const pta=new Set();if(typeof CAPS!=='undefined')for(const C of CAPS)for(const P of C.puertas||[]){const[x,y,w,h]=P.r;for(let j=y;j<y+h;j++)for(let i=x;i<x+w;i++)pta.add(j*W+i)}
+  const sube=(tx,ty)=>{if(!solid(get(tx,ty))||pta.has(ty*W+tx))return 0;for(let k=1;k<=3;k++)if(!solid(get(tx,ty-k)))return k;return 0};
+  for(const L of[LANT,TABS])for(const q of L){const k=sube(Math.floor(q.x/T),Math.round(q.y/T)-1);if(k)q.y-=k*T}
+  const pisa=(x,y)=>solidish(get(x,y+1))&&!solid(get(x,y));
+  // un farol sobre pinchos (allí se reaparece) se va al suelo limpio más cercano
+  const pincha=(x,y)=>[-1,0,1].some(d=>get(x+d,y)===2||get(x+d,y+1)===2);
+  for(const q of LANT){const x=Math.floor(q.x/T),y=Math.round(q.y/T)-1;if(get(x,y)!==2&&get(x,y+1)!==2&&get(x-1,y)!==2&&get(x-1,y+1)!==2)continue;
+    let m=null,md=1e9;for(let dy=-4;dy<=4;dy++)for(let dx=-7;dx<=7;dx++){const X=x+dx,Y=y+dy,d=Math.abs(dx)+Math.abs(dy)*1.5;
+      if(d<md&&pisa(X,Y)&&pisa(X-1,Y)&&!solid(get(X,Y-1))&&!pincha(X-1,Y)&&!pincha(X,Y)&&!pta.has((Y+1)*W+X)){m=[dx,dy];md=d}}
+    if(m){q.x+=m[0]*T;q.y+=m[1]*T}}
+  for(const q of LANT){const x=Math.floor(q.x/T),y=Math.round(q.y/T)-1;if(solid(get(x,y))||solidish(get(x,y+1)))continue;
+    const d=[1,-1,2,-2,3,-3,4,-4,5,-5].find(d=>pisa(x+d,y)&&!pta.has((y+1)*W+x+d));if(d){q.x+=d*T;continue}
+    for(let k=1;k<=16;k++){const c=get(x,y+k);if(solid(c)||c===2)break;if(pisa(x,y+k)){q.y+=k*T;break}}}
+  for(const n of NPCS){if(n.tx==null)continue;const k=sube(n.tx,n.ty);if(k){n.ty-=k;if(n.y!=null)n.y-=k*T}}
+  for(const c of CHESTS){const k=sube(c[0],c[1]);if(k)c[1]-=k}}
+// con el juego ya cargado, se instala antes de la primera partida (antes esperaba al primer paso y esa partida salía sin asentar ni cerrar)
+var hilosCargado=false;setTimeout(()=>{hilosCargado=true},0);
 let hilosListo=false,hiloObjBase=null,hiloCeldas=[];
 function hilosInstalar(){if(hilosListo)return;hilosListo=true;
   hiloObjBase=objective;
   objective=function(){const H=hiloDe();if(H&&H.objetivo)return H.objetivo();return hiloObjBase.apply(this,arguments)};
   // las entradas a las regiones de las otras llamas: roca (y los escondites y pasadizos no la ven)
-  {const f0=buildMap;buildMap=function(){f0.apply(this,arguments);hiloCeldas=[];
+  {const f0=buildMap;buildMap=function(){f0.apply(this,arguments);asentar();hiloCeldas=[];
     for(const c in HILOS){if(c===hiloCh)continue;for(const[x,y,w,h]of HILOS[c].entradas||[])
       for(let j=y;j<y+h;j++)for(let i=x;i<x+w;i++){const n=j*W+i;if(n<0||n>=map.length)continue;hiloCeldas.push(n,map[n]);map[n]=1}}
     if(hiloCeldas.length){chunks.clear();chunkLights.clear()}}}
@@ -9494,15 +9535,20 @@ const jefeMolde={};
 function moldeJefe(k){
   if(jefeMolde[k]!==undefined)return jefeMolde[k];
   const sv={proj,en:enemies.map(e=>e.dead),boss,state,talk,shake,flash,met:met[k],msg,msgQ:msgQ.slice(),gr:typeof jefeGracia!=='undefined'?jefeGracia:0,parts:parts.length},
-    F={snd,sfx,say,startTalk,rect,hurt,burst};
+    F={snd,sfx,say,startTalk,rect,hurt,burst},
+    // las llamas y la cámara se guardan enteras: hay guardianes que al empezar recolocan a quien entra (la Celadora, la
+    // Remolcadora), y en este ensayo eso movía de sitio a la llama al empezar o cargar una partida
+    LL=(typeof jugadores==='function'?jugadores():[p]).filter(Boolean).map(q=>[q,Object.assign({},q)]),CM=Object.assign({},cam);
   snd=sfx=()=>{};say=()=>{};startTalk=()=>{};rect=()=>{};hurt=()=>{};burst=()=>{};jefeSeco=true;let b=null;
   try{startBoss(k);b=boss;
     // los que salen del suelo o bajan del techo: se les deja asomar del todo, para que se vean dormidos
     if(typeof jefeGracia!=='undefined')jefeGracia=0;state='play';
     for(let i=0;i<300&&b&&(b.st==='rise'||b.st==='emerge');i++){updateBoss(1/60);if(typeof jefeGracia!=='undefined')jefeGracia=0}}catch(e){b=b||null}
-  finally{snd=F.snd;sfx=F.sfx;say=F.say;startTalk=F.startTalk;rect=F.rect;hurt=F.hurt;burst=F.burst;jefeSeco=false;flash=sv.flash;if(typeof jefeGracia!=='undefined')jefeGracia=sv.gr;parts.length=Math.min(parts.length,sv.parts);
+  finally{snd=F.snd;sfx=F.sfx;say=F.say;startTalk=F.startTalk;rect=F.rect;hurt=F.hurt;burst=F.burst;jefeSeco=false;for(const[q,c]of LL){for(const k2 in q)if(!(k2 in c))delete q[k2];Object.assign(q,c)}Object.assign(cam,CM);flash=sv.flash;if(typeof jefeGracia!=='undefined')jefeGracia=sv.gr;parts.length=Math.min(parts.length,sv.parts);
     proj=sv.proj;enemies.forEach((e,i)=>e.dead=sv.en[i]);boss=sv.boss;state=sv.state;talk=sv.talk;shake=sv.shake;met[k]=sv.met;msg=sv.msg;msgQ.length=0;msgQ.push(...sv.msgQ)}
   jefeMolde[k]=b?Object.assign({},b,{dormido:1}):null;return jefeMolde[k]}
+// hasta dónde se le despierta con ↑ (un jefe de capítulo puede pedir más: J.alcance)
+const jefeLlega=(k,m)=>Math.max(150,m.w,typeof CAPJ!=='undefined'&&CAPJ[k]&&CAPJ[k].alcance||0);
 const jefeEntraIzq=k=>{const A=ARENA[k];return Math.abs(A.gx-A.x0)<=Math.abs(A.gx-A.x1)};
 const jefeDuerme=k=>!beaten[k]&&!(boss&&boss.alive&&!boss.dormido);
 // el muro de sueño: la línea del guardián, que no se puede cruzar desde el lado por el que se entra
@@ -9525,7 +9571,7 @@ function anilloSi(x,y){if(typeof anillo==='function')try{anillo(x,y,'#fff1c8',22
       if(m){const quien=[[p,hit]];if(typeof coop!=='undefined'&&coop)for(const s of unidas())if(!s.q.down)quien.push([s.q,s.hit]);
         for(const[q,h]of quien){const d=Math.hypot(q.x+q.w/2-(m.x+m.w/2),q.y+q.h/2-(m.y+m.h/2));
           const golpe=q.atk>0&&(()=>{const o=p;p=q;try{return ov(atkBox(),{x:m.x,y:m.y,w:m.w,h:m.h})}finally{p=o}})();
-          if((h.u&&Math.abs(q.x+q.w/2-(m.x+m.w/2))<Math.max(150,m.w))||golpe){if(h.u)delete h.u;despertarJefe(k);break}}}}}
+          if((h.u&&Math.abs(q.x+q.w/2-(m.x+m.w/2))<jefeLlega(k,m))||golpe){if(h.u)delete h.u;despertarJefe(k);break}}}}}
   const r=f0.apply(this,arguments);
   // nadie cruza el muro de sueño de un guardián dormido (salvo quien ya estuviera al otro lado)
   if(state==='play')for(const k in ARENA){if(!jefeDuerme(k))continue;const A=ARENA[k],w=muroSueno(k);if(w==null)continue;const izq=jefeEntraIzq(k);
@@ -11396,7 +11442,7 @@ function tickLogros(){
     if(a.t==null){a.t=4;snd('chime')}
     a.t-=1/60;if(a.t<=0)logrosAvisos.shift()}
 }
-const avisoLibre=()=>(state==='play'||state==='win')&&!msg&&zoneT<=0&&!paused&&!mapOpen&&!talk&&!logrosOpen&&!triOpen&&!optOpen&&!wardOpen&&!cronOpen
+const avisoLibre=()=>(state==='play'||state==='win')&&!msg&&zoneT<=0&&!paused&&!mapOpen&&!talk&&!(typeof cdnOpen!=="undefined"&&cdnOpen)&&!logrosOpen&&!triOpen&&!optOpen&&!wardOpen&&!cronOpen
   &&!(chapter&&chapter.ov)&&!cerem&&!forja&&!(typeof diario!=='undefined'&&diario)&&!(typeof prueba!=='undefined'&&prueba);
 function abrirLogros(){guardarLista();triHechos=leerJ(TRI_KEY,{});const T=pestanasLogros();logrosOpen={y:0,tab:Math.max(0,T.findIndex(t=>t.t===nombreJuego()||PARTES_L.some(P=>P[0]===PARTE_ACTUAL&&P[2]===t.t)))};snd('page')}
 function updateLogros(){
@@ -12904,7 +12950,7 @@ function mmPlano(X0,Y0,NX,NY,r,pad){const cw=NX*r+pad*2,ch=NY*r+pad*2,F=mmFronte
 function mmConstruir(cx,cy){const{r,NX,NY}=MM;MM.X0=Math.round(cx-NX/2);MM.Y0=Math.round(cy-NY/2);MM.cv=mmPlano(MM.X0,MM.Y0,NX,NY,r,r*2);MM.ver=mapaVer;MM.t=0}
 function mmPapel(w,h){if(MM.papel&&MM.papel.width===w&&MM.papel.height===h)return MM.papel;const c=mcLienzo(w,h),x=c.getContext('2d');x.fillStyle='#16110b';x.fillRect(0,0,w,h);
   const d=x.getImageData(0,0,w,h),a=d.data;for(let i=0;i<a.length;i+=4){const n=(mmHash(i>>2,3,5)-.5)*7;a[i]+=n;a[i+1]+=n*.9;a[i+2]+=n*.7}x.putImageData(d,0,0);return MM.papel=c}
-miniTick=function(dt){miniT-=dt;MM.t+=dt;if(miniT<=0){miniT=.5;if(mapDirty&&!MOVIL&&state==='play'&&!mapOpen)buildMapImage()}};
+miniTick=function(dt){miniT-=dt;MM.t+=dt;if(miniT<=0){miniT=.8;if(mapDirty&&!MOVIL&&state==='play'&&!mapOpen)buildMapImage()}};
 drawMinimapa=function(){
   if(MOVIL||state!=='play'||paused||!mapInfo||boss&&boss.alive||talk||mapOpen)return;
   let y=50;if(guideOn()&&typeof objective==='function'){const ob=objective();if(ob){ctx.font='16px "Alegreya Sans",sans-serif';y=50+34+wrapText(ob[0],300).slice(0,3).length*20+10}}
@@ -15537,7 +15583,14 @@ function zonasSeguras(){const Z=[];
     if(u){u.x0=Math.min(u.x0,z.x0);u.x1=Math.max(u.x1,z.x1);u.y0=Math.min(u.y0,z.y0);u.y1=Math.max(u.y1,z.y1)}else M.push({...z})}
   return M}
 // (un bucle sencillo: se llama por cada criatura y cada proyectil en cada fotograma)
-const segDentro=(Z,x,y,w,h,m)=>{m=m||0;for(let i=0;i<Z.length;i++){const z=Z[i];if(x+w>z.x0-m&&x<z.x1+m&&y+h>z.y0&&y<z.y1)return z}return undefined};
+// Los corros se reparten por franjas de altura: son más de 300 y hay más de 500 criaturas, y mirarlos todos con todas
+// se llevaba buena parte del tiempo de cada paso.
+const SEG_FR=12*T;
+function segFranjas(Z){const F=new Map();Z.forEach((z,i)=>{for(let k=Math.floor(z.y0/SEG_FR);k<=Math.floor(z.y1/SEG_FR);k++){let L=F.get(k);if(!L)F.set(k,L=[]);L.push(i)}});Z._fr=F;Z._n=Z.length;return F}
+const segDentro=(Z,x,y,w,h,m)=>{m=m||0;const F=Z._n===Z.length?Z._fr:segFranjas(Z),k1=Math.floor((y+h)/SEG_FR);let r=-1;
+  for(let k=Math.floor(y/SEG_FR);k<=k1;k++){const L=F.get(k);if(!L)continue;
+    for(let j=0;j<L.length;j++){const i=L[j];if(r>=0&&i>=r)break;const z=Z[i];if(x+w>z.x0-m&&x<z.x1+m&&y+h>z.y0&&y<z.y1){r=i;break}}}
+  return r<0?undefined:Z[r]};
 const segActivas=()=>state==='play'&&!(boss&&boss.alive)&&!prueba;
 let segZ=[],segFrame=0;
 function segurasTick(dt){
@@ -15607,6 +15660,22 @@ function repCabe(x,y,yo){let n=0;for(const q of repPuestos){if(q===yo||Math.abs(
       if(dx==null){e.dead=true;e._dm=1;e.lejos=1}
       else{if(dx){e.x+=dx*T;if(e.hx!=null)e.hx+=dx*T}repPuestos.push({x:x+dx,y})}}}catch(er){}
   return e}}
+/* ---------- sonidos que varios capítulos pedían y no existían ----------
+   La puerta, romper algo, recoger algo, el paso de un mecanismo y el soplo: se pedían por su nombre, no estaban en la
+   tabla S y no sonaba nada. */
+Object.assign(S,{
+  // una puerta pesada: el cerrojo, la madera que cede y el golpe al quedar abierta
+  door(){const t=ac.currentTime;tone('square',210,t,.002,.03,.05,A.sfx,null,0,120,900);noiseHit(t+.05,.4,.07,'bandpass',420,2.2,A.sfx,A.sfxRev,.4,180);
+    tone('sawtooth',74,t+.06,.05,.045,.36,A.sfx,A.sfxRev,.3,58,420);tone('sine',62,t+.42,.002,.2,.22,A.sfx,A.sfxRev,.4,38)},
+  // algo que se rompe: el crujido y las esquirlas que caen
+  break(){const t=ac.currentTime;noiseHit(t,.16,.17,'lowpass',2600,.8,A.sfx,A.sfxRev,.3,400);tone('triangle',150,t,.002,.14,.14,A.sfx,null,0,52);
+    [.06,.11,.17].forEach((d,i)=>noiseHit(t+d,.05,.055-i*.012,'bandpass',2100+i*700,3,A.sfx))},
+  // recoger algo: dos notas que suben
+  item(){const t=ac.currentTime;[72,79].forEach((n,i)=>tone('sine',mtof(n),t+i*.07,.003,.06,.45,A.sfx,A.sfxRev,.7));tone('triangle',mtof(91),t+.14,.002,.016,.3,A.sfx,A.sfxRev,.8)},
+  // el paso de un mecanismo
+  tick(){const t=ac.currentTime;noiseHit(t,.025,.06,'bandpass',3200,4,A.sfx);tone('square',1300,t,.001,.012,.03,A.sfx)},
+  // un soplo de aire que pasa
+  whoosh(){const t=ac.currentTime;noiseHit(t,.38,.1,'bandpass',420,1.1,A.sfx,A.sfxRev,.4,2200)}});
 /* ---------- técnicas: combos de varias teclas, con niveles y ramas en la tienda del farol ----------
    Además del golpe de siempre, cada llama puede encadenar técnicas: secuencias cortas de teclas que acaban en el golpe.
      · Tres pabilos (golpe, golpe, golpe): el tercer tajo seguido barre por delante.
@@ -16062,6 +16131,9 @@ function drawEtapaOv(){
   const vv=velo(VW/2-300,20,VW/2+300,170);ctx.save();ctx.globalAlpha=a*vv;
   const g=ctx.createLinearGradient(0,0,0,190);g.addColorStop(0,'rgba(2,3,6,.82)');g.addColorStop(1,'rgba(2,3,6,0)');ctx.fillStyle=g;ctx.fillRect(0,0,VW,190);
   ctx.globalCompositeOperation='lighter';glow(VW/2,70,200,'#ff8a30',.12);ctx.globalCompositeOperation='source-over';
+  // centrado en el hueco que dejan las vidas (con su termómetro y su estado) y el minimapa, sin pisar a ninguno
+  if(!MOVIL){const yo=typeof yoJ==='function'?yoJ():p,e=typeof estadoJ==='function'?estadoJ(yo):0,x0=Math.max(318,e?medir('bold 14px "Alegreya Sans",sans-serif',()=>ctx.measureText(ESTADOS[e].n).width)+136+yo.maxHp*30:0),x1=VW-268,
+      w=medir('40px "IM Fell English SC",serif',()=>ctx.measureText(c.e.t).width),k=Math.min(1,(x1-x0)/Math.max(1,w)),cx=Math.max(x0+w*k/2,Math.min(x1-w*k/2,VW/2));ctx.translate(cx,0);ctx.scale(k,k);ctx.translate(-VW/2,0)}
   centerText(c.e.n.toUpperCase(),34,14,'#e0a868','"Alegreya Sans",sans-serif');
   centerText(c.e.t,74,40,'#f6e8d2',null,'rgba(255,140,40,.6)');
   const ep=medir('18px "Alegreya Sans",sans-serif',()=>wrapText(c.e.ep,MSG_W)).slice(0,2);ep.forEach((l,i)=>centerText(l,108+i*22,18,'#e8dcc8','"Alegreya Sans",sans-serif'));
@@ -39185,7 +39257,7 @@ capitulo({
     aj17esc:{pal:{skyT:'#0e1c26',skyB:'#030709',far:'#0c1a24',mid:'#08121a',near:'#050c12',fog:'#bce0f4',ray:'#e8f6ff',dark:'#010203',moss:'#80bce0',rim:'#2a4a62',acc:'#b8e4ff'},
       musica:{root:46,sc:'phr',bpm:136,ch:[[0,2,4],[1,3,5],[4,6,8],[0,2,4]],mel:'saw',den:.21,bass:'ost',pad:.05,choir:.1},base:'bronce',fam:'cera'}},
   puertas:[[210,2230],[220,2230],[230,2230],[164,2252],[200,2252],[204,2252],[157,2264],[165,2272],[185,2272],[205,2272],[222,2272],[176,2273],[195,2273],[170,2292],[185,2292],[205,2292],[218,2292],[230,2292]].map(([x,y])=>({r:[x,y,0,0],abierta:()=>true})),
-  lant:[[234,2230],[204,2252],[160,2272],[226,2272]],
+  lant:[[234,2230],[204,2252],[160,2272],[224,2271]],
   tabs:[[222,2230,'En una piedra mojada: «Las ruedas de los caños mandan el agua. Un golpe, y cambia».'],
     [203,2252,'Rayado: «El estanque lleva corchos. No te pares encima».'],
     [158,2272,'Una tabla: «Las tres a la vez, y el agua llega al sumidero. Si no, la puerta no abre».']],
@@ -43127,6 +43199,8 @@ function csnEcha(l){const face=l.face||1,up=l.adir==='u',dar=CB.x>=CSN_ARENA.x0-
 // ¿la Cáscara choca con algo al moverse? devuelve hasta dónde puede llegar
 function csnTope(x0,nx){const T0=csnTr(),M=CSN_MED;let lo=T0.x0+M,hi=T0.x1+1-M;
   if(boss&&boss.alive&&boss.kind==='remolcadora'){lo=Math.max(lo,CSN_ARENA.x0+M+.2);hi=Math.min(hi,CSN_ARENA.muelle-M)}
+  // dormida, la Remolcadora cierra el paso igual: antes la barca pasaba por debajo y quien iba encima se caía al agua
+  else if(CB.tr===2&&!beaten.remolcadora&&x0<225)hi=Math.min(hi,225-RMC.med-M-.2);
   // las compuertas bajadas no dejan pasar
   for(const C of CSN_COMP){if(csnCompBaja(C)<.6)continue;if(x0+M<=C.x-.3)hi=Math.min(hi,C.x-.3-M);else if(x0-M>=C.x+1.3)lo=Math.max(lo,C.x+1.3+M)}
   return Math.max(lo,Math.min(hi,nx))}
@@ -43454,16 +43528,16 @@ function rmcEscora(b,lado){const dif=csnDf();b.esc=[3.2,2.8,2.4][dif]*(b.F3?.8:1
   say('¡Embestida!','La Remolcadora se escora: ¡a por la llama de la chimenea!',2.2);
   if(typeof gtip==='function'&&typeof guideOn==='function'&&guideOn())gtip('boss_remolcadora2','Escorada, la chimenea se tumba hacia la Cáscara: golpea la llama de dentro antes de que se enderece.')}
 capJefe('remolcadora',{
-  nombre:'la Remolcadora',voz:{g:'f',e:'mayor'},
+  nombre:'la Remolcadora',alcance:8*T,voz:{g:'f',e:'mayor'},
   arena:{gx:207,gy:2578,gh:12,x0:209,x1:236,y0:2566,y1:2598,name:'La Remolcadora de la Dársena'},
   intro:['(La Dársena es un estanque de piedra, alto como una iglesia. En medio, un remolcador negro echa humo por una chimenea larguísima.)',
     '(La bocina suena dos veces. Una voz ronca, de caldera.) ¿Una nuez? ¿Me han mandado remolcar una nuez?',
     'Aquí no sale nadie. Ni barcas, ni toneles, ni críos con gorra. La Bocana está cerrada. Lo dice la Remolcadora.',
     '(Las paletas de la rueda empiezan a girar.) ¡Toda máquina atrás… y luego toda adelante!'],
   corto:['(La bocina suena.)','¿Otra vez la nuez? ¡A remolque!'],
-  crear(A){RMC_CAR=[];RMC_BOC=[];CB.hp=4;CB.g=null;CB.v=0;
-    // un bocinazo de bienvenida aparta la Cáscara a la boca de la Dársena, con quien vaya encima
-    {const x1=RMC.x0+CSN_MED+.6,L=csnLlamas().filter(l=>l._csB);CB.x=x1;for(const l of L){l.x=x1*T-l.w/2;l.y=csnDeck()*T-l.h;l.vx=l.vy=0}
+  crear(A){if(!jefeSeco){RMC_CAR=[];RMC_BOC=[];CB.hp=4;CB.g=null;CB.v=0;
+    // un bocinazo de bienvenida aparta la Cáscara a la boca de la Dársena, con quien vaya encima (no en el ensayo de los dormidos)
+    const x1=RMC.x0+CSN_MED+.6,L=csnLlamas().filter(l=>l._csB);CB.x=x1;for(const l of L){l.x=x1*T-l.w/2;l.y=csnDeck()*T-l.h;l.vx=l.vy=0}
       for(const l of csnLlamas())if(!l._csB&&l.x/T>RMC.x0+4){l.x=x1*T-l.w/2;l.y=csnDeck()*T-l.h;l.vx=l.vy=0;l._csB=1}}
     return{x:224*T,y:2582*T,w:5*T,h:7*T,bx:225,max:40,face:-1,st:'nada',k:0,cd:2,esc:0,escK:0,escL:0,ult:'',muerto:0,dir:1,humo:0,rueda:0}},
   ia(b,dt){(()=>{const dif=csnDf(),L=csnLlamas(),f2=b.hp<=b.max/2;
@@ -43731,6 +43805,7 @@ function rlDibujar(){
     ctx.fillStyle='#1a1614';ctx.fillRect(0,0,2*T,6);ctx.strokeStyle='#5a504a';ctx.lineWidth=3;
     for(let i=4;i<2*T;i+=8){ctx.beginPath();ctx.moveTo(i,0);ctx.lineTo(i,6);ctx.stroke()}ctx.strokeRect(1,1,2*T-2,5);ctx.restore();
     // la Reja de los Dos Fuegos, en el suelo
+    if(!RL_REJA[L])return;   // sólo Pavesa y Tea tienen aquí su reja
     const[x,y,w]=RL_REJA[L],ab=!!dest.f['rl_reja_'+L];ctx.save();
     if(ab){ctx.globalCompositeOperation='lighter';glow((x+w/2)*T,y*T+10,40,'#ffb050',.25);ctx.globalCompositeOperation='source-over';
       ctx.strokeStyle='#6a4a30';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(x*T,y*T);ctx.lineTo(x*T-10,y*T-18);ctx.stroke();ctx.beginPath();ctx.moveTo((x+w)*T,y*T);ctx.lineTo((x+w)*T+10,y*T-18);ctx.stroke()}

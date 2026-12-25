@@ -19,9 +19,18 @@ Cambios que ya se pueden probar en la web y que entrarán en la próxima versió
 
 > Si tienes la 1.24.0 o una anterior en Windows, el botón Actualizar descarga el instalador completo, porque las voces nuevas sólo viajan en él. Esta versión sale para Windows y la web; la app de Android sigue en la 1.23.0.
 
-**Arreglado (el juego se quedaba parado)**
+**Arreglado (el juego se paraba y se empezaba mal)**
 - Con el sonido puesto, el juego se congelaba al entrar en algunas zonas de los capítulos X y XX de Ascua, VIII y XVII a XX de Pavesa, VII, VIII y XIX de Tea y I de Comandersiño: su música usaba dos escalas que el juego no tenía. Ya suenan todas.
 - Además, si alguna vez falla el sonido, el juego sigue: antes, un error de la música lo paraba entero.
+- Al empezar o cargar una partida, algunas llamas aparecían en otro sitio y con daño: el juego ensaya a los guardianes para poder dibujarlos dormidos, y dos de ellos (la Remolcadora y la Celadora) movían a la llama en ese ensayo. Comandersiño empezaba en el agua, junto a la jefa, y moría a los tres segundos. Ahora despierta en su Cobertizo, con toda la vida.
+- Se aparecía hundido en el suelo, sin poder andar: 69 faroles, 51 tablas y 17 vecinos de los capítulos nuevos estaban metidos en la tierra. Ahora todo se apoya encima del suelo, y las partidas guardadas en esos faroles se cargan bien.
+- Ocho faroles que flotaban en el aire están ahora en el suelo, y el de El Pasillo de las Campanas (Pavesa XVII), que estaba en un foso de pinchos y quitaba vida cada vez que se reaparecía en él, está en suelo limpio. El de Los Saltos (Tea XVII), que quedaba dentro de una compuerta, está delante de ella.
+- La primera partida de cada sesión no cerraba las entradas a las regiones de las otras llamas. Ya las cierra siempre.
+- En La Dársena, la barca pasaba por debajo de la Remolcadora dormida y Comandersiño se caía al agua. Ahora se para delante de ella, y desde ahí se la despierta.
+- El juego va más ligero: cada paso cuesta menos de la mitad, y el mapa ya no da un tirón cada medio segundo mientras se explora.
+- Cinco sonidos que varios capítulos pedían y no sonaban: abrir una puerta, romper algo, recoger algo, el paso de un mecanismo y el soplo de aire.
+- El título del capítulo ya no pisa el termómetro, el estado de la llama ni el minimapa, y el aviso de un logro espera a que se cierre el cuaderno.
+- El cuaderno explica de verdad la habilidad y la definitiva de Comandersiño, con su propio dibujo; antes salían las de Ascua.
 
 **Añadido (Comandersiño, cuarto personaje — DLC)**
 - Comandersiño, una llama nueva: un niño travieso, rápido y bromista que hace las cosas antes de pensarlas. De momento no tiene voz: sus frases salen escritas y lo que suena son sus golpes. Su ropa de serie es la Chaqueta de Remiendos, la Llama de Travesura (rosa chicle) y la Estela de Confeti.

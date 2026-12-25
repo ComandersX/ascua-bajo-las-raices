@@ -2177,11 +2177,15 @@ function drawCritters(){
     ctx.fillStyle='#1c1410';ctx.beginPath();ctx.ellipse(0,-3,4.5,2.6,0,0,TAU);ctx.fill();ctx.beginPath();ctx.arc(4.2,-3,1.6,0,TAU);ctx.fill();ctx.restore();
     const gx=c.x-c.dir*3,gy=c.y-4;emis.push(()=>{ctx.globalCompositeOperation='lighter';glow(gx,gy,7,'#ff8a30',.5+.2*Math.sin(time*5+c.ph));ctx.globalCompositeOperation='source-over'})}
 }
+/* lo que dicen los vecinos al pasar: en renglones cortos y siempre dentro de la pantalla (antes era un renglón muy largo
+   que se cortaba en el borde) */
 function drawBarks(){
   if(paused||mapOpen||cronOpen||optOpen||wardOpen||state!=='play')return;
-  for(const b of barks){const r=b.ref,x=(r.x||0)+b.ox,y=(r.y||0)+b.oy-(4.2-b.life)*3,a=Math.min(1,b.life/.6,(4.2-b.life)*3);
+  for(const b of barks){const r=b.ref,x0=(r.x||0)+b.ox,y0=(r.y||0)+b.oy-(4.2-b.life)*3,a=Math.min(1,b.life/.6,(4.2-b.life)*3);
+    if(x0<cam.x-60||x0>cam.x+VW+60)continue;
     emis.push(()=>{ctx.globalAlpha=a;ctx.font=`italic ${b.warm?14:13}px "Alegreya Sans",sans-serif`;ctx.textAlign='center';
-      ctx.fillStyle='rgba(0,0,0,.55)';ctx.fillText(b.t,x+1,y+1);ctx.fillStyle=b.warm?'#f6e2c0':'rgba(196,206,222,.85)';ctx.fillText(b.t,x,y);ctx.globalAlpha=1})}
+      const L=wrapText(b.t,300),m=Math.max(...L.map(l=>ctx.measureText(l).width))/2+12,x=Math.max(cam.x+m,Math.min(cam.x+VW-m,x0));
+      L.forEach((l,i)=>{const y=y0-(L.length-1-i)*17;ctx.fillStyle='rgba(0,0,0,.55)';ctx.fillText(l,x+1,y+1);ctx.fillStyle=b.warm?'#f6e2c0':'rgba(196,206,222,.85)';ctx.fillText(l,x,y)});ctx.globalAlpha=1})}
 }
 function richLines(text,mw){const sp=ctx.measureText(' ').width,out=[];let line=[],w=0,st=false;
   for(const raw of text.split(' ')){let word=raw,s=st;if(word.startsWith('~')){s=true;word=word.slice(1)}let off=false;const k=word.indexOf('~');if(k>=0){off=true;word=word.slice(0,k)+word.slice(k+1)}
@@ -14027,6 +14031,8 @@ function pjBocadillo(q){const D=pjDice,x=q.x+q.w/2;
     let y=q.y-34;for(const[px,py]of(typeof prompts!=='undefined'?prompts:[]))if(Math.abs(px-x)<w/2+110&&py<q.y+40&&py>q.y-260)y=Math.min(y,py-30);
     // y si está el globo de teclas encima de la cabeza, el bocadillo va por encima de él
     try{if(typeof cdnGloboVisible==='function'&&cdnGloboVisible()&&q===p)y=Math.min(y,cdnGloboY()-54-10)}catch(e){motorFallo(e)}
+    // y por encima de los letreros que saltan de ella («¡Última llama!»)
+    if(typeof anims!=='undefined')for(const A of anims)if(A.k==='txt'&&A.t<A.d&&Math.abs(A.x-x)<w/2+60&&A.y>q.y-90&&A.y<q.y+30)y=Math.min(y,A.y-58);
     const bx=x-w/2,by=y-h-(1-a)*6;
     ctx.fillStyle=D.sombra?'rgba(6,5,14,.72)':'rgba(8,6,4,.6)';ctx.beginPath();ctx.roundRect(bx,by,w,h,8);ctx.moveTo(x-5,by+h);ctx.lineTo(x,by+h+6);ctx.lineTo(x+5,by+h);ctx.fill();
     ctx.strokeStyle=D.sombra?'rgba(150,140,200,.35)':'rgba(255,190,120,.25)';ctx.lineWidth=1;ctx.beginPath();ctx.roundRect(bx,by,w,h,8);ctx.stroke();
@@ -43249,9 +43255,12 @@ function csnPaso(dt){const L=csnLlamas(),dif=csnDf(),sp=csnSpd();CB.t+=dt;CB.bot
   // montarse: la Cáscara se pisa desde arriba y lleva a quien va encima
   const B0={x0:(CB.x-CSN_MED)*T+4,x1:(CB.x+CSN_MED)*T-4,y:csnDeck()*T};
   for(const l of L){if(l.dead)continue;const cx=l.x+l.w/2,fy=l.y+l.h,pf=l._csfy==null||Math.abs(l._csfy-fy)>2*T?fy:l._csfy;l._csfy=fy;
-    let en=false;if(cx>B0.x0-3&&cx<B0.x1+3&&!CB.grua){if(l._csB){en=!(l.vy<-40||Math.abs(fy-B0.y)>16)}else en=!(l.vy<0||pf>B0.y+4||fy<B0.y-2)}
+    let en=false;if(cx>B0.x0-3&&cx<B0.x1+3&&!CB.grua){if(l._csB){en=!(l.vy<-40||Math.abs(fy-B0.y)>16)}else en=!(l.vy<0||pf>B0.y+16||fy<B0.y-2)}   // (también andando desde el muelle: el escalón es de un palmo)
     if(en){let nx=l.x+(l._csB?CB.dx||0:0);if(!libreEn(nx,B0.y-l.h,l.w,l.h))nx=l.x;
       if(!libreEn(nx,B0.y-l.h,l.w,l.h)){l._csB=0;continue}
+      // la borda: andando no se cae nadie al agua; se sale saltando, o andando si hay muelle pegado
+      {const hay=x=>solid(get(Math.floor(x/T),CSN.SUP)),a=(CB.x-CSN_MED)*T,b=(CB.x+CSN_MED)*T,c=nx+l.w/2;
+        if(c<a+8&&!hay(a-.7*T))nx=Math.max(nx,a+8-l.w/2);else if(c>b-8&&!hay(b+.7*T))nx=Math.min(nx,b-8-l.w/2)}
       l.x=nx;l.y=B0.y-l.h;l.vy=0;l.onG=true;l._csB=1;l._csfy=B0.y;if(l.coy!=null)l.coy=Math.max(l.coy||0,.08);
       if(l===p&&!enJefe)csnAviso('cm1_monta','La Cáscara','El canal corre hacia atrás: sola, la barca se va con la corriente. Golpea hacia las argollas del techo para tirar de ella.',6);
       // la cuerda: cada golpe nuevo, de lado o hacia arriba

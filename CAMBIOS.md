@@ -27,6 +27,8 @@ Cambios que ya se pueden probar en la web y que entrarán en la próxima versió
 - Ocho faroles que flotaban en el aire están ahora en el suelo, y el de El Pasillo de las Campanas (Pavesa XVII), que estaba en un foso de pinchos y quitaba vida cada vez que se reaparecía en él, está en suelo limpio. El de Los Saltos (Tea XVII), que quedaba dentro de una compuerta, está delante de ella.
 - La primera partida de cada sesión no cerraba las entradas a las regiones de las otras llamas. Ya las cierra siempre.
 - En La Dársena, la barca pasaba por debajo de la Remolcadora dormida y Comandersiño se caía al agua. Ahora se para delante de ella, y desde ahí se la despierta.
+- Al andar del muelle a la barca, Comandersiño se caía al agua, y si seguía andando se salía por la otra punta. Ahora se sube y se baja andando, y la borda no deja caerse: al agua sólo se va saltando.
+- Lo que dicen los vecinos al pasar ya no se corta en el borde de la pantalla, y el bocadillo de la llama no se pisa con «¡Última llama!».
 - El juego va más ligero: cada paso cuesta menos de la mitad, y el mapa ya no da un tirón cada medio segundo mientras se explora.
 - Cinco sonidos que varios capítulos pedían y no sonaban: abrir una puerta, romper algo, recoger algo, el paso de un mecanismo y el soplo de aire.
 - El título del capítulo ya no pisa el termómetro, el estado de la llama ni el minimapa, y el aviso de un logro espera a que se cierre el cuaderno.

@@ -43284,10 +43284,14 @@ function csnPaso(dt){const L=csnLlamas(),dif=csnDf(),sp=csnSpd();CB.t+=dt;CB.bot
       else if(CB.tr===M.f){if(l===p)say('La grúa','La Cáscara ya está en este tramo.',2)}
       else if(l===p)say('La grúa','Primero hay que traer la Cáscara hasta el muelle.',2.5)}}
   // si nadie va en la Cáscara, quien vuelve a un muelle o al Cobertizo la tiene allí (la grúa o la cuerda de Bita)
-  if(!L.some(l=>l._csB)&&!CB.g&&!enJefe){const q=p,qx=(q.x+q.w/2)/T,qy=(q.y+q.h)/T;if(q.onG&&Math.abs(qy-CSN.SUP)<.3){
+  if(!L.some(l=>l._csB)&&!enJefe){const q=p,qx=(q.x+q.w/2)/T,qy=(q.y+q.h)/T;if(q.onG&&Math.abs(qy-CSN.SUP)<.3){
       let k=-1;if(qx<40)k=0;else for(const M of CSN_MU)if(qx>=M.x0&&qx<=M.x1+1&&dest.f['cm1_g'+M.f])k=M.f;
+      // en el muelle se remienda: tablas enteras y sin ratas (si no, tras apagarte salías con la barca a punto de hundirse)
+      if(k>=0&&CB.tr===k&&CB.hund<=0&&(CB.hp<csnMax()||CSN_RAT.length||CSN_BAR.length)){CB.hp=csnMax();CSN_RAT=[];CSN_BAR=[];CSN_NB=2;CSN_NR=4}
       if(k>=0&&CB.tr!==k){csnPonEn(k,CSN_TR[k].x0+CSN_MED+.5);burst(CB.x*T,CSN.SUP*T,'#a0c8e8',10,120,60)}
-      else if(k===0&&CB.tr===0&&CB.x>CSN_TR[0].x0+CSN_MED+.6&&qx<38&&!CB.g){CB.x=Math.max(CSN_TR[0].x0+CSN_MED+.5,CB.x-dt*3)}}}
+      // si se quedó lejos (te apagaste a medio canal), espera ya en el muelle: antes volvía tan despacio que caías al agua al ir a montarte
+      else if(k>=0&&CB.x>CSN_TR[k].x0+CSN_MED+4){csnPonEn(k,CSN_TR[k].x0+CSN_MED+.5);burst(CB.x*T,CSN.SUP*T,'#a0c8e8',10,120,60)}
+      else if(k===0&&CB.x>CSN_TR[0].x0+CSN_MED+.6&&qx<38){CB.x=Math.max(CSN_TR[0].x0+CSN_MED+.5,CB.x-dt*3)}}}
   CB.hp=Math.min(CB.hp,csnMax())}
 function csnEnAgua(q){const fx=(q.x+q.w/2)/T,fy=(q.y+q.h)/T;if(fx<40||fx>=236)return false;for(const M of CSN_MU)if(fx>=M.x0&&fx<M.x1+1)return false;
   if(fx>=CSN_ARENA.muelle)return false;return fy>CSN.SUP+.3&&fy<=CSN.FON+.05}
@@ -43437,7 +43441,7 @@ capitulo({
     [109,2590,'En la grúa: «Bájate antes de tirar de la palanca. La grúa no sube niños. Ni a los que dicen que no lo son».'],
     [177,2590,'Rayado en el muelle: «A partir de aquí el agua corre de verdad. La Remolcadora no deja salir a nadie de la Dársena».']],
   carteles:[['El Canal →',37,2590],['→ Las Compuertas',110,2590],['→ La Dársena',178,2590]],
-  enem:[['f',64,2583],['f',120,2583],['f',156,2583],['f',190,2582]],
+  enem:[['f',80,2583],['f',120,2583],['f',156,2583],['f',190,2582]],
   vecino:{id:'bita',name:'Bita, la amarradora',tx:31,ty:2590,voz:{g:'f',e:'mayor'},
     spec:{e:'cera',cera:'#d8c4a8',ropa:'#2a4a5a',ropa2:'#1a2e3a',acc:'',ojo:'#1a1a1a',esc:.86},
     bark:['(Hace nudos en una cuerda, los deshace y vuelve a hacerlos.) Ballestrinque. As de guía. Margarita.','Las nueces flotan. Todas. Hasta las vacías. Sobre todo las vacías.','El canal no lleva a ninguna parte. Lleva a la Dársena, que es peor.'],

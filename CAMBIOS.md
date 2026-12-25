@@ -29,6 +29,8 @@ Cambios que ya se pueden probar en la web y que entrarán en la próxima versió
 - En La Dársena, la barca pasaba por debajo de la Remolcadora dormida y Comandersiño se caía al agua. Ahora se para delante de ella, y desde ahí se la despierta.
 - Al andar del muelle a la barca, Comandersiño se caía al agua, y si seguía andando se salía por la otra punta. Ahora se sube y se baja andando, y la borda no deja caerse: al agua sólo se va saltando.
 - Lo que dicen los vecinos al pasar ya no se corta en el borde de la pantalla, y el bocadillo de la llama no se pisa con «¡Última llama!».
+- Si te apagabas a medio canal, la barca se quedaba lejos, con las tablas rotas y las ratas encima: al volver caías al agua o se hundía nada más salir. Ahora te espera en el muelle, entera y sin ratas.
+- El principio del canal enseña primero la barca y las argollas: el primer enemigo está algo más adelante.
 - El juego va más ligero: cada paso cuesta menos de la mitad, y el mapa ya no da un tirón cada medio segundo mientras se explora.
 - Cinco sonidos que varios capítulos pedían y no sonaban: abrir una puerta, romper algo, recoger algo, el paso de un mecanismo y el soplo de aire.
 - El título del capítulo ya no pisa el termómetro, el estado de la llama ni el minimapa, y el aviso de un logro espera a que se cierre el cuaderno.

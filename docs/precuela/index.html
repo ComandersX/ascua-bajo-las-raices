@@ -1507,7 +1507,7 @@ function capaCols(c){
   if(c.d==='fuego'){const f=.5+.5*Math.sin(time*7);return['#ffb040',hslx(14+f*12,85,40+f*8),'#2a0a02','#ffd27a','#6a1a08']}
   return c.d}
 function llamaCols(l){if(l.d==='prisma'){const h=(time*110)%360;return[hslx(h,90,45),hslx((h+40)%360,95,62),hslx((h+80)%360,100,93),hslx(h,90,65)]}return l.d}
-const headR=ch=>ch==='tea'?11.5:ch==='pavesa'?9.6:10.5;
+const headR=ch=>ch==='tea'?11.5:ch==='pavesa'?9.6:ch==='comander'?9.8:10.5;
 /* ---------- el cuerpo de cada llama ----------
    Las tres comparten colores de capa (los aspectos del armario), pero no la figura:
      Ascua, la capa larga con capucha de siempre, rota por abajo, y un broche de brasa al cuello.
@@ -3367,6 +3367,75 @@ function suaveInstalar(){
     for(const f of INTERP_EXTRA)try{const L=f();if(L)for(const q of L)if(q&&typeof q.x==='number'&&!ya.has(q)){ya.add(q);o.push(q)}}catch(e){motorFallo(e,'interpolar')}
     return o}}
 }
+/* ---------- Comandersiño, el cuarto personaje (DLC) ----------
+   Va aquí, al principio de comun/, para que entre en CHARS antes que lo que envuelve a cada llama (inventario,
+   personajes, armas…). Todo lo suyo está en el juego de todos; el código premium (zc_premium.js) sólo deja elegirlo.
+   La figura: un niño pequeño y nervudo, con chaqueta corta de remiendos (bolsillo con un petardo asomando), pantalón
+   corto con un parche en la rodilla, zapatillas de dos colores y una gorra puesta al revés por cuyo botón asoma la
+   llama. Cara descubierta, pecas, una ceja más alta que la otra, sonrisa mellada y un guiño de vez en cuando. */
+// el DLC: la huella del código (el código no está en el juego) y si este dispositivo lo tiene activado
+const PRM={sal:'FKxfKBS0bl6n9PyRFsWcPA==',huella:'0HISfPwoOJ6D8Dx1g8VxDmWIWQwOyGuAbHivSM+YRf8=',vueltas:210000,bytes:32,
+  clave:'ascua-dlc-comandersino',espera:[3,5,8,12]};
+// la activación: guardada con la huella de este momento, para que una huella nueva (otro DLC) no la dé por buena
+function premiumActivo(){try{const v=JSON.parse(localStorage.getItem(PRM.clave)||'null');return!!(v&&v.h===PRM.huella)}catch(e){return false}}
+function prmGuardar(){try{localStorage.setItem(PRM.clave,JSON.stringify({h:PRM.huella,t:Date.now()}))}catch(e){motorFallo(e)}}
+CHARS.push({id:'comander',n:'Comandersiño',d:'Rapidísimo y travieso: el que más corre, pero pega flojo. Actúa antes de pensar.',hp:5,spd:1.18,dmg:.82,dcd:.36,jv:1.04,sx:.86,sy:.86,st:[3,5,1],dlc:1});
+const cmsEs=ch=>ch==='comander';
+// sin el DLC (o fuera de la historia principal, donde está la suya) no se juega con él: se vuelve a Ascua
+// el motor lee la llama guardada antes de que él esté en CHARS: se vuelve a leer aquí (sólo con el DLC y en la principal)
+{const fuera=/\/(precuela|secuela)\//.test(location.pathname);try{if(localStorage.getItem('ascua-pj')==='comander'&&premiumActivo()&&!fuera)chId='comander'}catch(e){motorFallo(e)}
+  if(chId==='comander'&&(!premiumActivo()||fuera))chId='ascua'}
+// la silueta (para escenas, bordes y sombras): chaqueta corta con faldón por detrás
+{const f0=cuerpoPath;cuerpoPath=function(ch,sw,air,trail){if(!cmsEs(ch))return f0.apply(this,arguments);
+  ctx.beginPath();ctx.moveTo(-7,-23);ctx.lineTo(7,-23);ctx.quadraticCurveTo(10,-16,10,-10);ctx.lineTo(9,-8);ctx.lineTo(-6,-8);
+  ctx.lineTo(-12-sw*.5-trail*.6,-7+(air?-3:0));ctx.lineTo(-10-trail*.3,-11);ctx.quadraticCurveTo(-10,-18,-7,-23);ctx.closePath()}}
+function cmsCuerpo(sw,air,trail,run,showNail,ch,lk){
+  const cc=capaCols(lk.capa),lc=llamaCols(lk.llama),r=headR(ch);
+  // piernas largas y flacas, con pantalón corto; zapatillas de dos colores (una del color de la llama)
+  // piel y yelmo: ganchos para una skin legendaria futura (sus dibujos aún no están en el juego)
+  const a=run?sw*1.1:0,piel=lk.capa.id==='lobo'&&typeof cmsLoboPiernas==='function',yelmo=lk.masc.d==='craneolobo'&&typeof cmsCraneo==='function';
+  if(piel)cmsLoboPiernas(a,cc,lc);else{ctx.fillStyle='#06080e';ctx.fillRect(-5+a,-9,3,9);ctx.fillRect(2-a,-9,3,9);
+  ctx.fillStyle='rgba(240,214,180,.5)';ctx.fillRect(-5+a,-6.5,3,2);
+  ctx.fillStyle=cc[2];ctx.fillRect(-6+a,-1.6,5,1.8);ctx.fillStyle=lc[1];ctx.fillRect(1-a,-1.6,5,1.8);
+  ctx.fillStyle='#e8e0d0';ctx.fillRect(-6+a,-.2,5,.8);ctx.fillRect(1-a,-.2,5,.8)}
+  if(showNail)armaEspalda(ch);
+  if(piel){cmsLoboTorso(sw,air,trail,cc,lc)}else{
+  capaDetras(lk.capa.id,'ascua',cc,sw,air,trail);
+  // la chaqueta
+  const cg=ctx.createLinearGradient(0,-24,0,-8);cg.addColorStop(0,cc[0]);cg.addColorStop(.7,cc[1]);cg.addColorStop(1,cc[2]);
+  ctx.fillStyle=cg;cuerpoPath(ch,sw,air,trail);ctx.fill();ctx.strokeStyle='#03050a';ctx.lineWidth=1.3;ctx.stroke();
+  // el pantalón corto, debajo
+  ctx.fillStyle=cc[4];ctx.beginPath();ctx.moveTo(-6,-9);ctx.lineTo(6,-9);ctx.lineTo(6,-6);ctx.lineTo(1,-6);ctx.lineTo(0,-7.5);ctx.lineTo(-1,-6);ctx.lineTo(-6,-6);ctx.closePath();ctx.fill();
+  // remiendo cosido, bolsillo con el petardo y la cremallera
+  ctx.fillStyle=cc[3];ctx.fillRect(-7.5,-19,4.5,4.5);ctx.strokeStyle='rgba(20,12,6,.75)';ctx.lineWidth=.7;ctx.setLineDash([1.2,1.2]);ctx.strokeRect(-7.5,-19,4.5,4.5);ctx.setLineDash([]);
+  ctx.fillStyle='#c8283a';ctx.fillRect(4.6,-16.5,2.2,4.5);ctx.strokeStyle='#e8d8b0';ctx.lineWidth=.8;ctx.beginPath();ctx.moveTo(5.7,-16.5);ctx.quadraticCurveTo(6.8,-18.5,5.4,-19.6);ctx.stroke();
+  ctx.fillStyle=cc[2];ctx.fillRect(3.4,-13,5.2,3.4);ctx.strokeStyle=rgba(h2r(lc[1]),.5);ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(1,-23);ctx.lineTo(1,-9);ctx.stroke();
+  capaDetalle(lk.capa.id,'ascua',cc,sw,air,trail)}
+  // la cabeza: cara descubierta, morena de cera, con pecas
+  ctx.fillStyle='#ecd2ae';ctx.beginPath();ctx.arc(1,-27,r,0,TAU);ctx.fill();ctx.strokeStyle='#03050a';ctx.lineWidth=1.3;ctx.stroke();
+  ctx.fillStyle='rgba(150,80,40,.55)';for(const[x,y]of[[-2.2,-23.6],[-.6,-22.8],[-3.2,-22.4],[7.8,-23.6],[9.2,-22.6],[6.6,-22.4]]){ctx.beginPath();ctx.arc(x,y,.55,0,TAU);ctx.fill()}
+  if(yelmo){cmsCraneo(sw,trail,cc,lc,r);return}
+  // la gorra, al revés: la visera hacia atrás y el botón de arriba abierto (por ahí sale la llama)
+  const gg=ctx.createLinearGradient(0,-38,0,-28);gg.addColorStop(0,cc[3]);gg.addColorStop(1,cc[1]);ctx.fillStyle=gg;
+  ctx.beginPath();ctx.moveTo(-8.8,-29.5);ctx.quadraticCurveTo(-9.4,-37.6,1,-38.2);ctx.quadraticCurveTo(11.2,-37.6,10.8,-29.5);ctx.closePath();ctx.fill();ctx.strokeStyle='#03050a';ctx.lineWidth=1.1;ctx.stroke();
+  ctx.fillStyle=cc[2];ctx.beginPath();ctx.moveTo(-8.4,-31.5);ctx.quadraticCurveTo(-16-sw*.3-trail*.25,-32.2,-17.5-trail*.3,-29.2);ctx.lineTo(-8.6,-29.2);ctx.closePath();ctx.fill();ctx.stroke();
+  ctx.strokeStyle=rgba(h2r(cc[4]),.9);ctx.lineWidth=.8;ctx.beginPath();ctx.moveTo(1,-38);ctx.lineTo(1,-30);ctx.moveTo(-5,-36.4);ctx.quadraticCurveTo(-3,-32,-4,-29.8);ctx.moveTo(7,-36.4);ctx.quadraticCurveTo(5,-32,6,-29.8);ctx.stroke();
+  ctx.fillStyle=lc[0];ctx.fillRect(-8.6,-31.2,19.2,1.6);
+  maskBody(lk.masc.d,cc,r)}
+function cmsCara(lk,ch){const lc=llamaCols(lk.llama),r=headR(ch);if(lk.masc.d==='craneolobo'&&typeof cmsCraneoCara==='function')return cmsCraneoCara(lk,lc,r);
+  const ci=time%6.4,guino=ci>5.9&&ci<6.3,pa=(time%4.3)<.1?.2:1;
+  // ojos vivos: el izquierdo guiña de vez en cuando
+  ctx.fillStyle='#1e120a';ctx.beginPath();ctx.ellipse(-1.2,-27,1.5,2.2*(guino?.15:pa),0,0,TAU);ctx.ellipse(5.4,-27,1.6,2.3*pa,0,0,TAU);ctx.fill();
+  if(pa>.5){ctx.fillStyle='#fff4e0';ctx.beginPath();if(!guino)ctx.arc(-.7,-27.8,.6,0,TAU);ctx.arc(5.9,-27.9,.65,0,TAU);ctx.fill()}
+  // las cejas: una más alta que la otra
+  ctx.strokeStyle='#4a2a14';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(-3.2,-30.2);ctx.lineTo(.6,-30.6);ctx.moveTo(3.6,-31.6);ctx.lineTo(7.4,-30.4);ctx.stroke();
+  // la sonrisa mellada
+  ctx.fillStyle='#3a1a10';ctx.beginPath();ctx.moveTo(-.6,-23.4);ctx.quadraticCurveTo(2.6,-20.6,6.4,-23.6);ctx.quadraticCurveTo(2.8,-22.4,-.6,-23.4);ctx.fill();
+  ctx.fillStyle='#fff8ec';ctx.fillRect(1.2,-23.2,1.4,1);ctx.fillRect(3.4,-23.2,1.4,1);
+  ctx.globalCompositeOperation='lighter';glow(1,-42,22,lc[3],.5);ctx.globalCompositeOperation='source-over';
+  llamaDibuja(lk.llama,0,-27-r-.5,lc);maskGlow(lk.masc.d,r)}
+{const f0=avatarBody;avatarBody=function(sw,air,trail,run,showNail,ch,lk){if(cmsEs(ch))return cmsCuerpo.apply(this,arguments);return f0.apply(this,arguments)}}
+{const f0=avatarGlow;avatarGlow=function(lk,ch){if(cmsEs(ch))return cmsCara(lk,ch);return f0.apply(this,arguments)}}
 /* Actualizar: en el PC descarga la versión nueva publicada en GitHub (sólo el juego, o el instalador si cambia la app);
    en la web recarga la última. Las partidas no se tocan. */
 const ACT={txt:'',info:null,ocup:false,pct:0,aviso:false,avisos:null};
@@ -4963,7 +5032,13 @@ function avisoIconoEn(m,yT,ySub){
        las campanas, y sólo mientras sorbe se le ve la tripa y le entra la aguja (de lado: las mechas cuelgan debajo).
        Hinchada, sopla un chorro de burbujas que dan aire y ampollas de cera que queman; de cerca da un latigazo con las
        mechas, de lejos se lanza en un empellón, y a veces gira en un remolino que arrastra. Al final, «La marea baja»:
-       sorbe dos campanas a la vez y también el aire de Tea si está cerca. */
+       sorbe dos campanas a la vez y también el aire de Tea si está cerca.
+     · la Remolcadora de la Dársena (Comandersiño I): un remolcador negro con rueda de paletas a popa y una chimenea
+       altísima con la llama dentro. El casco no se golpea: hay que embestirla con la Cáscara lanzada, tirando de una
+       argolla que quede al otro lado de ella; escorada, la chimenea se tumba y la llama queda al alcance. Escupe
+       carbonilla en arco, suelta un bocinazo a ras de agua que hay que saltar, gira la rueda (el agua tira de la nuez y
+       el vapor la quema) y embiste ella, aunque si la pillas yendo lanzado hacia ella, la que se escora es ella. Al
+       final, «Toda máquina»: más rápida, carbonilla de cinco en cinco y escoras más cortas. */
 const CAPS=[];
 const capEn=(C,z)=>C.zonas.some(q=>q[0]===z);
 const capZona=id=>{const C=CAPS.find(c=>c.id===id);return!!(C&&capEn(C,zone))};
@@ -5301,10 +5376,18 @@ const numJ=q=>q===P1?1:(plazaDe(q)||{n:2}).n;
 const jugadores=()=>[P1,...unidas().map(s=>s.q)];
 const encendidas=()=>jugadores().filter(q=>!q.down);
 const coopVivo=()=>!!coop&&!P1.down&&encendidas().length>1;
-/* cada llama es una ascua distinta; la cuarta repite la de la primera con otro color */
-function chDe(s){const ids=CHARS.map(c=>c.id),otros=ids.filter(i=>i!==chId);return otros[s.n-2]||chId}
+/* cada llama es una distinta. La que llega por la red juega con la que eligió en su dispositivo (s.ch), si no está
+   ya cogida; las demás, por orden, con las que quedan. Comandersiño (DLC) sólo sale solo si este dispositivo lo tiene:
+   si no, quien se quede sin llama repite la de la primera con otro color. El anfitrión decide el reparto y lo manda
+   en cada foto (red.chs): el invitado dibuja con ese, tenga o no el DLC. */
+let chP1=null;   // mientras conJ hace de otra llama, chId es la suya: el reparto se hace siempre desde la primera
+function chReparto(base){base=base||chP1||chId;const usa=new Set([base]),R={},dlc=typeof premiumActivo==='function'&&premiumActivo();
+  for(const x of PLAZAS){if(x.ch&&!usa.has(x.ch)&&CHARS.some(c=>c.id===x.ch)){R[x.n]=x.ch;usa.add(x.ch)}}
+  for(const x of PLAZAS){if(R[x.n])continue;const c=CHARS.find(c=>!usa.has(c.id)&&(!c.dlc||dlc));R[x.n]=c?c.id:base;if(c)usa.add(c.id)}
+  return R}
+function chDe(s,base){if(!base&&typeof red!=='undefined'&&red&&red.rol==='invitado'&&red.chs&&red.chs[s.n-2])return red.chs[s.n-2];return chReparto(base)[s.n]}
 const CH2=()=>chDe(PLAZAS[0]);
-const tinteDe=s=>s.n-2>=CHARS.length-1?'hue-rotate(150deg) saturate(1.2)':'';
+const tinteDe=s=>chDe(s)===chId?'hue-rotate(150deg) saturate(1.2)':'';
 const KM2={KeyJ:'l',KeyL:'r',KeyI:'u',KeyK:'d',KeyU:'j',KeyO:'a',KeyY:'s',KeyH:'h',KeyN:'f'};
 function teclaJ2(e,dn){
   if(coopJoin&&dn&&e.code==='KeyU'){if(!PLAZAS.some(s=>s.pad===-1)){e.preventDefault();unirJ2(-1);return true}}
@@ -5350,7 +5433,7 @@ function unirJ2(idx){
 /* retira una plaza (o todas las de este equipo si no se dice cuál) */
 function dejarJ(s,callado){
   if(!s||s.pad==null)return;burst(s.q.x+s.q.w/2,s.q.y+s.q.h/2,JCOL[s.n],24,200,-60);
-  s.pad=null;s.q.down=0;vaciar(s.down);vaciar(s.hit);
+  s.pad=null;s.ch=null;s.q.down=0;vaciar(s.down);vaciar(s.hit);
   if(!unidas().length){coop=null;P1.down=0}else coop.pad=PLAZAS[0].pad;
   if(typeof lanAnunciar==='function')lanAnunciar();
   if(!callado)say(`La llama ${s.n} se retira`,'Puedes volver a llamar a otra llama desde la pausa',3)}
@@ -5378,8 +5461,8 @@ function ovP(a,ix=0,iy=0){
 }
 /* ejecuta fn como si fuera la llama de esa plaza: su cuerpo, sus botones y su ascua */
 function conJ(s,fn){
-  const o=p,d=down,h=hit,c=chId,lk=look,lt=lookT;p=s.q;down=s.down;hit=s.hit;chId=chDe(s);
-  try{fn()}finally{p=o;down=d;hit=h;chId=c;look=lk;lookT=lt}
+  const o=p,d=down,h=hit,c=chId,lk=look,lt=lookT,b0=chP1;p=s.q;down=s.down;hit=s.hit;chId=chDe(s);if(chP1==null)chP1=c;
+  try{fn()}finally{p=o;down=d;hit=h;chId=c;look=lk;lookT=lt;chP1=b0}
 }
 const conJ2=fn=>conJ(PLAZAS[0],fn);
 /* una llama a cero no muere si queda otra encendida: queda un rescoldo */
@@ -5628,7 +5711,7 @@ function crsSetV(k,ch,v){if(crsPorPj(k))crsV[k][ch]=v;else crsV[k]=v}
 // qué llama es cada una (en compañía, conJ cambia p y chId a la vez)
 function crsCh(q){if(!q||q===p)return chId;if(q===P1)return crsCh1;
   const s=typeof plazaDe==='function'&&plazaDe(q);if(!s)return crsCh1;
-  const ids=CHARS.map(c=>c.id),otros=ids.filter(i=>i!==crsCh1);return otros[s.n-2]||crsCh1}
+  return typeof chDe==='function'?chDe(s,crsCh1):crsCh1}
 const crsNq=(k,q)=>CRS_ON?crsNiv(k,crsCh(q)):0,crsVq=(k,q)=>CRS_ON?crsVeta(k,crsCh(q)):0;
 const crsCalorCh=ch=>crsNiv('a',ch)+crsNiv('m',ch)+crsNiv('e',ch)+crsNiv('t',ch);
 const crsCalor=q=>crsCalorCh(crsCh(q));
@@ -6969,7 +7052,14 @@ function elgElegir(id){
   try{localStorage.setItem('ascua-pj',id)}catch(e){motorFallo(e)}
   const r=elgReciente(id);slot=r>=0?r:Math.max(elgBase(id),elgLibre(id));
   hasSave=anySave();menuSel=0;eleccion=null;snd('rest')}
+// las tarjetas: tres o, con Comandersiño, cuatro más estrechas
+const elgCaja=i=>{const n=CHARS.length,sp=n>3?226:290,w=n>3?208:250,cx=VW/2+(i-(n-1)/2)*sp;return{cx,x:cx-w/2,w}};
+// la del DLC está cerrada hasta que se escribe el código premium; su historia va en la principal
+const elgBloq=c=>!!(c&&c.dlc)&&!(typeof premiumActivo==='function'&&premiumActivo());
+const elgPrincipal=()=>{try{return Math.max(0,TRILOGIA.findIndex(t=>t[0]==='principal'))}catch(e){return 1}};
 function elgJugar(){const e=eleccion,id=CHARS[e.sel].id;
+  if(elgBloq(CHARS[e.sel])){if(typeof abrirPremium==='function'){snd('page');abrirPremium()}return}
+  if(CHARS[e.sel].dlc&&elgTri())e.parte=elgPrincipal();
   if(elgTri()&&e.parte!==elgAqui()){try{localStorage.setItem('ascua-pj',id);sessionStorage.setItem('ascua-pj-ir',id)}catch(e){motorFallo(e)}
     e.yendo=true;irAParte(TRILOGIA[e.parte][0]);return}
   elgElegir(id)}
@@ -6981,6 +7071,7 @@ function eleccionPaso(){const e=eleccion,n=CHARS.length;if(e.yendo)return;if(e.p
   if(hit.r||(!tri&&hit.d)){e.sel=(e.sel+1)%n;snd('blip',600)}
   if(tri&&hit.u){e.parte=(e.parte+2)%3;snd('blip',440)}
   if(tri&&hit.d){e.parte=(e.parte+1)%3;snd('blip',440)}
+  if(tri&&CHARS[e.sel].dlc)e.parte=elgPrincipal();
   if(hit.o){openOpts('title');return}
   if(hit.p&&e.desde){eleccion=null;snd('page');return}
   if(hit.e||hit.j||hit.a)elgJugar()}
@@ -7028,20 +7119,23 @@ function drawEleccion(){const e=eleccion;
   centerText('¿Con qué llama juegas?',66,40,'#f6e8d2',null,'rgba(255,150,60,.6)');ornament(88,170);
   const tri=elgTri(),Y0=tri?132:112;
   if(tri)elgDibHist(e);
-  CHARS.forEach((c,i)=>{const cx=VW/2+(i-1)*290,on=i===e.sel,x=cx-125,y=Y0,w=250,h=330;panel(x,y,w,h,on);
+  CHARS.forEach((c,i)=>{const{cx,x,w}=elgCaja(i),on=i===e.sel,y=Y0,h=330,bl=elgBloq(c),an=w>220;panel(x,y,w,h,on);
     const lk=typeof pjLook==='function'?pjLook(c.id):outfit();
     if(on){ctx.globalCompositeOperation='lighter';glow(cx,y+130,120,llamaCols(lk.llama)[3],.2);ctx.globalCompositeOperation='source-over'}
     ctx.fillStyle='rgba(0,0,0,.5)';ctx.beginPath();ctx.ellipse(cx,y+182,42,6,0,0,TAU);ctx.fill();
-    ctx.globalAlpha=on?1:.55;drawAvatarAt(cx,y+182,2.5,c.id,lk,1);ctx.globalAlpha=1;
-    ctx.textAlign='center';ctx.font=`${on?28:24}px "IM Fell English SC",serif`;ctx.fillStyle=on?'#ffd59a':'rgba(220,210,190,.75)';ctx.fillText(c.n,cx,y+220);
-    ['Vida','Rapidez','Fuerza'].forEach((n,k)=>{const yy=y+246+k*20;ctx.textAlign='left';ctx.font='14px "Alegreya Sans",sans-serif';ctx.fillStyle='rgba(205,214,226,.7)';ctx.fillText(n,x+26,yy+5);
-      for(let j=0;j<5;j++){ctx.fillStyle=j<c.st[k]?(on?'#ff9a3c':'rgba(200,130,70,.6)'):'rgba(90,100,115,.4)';ctx.beginPath();ctx.arc(x+118+j*22,yy,6,0,TAU);ctx.fill()}});
+    ctx.globalAlpha=(on?1:.55)*(bl?.45:1);drawAvatarAt(cx,y+182,an?2.5:2.3,c.id,lk,1);ctx.globalAlpha=1;
+    if(bl){ctx.save();ctx.translate(cx+(an?52:44),y+96);ctx.fillStyle='rgba(10,8,14,.75)';ctx.beginPath();ctx.arc(0,0,19,0,TAU);ctx.fill();ctx.strokeStyle='#ffb8d8';ctx.lineWidth=2.2;
+      ctx.beginPath();ctx.arc(0,-3,6,Math.PI,0);ctx.stroke();ctx.fillStyle='#ffb8d8';ctx.fillRect(-8,-3,16,12);ctx.fillStyle='#2a1020';ctx.fillRect(-1.2,1,2.4,5);ctx.restore()}
+    ctx.textAlign='center';ctx.font=`${on?(an?28:25):(an?24:22)}px "IM Fell English SC",serif`;ctx.fillStyle=on?'#ffd59a':'rgba(220,210,190,.75)';ctx.fillText(c.n,cx,y+220);
+    ['Vida','Rapidez','Fuerza'].forEach((n,k)=>{const yy=y+246+k*20;ctx.textAlign='left';ctx.font='14px "Alegreya Sans",sans-serif';ctx.fillStyle='rgba(205,214,226,.7)';ctx.fillText(n,x+(an?26:16),yy+5);
+      for(let j=0;j<5;j++){ctx.fillStyle=j<c.st[k]?(on?'#ff9a3c':'rgba(200,130,70,.6)'):'rgba(90,100,115,.4)';ctx.beginPath();ctx.arc(x+(an?118:92)+j*(an?22:21),yy,6,0,TAU);ctx.fill()}});
     // sus partidas
+    if(bl){ctx.textAlign='center';ctx.font='italic 14px "Alegreya Sans",sans-serif';ctx.fillStyle=on?'#ffb8d8':'rgba(255,184,216,.6)';ctx.fillText(on?'Enter: escribir el código':'Personaje extra (DLC)',cx,y+316);return}
     const L=elgPartidas(c.id),r=elgReciente(c.id),d=r>=0?readSave(r):null;
     ctx.textAlign='center';ctx.font='italic 14px "Alegreya Sans",sans-serif';ctx.fillStyle=L.length?'rgba(224,168,104,.9)':'rgba(205,214,226,.5)';
     ctx.fillText(L.length?`${L.length} ${L.length===1?'partida':'partidas'}  ·  ${fmtT(d&&d.playT)}`:'Sin partidas todavía',cx,y+316)});
-  const D=wrapText(CHARS[e.sel].d,720).slice(0,2);D.forEach((l,k)=>centerText(l,(tri?484:474)+k*21,16,'#cdd6e2','"Alegreya Sans",sans-serif'));
-  centerText(e.yendo?`Cambiando a ${ELG_HIST[e.parte].toLowerCase()}…`:`← → llama${tri?'   ·   ↑ ↓ historia':''}   ·   Enter o Z jugar con ella${e.desde?'   ·   Esc volver':''}   ·   ${kn('o')} opciones`,VH-12,14,'rgba(205,214,226,.55)','"Alegreya Sans",sans-serif')}
+  const D=wrapText(CHARS[e.sel].d+(CHARS[e.sel].dlc?(elgBloq(CHARS[e.sel])?' Personaje extra: se activa con un código premium (en el menú, «Código premium»).':' Su historia está en «Bajo las raíces».'):''),760).slice(0,2);D.forEach((l,k)=>centerText(l,(tri?484:474)+k*21,16,'#cdd6e2','"Alegreya Sans",sans-serif'));
+  centerText(e.yendo?`Cambiando a ${ELG_HIST[e.parte].toLowerCase()}…`:`← → llama${tri?'   ·   ↑ ↓ historia':''}   ·   Enter o Z jugar con ${CHARS[e.sel].dlc?'él':'ella'}${e.desde?'   ·   Esc volver':''}   ·   ${kn('o')} opciones`,VH-12,14,'rgba(205,214,226,.55)','"Alegreya Sans",sans-serif')}
 // las tres historias, en pestañas bajo el título: la elegida, encendida; donde estás, con un punto
 function elgHistCajas(){const r=[];ctx.font='17px "IM Fell English SC",serif';const ws=ELG_HIST.map(t=>ctx.measureText(t).width+44),sep=14,tot=ws.reduce((a,b)=>a+b,0)+sep*2;
   let x=VW/2-tot/2;ws.forEach((w,i)=>{r.push({x,y:97,w,h:26});x+=w+sep});return r}
@@ -7063,7 +7157,7 @@ function elgDibHist(e){const C=elgHistCajas(),aqui=elgAqui();if(e.parte==null)e.
 // con el ratón y el dedo, como el resto de menús
 if(typeof rtModo==='function'){const m0=rtModo;rtModo=function(){const m=m0.apply(this,arguments);return m==='titulo'&&eleccion?'eleccion':m}}
 if(typeof rtOpciones==='function'){const o0=rtOpciones;rtOpciones=function(m){if(m!=='eleccion')return o0.apply(this,arguments);
-  const tri=elgTri(),L=CHARS.map((c,i)=>rtCuadro(VW/2+(i-1)*290-125,tri?132:112,250,330,()=>!!eleccion&&eleccion.sel===i,()=>{if(eleccion&&eleccion.sel!==i){eleccion.sel=i;snd('blip',600)}},()=>pulsar('e')));
+  const tri=elgTri(),L=CHARS.map((c,i)=>rtCuadro(elgCaja(i).x,tri?132:112,elgCaja(i).w,330,()=>!!eleccion&&eleccion.sel===i,()=>{if(eleccion&&eleccion.sel!==i){eleccion.sel=i;snd('blip',600)}},()=>pulsar('e')));
   if(tri)elgHistCajas().forEach((b,i)=>L.push(rtCuadro(b.x,b.y,b.w,b.h,()=>!!eleccion&&eleccion.parte===i,null,()=>{if(eleccion&&eleccion.parte!==i){eleccion.parte=i;snd('blip',440)}})));
   return L}}
 /* ---------- cámara al recibir daño, animación de los guardianes y voces ---------- */
@@ -8250,7 +8344,8 @@ const HILO_KEY=slotKey(0)+'-hilos';
 const hilosMarcas=()=>{try{return JSON.parse(localStorage.getItem(HILO_KEY)||'{}')||{}}catch(e){return{}}};
 // completa = la marca de esa llama es de su hilo de ahora
 const hiloCompleto=ch=>{const m=hilosMarcas()[ch];return!!m&&m.hilo===hiloId(ch)};
-const hilosTodos=()=>CHARS.every(c=>hiloCompleto(c.id));
+// las tres llamas (el personaje del DLC no cuenta: el jefe final de las tres no puede depender de él)
+const hilosTodos=()=>CHARS.filter(c=>!c.dlc).every(c=>hiloCompleto(c.id));
 function hiloMarcar(ch){const M=hilosMarcas();M[ch]={hilo:hiloId(ch),t:Date.now()};try{localStorage.setItem(HILO_KEY,JSON.stringify(M))}catch(e){motorFallo(e)}}
 // la partida nueva: cada llama despierta en su sitio
 {const f0=newGame;newGame=function(){hiloCh=chId;hiloViejo=false;const r=f0.apply(this,arguments);const H=hiloDe();
@@ -8306,7 +8401,7 @@ let hiloAviso=false,hiloT=0;
   return r}}
 // en la elección de llama, la marca de las que ya la completaron
 {const f0=drawEleccion;drawEleccion=function(){const r=f0.apply(this,arguments);
-  CHARS.forEach((c,i)=>{if(!hiloCompleto(c.id))return;const cx=VW/2+(i-1)*290,on=i===eleccion.sel;
+  CHARS.forEach((c,i)=>{if(!hiloCompleto(c.id))return;const cx=typeof elgCaja==='function'?elgCaja(i).cx:VW/2+(i-1)*290,on=i===eleccion.sel;
     ctx.save();ctx.textAlign='center';ctx.font='13px "Alegreya Sans",sans-serif';ctx.fillStyle=on?'#ffd59a':'rgba(255,213,154,.6)';
     ctx.fillText('✓ Historia completa',cx,112+22);ctx.restore()});return r}}
 /* ---------- llamas de vida y esfera de brillo, con vida propia ----------
@@ -13712,7 +13807,8 @@ function pauseDesc(sid){return{'g:viaje':'Misiones de los vecinos, la crónica d
 {const f0=step;step=function(){if(!paused&&pauseGrupo)pauseGrupo=null;return f0.apply(this,arguments)}}
 /* ---------- cada ascua con su carácter y su ropa ----------
    Ascua es tranquila y de pocas palabras, pero a ratos se le oscurece la mirada (y la llama).
-   Pavesa es inquieta y parlanchina; Tea, terca, seca y protectora.
+   Pavesa es inquieta y parlanchina; Tea, terca, seca y protectora. Comandersiño (el cuarto, DLC) es un niño travieso,
+   rápido y bromista, que actúa antes de pensar.
    Cada una trae su ropa de serie y guarda la suya: lo que te pones con una no se lo pones a las otras.
    Dicen alguna frase en los momentos que importan: al descansar, al vencer a un guardián, al volver
    de apagarse, con la llama a punto de irse, al entrar en un sitio nuevo y cuando llevas rato quieta. */
@@ -13726,15 +13822,22 @@ for(const it of[
   ['fragua','llama','Llama de Fragua','comun',['#a81804','#ff4a12','#ffb070','#ff5a22'],'base'],
   ['humareda','estela','Estela de Humo','comun',['#8a82a6','#ece8f6'],'base'],
   ['pavesas','estela','Estela de Pavesas','comun',['#ffd25a','#fffbe8'],'base'],
-  ['ascuas','estela','Estela de Ascuas','comun',['#ff5a1a','#ffc890'],'base']]){
+  ['ascuas','estela','Estela de Ascuas','comun',['#ff5a1a','#ffc890'],'base'],
+  // las de Comandersiño: chaqueta de remiendos, llama de travesura (rosa chicle) y estela de confeti
+  ['chaqueta','capa','Chaqueta de Remiendos','comun',['#d0782c','#8e4c1c','#3c1e0a','#f0a858','#5c2e10'],'base'],
+  ['travesura','llama','Llama de Travesura','comun',['#c8185e','#ff5aa0','#fff0f6','#ff78b4'],'base'],
+  ['confeti','estela','Estela de Confeti','comun',['#ff4a8a','#ffe27a'],'base']]){
   if(COSM[it[0]])continue;
   // cada prenda nueva va justo detrás de la primera de su hueco, para que salgan juntas en el armario
   const i=COS.findIndex(c=>c[1]===it[1]);COS.splice(i+1,0,it);
   const[id,slot,n,r,d,src]=it;COSM[id]={id,slot,n,r,d,src};ward.own[id]=1}
+// la ropa de Comandersiño es sólo suya (y todos la tienen, para verlo bien en compañía)
+for(const id of['chaqueta','travesura','confeti'])PRENDA_PJ[id]='comander';
 const PJ_DEF={
   ascua:{capa:'penumbra',llama:'brasa',mascara:'ninguna',estela:'humareda'},
   pavesa:{capa:'celeste',llama:'centella',mascara:'ninguna',estela:'pavesas'},
-  tea:{capa:'brezo',llama:'fragua',mascara:'ninguna',estela:'ascuas'}};
+  tea:{capa:'brezo',llama:'fragua',mascara:'ninguna',estela:'ascuas'},
+  comander:{capa:'chaqueta',llama:'travesura',mascara:'ninguna',estela:'confeti'}};
 const PJ_VIEJA={capa:'noche',llama:'brasa',mascara:'ninguna',estela:'ambar'};
 // una ropa sólo vale si cada prenda existe y es tuya; si no, va la de serie de esa ascua
 function pjValida(eq,id){const d=PJ_DEF[id]||PJ_DEF.ascua,o={};for(const s of SLOTS){const v=eq&&eq[s];o[s]=COSM[v]&&ward.own[v]&&prendaDe(v,id)?v:d[s]}return o}
@@ -13756,7 +13859,8 @@ function pjCambiar(id){if(!ward.pj)ward.pj={};ward.pj[chId]={...ward.eq};chId=id
 // su manera de ser, en la ficha de elección
 {const D={ascua:'Equilibrada. La última llama de la Gran Hoguera: tranquila y de pocas palabras, aunque a ratos se le oscurece la mirada. Lucha con la aguja: tajos equilibrados.',
   pavesa:'Ágil y ligera: corre y salta más y embiste más a menudo, pero aguanta menos golpes. Inquieta, curiosa y parlanchina. Lucha con dos dagas: estocadas cortas y muy rápidas.',
-  tea:'Robusta: tiene más vida y golpea más fuerte, pero es más lenta. Terca y protectora: refunfuña, pero no deja a nadie atrás. Lucha con un mazo de cera: lento, pero sacude el suelo.'};
+  tea:'Robusta: tiene más vida y golpea más fuerte, pero es más lenta. Terca y protectora: refunfuña, pero no deja a nadie atrás. Lucha con un mazo de cera: lento, pero sacude el suelo.',
+  comander:'Rapidísimo: el que más corre de todos, pero pega flojo. Travieso y bromista, actúa antes de pensar. Lucha con un yoyó de cera: llega lejos y vuelve solo.'};
   for(const c of CHARS)if(D[c.id])c.d=D[c.id]}
 
 /* ---------- lo que dicen ---------- */
@@ -13786,8 +13890,17 @@ const PJ_FRASES={
     vuelta:{calma:['No. Todavía no.','Me han tirado, pero no me han apagado.']},
     poca:{calma:['Aguanto. Siempre aguanto.']},
     zona:{calma:['Mal sitio. Mejor ir con cuidado.','Ojos abiertos: aquí algo muerde.']},
-    quieta:{calma:['Esto no se va a arreglar solo.','Si nadie se mueve, me muevo yo.']}}};
-const PJ_COL={ascua:'#ecdfc8',pavesa:'#ffe7a0',tea:'#ffc8a0'},PJ_SOMBRA='#b4acd2';
+    quieta:{calma:['Esto no se va a arreglar solo.','Si nadie se mueve, me muevo yo.']}},
+  comander:{
+    descanso:{calma:['¡Uf! Dos segundos. Uno. Ya.','¿Y si le pongo un bigote al farol? Nadie se va a enterar.','Descansar es de mayores. Pero bueno, un poquito.']},
+    jefe:{calma:['¡Ja! ¡Ni me ha tocado! Bueno, un poco. Pero casi nada.','¿Ya está? ¡Otra, otra!','Lo tenía todo pensado. Mentira. Pero ha salido.']},
+    vuelta:{calma:['¡Eso no vale! Estaba de espaldas.','Vale. Esta vez pienso antes. Un poco.','¡Sigo vivo! Que se entere todo el mundo.']},
+    poca:{calma:['¡Ay, ay, que me apago y no he hecho ni la mitad de las trastadas!']},
+    zona:{calma:['¡Uy! Esto no lo ha tocado nadie. Hasta ahora.','¡Hala! Me lo quedo.','Aquí seguro que hay algo que se puede romper.']},
+    quieta:{calma:['¿Nos vamos? ¿Nos vamos ya? ¿Ahora? ¿Y ahora?','Si me quedo quieto me pica todo.','Voy a contar hasta tres y salgo corriendo. Uno…']},
+    // lo que grita con la habilidad (las dos primeras) y con la definitiva (las otras dos): zc_comander.js
+    grito:['¡Ahí va!','¡Petardo va!','¡Tú la llevas!','¡Pillado!']}};
+const PJ_COL={ascua:'#ecdfc8',pavesa:'#ffe7a0',tea:'#ffc8a0',comander:'#ffc4e0'},PJ_SOMBRA='#b4acd2';
 let pjDice=null,pjUlt={},pjEspera=0,pjAmb=25,pjQuieta=0,pjEstado={zona:null,poca:false,muerta:false};
 // sale una frase; las de ambiente (zona, quieta) esperan más entre sí que las de los momentos importantes
 function pjDecir(q,ambiente,sombraP){
@@ -14343,7 +14456,7 @@ function aceptar(conn,via){
   const ent={conn,via,plaza:null};
   const empezar=()=>{if(red!==R)return;
     const pl=unirJ2('red');if(!pl){try{conn.send({t:'llena'})}catch(e){motorFallo(e)}setTimeout(()=>conn.close(),600);return}
-    ent.plaza=pl;R.conns.push(ent);R.estado='conectado';
+    ent.plaza=pl;pl.ch=CHARS.some(c=>c.id===ent.ch)?ent.ch:null;R.conns.push(ent);R.estado='conectado';
     try{conn.send({t:'hola',n:pl.n,v:ASCUA_V})}catch(e){motorFallo(e)}
     enviarTodo();lanAnunciar()};
   /* antes de darle plaza, la llama que entra dice su versión: sólo pasan las que juegan con la misma.
@@ -14352,7 +14465,7 @@ function aceptar(conn,via){
   const rechazar=v=>{if(red!==R)return;try{conn.send({t:'version',v:ASCUA_V})}catch(e){motorFallo(e)}setTimeout(()=>{try{conn.close()}catch(e){motorFallo(e)}},800);
     say(v?`Una llama con la versión ${v} ha intentado entrar`:'Una llama con una versión anterior del juego ha intentado entrar',`Esta sala es de la versión ${ASCUA_V}: tenéis que jugar con la misma`,7)};
   conn.on('data',d=>{if(red!==R)return;
-    if(!visto){if(d&&d.t==='soy'){visto=true;clearTimeout(espera);if(String(d.v)===ASCUA_V)empezar();else rechazar(String(d.v||''))}return}
+    if(!visto){if(d&&d.t==='soy'){visto=true;clearTimeout(espera);ent.ch=typeof d.ch==='string'?d.ch:null;if(String(d.v)===ASCUA_V)empezar();else rechazar(String(d.v||''))}return}
     if(ent.plaza)recibirAnf(ent,d)});
   conn.on('close',()=>{if(red!==R)return;const i=R.conns.indexOf(ent);if(i<0)return;R.conns.splice(i,1);
     if(ent.plaza)dejarJ(ent.plaza,true);if(!R.conns.length)R.estado='esperando';lanAnunciar();
@@ -14370,7 +14483,7 @@ function foto(){
   const cerca=o=>V.some(([vx,vy])=>o.x+o.w>vx-200&&o.x<vx+VW+200&&o.y+o.h>vy-200&&o.y<vy+VH+200);
   const en=[];enemies.forEach((e,i)=>{if(!e.dead&&cerca(e))en.push(Object.assign(jsonR(e),{_i:i}))});
   const s={t:'f',rj:red.tick,st:state,pa:paused&&!redSigue(),dT:r1(deadT),ch:chId,
-    p1:jsonR(P1),p2:jsonR(P2),p3:jsonR(P3),p4:jsonR(P4),co:coop?{pad:'red',mult:coop.mult,pl:unidas().map(x=>x.n)}:null,
+    p1:jsonR(P1),p2:jsonR(P2),p3:jsonR(P3),p4:jsonR(P4),chs:PLAZAS.map(x=>chDe(x)),dlc:typeof premiumActivo==='function'&&premiumActivo()?1:0,co:coop?{pad:'red',mult:coop.mult,pl:unidas().map(x=>x.n)}:null,
     en,nE:enemies.length,bo:boss?jsonR(boss):null,pr:jsonR(proj.filter(o=>o.w==null||cerca(o))),ps:jsonR(pshots),lo:jsonR(loot),
     npc:NPCS.map(n=>[r1(n.x),r1(n.y)]),
     tk:talk?jsonR(Object.assign({},talk,{end:null,lines:talk.lines.map(L=>typeof L==='string'?L:{q:L.q,o:opcionesDe(L).map(o=>({t:o.t}))})})):null,
@@ -14413,7 +14526,8 @@ function mandarFoto(){const C=conectadas();if(!C.length)return;const f=foto();
 /* ---- invitado ---- */
 function nuevoInvitado(extra){cerrarRed();red=Object.assign({rol:'conectando',peer:null,conn:null,t0:performance.now(),hits:new Set(),envT:0,ultD:'',n:2,yo:P2},extra);return red}
 function engancharInv(conn){const R=red;red.conn=conn;
-  const soy=()=>{try{conn.send({t:'soy',v:ASCUA_V})}catch(e){motorFallo(e)}};if(conn.open)soy();else conn.on('open',soy);
+  // dice su versión y con qué llama quiere jugar (la que tiene elegida en su dispositivo)
+  const soy=()=>{try{conn.send({t:'soy',v:ASCUA_V,ch:chId})}catch(e){motorFallo(e)}};if(conn.open)soy();else conn.on('open',soy);
   conn.on('data',d=>{if(red===R&&red.conn===conn)recibirInv(d)});
   conn.on('close',()=>{if(red===R&&red.conn===conn)salirInvitado('Se ha cortado la conexión con la sala')})}
 function unirseSala(code){
@@ -14482,7 +14596,7 @@ function aplicarFoto(s){
   if(s.mapa){const m=unb64(s.mapa);for(let i=0;i<m.length&&i<map.length;i++)if(map[i]!==m[i])set(i%W,Math.floor(i/W),m[i])}
   if(s.mc)for(let i=0;i<s.mc.length;i+=2)set(s.mc[i]%W,Math.floor(s.mc[i]/W),s.mc[i+1]);
   red.espera=s.st==='title'||s.st==='setup';
-  state=red.espera?'play':s.st;red.paH=s.pa;deadT=s.dT;chId=s.ch;ward.eq=s.eq;
+  state=red.espera?'play':s.st;red.paH=s.pa;deadT=s.dT;chId=s.ch;ward.eq=s.eq;red.chs=s.chs||null;red.dlcAnf=!!s.dlc;
   suave(P1,s.p1);suave(P2,s.p2);if(s.p3)suave(P3,s.p3);if(s.p4)suave(P4,s.p4);
   coop=s.co?{mult:s.co.mult,pad:'red'}:null;{const pl=s.co?(s.co.pl||[2]):[];for(const x of PLAZAS)x.pad=pl.includes(x.n)?'red':null}
   const n=s.nE;if(enemies.length!==n)enemies=Array.from({length:n},()=>({dead:true,x:0,y:0,w:0,h:0}));
@@ -14497,7 +14611,7 @@ function aplicarFoto(s){
   if(zoneKey!==s.zk){zoneKey=s.zk}zone=s.z;zoneT=s.zt;[flash,shake,dmgFlash,fade]=s.fx;playT=s.pT;deaths=s.dh;
   dest=Object.assign(nuevoDestino(),s.de,{reloj:s.dr});
   if(s.am){if(s.am[0]>ambar)ambarVis=2.5;ambar=s.am[0];forjaN=s.am[1];objN=s.am[2];ambarP=s.am[3].map(([x,y,vx,vy],i)=>({x,y,vx,vy,s:i}));jefeBuff=s.jb||{on:0}}
-  const O=window._redOrig;for(const[k,...a]of s.ev||[]){try{if(k==='s')O.snd(...a);else if(k==='x')O.sfx(...a);else if(k==='b')O.burst(...a)}catch(e){motorFallo(e)}}
+  const O=window._redOrig;for(const[k,...a]of s.ev||[]){try{if(k==='s')O.snd(...a);else if(k==='x')O.sfx(...a);else if(k==='b')O.burst(...a);else if(k==='v'&&typeof hablar==='function')hablar(a[0],a[1])}catch(e){motorFallo(e)}}
 }
 function salirInvitado(txt){
   const eraInv=red&&red.rol==='invitado',c=red&&red.copia;cerrarRed();coop=null;for(const x of PLAZAS)x.pad=null;
@@ -14630,7 +14744,7 @@ function abrirLan(){
     if(!m){d.querySelector('#lanIp').focus();return}entrar({ip:m[1],puerto:+(m[2]||LAN_PUERTO),codigo:''})};
   setTimeout(()=>d.querySelector('#lanNo').focus(),50);
 }
-const codigoAbierto=()=>!!(document.getElementById('codigoSala')||document.getElementById('salaLan'));
+const codigoAbierto=()=>!!(document.getElementById('codigoSala')||document.getElementById('salaLan')||document.getElementById('codigoPremium'));
 /* para pruebas automáticas desde fuera de la página */
 window._dbg={get red(){return red},get coop(){return coop},PLAZAS,P3,P4,unirJ2,dejarJ,aceptar,get dest(){return dest},get state(){return state},P1,P2,get,set,multV,dmgV,nailDmg,abrirSala,unirseSala,salirInvitado,cerrarRed,get logros(){return logrosHechos},listaLogros,abrirLogros,get etapas(){return etapas},get beaten(){return beaten},aviso:n=>logrosAvisos.push({n}),cerrarCapas:()=>{logrosOpen=null;triOpen=null}};
 /* ---------- en línea, los menús de una llama no detienen a las demás ----------
@@ -15951,7 +16065,7 @@ function vgHablar(txt,P,h,alt){
   const id=++VG.n,voz=vgVoz(P),tono=vgTono(P,h),a=new Audio();
   a.preservesPitch=false;a.mozPreservesPitch=false;a.webkitPreservesPitch=false;
   a.defaultPlaybackRate=tono;a.playbackRate=tono;a.volume=Math.max(0,Math.min(1,(A.vol||.6)*1.15));
-  a.onerror=()=>{if(id!==VG.n)return;VG.el=null;if(P.v){vgHablar(txt,{g:'f',e:'niña'},h,alt);return}alt()};
+  a.onerror=()=>{if(id!==VG.n)return;VG.el=null;if(P.v){vgHablar(txt,P.g==='m'?{g:'m',e:'joven'}:{g:'f',e:'niña'},h,alt);return}alt()};
   a.onended=()=>{if(VG.el===a)VG.el=null};
   a.onplaying=()=>{if(id===VG.n)VG.ult={voz,tono,clave:vozClave(txt)}};
   a.src=VG.base+voz+'/'+vozClave(txt)+'.mp3';VG.el=a;
@@ -15963,9 +16077,9 @@ function hablarSistema(txt,P,h){
   const gq=P.g==='f'||P.g==='m'?P.g:null,top=L[0].p,buenas=L.filter(o=>o.p>=top-1.5),mismas=gq?buenas.filter(o=>o.g===gq):[],pool=mismas.length?mismas:buenas,o=pool[h%pool.length];
   const u=new SpeechSynthesisUtterance(txt);u.voice=o.v;u.lang=o.v.lang;
   // tono y ritmo cerca de lo natural; si la voz no es del mismo sexo, se corrige un poco con el tono
-  const base={f:1.06,m:.9,c:.82,n:.96}[P.g]||1,edad={niña:1.12,joven:1.04,adulta:1,mayor:.94}[P.e]||1,ajuste=o.g===gq||!gq?.45:1;
+  const base={f:1.06,m:.9,c:.82,n:.96}[P.g]||1,edad={niña:1.12,niño:1.16,joven:1.04,adulta:1,mayor:.94}[P.e]||1,ajuste=o.g===gq||!gq?.45:1;
   u.pitch=Math.max(.6,Math.min(1.4,1+(base*edad-1)*ajuste+((h%9)-4)*.008));
-  u.rate=Math.max(.8,Math.min(1.15,({niña:1.04,joven:1.05,adulta:.98,mayor:.9}[P.e]||1)*(P.g==='c'?.88:1)+((h%7)-3)*.01));
+  u.rate=Math.max(.8,Math.min(1.15,({niña:1.04,niño:1.08,joven:1.05,adulta:.98,mayor:.9}[P.e]||1)*(P.g==='c'?.88:1)+((h%7)-3)*.01));
   u.volume=Math.min(1,(A.vol||.6)*1.2);speechSynthesis.speak(u)}
 const hablaOk=()=>vozModo===1&&!A.muted;
 // quién es quién: g mujer/hombre/criatura, e niña/joven/adulta/mayor
@@ -15974,7 +16088,8 @@ const VOZ_PERFIL={vela:{g:'f',e:'adulta'},'vela, la pequeña':{g:'f',e:'niña'},
   nevisca:{g:'f',e:'adulta'},tizón:{g:'m',e:'adulta'},ceniza:{g:'f',e:'adulta'},yesca:{g:'f',e:'joven'},carámbano:{g:'m',e:'mayor'},'savia quieta':{g:'c',e:'mayor'},
   pábilo:{g:'m',e:'joven'},pavesa:{g:'f',e:'niña',v:'nina_pavesa'},raigón:{g:'m',e:'mayor'},escoria:{g:'f',e:'adulta'},lacre:{g:'m',e:'adulta'},tizna:{g:'f',e:'joven'},
   candil:{g:'f',e:'adulta'},brizna:{g:'f',e:'niña'},'cárabo de escarcha':{g:'c',e:'mayor'},ventisca:{g:'f',e:'adulta'},'la marcha':{g:'m',e:'adulta'},
-  inscripción:{g:'n',e:'adulta'},'altar de las eras':{g:'n',e:'mayor'},ascua:{g:'f',e:'niña',v:'nina_ascua'},tea:{g:'f',e:'niña',v:'nina_tea'}};
+  inscripción:{g:'n',e:'adulta'},'altar de las eras':{g:'n',e:'mayor'},ascua:{g:'f',e:'niña',v:'nina_ascua'},tea:{g:'f',e:'niña',v:'nina_tea'},
+  'comandersiño':{g:'m',e:'niño',v:'nino_comander'}};
 function vozPerfil(name){const n=String(name||'').toLowerCase().replace(/^(el|la|los|las)\s+/,'').trim();
   if(VOZ_PERFIL[n])return VOZ_PERFIL[n];const c=n.split(',')[0].trim();if(n.includes('pequeña')&&VOZ_PERFIL[c+', la pequeña'])return VOZ_PERFIL[c+', la pequeña'];
   if(VOZ_PERFIL[c])return VOZ_PERFIL[c];return{g:/,\s*la\s/.test(n)||/a$/.test(c)?'f':'m',e:'adulta'}}
@@ -17501,6 +17616,264 @@ setTimeout(()=>{
   try{return f0.apply(this,arguments)}finally{boss=null;for(const q in jefeFx)if(!(q in fx))delete jefeFx[q];Object.assign(jefeFx,fx);if(typeof ambJ!=='undefined')ambJ.tel=tel}}}
 {const f0=hud;hud=function(){if(boss&&boss.dormido){const o=boss;boss=null;try{return f0.apply(this,arguments)}finally{boss=o}}return f0.apply(this,arguments)}}
 {const f0=drawJefePausa;drawJefePausa=function(){if(boss&&boss.dormido)return;return f0.apply(this,arguments)}}
+/* ---------- Comandersiño: su arma, su habilidad, su definitiva y su escena ----------
+   (la figura y la entrada en CHARS están en ac_comander.js; la ropa y las frases, en personajes.js; el código, en
+   zc_premium.js). Nada de esto copia a las otras tres:
+     · el yoyó de cera: sale lejos, recto, y vuelve solo a la mano; llega más que la aguja pero barre poco.
+     · la habilidad (E), Petardo: sale en arco, bota una vez y revienta: daña y deja tontas un momento a las criaturas.
+     · la definitiva (T), «¡Tú la llevas!»: corre como un rayo de una criatura a otra (hasta seis) tocándolas; cada
+       toque duele y deja marcado (recibe más daño un rato). Mientras corre no le pasa nada.
+   En compañía todo esto se ve igual en las pantallas de los demás (viaja en la foto) y sus gritos se oyen. */
+/* ---- el yoyó ---- */
+ARMAS.yoyo={n:'Yoyó de cera',r:()=>1.42,h:.72,cd:.82,t:.95,dmg:.85};
+ARMA_ORD.push('yoyo');ARMA_PJ.comander='yoyo';
+if(typeof invV==='function'){const a=ARMAS.yoyo,cd=a.cd;Object.defineProperty(a,'cd',{get(){return cd*(1-invV('rap'))},set(v){},configurable:true})}
+const CMS_YC=['#ff5aa0','#ffe27a'];
+function cmsYoyo(x,y,r,giro,a){ctx.save();ctx.translate(x,y);ctx.globalAlpha*=a==null?1:a;
+  ctx.fillStyle=CMS_YC[0];ctx.beginPath();ctx.arc(0,0,r,0,TAU);ctx.fill();ctx.strokeStyle='#3a0a1e';ctx.lineWidth=1.2;ctx.stroke();
+  ctx.fillStyle=CMS_YC[1];ctx.beginPath();ctx.arc(0,0,r*.58,0,TAU);ctx.fill();
+  ctx.strokeStyle='#8a1a48';ctx.lineWidth=1.4;for(let i=0;i<3;i++){const an=giro+i*TAU/3;ctx.beginPath();ctx.moveTo(Math.cos(an)*r*.2,Math.sin(an)*r*.2);ctx.lineTo(Math.cos(an)*r*.92,Math.sin(an)*r*.92);ctx.stroke()}
+  ctx.fillStyle='#fff6e0';ctx.beginPath();ctx.arc(0,0,r*.16,0,TAU);ctx.fill();ctx.restore()}
+// a la cintura, colgando de su cuerda
+{const f0=armaEspalda;armaEspalda=function(ch){if(armaLleva(ch)!=='yoyo')return f0.apply(this,arguments);
+  const bal=Math.sin(time*3.1)*1.4;ctx.strokeStyle='rgba(240,230,210,.85)';ctx.lineWidth=.7;ctx.beginPath();ctx.moveTo(5.5,-10);ctx.quadraticCurveTo(7+bal*.5,-7,6.5+bal,-4.5);ctx.stroke();cmsYoyo(6.5+bal,-3.6,3.1,time*.6)}}
+// el golpe: el yoyó sale hasta la punta de la caja de golpe y vuelve; la cuerda tensa a la ida y floja a la vuelta
+{const f0=armaDibujo;armaDibujo=function(x){if(armaK()!=='yoyo')return f0.apply(this,arguments);
+  const T0=p.atk0||.14,k=Math.max(0,Math.min(1,1-p.atk/T0)),hb=atkBox(),cx=p.x+p.w/2,cy=p.y+p.h/2;
+  const dx=p.adir==='u'||p.adir==='d'?0:(p.face||1),dy=p.adir==='u'?-1:p.adir==='d'?1:0;
+  const L=dy?hb.h:hb.w,hx=cx+dx*6,hy=cy-2+dy*4,e=Math.sin(Math.min(1,k*1.15)*Math.PI),yx=hx+dx*(L-4)*e,yy=hy+dy*(L-4)*e;
+  ctx.save();ctx.lineCap='round';ctx.strokeStyle='rgba(245,236,214,.95)';ctx.lineWidth=1.3;ctx.beginPath();ctx.moveTo(hx,hy);
+  if(k<.5)ctx.lineTo(yx,yy);else{const mx=(hx+yx)/2+(dy?6:0)*(1-e),my=(hy+yy)/2+(dy?0:7)*(1-e);ctx.quadraticCurveTo(mx,my,yx,yy)}ctx.stroke();
+  ctx.globalCompositeOperation='lighter';glow(yx,yy,16,'#ff78b4',.35*e+.1);ctx.globalCompositeOperation='source-over';
+  for(let i=1;i<=3;i++)cmsYoyo(yx-dx*i*5*e,yy-dy*i*5*e,6.2,0,.12*(4-i)*e);
+  cmsYoyo(yx,yy,6.6,time*38);ctx.restore();return true}}
+/* ---- E: el petardo ---- */
+HB.comander={n:'Petardo',d:'Un petardo que sale en arco, bota una vez y revienta: daña y deja tontas un momento a las criaturas que pilla cerca',col:'#ff4a8a',coste:15,cd:2.4,alc:300};
+const CMS_P={v:430,sube:-360,g:1250,mecha:.95,r:82,dano:3,jefe:1.6,tonta:1.1};
+let cmsPet=[],cmsPum=[];
+const cmsLocal=q=>!(typeof red!=='undefined'&&red&&red.rol==='invitado');
+// sin voz (por ahora, decisión del autor): sus gritos salen escritos y suenan sus golpes, no él
+{const f0=hablar;hablar=function(t,name){if(/^Comandersiño/.test(String(name||'')))return true;return f0.apply(this,arguments)}}
+// sus sonidos: el yoyó restalla, el petardo chisporrotea y revienta, la definitiva carga y pega
+Object.assign(S,{
+  cmsYoyo(){const t=ac.currentTime;noiseHit(t,.08,.1,'bandpass',1700,2.4,A.sfx,null,0,5200);tone('sawtooth',210,t,.002,.04,.09,A.sfx,null,0,700,2400);
+    tone('square',95,t+.05,.002,.055,.07,A.sfx,A.sfxRev,.2,55);noiseHit(t+.05,.05,.12,'highpass',3200,.8,A.sfx)},
+  cmsMecha(){const t=ac.currentTime;noiseHit(t,.55,.05,'highpass',4800,1,A.sfx,null,0,7600);tone('triangle',1150,t,.002,.022,.16,A.sfx,null,0,1900);noiseHit(t,.06,.09,'bandpass',900,1.5,A.sfx)},
+  cmsPum(){const t=ac.currentTime;tone('sine',72,t,.002,.6,.95,A.sfx,A.sfxRev,.6,26);noiseHit(t,.85,.3,'lowpass',1500,.7,A.sfx,A.sfxRev,.7,90);noiseHit(t,.12,.18,'bandpass',3000,1,A.sfx);
+    for(let i=0;i<7;i++)noiseHit(t+.09+i*.042+Math.random()*.02,.035,.06,'bandpass',2400+Math.random()*3800,3,A.sfx,A.sfxRev,.4)},
+  cmsUlt(){const t=ac.currentTime;tone('sawtooth',85,t,.05,.06,.6,A.sfx,A.sfxRev,.5,720,1800);noiseHit(t,.6,.12,'bandpass',380,1.2,A.sfx,A.sfxRev,.5,4200);
+    tone('sine',52,t+.55,.002,.7,1.15,A.sfx,A.sfxRev,.8,24);noiseHit(t+.55,1.05,.3,'lowpass',2100,.7,A.sfx,A.sfxRev,.9,80);
+    [0,7,12].forEach(n=>tone('square',mtof(45+n),t+.55,.003,.05,.55,A.sfx,A.sfxRev,.7,0,1500))},
+  cmsPilla(i){const t=ac.currentTime;i=i||0;tone('square',300+i*60,t,.002,.06,.08,A.sfx,null,0,120);noiseHit(t,.07,.16,'bandpass',1400+i*200,1.5,A.sfx,A.sfxRev,.3);tone('sine',110,t,.002,.26,.18,A.sfx,null,0,48)}});
+// el golpe de yoyó suena a yoyó
+{const f0=snd;snd=function(n,...a){if(n==='slash'&&typeof chId!=='undefined'&&chId==='comander')n='cmsYoyo';return f0.call(this,n,...a)}}
+let cmsGritoT=0;
+function cmsGrito(q,lista){if(time-cmsGritoT<1.2)return;cmsGritoT=time;const L=(PJ_FRASES.comander&&PJ_FRASES.comander.grito)||[];const t=lista.map(i=>L[i]).filter(Boolean)[Math.floor(Math.random()*lista.length)];if(!t)return;
+  flotar(q.x+q.w/2,q.y-38,t,'#ffc4e0',15);
+}
+function cmsPetardo(q,ap){const cx=q.x+q.w/2,cy=q.y+q.h/2-6,fx=ap.x||q.face||1;
+  cmsPet.push({x:cx+fx*10,y:cy,vx:fx*CMS_P.v*(ap.man&&Math.abs(ap.x)<.5?.55:1),vy:CMS_P.sube+(ap.y||0)*260,t:0,bote:0,de:q,giro:0});
+  snd('cmsMecha');cmsGrito(q,[0,1])}
+function cmsRevienta(P){P.fin=1;const R=CMS_P.r;cmsPum.push({x:P.x,y:P.y,t:0});
+  hzComo(P.de,()=>{for(const e of enemies)if(!e.dead){const d=Math.hypot(e.x+e.w/2-P.x,e.y+e.h/2-P.y);if(d<R+Math.max(e.w,e.h)/2){e.hzLento=Math.max(e.hzLento||0,CMS_P.tonta);hurtEnemy(e,CMS_P.dano,Math.sign(e.x+e.w/2-P.x)||1)}}
+    const B=boss;if(B&&B.alive&&!B.hidden&&Math.hypot(B.x+B.w/2-P.x,B.y+B.h/2-P.y)<R+Math.max(B.w,B.h)/2)hurtBoss(CMS_P.jefe)});
+  burst(P.x,P.y,'#ff4a8a',16,280);burst(P.x,P.y,'#ffe27a',16,240);shake=Math.max(shake,5);snd('cmsPum')}
+function cmsPetTick(dt){
+  for(const P of cmsPet){P.t+=dt;P.giro+=dt*14;P.vy+=CMS_P.g*dt;const nx=P.x+P.vx*dt,ny=P.y+P.vy*dt;
+    if(solid(get(Math.floor(nx/T),Math.floor(P.y/T)))){P.vx=-P.vx*.5}else P.x=nx;
+    if(solid(get(Math.floor(P.x/T),Math.floor(ny/T)))){if(P.vy>0){if(P.bote){cmsRevienta(P);continue}P.bote=1;P.vy=-P.vy*.42;P.vx*=.7;sfx(500,.04,'triangle',.03,300)}else P.vy=0}else P.y=ny;
+    if(P.t>=CMS_P.mecha){cmsRevienta(P);continue}
+    for(const o of hzBlancos()){const e=o.e;if(P.x>e.x-6&&P.x<e.x+e.w+6&&P.y>e.y-6&&P.y<e.y+e.h+6){cmsRevienta(P);break}}}
+  cmsPet=cmsPet.filter(P=>!P.fin);for(const u of cmsPum)u.t+=dt;cmsPum=cmsPum.filter(u=>u.t<.55)}
+{const f0=hbZarpa;hbZarpa=function(q,ap){if(chId==='comander')return cmsPetardo(q,ap);return f0.apply(this,arguments)}}
+/* ---- T: ¡Tú la llevas! ---- */
+HZ.comander={n:'¡Tú la llevas!',d:'Corre como un rayo de una criatura a otra (hasta seis) y las toca a todas: cada toque duele y las deja marcadas un rato, recibiendo más daño',col:'#ff6ab0',coste:0,cd:1,alc:520};
+const CMS_T={n:6,paso:.085,dano:6,jefe:4,marca:5,mas:1.3};
+let cmsTag=[];
+function cmsPilla(q){const cx=q.x+q.w/2,cy=q.y+q.h/2,L=[],ya=new Set();let x=cx,y=cy;
+  for(let i=0;i<CMS_T.n;i++){let best=null,bd=HZ.comander.alc;for(const o of hzBlancos()){if(ya.has(o.e))continue;const d=Math.hypot(o.x-x,o.y-y);if(d<bd&&hzVista(x,y,o.x,o.y)){bd=d;best=o}}
+    if(!best)break;ya.add(best.e);L.push(best.e);x=best.x;y=best.y}
+  if(!L.length){q.ult=ULT.max;q.hzCd=0;flotar(cx,q.y-30,'¡No hay nadie a quien pillar!','#ffc4e0',14);return}
+  cmsTag.push({q,L,i:0,t:0,x0:q.x,y0:q.y,px:cx,py:cy,rastro:[[cx,cy]]});q.inv=Math.max(q.inv||0,CMS_T.paso*L.length+.4);
+  cmsGrito(q,[2,3]);snd('cmsUlt');burst(cx,cy,'#ff6ab0',18,260)}
+function cmsTagTick(dt){
+  for(const G of cmsTag){const q=G.q;G.t+=dt;q.vx=0;q.vy=0;q.inv=Math.max(q.inv||0,.2);
+    while(G.t>=CMS_T.paso&&G.i<G.L.length){G.t-=CMS_T.paso;const e=G.L[G.i++];
+      if(!e||(e===boss?!(boss&&boss.alive):e.dead))continue;
+      const ex=e.x+e.w/2,ey=e.y+e.h/2;G.rastro.push([ex,ey]);
+      // se planta al lado de la criatura (si cabe) y la toca
+      const lado=ex>=G.px?-1:1;let nx=ex+lado*(e.w/2+q.w/2+4)-q.w/2,ny=e.y+e.h-q.h;if(!libreEn(nx,ny,q.w,q.h)){nx=ex-q.w/2;ny=ey-q.h/2}
+      if(libreEn(nx,ny,q.w,q.h)){q.x=nx;q.y=ny;q.face=-lado||q.face}G.px=ex;G.py=ey;
+      hzComo(q,()=>{if(e===boss){if(boss&&boss.alive&&!boss.hidden){boss.cmsMarca=CMS_T.marca;hurtBoss(CMS_T.jefe)}}else if(!e.dead){e.cmsMarca=CMS_T.marca;hurtEnemy(e,CMS_T.dano,lado?-lado:1)}});
+      burst(ex,ey,'#ffe27a',12,260);burst(ex,ey,'#ff6ab0',10,200);snd('cmsPilla',G.i);shake=Math.max(shake,4);hitstop=Math.max(hitstop,.03)}
+    if(G.i>=G.L.length&&G.t>=CMS_T.paso*.6){G.fin=1;if(!libreEn(q.x,q.y,q.w,q.h)){q.x=G.x0;q.y=G.y0}q.inv=Math.max(q.inv||0,.35);q.vy=-260}}
+  cmsTag=cmsTag.filter(G=>!G.fin)}
+{const f0=hzBola;hzBola=function(q,ap){if(chId==='comander')return cmsPilla(q);return f0.apply(this,arguments)}}
+// marcado: recibe más daño mientras dura la marca
+{const f0=hurtEnemy;hurtEnemy=function(e,d,...r){if(e&&e.cmsMarca>0&&typeof d==='number')d*=CMS_T.mas;return f0.call(this,e,d,...r)}}
+{const f0=hurtBoss;hurtBoss=function(d,...r){if(boss&&boss.cmsMarca>0&&typeof d==='number')d*=CMS_T.mas;return f0.call(this,d,...r)}}
+function cmsMarcas(dt){for(const e of enemies)if(e&&e.cmsMarca>0)e.cmsMarca-=dt;if(boss&&boss.cmsMarca>0)boss.cmsMarca-=dt}
+{const f0=step;step=function(dt){const r=f0.apply(this,arguments);if(state==='play'&&!paused&&cmsLocal())try{cmsPetTick(dt);cmsTagTick(dt);cmsMarcas(dt)}catch(e){motorFallo(e)}return r}}
+{const f0=newGame;newGame=function(){cmsPet=[];cmsPum=[];cmsTag=[];return f0.apply(this,arguments)}}
+/* ---- cómo se ve ---- */
+function cmsDibujar(){
+  for(const P of cmsPet){ctx.save();ctx.translate(P.x,P.y);ctx.rotate(P.giro);ctx.fillStyle='#c8283a';ctx.fillRect(-6,-2.6,12,5.2);ctx.fillStyle='#ffe27a';ctx.fillRect(-6,-2.6,2,5.2);ctx.fillRect(4,-2.6,2,5.2);
+    ctx.strokeStyle='#e8d8b0';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(6,0);ctx.lineTo(9,-2);ctx.stroke();ctx.restore();
+    const fx=P.x+Math.cos(P.giro)*9,fy=P.y+Math.sin(P.giro)*9;ctx.save();ctx.globalCompositeOperation='lighter';glow(fx,fy,12,'#ffd070',.7);ctx.restore();
+    if(Math.random()<.6)parts.push({x:fx,y:fy,vx:rnd(-60,60),vy:rnd(-80,10),life:.25,max:.25,col:Math.random()<.5?'#ffe27a':'#ff8ab8',s:rnd(1.5,2.5),g:200,add:1})}
+  for(const u of cmsPum){const k=u.t/.55,R=CMS_P.r*(.4+.6*Math.min(1,k*2.2)),a=1-k;ctx.save();ctx.globalAlpha=a;
+    ctx.globalCompositeOperation='lighter';glow(u.x,u.y,R*1.3,'#ff6ab0',.5*a);ctx.globalCompositeOperation='source-over';
+    ctx.strokeStyle='#ffe27a';ctx.lineWidth=4*a+1;ctx.beginPath();for(let i=0;i<=16;i++){const an=i/16*TAU,rr=R*(i%2?.72:1);ctx.lineTo(u.x+Math.cos(an)*rr,u.y+Math.sin(an)*rr)}ctx.closePath();ctx.stroke();
+    // el confeti
+    for(let i=0;i<14;i++){const an=i*2.4+u.x*.01,d=R*(.3+k*.9)*(.6+(i%3)*.2),px=u.x+Math.cos(an)*d,py=u.y+Math.sin(an)*d+k*k*40;ctx.fillStyle=i%2?'#ff4a8a':'#ffe27a';ctx.save();ctx.translate(px,py);ctx.rotate(an+k*8);ctx.fillRect(-2.5,-1.2,5,2.4);ctx.restore()}
+    if(k<.5){ctx.font='bold 20px "Alegreya Sans",sans-serif';ctx.textAlign='center';ctx.lineWidth=4;ctx.strokeStyle='#3a0a1e';ctx.strokeText('¡PUM!',u.x,u.y-R*.55-k*20);ctx.fillStyle='#ffe27a';ctx.fillText('¡PUM!',u.x,u.y-R*.55-k*20)}
+    ctx.restore()}
+  for(const G of cmsTag){const R=G.rastro;ctx.save();ctx.globalCompositeOperation='lighter';ctx.lineCap='round';ctx.lineJoin='round';
+    for(let w=0;w<2;w++){ctx.strokeStyle=w?'rgba(255,240,200,.9)':'rgba(255,106,176,.55)';ctx.lineWidth=w?2:9;ctx.beginPath();R.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.stroke()}
+    ctx.restore();
+    // las copias que deja al correr
+    for(let i=1;i<R.length;i++){const[x,y]=R[i];ctx.save();ctx.globalAlpha=.25;try{drawAvatarAt(x,y+14,1,'comander',pjLook('comander'),R[i][0]>=R[i-1][0]?1:-1)}catch(e){motorFallo(e)}ctx.restore()}}
+  // las marcas: un «¡Pillado!» que flota encima de lo marcado
+  const marca=(o,t)=>{if(!(o.cmsMarca>0))return;const a=Math.min(1,o.cmsMarca),x=o.x+o.w/2,y=o.y-10+Math.sin(time*6)*2;ctx.save();ctx.globalAlpha=.85*a;
+    ctx.fillStyle='#ff6ab0';ctx.beginPath();for(let i=0;i<10;i++){const an=i*Math.PI/5-Math.PI/2,rr=i%2?3.4:8;ctx.lineTo(x+Math.cos(an)*rr,y+Math.sin(an)*rr)}ctx.closePath();ctx.fill();ctx.restore()};
+  for(const e of enemies)if(e&&!e.dead)marca(e);if(boss&&boss.alive)marca(boss)}
+{const f0=drawEnemies;drawEnemies=function(){const r=f0.apply(this,arguments);try{cmsDibujar()}catch(e){motorFallo(e)}return r}}
+/* ---- en compañía: los petardos y la carrera viajan en la foto, para que los demás los vean ---- */
+{const r1=v=>Math.round(v*10)/10;
+  if(typeof foto==='function'){const f0=foto;foto=function(){const s=f0.apply(this,arguments);try{if(s&&typeof s==='object'&&(cmsPet.length||cmsPum.length||cmsTag.length))
+      s.cms=[cmsPet.map(P=>[r1(P.x),r1(P.y),r1(P.giro)]),cmsPum.map(u=>[r1(u.x),r1(u.y),r1(u.t)]),cmsTag.map(G=>G.rastro.map(([x,y])=>[r1(x),r1(y)]))]}catch(e){motorFallo(e)}return s}}
+  if(typeof aplicarFoto==='function'){const f0=aplicarFoto;aplicarFoto=function(s){const r=f0.apply(this,arguments);
+      try{const c=s&&s.cms;if(c){const n0=[cmsPet.length,cmsPum.length,cmsTag.reduce((a,G)=>a+(G.rastro?G.rastro.length:0),0)];
+        if(c[0].length>n0[0])snd('cmsMecha');if(c[1].length>n0[1])snd('cmsPum');if(c[2].reduce((a,R)=>a+R.length,0)>n0[2]&&n0[2])snd('cmsPilla',2);if(c[2].length&&!cmsTag.length)snd('cmsUlt');
+        cmsPet=c[0].map(([x,y,giro])=>({x,y,giro}));cmsPum=c[1].map(([x,y,t])=>({x,y,t}));cmsTag=c[2].map(R=>({rastro:R}))}else{cmsPet=[];cmsPum=[];cmsTag=[]}}catch(e){motorFallo(e)}return r}}}
+/* ---- la escena de la definitiva: viñeta de cómic con líneas de velocidad y él cruzando la pantalla ---- */
+function cmsFondo(X,Y,sc,y0,y1){const g=ctx.createRadialGradient(X,Y,10,X,Y,VW*.8);g.addColorStop(0,'#ffe9a8');g.addColorStop(.35,'#ff8ac0');g.addColorStop(1,'#5a0a34');ctx.fillStyle=g;ctx.fillRect(0,y0==null?0:y0,VW,(y1==null?VH:y1)-(y0==null?0:y0));
+  ctx.save();ctx.globalAlpha=.55;ctx.strokeStyle='#fff6e0';for(let i=0;i<54;i++){const an=escH(i,3)*TAU,r0=(70+escH(i,4)*60)*sc,r1=VW;ctx.lineWidth=1+escH(i,5)*3;ctx.beginPath();ctx.moveTo(X+Math.cos(an)*r0,Y+Math.sin(an)*r0);ctx.lineTo(X+Math.cos(an)*r1,Y+Math.sin(an)*r1);ctx.stroke()}
+  // la trama de puntos, como en un tebeo
+  ctx.globalAlpha=.16;ctx.fillStyle='#3a0a1e';for(let y=(y0||0)+6;y<(y1==null?VH:y1);y+=12)for(let x=((y/12)%2)*6;x<VW;x+=12){ctx.beginPath();ctx.arc(x,y,1.6,0,TAU);ctx.fill()}ctx.restore()}
+function cmsEscena(E,t){const L=ESC_BL,lk=E.lk,ab=1-escEo((t-(L-.05))/.1),cy=272,h0=150*ab;
+  if(ab<=0){escBandas(t,58,'#ff6ab0',L,.28);escDestello(t,L,'#fff0f6',.8);return}
+  ctx.save();ctx.beginPath();ctx.moveTo(0,cy-h0+30);ctx.lineTo(VW,cy-h0-24);ctx.lineTo(VW,cy+h0-30);ctx.lineTo(0,cy+h0+24);ctx.closePath();ctx.clip();
+  cmsFondo(640,cy,1,cy-h0-30,cy+h0+30);
+  // él: cruza de izquierda a derecha en tres saltos, dejando copias, y frena derrapando
+  const k=escEo(t/.42),xp=-80+760*k,s=5.2,sq=t>.42?.18*Math.exp(-(t-.42)*9)*Math.cos((t-.42)*30):0;
+  for(let i=4;i>=1;i--){const kk=escEo(Math.max(0,t-.04*i)/.42),xx=-80+760*kk;if(kk<1)escLlama('comander',lk,xx,cy+120,s,{sil:`rgba(255,${120+i*20},${190+i*10},${.16*(5-i)})`,trail:12})}
+  escLlama('comander',lk,xp,cy+120,s,{borde:'rgba(255,246,230,.95)',bw:3,trail:k<1?16:6,air:k<1,sy:1-sq,sx:1+sq*.7,rot:k<1?.18:-.08*Math.sin(t*20)*Math.exp(-(t-.42)*6)});
+  if(t>.42&&t<.8){ctx.fillStyle='rgba(255,240,210,.8)';for(let i=0;i<8;i++){const d=(t-.42)*(160+i*30);ctx.beginPath();ctx.arc(xp-30-d,cy+122-escH(i,6)*20,4+escH(i,7)*4,0,TAU);ctx.fill()}}
+  escSub('COMANDERSIÑO  ·  DEFINITIVA',60,cy-96,escC((t-.18)/.16),'rgba(60,8,30,.95)');
+  const letra=(c,x,y,kk,i)=>{const sc=escBote(kk),r=(escH(i,9)-.5)*.5;ctx.translate(x,y);ctx.rotate(r*(1-kk*.6));ctx.scale(sc,sc);
+    ctx.lineJoin='round';ctx.lineWidth=8;ctx.strokeStyle='#3a0a1e';ctx.strokeText(c,0,0);ctx.fillStyle=i%2?'#ffe27a':'#fff4fa';ctx.fillText(c,0,0)};
+  escLetras('¡Tú la llevas!',70,cy-14,74,t,.3,.035,.18,letra,560);
+  ctx.globalCompositeOperation='lighter';for(const[tx,ty,t0]of[[520,cy-80,.55],[110,cy+40,.68],[600,cy+20,.8]]){const q=escC((t-t0)/.22);if(q>0&&q<1)escEstrella(tx,ty,28*Math.sin(q*Math.PI),'rgba(255,250,235,.95)')}
+  ctx.globalCompositeOperation='source-over';ctx.restore();
+  ctx.save();ctx.strokeStyle='#3a0a1e';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(0,cy-h0+30);ctx.lineTo(VW,cy-h0-24);ctx.moveTo(0,cy+h0+24);ctx.lineTo(VW,cy+h0-30);ctx.stroke();ctx.restore();
+  escBandas(t,58,'#ff6ab0',L,.28);escDestello(t,L,'#fff0f6',.8);escDestello(t,0,'#ffffff',.45)}
+if(typeof escAscua==='function'){const f0=escAscua;escAscua=function(E,t){if(E&&E.ch==='comander')return cmsEscena(E,t);return f0.apply(this,arguments)}}
+if(typeof escFondoAscua==='function'){const f0=escFondoAscua;escFondoAscua=function(X,Y,sc){if(typeof esc!=='undefined'&&esc&&esc.ch==='comander')return cmsFondo(X,Y,sc*1.4);return f0.apply(this,arguments)}}
+/* ---------- el código premium: Comandersiño, el cuarto personaje (DLC) ----------
+   Comandersiño (todo lo suyo: dibujo, arma, habilidades, ropa y voz) va en el juego de todos, para que quien no tiene
+   el DLC lo vea bien cuando juega en compañía con quien sí lo tiene. El código sólo desbloquea elegirlo uno mismo y
+   empezar su historia (que va dentro de la historia principal).
+   En el juego no está el código: sólo su huella. Al escribirlo se pasa a mayúsculas, se le quita todo lo que no sea
+   letra o número (guiones, espacios), se codifica en UTF-8 y se deriva con PBKDF2-SHA256 (210000 vueltas, 32 bytes) con
+   la sal de abajo. Si da la huella, la activación se guarda en este dispositivo para siempre.
+   El cálculo lo hace crypto.subtle (web, app de Windows y móvil); donde no exista (por ejemplo, una página abierta por
+   http desde otra máquina de la red), lo hace un PBKDF2 escrito aquí mismo, más lento pero igual.
+   Ojo: sin un servidor, quien sepa tocar el almacenamiento del navegador puede saltarse este bloqueo. */
+// PRM, premiumActivo y prmGuardar están en ac_comander.js (hacen falta al cargar, para saber si se puede elegir)
+const prmB64=b=>{let s='';const u=new Uint8Array(b);for(let i=0;i<u.length;i++)s+=String.fromCharCode(u[i]);return btoa(s)};
+const prmDeB64=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0));
+const prmLimpia=t=>String(t||'').toUpperCase().replace(/[^0-9A-Z]/g,'');
+/* ---- PBKDF2-SHA256 a mano, por si no hay crypto.subtle ---- */
+const PRM_K=new Uint32Array([0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,
+  0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,
+  0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,
+  0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,
+  0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2]);
+// un bloque de 64 bytes (en 16 palabras) sobre el estado H
+function prmBloque(H,w){const W=prmW;for(let i=0;i<16;i++)W[i]=w[i];
+  for(let i=16;i<64;i++){const a=W[i-15],b=W[i-2];W[i]=(((a>>>7)|(a<<25))^((a>>>18)|(a<<14))^(a>>>3))+W[i-16]+(((b>>>17)|(b<<15))^((b>>>19)|(b<<13))^(b>>>10))+W[i-7]|0}
+  let a=H[0],b=H[1],c=H[2],d=H[3],e=H[4],f=H[5],g=H[6],h=H[7];
+  for(let i=0;i<64;i++){const t1=h+(((e>>>6)|(e<<26))^((e>>>11)|(e<<21))^((e>>>25)|(e<<7)))+((e&f)^(~e&g))+PRM_K[i]+W[i]|0,
+      t2=(((a>>>2)|(a<<30))^((a>>>13)|(a<<19))^((a>>>22)|(a<<10)))+((a&b)^(a&c)^(b&c))|0;h=g;g=f;f=e;e=d+t1|0;d=c;c=b;b=a;a=t1+t2|0}
+  H[0]=H[0]+a|0;H[1]=H[1]+b|0;H[2]=H[2]+c|0;H[3]=H[3]+d|0;H[4]=H[4]+e|0;H[5]=H[5]+f|0;H[6]=H[6]+g|0;H[7]=H[7]+h|0}
+const prmW=new Int32Array(64),PRM_H0=[0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19];
+function prmSha(bytes){const n=bytes.length,L=((n+9+63)>>6)<<6,m=new Uint8Array(L);m.set(bytes);m[n]=0x80;const bits=n*8;
+  m[L-4]=bits>>>24;m[L-3]=bits>>>16;m[L-2]=bits>>>8;m[L-1]=bits;const H=Int32Array.from(PRM_H0),w=new Int32Array(16);
+  for(let o=0;o<L;o+=64){for(let i=0;i<16;i++)w[i]=m[o+i*4]<<24|m[o+i*4+1]<<16|m[o+i*4+2]<<8|m[o+i*4+3];prmBloque(H,w)}return H}
+const prmBytes=H=>{const o=new Uint8Array(32);for(let i=0;i<8;i++){o[i*4]=H[i]>>>24;o[i*4+1]=H[i]>>>16;o[i*4+2]=H[i]>>>8;o[i*4+3]=H[i]}return o};
+// PBKDF2 con HMAC-SHA256: los estados de dentro y de fuera de la clave se calculan una vez y se reutilizan en cada vuelta
+function prmPbkdf2(pass,sal,vueltas){let k=pass.length>64?prmBytes(prmSha(pass)):pass;const ip=new Uint8Array(64),op=new Uint8Array(64);
+  for(let i=0;i<64;i++){const b=k[i]||0;ip[i]=b^0x36;op[i]=b^0x5c}
+  const pre=pad=>{const H=Int32Array.from(PRM_H0),w=new Int32Array(16);for(let i=0;i<16;i++)w[i]=pad[i*4]<<24|pad[i*4+1]<<16|pad[i*4+2]<<8|pad[i*4+3];prmBloque(H,w);return H};
+  const HI=pre(ip),HO=pre(op),w=new Int32Array(16);
+  // un mensaje de 32 bytes después del bloque de la clave: relleno fijo (96 bytes en total = 768 bits)
+  const corto=(H0,d)=>{const H=Int32Array.from(H0);for(let i=0;i<8;i++)w[i]=d[i];w[8]=0x80000000;for(let i=9;i<15;i++)w[i]=0;w[15]=768;prmBloque(H,w);return H};
+  // la primera vuelta: HMAC(clave, sal || 00 00 00 01)
+  const m=new Uint8Array(sal.length+4);m.set(sal);m[sal.length+3]=1;
+  const hmac1=msg=>{const n=64+msg.length,L=((n+9+63)>>6)<<6,b=new Uint8Array(L-64);b.set(msg);b[msg.length]=0x80;const bits=n*8;
+    b[b.length-4]=bits>>>24;b[b.length-3]=bits>>>16;b[b.length-2]=bits>>>8;b[b.length-1]=bits;const H=Int32Array.from(HI),ww=new Int32Array(16);
+    for(let o=0;o<b.length;o+=64){for(let i=0;i<16;i++)ww[i]=b[o+i*4]<<24|b[o+i*4+1]<<16|b[o+i*4+2]<<8|b[o+i*4+3];prmBloque(H,ww)}return corto(HO,H)};
+  let U=hmac1(m);const T=Int32Array.from(U);
+  for(let r=1;r<vueltas;r++){U=corto(HO,corto(HI,U));for(let i=0;i<8;i++)T[i]^=U[i]}
+  return prmBytes(T)}
+// la huella de un texto: crypto.subtle si lo hay; si no, a mano. null si no se puede calcular de ninguna forma
+async function prmDerivar(txt,sal,vueltas){
+  const pass=new TextEncoder().encode(prmLimpia(txt)),s=prmDeB64(sal||PRM.sal),n=vueltas||PRM.vueltas;
+  try{const S=window.crypto&&window.crypto.subtle;if(S){const k=await S.importKey('raw',pass,'PBKDF2',false,['deriveBits']);
+      return prmB64(await S.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:s,iterations:n},k,PRM.bytes*8))}}catch(e){motorFallo(e)}
+  try{await new Promise(r=>setTimeout(r,30));return prmB64(prmPbkdf2(pass,s,n))}catch(e){return null}}
+// comparar sin cortar al primer carácter distinto
+const prmIgual=(a,b)=>{if(typeof a!=='string'||typeof b!=='string'||a.length!==b.length)return false;let d=0;for(let i=0;i<a.length;i++)d|=a.charCodeAt(i)^b.charCodeAt(i);return d===0};
+/* ---- el cuadro para escribirlo ---- */
+let prmFallos=0,prmHasta=0;
+function abrirPremium(){
+  if(document.getElementById('codigoPremium'))return;
+  const ya=premiumActivo(),d=document.createElement('div');d.id='codigoPremium';
+  d.style.cssText='position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(2,3,6,.72);z-index:50;font-family:"Alegreya Sans",sans-serif';
+  const bt='font-size:18px;padding:8px 18px;border-radius:6px;border:1px solid #6a5a44;background:#1a140c;color:#ffe2b0;cursor:pointer';
+  d.innerHTML='<form style="background:#0a0d16;border:1px solid #d86aa0;border-radius:10px;padding:22px 26px;color:#e8edf4;text-align:center;width:min(460px,92vw)">'
+    +'<div style="font:26px \'IM Fell English SC\',serif;color:#ffb8d8;margin-bottom:6px">Código premium</div>'
+    +(ya?'<p style="font-size:16px;margin:8px 0 4px">Comandersiño ya está activado en este dispositivo.</p><p style="font-size:14px;color:#a8b0bc;margin:0 0 6px">Se elige en «Cambiar de llama». Su historia está en «Bajo las raíces».</p>'
+      :'<label for="premiumIn" style="display:block;margin:6px 0 10px">Escribe tu código para jugar con Comandersiño</label>'
+      +'<input id="premiumIn" maxlength="29" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXXX-XXXXX-XXXXX-XXXXX" style="font-size:20px;width:100%;box-sizing:border-box;text-align:center;letter-spacing:2px;background:#05070c;color:#ffe2b0;border:1px solid #6a5a44;border-radius:6px;padding:8px">'
+      +'<div id="premiumMsg" style="min-height:22px;margin-top:10px;font-size:15px;color:#cdd6e2"></div>')
+    +'<div style="margin-top:14px;display:flex;gap:10px;justify-content:center">'
+    +(ya?'':'<button type="submit" id="premiumSi" style="'+bt+'">Activar</button>')+'<button type="button" id="premiumNo" style="'+bt+'">'+(ya?'Cerrar':'Cancelar')+'</button></div>'
+    +(ya?'':'<p style="font-size:13px;color:#a8b0bc;margin:14px auto 0">Comandersiño es un personaje extra (DLC). Quien juega contigo en compañía lo ve igual aunque no lo tenga.</p>')+'</form>';
+  document.body.appendChild(d);
+  const inp=d.querySelector('#premiumIn'),msgEl=d.querySelector('#premiumMsg'),si=d.querySelector('#premiumSi'),cerrar=()=>{clearInterval(reloj);d.remove();try{cv.focus()}catch(e){motorFallo(e)}};
+  const aviso=(t,c)=>{if(msgEl){msgEl.textContent=t;msgEl.style.color=c||'#cdd6e2'}};
+  // la espera entre intentos: el botón cuenta los segundos que faltan
+  const reloj=setInterval(()=>{if(!si)return;const s=Math.ceil((prmHasta-performance.now())/1000);if(s>0){si.disabled=true;si.textContent=`Espera ${s} s`}else if(si.textContent!=='Comprobando…'){si.disabled=false;si.textContent='Activar'}},200);
+  d.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Escape')cerrar()});
+  d.addEventListener('keyup',e=>e.stopPropagation());
+  d.querySelector('#premiumNo').onclick=cerrar;
+  // al escribir, los guiones van solos cada cinco
+  if(inp)inp.addEventListener('input',()=>{const c=prmLimpia(inp.value).slice(0,20),g=c.match(/.{1,5}/g)||[];const v=g.join('-');if(inp.value!==v)inp.value=v});
+  d.querySelector('form').onsubmit=async e=>{e.preventDefault();if(ya){cerrar();return}
+    if(performance.now()<prmHasta)return;const c=prmLimpia(inp.value);
+    if(c.length!==20){aviso('El código tiene 20 letras y números, en cuatro grupos de cinco.','#ffd59a');inp.focus();return}
+    si.disabled=true;si.textContent='Comprobando…';aviso('Comprobando…');
+    let h=null;try{h=await prmDerivar(c)}catch(x){h=null}
+    if(!document.body.contains(d))return;
+    if(h==null){si.textContent='Activar';si.disabled=false;aviso('Este dispositivo no puede comprobar códigos ahora mismo. Prueba más tarde o desde la app.','#ffb0a0');return}
+    if(prmIgual(h,PRM.huella)){prmGuardar();prmFallos=0;cerrar();try{snd('chime')}catch(x){}
+      say('Comandersiño activado','Ya puedes elegirlo en «Cambiar de llama». Queda guardado en este dispositivo',6);return}
+    // no vale: aviso amable, sin pistas, y una pequeña espera que crece si se insiste
+    prmFallos++;prmHasta=performance.now()+1000*PRM.espera[Math.min(PRM.espera.length-1,prmFallos-1)];si.textContent='Activar';
+    aviso('Ese código no ha funcionado. Revísalo con calma y vuelve a probar.','#ffc0b0');try{snd('blip',180)}catch(x){}inp.select()};
+  setTimeout(()=>{if(inp)inp.focus();else{const b=d.querySelector('#premiumNo');if(b)b.focus()}},50);
+}
+const premiumAbierto=()=>!!document.getElementById('codigoPremium');
+// en el menú del título: «Código premium», después de las opciones de jugar
+{const f0=titleItems;titleItems=function(){const it=f0.apply(this,arguments);if(it.includes('Código premium'))return it;
+  const i=it.indexOf('Opciones');it.splice(i<0?it.length:i,0,'Código premium');return it}}
+{const f0=step;step=function(dt){
+  if(state==='title'&&!premiumAbierto()&&!optOpen&&!slotUI&&!wardOpen&&!(typeof eleccion!=='undefined'&&eleccion)&&!(typeof red!=='undefined'&&red&&red.rol!=='anfitrion')&&(hit.e||hit.j||hit.a)){
+    const TM=titleItems(),it=TM[Math.min(menuSel,TM.length-1)];
+    if(it==='Código premium'){for(const k in hit)hit[k]=false;snd('page');abrirPremium()}}
+  return f0.apply(this,arguments)}}
 /* ---------- los enemigos normales son de su zona: colores, adornos, gestos y un ataque propio de su familia ---------- */
 const FAM_Z={umbral:'piedra',galeria:'piedra',camara:'piedra',cupula:'piedra',bronce:'piedra',pozo:'agua',xilema:'agua',
   cera:'cera',archivo:'cera',refugio:'fuego',marcha:'fuego',raiz:'raiz',corteza:'raiz',copa:'raiz',

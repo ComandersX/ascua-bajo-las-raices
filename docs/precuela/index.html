@@ -605,7 +605,10 @@ const I={
   tom(th,t,v,f){tone('sine',f,t,.002,v,.4,th.dry,th.wet,.3,f*.5)}
 };
 /* temas: raíz MIDI, modo, tempo, acordes en grados, instrumento de melodía, densidad */
-const SCL={dor:[0,2,3,5,7,9,10],aeo:[0,2,3,5,7,8,10],phr:[0,1,3,5,7,8,10],lyd:[0,2,4,6,7,9,11],mix:[0,2,4,5,7,9,10],ion:[0,2,4,5,7,9,11],hm:[0,2,3,5,7,8,11]};
+// las escalas: 'maj' es otro nombre de la mayor (ion). Faltaban 'maj' y 'loc' (locria), que usan once zonas y jefes: al
+// entrar con el sonido puesto, el cálculo de la música fallaba dentro del bucle principal y el juego se quedaba parado.
+const SCL={dor:[0,2,3,5,7,9,10],aeo:[0,2,3,5,7,8,10],phr:[0,1,3,5,7,8,10],lyd:[0,2,4,6,7,9,11],mix:[0,2,4,5,7,9,10],ion:[0,2,4,5,7,9,11],hm:[0,2,3,5,7,8,11],
+  maj:[0,2,4,5,7,9,11],loc:[0,1,3,5,6,8,10]};
 const THEMES={
   title:{root:50,sc:'dor',bpm:60,ch:[[0,2,4,6],[5,7,9],[3,5,7,9],[4,6,8]],mel:'box',den:.32,bass:'drone',pad:.05,choir:1},
   umbral:{root:50,sc:'dor',bpm:62,ch:[[0,2,4,6],[5,7,9,11],[2,4,6],[4,6,8]],mel:'pluck',den:.24,bass:'drone',pad:.05},
@@ -627,7 +630,9 @@ const THEMES={
   b_nevisca:{root:50,sc:'hm',bpm:126,ch:[[0,2,4],[5,7,9],[3,5,7],[4,6,8]],mel:'bell',den:.22,bass:'ost',pad:.04,drums:1,choir:1},
   b_tizon:{root:41,sc:'phr',bpm:136,ch:[[0,2,4],[1,3,5],[6,8,10],[0,2,4]],mel:'pluck',den:.32,bass:'ost',pad:.035,drums:1,toll:1},
   end:{root:50,sc:'ion',bpm:60,ch:[[0,2,4,6],[3,5,7,9],[5,7,9],[4,6,8]],mel:'box',den:.28,bass:'drone',pad:.05,choir:1}};
-const deg2m=(sp,d)=>sp.root+12*Math.floor(d/7)+SCL[sp.sc][((d%7)+7)%7];
+// una escala desconocida suena como la eolia y se apunta en el registro, en vez de romper la música
+const deg2m=(sp,d)=>{let e=SCL[sp.sc];if(!e){motorFallo(new Error('escala desconocida: '+sp.sc),'música');e=SCL.aeo}
+  return sp.root+12*Math.floor(d/7)+e[((d%7)+7)%7]};
 function setTheme(k){
   if(!ac||!A.master||A.theme===k)return;A.theme=k;const t=ac.currentTime;
   if(A.cur){const o=A.cur;o.dry.gain.cancelScheduledValues(t);o.wet.gain.cancelScheduledValues(t);o.dry.gain.setTargetAtTime(0,t,.7);o.wet.gain.setTargetAtTime(0,t,.7);
@@ -17139,7 +17144,7 @@ const VECP={
   pirafondo:{cuerpo:'mono',camisa:'#d89a70',extra:'delantalC',tocado:'pañuelo',tc:'#a82a1a',tc2:'#e86a3a',tcRayas:1,marca:['hollin','arrugas'],cejas:'enfadada',boca:'recta',acc:'palaHorno',ancho:1.1,gesto:'avivar',react:'ignora',habla:'firme'}};
 /* versión del juego: abajo a la derecha en el título y en los menús de pausa.
    La pone construir.py al construir, leyéndola de escritorio/package.json (la misma que se publica) */
-const ASCUA_V="1.24.0";
+const ASCUA_V="1.25.0";
 function drawVersion(){
   if(!(state==='title'||state==='setup'||(paused&&state==='play')||mapOpen))return;
   ctx.save();ctx.font='12px "Alegreya Sans",sans-serif';ctx.textAlign='right';ctx.textBaseline='alphabetic';
@@ -19754,7 +19759,7 @@ function frame(now){
   acc+=Math.min(.1,(now-last)/1000);last=now;
   rsAjustar();const t0f=performance.now();if(document.body.classList.contains('dentro'))pollPad();pollTouch();
   while(acc>=1/60){interpGuardar();step(1/60);redTick();tickLogros();acc-=1/60;for(const k in hit)delete hit[k];for(const s of PLAZAS)vaciar(s.hit)}
-  try{vozDialogo();ceremVigila();armaVigila(1/60)}catch(e){motorFallo(e)}audioUpdate();interpDibujar(Math.min(1,acc*60));rsMedir(performance.now()-t0f);requestAnimationFrame(frame);
+  try{vozDialogo();ceremVigila();armaVigila(1/60)}catch(e){motorFallo(e)}try{audioUpdate()}catch(e){motorFallo(e)}interpDibujar(Math.min(1,acc*60));rsMedir(performance.now()-t0f);requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
 }

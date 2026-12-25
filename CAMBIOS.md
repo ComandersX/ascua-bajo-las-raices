@@ -15,6 +15,14 @@ Las versiones para descargar están en [Releases](https://github.com/ComandersX/
 
 Cambios que ya se pueden probar en la web y que entrarán en la próxima versión para Windows y móvil.
 
+## 1.25.0 · Comandersiño — 25-12-2026
+
+> Si tienes la 1.24.0 o una anterior en Windows, el botón Actualizar descarga el instalador completo, porque las voces nuevas sólo viajan en él. Esta versión sale para Windows y la web; la app de Android sigue en la 1.23.0.
+
+**Arreglado (el juego se quedaba parado)**
+- Con el sonido puesto, el juego se congelaba al entrar en algunas zonas de los capítulos X y XX de Ascua, VIII y XVII a XX de Pavesa, VII, VIII y XIX de Tea y I de Comandersiño: su música usaba dos escalas que el juego no tenía. Ya suenan todas.
+- Además, si alguna vez falla el sonido, el juego sigue: antes, un error de la música lo paraba entero.
+
 **Añadido (Comandersiño, cuarto personaje — DLC)**
 - Comandersiño, una llama nueva: un niño travieso, rápido y bromista que hace las cosas antes de pensarlas. De momento no tiene voz: sus frases salen escritas y lo que suena son sus golpes. Su ropa de serie es la Chaqueta de Remiendos, la Llama de Travesura (rosa chicle) y la Estela de Confeti.
 - Se desbloquea con un código premium. En el menú del título hay una entrada nueva, «Código premium», y en «¿Con qué llama juegas?» su tarjeta sale con un candado: con Enter se abre el mismo cuadro para escribir el código. Si el código vale, queda guardado para siempre en ese dispositivo y aparece un aviso; si no vale, sale un mensaje amable y hay que esperar unos segundos antes de probar otra vez (cada fallo, un poco más). El juego sólo guarda la huella del código, nunca el código.

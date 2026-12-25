@@ -15,6 +15,9 @@ Las versiones para descargar están en [Releases](https://github.com/ComandersX/
 
 Cambios que ya se pueden probar en la web y que entrarán en la próxima versión para Windows y móvil.
 
+**Añadido**
+- Comandersiño, capítulo II: «El Paso de las Dos Orillas». Desde la Dársena se baja por un sumidero a la Bocana, donde Vado, la barquera, espera noticias de sus padres. Cada embestida cambia la llama de orilla: la del Faro pisa las tablas doradas y cruza la luz; la de la Brea anda despacio sobre el alquitrán y atraviesa el humo. El agua quema a las dos. Tres faroles, tres cartas de Vado escondidas en el camino y, al final, la Portazguera del Paso: una vela de dos caras que cobra en monedas de la cara que enseña y sólo se deja herir cuando eres de las dos orillas a la vez. Al vencerla, el Salto de las Dos Orillas (salto doble).
+
 ## 1.25.0 · Comandersiño — 25-12-2026
 
 > Si tienes la 1.24.0 o una anterior en Windows, el botón Actualizar descarga el instalador completo, porque las voces nuevas sólo viajan en él. Esta versión sale para Windows y la web; la app de Android sigue en la 1.23.0.

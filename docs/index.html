@@ -158,7 +158,7 @@ footer{color:#5d6a7c;font-size:14px;margin-top:18px}
 <script>
 {
 const cv=document.getElementById('c'),ctx=cv.getContext('2d',{alpha:false});
-const VW=960,VH=540,T=32,W=300,H=2654,OCU_H0=185,MAZ_Y0=2612;
+const VW=960,VH=540,T=32,W=300,H=2732,OCU_H0=185,MAZ_Y0=2690;
 const MOVIL=matchMedia('(pointer:coarse)').matches;
 if(MOVIL)document.body.classList.add('movil');
 let RS=1,hiRes=true;try{if(localStorage.getItem('ascua-nitidez')==='0')hiRes=false}catch(e){motorFallo(e)}
@@ -43664,6 +43664,418 @@ function rmcDibujar(b){ctx.save();const t=time,X=b.bx*T,Y=CSN.SUP*T,f=b.face,k=b
   ctx.restore()}
 alaCamara('m_comander_1#3',function(){if(!(boss&&boss.alive&&boss.kind==='remolcadora'))return;
   cam.x=Math.max(207*T,Math.min(237*T-VW,(p.x+p.w/2+boss.bx*T)/2-VW/2));cam.y=Math.min((CSN.FON+1)*T-VH,Math.max(2566*T,(CSN.SUP-11)*T))});
+/* ---------- Historia de Comandersiño · Capítulo II: El Paso de las Dos Orillas ----------
+   Bita le dijo que la barca de las dos banderas bajó por la Bocana. Al este del muelle de la Dársena, el agua del
+   lago se cuela por un sumidero y cae a una cueva donde se parte en dos: la orilla del Faro y la orilla de la Brea.
+   Antes se pasaba de una a otra en barca; desde que el Consejo dijo «cada uno en su orilla», no pasa nadie.
+   La mecánica propia: las dos orillas. Comandersiño es hijo de las dos, y cada embestida le da la vuelta a la llama.
+   · Con la llama del Faro (amarilla) pisa las tablas del Faro y cruza sus rayos de luz; la brea se lo traga.
+   · Con la llama de la Brea (negra) pisa las losas de la Brea, anda por encima de la brea (despacio) y cruza el humo;
+     los rayos del Faro le queman. El humo de la Brea no deja pasar a una llama del Faro.
+   · Las tablas de la otra orilla se ven, pero no se pisan: se cae a través.
+   · El agua del Paso, al fondo del Vado y del Portazgo, quema a todo el mundo.
+   En la Bocana vive Vado, la barquera. En el Portazgo, la Portazguera, que cobra a cada cual en la moneda de su orilla.
+   Región: x 8–241, filas 2586–2590 (el sumidero) y 2614–2662 (H 2612 → 2690). */
+const cm2Es=()=>hiloCh==='comander';
+const cm2Llamas=()=>typeof jugadores==='function'?jugadores().filter(q=>q&&!q.down):[p];
+const cm2Aqui=q=>q&&q.y/T>2612&&q.y/T<2664&&q.x/T>6&&q.x/T<243;
+const cm2Df=()=>Math.max(0,Math.min(2,typeof diff==='number'?diff:1));
+const cm2Vis=(x,y,w,h)=>x+w>cam.x-80&&x<cam.x+VW+80&&y+h>cam.y-80&&y<cam.y+VH+80;
+function cm2Aviso(k,t,s,d){if(dest.f[k])return;dest.f[k]=1;say(t,s,d||4.5)}
+function cm2Caja(l){if(!(l.atk>0))return null;const o=p;p=l;let hb=null;try{hb=atkBox()}catch(e){motorFallo(e)}finally{p=o}return hb}
+function cm2Danar(l,sx,ult){if(!l||l.inv>0)return false;golpeJ=l;if(boss&&boss.kind==='portazguera')boss.ult=ult||'';return hurt(sx)}
+// vuelve a lo seco: a su último sitio de roca firme (las tablas y las losas no cuentan)
+function cm2Vuelve(l){const s=l===p?(p.safe||l._oS):(l._oS||l.safe);if(s&&l.hp>0){l.x=s.x;l.y=s.y;l.vx=l.vy=0;l.kb=0;l.dash=0;l._oOn=null;l._oFy=null;if(l===p)fade=.6}}
+function cm2Mancha(cx,cy,rx,ry,s,y0,y1){for(let y=Math.floor(cy-ry-2);y<=cy+ry+2;y++)for(let x=Math.floor(cx-rx-2);x<=cx+rx+2;x++){
+    if(x<8||x>236||y<y0||y>y1)continue;const dx=(x-cx)/rx,dy=(y-cy)/ry,n=hr(x*2.93+y*7.71+s)*.34+.2*Math.sin(x*.6+s)*Math.cos(y*.8+s*.3);if(dx*dx+dy*dy<.78+n)set(x,y,0)}}
+const cm2Or=l=>l._or==='b'?'b':'f';
+const cm2Mix=l=>(l._pzMix||0)>0;
+
+/* ---- lo que hay en las orillas ---- */
+// tablas del Faro (f) y losas de la Brea (b): sólo las pisa la llama de su orilla. y = la fila de su cara de arriba
+const CM2_PL=[
+  {x0:179,x1:183,y:2638,c:'f'},{x0:173,x1:177,y:2636,c:'b'},{x0:165,x1:171,y:2638,c:'f'},{x0:157,x1:161,y:2638,c:'f'},
+  {x0:132,x1:136,y:2639,c:'b'},{x0:125,x1:129,y:2643,c:'b'},{x0:118,x1:122,y:2647,c:'b'},{x0:109,x1:116,y:2650,c:'f'},
+  {x0:86,x1:89,y:2654,c:'f'},{x0:79,x1:82,y:2652,c:'b'},{x0:72,x1:75,y:2653,c:'f'},{x0:65,x1:68,y:2651,c:'b'},{x0:58,x1:61,y:2653,c:'f'}];
+// la brea: una llama de la Brea anda por encima (despacio); una del Faro se hunde
+const CM2_TAR=[{x0:206,x1:212,top:2632},{x0:156,x1:187,top:2641},{x0:100,x1:139,top:2656}];
+// el agua del Paso: quema a todas
+const CM2_AGUA=[{x0:57,x1:91,top:2656},{x0:14,x1:22,top:2656},{x0:29,x1:37,top:2656}];
+// los rayos del Faro (ci: encendido y apagado, si parpadean) y el humo de la Brea
+const CM2_RAYO=[{x0:201,x1:202,y0:2618,y1:2631},{x0:180,x1:182,y0:2617,y1:2640},{x0:167,x1:170,y0:2617,y1:2640,ci:[2.4,1.5],ph:0},
+  {x0:158,x1:160,y0:2617,y1:2640},{x0:111,x1:114,y0:2629,y1:2655},{x0:72,x1:76,y0:2639,y1:2655,ci:[2.2,1.6],ph:1.1},{x0:58,x1:61,y0:2639,y1:2655}];
+const CM2_HUMO=[{x0:197,x1:197,y0:2618,y1:2631},{x0:138,x1:138,y0:2628,y1:2655},{x0:105,x1:105,y0:2630,y1:2655},{x0:69,x1:69,y0:2639,y1:2650}];
+// las cartas de Vado
+const CM2_CAR=[{k:1,x:174.9,y:2635.3},{k:2,x:127.4,y:2642.3},{k:3,x:73.9,y:2652.3}];
+const cm2Cartas=()=>CM2_CAR.filter(C=>dest.f['cm2_c'+C.k]).length;
+let CM2={t:0};
+// el suelo del Portazgo: cuatro tramos sobre el agua, que la Portazguera cambia de orilla
+const PZ_SEG0=[['f',14,18],['b',19,22],['b',29,32],['f',33,37]];
+let PZ_SEG=[],PZ_MON=[],PZ_BAR=null,PZ_PUERTA=null,PZ_SUCIO=0;
+function pzLimpia(){PZ_SEG=PZ_SEG0.map(([c,x0,x1])=>({x0,x1,y:2656,c,seg:1,av:0}));PZ_MON=[];PZ_BAR=null;PZ_PUERTA=null;PZ_SUCIO=0;
+  for(const l of cm2Llamas())if(l){l._pzB=0;l._pzMix=0}}
+try{pzLimpia()}catch(e){motorFallo(e)}
+alConstruir('m_comander_2#1',function(){try{pzLimpia();CM2.t=0;for(const l of cm2Llamas())if(l){l._or='f';l._oOn=null;l._oFy=null}}catch(e){motorFallo(e)}});
+const cm2Planchas=()=>CM2_PL.concat(PZ_SEG);
+function cm2RayoOn(R){if(!R.ci)return true;const c=R.ci[0]+R.ci[1],t=((CM2.t+(R.ph||0))%c+c)%c;return t<R.ci[0]}
+function cm2RayoAviso(R){if(!R.ci)return 0;const c=R.ci[0]+R.ci[1],t=((CM2.t+(R.ph||0))%c+c)%c;return t>c-.5?1:0}
+function cm2Rayos(){return PZ_PUERTA&&PZ_PUERTA.c==='f'&&PZ_PUERTA.t>.6?CM2_RAYO.concat([PZ_PUERTA.r]):CM2_RAYO}
+function cm2Humos(){return PZ_PUERTA&&PZ_PUERTA.c==='b'&&PZ_PUERTA.t>.6?CM2_HUMO.concat([PZ_PUERTA.r]):CM2_HUMO}
+const cm2En=(l,R)=>l.x+l.w>R.x0*T+3&&l.x<(R.x1+1)*T-3&&l.y+l.h>R.y0*T&&l.y<(R.y1+1)*T;
+
+/* ---- darle la vuelta a la llama: cada embestida ---- */
+function cm2Cambio(l){const f=cm2Or(l)==='f';l._oT=1.3;const X=l.x+l.w/2,Y=l.y+l.h/2;
+  burst(X,Y,f?'#ffe08a':'#3a2238',16,200);if(!f)burst(X,Y,'#ff6aa8',8,160);
+  if(f)sfx(880,.09,'sine',.04,1320);else sfx(240,.12,'sawtooth',.04,120);
+  if(l===p&&!dest.f.cm2_vuelta1){dest.f.cm2_vuelta1=1;say('La llama da la vuelta',f?'Llama del Faro: pisas sus tablas y cruzas los rayos. La brea te traga.':'Llama de la Brea: pisas sus losas, andas por la brea y cruzas el humo. Los rayos te queman.',5)}}
+
+/* ---- el paso de cada llama por las orillas ---- */
+function cm2Paso(dt){CM2.t+=dt;const L=cm2Llamas(),enJefe=boss&&boss.alive&&boss.kind==='portazguera';
+  if(!enJefe&&PZ_SUCIO)pzLimpia();
+  for(const l of L){if(l.dead||!cm2Aqui(l))continue;
+    if(l._or!=='b'&&l._or!=='f')l._or='f';
+    if(l===p&&l.x/T<215&&l.x/T>196&&l.y/T<2633)cm2Aviso('cm2_intro','Las dos orillas','Embiste ('+kn('s')+') y la llama se te da la vuelta: del Faro a la Brea y de la Brea al Faro. Con la de la Brea se anda por encima de la brea.',6);
+    // la embestida le da la vuelta
+    const d=(l.dash||0)>0;if(d&&!l._oD){l._or=cm2Or(l)==='f'?'b':'f';cm2Cambio(l)}l._oD=d;
+    l._oT=Math.max(0,(l._oT||0)-dt);if(l._pzMix>0)l._pzMix=Math.max(0,l._pzMix-dt);
+    const mix=cm2Mix(l),or=cm2Or(l),cx=l.x+l.w/2,fy=l.y+l.h,pf=l._oFy==null||Math.abs(l._oFy-fy)>3*T?fy:l._oFy;
+    // el humo de la Brea no deja pasar a una llama del Faro
+    if(or==='f'&&!mix)for(const H of cm2Humos())if(cm2En(l,H)){const m=(H.x0+H.x1+1)/2*T,de=l._oPX!=null?l._oPX:cx;
+      const nx=de<m?H.x0*T-l.w-1:(H.x1+1)*T+1;if(libreEn(nx,l.y,l.w,l.h)){l.x=nx;l.vx=0;l.dash=0}
+      if(Math.random()<.5)parts.push({x:m+(Math.random()-.5)*20,y:l.y+Math.random()*l.h,vx:(de<m?-1:1)*60,vy:-20,life:.5,max:.5,col:'rgba(40,24,40,.7)',s:5,g:-20,add:0});
+      if(l===p)cm2Aviso('cm2_humo','El humo de la Brea','No deja pasar a una llama del Faro. Embiste ('+kn('s')+') y cruzarás con la de la Brea.',5);break}
+    // las tablas y las losas (y la brea, para la llama de la Brea): se pisan desde arriba
+    let on=null;if(!(l.drop>0)){
+      const cands=cm2Planchas().filter(P=>mix||P.c===or||(P.seg&&beaten.portazguera));if(or==='b'||mix)for(const B of CM2_TAR)cands.push({x0:B.x0,x1:B.x1,y:B.top,c:'b',lento:1});
+      for(const P of cands){if(cx<P.x0*T-3||cx>(P.x1+1)*T+3)continue;const top=P.y*T;let s;
+        if(l._oOn&&l._oOn.x0===P.x0&&l._oOn.y===P.y)s=!(l.vy<-40)&&Math.abs(fy-top)<=14;else s=l.vy>=0&&pf<=top+3&&fy>=top-1&&fy<=top+30;
+        if(s&&libreEn(l.x,top-l.h,l.w,l.h)&&(!on||top<on.y*T))on=P}}
+    if(on){l.y=on.y*T-l.h;l.vy=0;l.onG=true;l._oOn={x0:on.x0,y:on.y};
+      if(on.lento&&!(l.dash>0)){const nx=l.x-(l.vx||0)*dt*.45;if(libreEn(nx,l.y,l.w,l.h))l.x=nx;if(Math.random()<.12)parts.push({x:cx,y:l.y+l.h,vx:0,vy:-10,life:.6,max:.6,col:'#2a1a22',s:3,g:0,add:0});
+        if(l===p)cm2Aviso('cm2_brea','La brea','Con la llama de la Brea se anda por encima, despacito. Con la del Faro, te traga.',4.5)}
+      else if(l===p&&on.c==='f'&&!on.seg)cm2Aviso('cm2_tabla','Las tablas del Faro','Sólo aguantan una llama del Faro. Las losas negras, sólo una de la Brea.',4.5)}
+    else l._oOn=null;
+    // la brea se traga a la llama del Faro (y a la de la Brea, si se ha metido dentro, la escupe arriba)
+    for(const B of CM2_TAR){if(cx<B.x0*T||cx>(B.x1+1)*T||fy<=B.top*T+10||fy>B.top*T+7*T)continue;
+      if(or==='b'||mix){if(libreEn(l.x,B.top*T-l.h,l.w,l.h)){l.y=B.top*T-l.h;l.vy=0;l.onG=true}}
+      else{burst(cx,B.top*T,'#1a1016',14,140,60);sfx(90,.3,'sine',.05,50);cm2Danar(l,cx,'la brea');cm2Vuelve(l);
+        if(l===p)cm2Aviso('cm2_traga','La brea traga','Una llama del Faro se hunde en la brea. Antes de pisarla, embiste: con la de la Brea se anda por encima.',5)}
+      break}
+    // el agua del Paso quema a todas
+    for(const A of CM2_AGUA){if(cx<A.x0*T||cx>(A.x1+1)*T||fy<=A.top*T+10||fy>A.top*T+7*T)continue;
+      burst(cx,A.top*T,'#a0c8e8',16,180,60);sfx(120,.3,'sine',.05,60);cm2Danar(l,cx,'el agua del Paso');cm2Vuelve(l);
+      if(l===p)cm2Aviso('cm2_agua','El agua del Paso','Está helada y apaga, seas de la orilla que seas.',4);break}
+    // los rayos del Faro queman a la llama de la Brea
+    if(or==='b'&&!mix)for(const R of cm2Rayos())if(cm2RayoOn(R)&&cm2En(l,R)){const m=(R.x0+R.x1+1)/2*T;
+      if(cm2Danar(l,m,'un rayo del Faro')){burst(cx,l.y+l.h/2,'#fff0b0',14,200);l.vx=(cx<m?-1:1)*200}
+      if(l===p)cm2Aviso('cm2_rayo','Los rayos del Faro','Queman a una llama de la Brea. Embiste antes de entrar y cruzarás con la del Faro.',5);break}
+    // roca firme: aquí se vuelve si algo te traga
+    if(l.onG&&!on&&typeof solidish==='function'){const ty=Math.floor((l.y+l.h+1)/T);if(solidish(get(Math.floor((l.x+2)/T),ty))&&solidish(get(Math.floor((l.x+l.w-2)/T),ty))&&solidish(get(Math.floor((l.x-T)/T),ty))&&solidish(get(Math.floor((l.x+l.w+T)/T),ty)))l._oS={x:l.x,y:l.y}}
+    // las cartas de Vado
+    if(dest.f.cm2_vado)for(const C of CM2_CAR){if(dest.f['cm2_c'+C.k])continue;const X=C.x*T,Y=C.y*T,c={x:X-14,y:Y-16,w:28,h:26},hb=cm2Caja(l);
+      if(ov(l,c)||(hb&&ov(hb,c))){dest.f['cm2_c'+C.k]=1;snd('item');burst(X,Y,'#fff4dc',18,180);sfx(1800,.12,'sine',.04,2400);
+        say('Una carta sin entregar',cm2Cartas()>=3?'Las tres. Vado estará en su barca, en la Bocana.':['Cerrada con lacre amarillo. Por fuera dice: «Para la orilla de enfrente».','Cerrada con brea. Huele a humo y a algo dulce.'][cm2Cartas()-1]||'Una carta.',4.5)}}
+    l._oFy=l.y+l.h;l._oPX=l.x+l.w/2}}
+alPaso('m_comander_2#2',function(dt){try{if(state==='play'&&!paused&&!(typeof redInv==='function'&&redInv())&&cm2Llamas().some(cm2Aqui))cm2Paso(dt)}catch(e){if(!window._cm2e){window._cm2e=1;console.error(e)}}});
+// en compañía: el suelo del Portazgo, las monedas y la barra viajan en la foto
+{const r1=v=>Math.round(v*100)/100;
+  if(typeof foto==='function'){const f0=foto;foto=function(){const s=f0.apply(this,arguments);try{if(s&&typeof s==='object'&&cm2Aqui(p))
+      s.cm2=[PZ_SEG.map(S=>S.c==='f'?1:0),PZ_SEG.map(S=>r1(S.av||0)),PZ_MON.map(c=>[r1(c.x),r1(c.y),c.c==='f'?1:0]),PZ_BAR?[PZ_BAR.s,PZ_BAR.c==='f'?1:0,r1(PZ_BAR.t),r1(PZ_BAR.fx)]:0,r1(CM2.t)]}catch(e){motorFallo(e)}return s}}
+  if(typeof aplicarFoto==='function'){const f0=aplicarFoto;aplicarFoto=function(s){const r=f0.apply(this,arguments);
+      try{const c=s&&s.cm2;if(c){c[0].forEach((v,i)=>{if(PZ_SEG[i]){PZ_SEG[i].c=v?'f':'b';PZ_SEG[i].av=c[1][i]}});PZ_MON=c[2].map(([x,y,f])=>({x,y,vx:0,vy:0,c:f?'f':'b',t:0,sombra:1}));
+        PZ_BAR=c[3]?{s:c[3][0],c:c[3][1]?'f':'b',t:c[3][2],fx:c[3][3]}:null;CM2.t=c[4]}}catch(e){motorFallo(e)}return r}}}
+
+/* ---- el dibujo ---- */
+function cm2DibPlancha(P,ok){const X=P.x0*T,W=(P.x1-P.x0+1)*T,Y=P.y*T;if(!cm2Vis(X,Y-20,W,40))return;ctx.save();
+  const av=P.av||0;if(av>0&&Math.sin(time*30)>0)ok=!ok;
+  ctx.globalAlpha=ok?1:.26;
+  if(P.c==='f'){const g=ctx.createLinearGradient(0,Y,0,Y+12);g.addColorStop(0,'#f0d488');g.addColorStop(1,'#9a7a38');ctx.fillStyle=g;ctx.fillRect(X+1,Y,W-2,11);
+    ctx.strokeStyle='#5a4420';ctx.lineWidth=1.5;ctx.strokeRect(X+1,Y,W-2,11);ctx.strokeStyle='rgba(90,60,24,.6)';ctx.lineWidth=1;for(let x=X+T;x<X+W-4;x+=T){ctx.beginPath();ctx.moveTo(x,Y+1);ctx.lineTo(x,Y+10);ctx.stroke()}
+    ctx.fillStyle='#c8402a';for(let x=X+6;x<X+W-6;x+=22)ctx.fillRect(x,Y+4,8,3);ctx.fillStyle='#e8e0c8';for(let x=X+4;x<X+W;x+=T){ctx.beginPath();ctx.arc(x,Y+2.5,1.2,0,TAU);ctx.fill()}
+    if(ok){ctx.globalCompositeOperation='lighter';glow(X+W/2,Y,W*.5,'#ffd870',.12);ctx.globalCompositeOperation='source-over'}}
+  else{const g=ctx.createLinearGradient(0,Y,0,Y+14);g.addColorStop(0,'#3a2c36');g.addColorStop(1,'#0e0a0e');ctx.fillStyle=g;
+    ctx.beginPath();ctx.moveTo(X+2,Y);ctx.lineTo(X+W-2,Y);ctx.lineTo(X+W-5,Y+13);ctx.lineTo(X+5,Y+13);ctx.closePath();ctx.fill();
+    ctx.strokeStyle='#ff6aa8';ctx.globalAlpha*=.7;ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(X+2,Y+.5);ctx.lineTo(X+W-2,Y+.5);ctx.stroke();ctx.globalAlpha/=.7;
+    ctx.fillStyle='#120c10';for(let x=X+8;x<X+W-8;x+=19){const h=4+((x*7)%5);ctx.beginPath();ctx.ellipse(x,Y+13+h/2,2,h/2,0,0,TAU);ctx.fill()}}
+  if(!ok){ctx.globalAlpha=.55;ctx.setLineDash([4,4]);ctx.strokeStyle=P.c==='f'?'#ffe8a0':'#ff8ac0';ctx.lineWidth=1.2;ctx.strokeRect(X+1,Y,W-2,11);ctx.setLineDash([])}
+  ctx.restore()}
+function cm2DibBrea(){for(const B of CM2_TAR){const X=B.x0*T,W=(B.x1-B.x0+1)*T,Y=B.top*T;if(!cm2Vis(X,Y-10,W,6*T))continue;ctx.save();
+    const g=ctx.createLinearGradient(0,Y,0,Y+5*T);g.addColorStop(0,'#2a1c24');g.addColorStop(1,'#050304');ctx.fillStyle=g;ctx.fillRect(X,Y+2,W,5*T);
+    ctx.strokeStyle='rgba(255,140,190,.35)';ctx.lineWidth=1.5;ctx.beginPath();for(let x=X;x<=X+W;x+=10){const y=Y+2+Math.sin(x*.05+CM2.t*.8)*1.2;x===X?ctx.moveTo(x,y):ctx.lineTo(x,y)}ctx.stroke();
+    for(let i=0;i<Math.ceil(W/90);i++){const bx=X+((i*97+13)%W),k=((CM2.t*.5+i*.37)%1);if(k<.7)continue;const r=(k-.7)*14;ctx.strokeStyle=`rgba(80,50,70,${1-(k-.7)/.3})`;ctx.lineWidth=1.2;ctx.beginPath();ctx.arc(bx,Y+2,r,Math.PI,0);ctx.stroke()}
+    ctx.restore()}}
+function cm2DibAgua(){for(const A of CM2_AGUA){const X=A.x0*T,W=(A.x1-A.x0+1)*T,Y=A.top*T+4;if(!cm2Vis(X,Y-10,W,6*T))continue;ctx.save();
+    const g=ctx.createLinearGradient(0,Y,0,Y+5*T);g.addColorStop(0,'rgba(40,72,92,.92)');g.addColorStop(1,'rgba(8,16,24,.98)');ctx.fillStyle=g;ctx.fillRect(X,Y+3,W,5*T);
+    ctx.strokeStyle='rgba(210,235,250,.55)';ctx.lineWidth=1.5;ctx.beginPath();for(let x=X;x<=X+W;x+=8){const y=Y+3+Math.sin(x*.06-CM2.t*3)*2;x===X?ctx.moveTo(x,y):ctx.lineTo(x,y)}ctx.stroke();ctx.restore()}}
+function cm2DibRayos(fondo){for(const R of cm2Rayos()){const X=R.x0*T,W=(R.x1-R.x0+1)*T,Y0=R.y0*T,Y1=(R.y1+1)*T;if(!cm2Vis(X-20,Y0-20,W+40,Y1-Y0+20))continue;
+    const on=cm2RayoOn(R),av=cm2RayoAviso(R);ctx.save();
+    if(fondo){// la linterna del techo
+      ctx.fillStyle='#3a3026';ctx.fillRect(X+W/2-10,Y0-4,20,12);ctx.fillStyle='#b8902a';ctx.fillRect(X+W/2-12,Y0+6,24,4);
+      ctx.fillStyle=on?'#fff4c8':av&&Math.sin(time*40)>0?'#c8a860':'#5a4a30';ctx.beginPath();ctx.arc(X+W/2,Y0+12,5,0,Math.PI);ctx.fill();ctx.restore();continue}
+    ctx.globalCompositeOperation='lighter';const a=on?.28+.05*Math.sin(time*9+R.x0):av?(Math.sin(time*40)>0?.12:0):.035;
+    const g=ctx.createLinearGradient(X,0,X+W,0);g.addColorStop(0,'rgba(255,220,120,0)');g.addColorStop(.5,`rgba(255,236,170,${a})`);g.addColorStop(1,'rgba(255,220,120,0)');
+    ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(X+W*.35,Y0+12);ctx.lineTo(X+W*.65,Y0+12);ctx.lineTo(X+W+4,Y1);ctx.lineTo(X-4,Y1);ctx.closePath();ctx.fill();
+    if(on)for(let i=0;i<3;i++){const y=Y0+((CM2.t*120+i*90+R.x0*7)%(Y1-Y0));ctx.fillStyle='rgba(255,250,220,.5)';ctx.fillRect(X+((i*13+R.x0)%W),y,2,2)}
+    ctx.restore()}}
+function cm2DibHumo(){for(const H of cm2Humos()){const X=H.x0*T,W=(H.x1-H.x0+1)*T,Y0=H.y0*T,Y1=(H.y1+1)*T;if(!cm2Vis(X-30,Y0,W+60,Y1-Y0))continue;ctx.save();
+    for(let y=Y0;y<Y1;y+=14){const k=((y-Y0)/14+CM2.t*1.6)%1,ox=Math.sin(y*.07+CM2.t*1.3)*6;ctx.fillStyle=`rgba(${30+((y*3)%12)},18,32,${.55+.2*Math.sin(y+CM2.t)})`;
+      ctx.beginPath();ctx.ellipse(X+W/2+ox,y-k*14,W*.9+6,10,0,0,TAU);ctx.fill()}
+    ctx.strokeStyle='rgba(255,106,168,.18)';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(X-4,Y0);ctx.lineTo(X-4,Y1);ctx.moveTo(X+W+4,Y0);ctx.lineTo(X+W+4,Y1);ctx.stroke();ctx.restore()}}
+function cm2DibCartas(){if(!dest.f.cm2_vado)return;for(const C of CM2_CAR){if(dest.f['cm2_c'+C.k])continue;const X=C.x*T,Y=C.y*T+Math.sin(CM2.t*2.2+C.k)*3;if(!cm2Vis(X-20,Y-20,40,40))continue;
+    ctx.save();ctx.globalCompositeOperation='lighter';glow(X,Y,18,'#fff0c8',.3);ctx.restore();ctx.save();ctx.translate(X,Y);ctx.rotate(Math.sin(CM2.t+C.k)*.2);
+    ctx.fillStyle='#f4ead4';ctx.fillRect(-10,-7,20,14);ctx.strokeStyle='#8a7a5a';ctx.lineWidth=1;ctx.strokeRect(-10,-7,20,14);ctx.beginPath();ctx.moveTo(-10,-7);ctx.lineTo(0,1);ctx.lineTo(10,-7);ctx.stroke();
+    ctx.fillStyle=C.k===1?'#d8a838':C.k===2?'#1c1418':'#c84a8a';ctx.beginPath();ctx.arc(0,1,3,0,TAU);ctx.fill();ctx.restore()}}
+// la barca varada de Vado, sin remos
+function cm2DibBarca(){const X=215*T,Y=2632*T;if(!cm2Vis(X-80,Y-60,160,70))return;ctx.save();ctx.translate(X,Y);
+  ctx.fillStyle='#4a3424';ctx.beginPath();ctx.moveTo(-60,-22);ctx.lineTo(60,-22);ctx.quadraticCurveTo(54,0,40,0);ctx.lineTo(-40,0);ctx.quadraticCurveTo(-54,0,-60,-22);ctx.closePath();ctx.fill();
+  ctx.strokeStyle='#2a1c12';ctx.lineWidth=2;ctx.stroke();ctx.fillStyle='#d8b860';ctx.fillRect(-60,-24,60,4);ctx.fillStyle='#1c1418';ctx.fillRect(0,-24,60,4);
+  ctx.strokeStyle='rgba(30,20,12,.6)';ctx.lineWidth=1;for(const y of[-15,-8]){ctx.beginPath();ctx.moveTo(-52,y);ctx.lineTo(52,y);ctx.stroke()}ctx.restore()}
+function cm2Dibujar(){ctx.save();cm2DibBarca();cm2DibBrea();cm2DibAgua();cm2DibRayos(true);const q=p,mix=cm2Mix(q),or=cm2Or(q);
+  for(const P of cm2Planchas())cm2DibPlancha(P,mix||P.c===or||(P.seg&&!!beaten.portazguera));cm2DibCartas();ctx.restore()}
+const cm2Cam=()=>cam.y/T>2596&&cam.y/T<2664;
+enCapa('escenario','comander2',()=>{if(cm2Cam())cm2Dibujar()});
+// la luz y el humo van por delante de las llamas; y encima de cada una, la orilla que lleva
+enCapa('efectos','comander2 luz',()=>{if(!cm2Cam())return;cm2DibRayos(false);cm2DibHumo();
+  for(const l of cm2Llamas()){if(!cm2Aqui(l))continue;const X=l.x+l.w/2,Y=l.y-6,mix=cm2Mix(l),f=cm2Or(l)==='f';ctx.save();ctx.globalCompositeOperation='lighter';
+    if(mix){glow(X,l.y+l.h/2,34,'#ffd870',.22+.08*Math.sin(time*9));glow(X,l.y+l.h/2,26,'#ff5aa0',.22+.08*Math.cos(time*9))}
+    else glow(X,Y+4,18,f?'#ffd870':'#ff5aa0',f?.22:.14);ctx.restore();
+    if(!f&&!mix&&Math.random()<.3)parts.push({x:X+(Math.random()-.5)*8,y:Y,vx:(Math.random()-.5)*20,vy:-30,life:.5,max:.5,col:'rgba(26,16,24,.75)',s:3,g:-10,add:0});
+    // el aviso de la orilla, un momento después de cambiar
+    if(l._oT>0||mix){ctx.save();ctx.globalAlpha=mix?.9:Math.min(1,l._oT*2);ctx.translate(X,Y-14);
+      if(mix){ctx.fillStyle='#ffd870';ctx.beginPath();ctx.arc(-4,0,5,Math.PI/2,Math.PI*1.5);ctx.fill();ctx.fillStyle='#1c1418';ctx.beginPath();ctx.arc(-4,0,5,-Math.PI/2,Math.PI/2);ctx.fill();
+        ctx.strokeStyle='#ff6aa8';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(-4,0,7,-Math.PI/2,-Math.PI/2+TAU*Math.min(1,l._pzMix/PZ.mix()));ctx.stroke()}
+      else if(f){ctx.fillStyle='#f0e0b0';ctx.fillRect(-3,-6,6,10);ctx.fillStyle='#c8402a';ctx.fillRect(-3,-2,6,3);ctx.fillStyle='#fff4c0';ctx.beginPath();ctx.arc(0,-8,3,0,TAU);ctx.fill()}
+      else{ctx.fillStyle='#1c1418';ctx.beginPath();ctx.moveTo(-6,-4);ctx.lineTo(6,-4);ctx.lineTo(4,4);ctx.lineTo(-4,4);ctx.closePath();ctx.fill();ctx.strokeStyle='#ff6aa8';ctx.lineWidth=1;ctx.stroke()}
+      ctx.restore()}
+    // la bolsa de monedas, en el Portazgo
+    if(boss&&boss.alive&&boss.kind==='portazguera'&&!mix){const n=PZ.bolsa(),b0=l._pzB||0;for(let i=0;i<n;i++){ctx.fillStyle=i<b0?'#ffe08a':'rgba(40,30,30,.6)';ctx.beginPath();ctx.arc(X-(n-1)*5+i*10,Y-30,3.2,0,TAU);ctx.fill();ctx.strokeStyle='#3a2a1a';ctx.lineWidth=1;ctx.stroke()}}}});
+
+capitulo({
+  id:'cm2',nivel:.85,H0:2690,
+  tallar(){
+    // el sumidero, al este del muelle de la Dársena
+    rect(236,2586,6,4,0);
+    // La Bocana: donde cae el agua; la barca de Vado y la primera brea
+    rect(196,2618,41,14,0);cm2Mancha(216,2618,18,2.2,1,2614,2631);rect(206,2632,7,4,0);
+    // La Orilla del Faro: un lago de brea con rayos del techo
+    rect(150,2616,46,30,0);cm2Mancha(172,2616,20,2,2,2613,2640);rect(188,2632,8,14,1);rect(150,2635,6,11,1);
+    // La Orilla de la Brea: humo y una escalera de losas sobre la brea
+    rect(98,2628,52,34,0);cm2Mancha(124,2628,22,2.4,3,2624,2650);rect(140,2635,10,27,1);rect(92,2656,8,6,1);
+    // El Vado: el agua del Paso, con tablas y losas
+    rect(44,2638,54,18,0);cm2Mancha(70,2638,24,2.2,4,2634,2650);rect(57,2656,35,6,0);
+    // El Portazgo: un torno sobre una isla, entre dos tramos de agua
+    rect(8,2640,34,16,0);cm2Mancha(24,2640,14,2.2,5,2636,2652);rect(42,2648,2,8,0);rect(14,2656,9,6,0);rect(29,2656,9,6,0)},
+  zonas:[['La Bocana',196,2614,41,19,'cm2boc'],['La Bocana',236,2584,7,7,'cm2boc'],['La Orilla del Faro',150,2612,46,35,'cm2far'],['La Orilla de la Brea',98,2622,52,41,'cm2bre'],
+    ['El Vado',42,2632,56,31,'cm2vad'],['El Portazgo',8,2634,34,29,'cm2por']],
+  temas:{
+    cm2boc:{pal:{skyT:'#1a1c20',skyB:'#060708',far:'#1c1e24',mid:'#141519',near:'#0c0d10',fog:'#d8dce8',ray:'#f4f6ff',dark:'#020203',moss:'#a8b0c0',rim:'#4a5060',acc:'#e8ecff'},
+      musica:{root:55,sc:'aeo',bpm:104,ch:[[0,2,4],[5,7,9],[3,5,7],[4,6,8]],mel:'pluck',den:.15,bass:'walk',pad:.08},base:'pozo',fam:'piedra'},
+    cm2far:{pal:{skyT:'#24200e',skyB:'#0a0804',far:'#2a2412',mid:'#1e1a0c',near:'#141108',fog:'#b8a070',ray:'#fff2c8',dark:'#040302',moss:'#e8d08a',rim:'#8a7030',acc:'#fff0b8'},
+      musica:{root:57,sc:'lyd',bpm:124,ch:[[0,2,4],[1,3,5],[4,6,8],[0,2,4]],mel:'saw',den:.18,bass:'ost',pad:.06},base:'pozo',fam:'piedra'},
+    cm2bre:{pal:{skyT:'#1c1218',skyB:'#070406',far:'#20141c',mid:'#170e14',near:'#0f090d',fog:'#e8c8dc',ray:'#fff0f8',dark:'#030102',moss:'#c890b0',rim:'#6a3a58',acc:'#ffc0e0'},
+      musica:{root:50,sc:'phr',bpm:116,ch:[[0,2,4],[1,3,5],[6,8,10],[0,2,4]],mel:'box',den:.17,bass:'ost',pad:.08},base:'pozo',fam:'cera'},
+    cm2vad:{pal:{skyT:'#161c22',skyB:'#050709',far:'#1a2028',mid:'#12171d',near:'#0a0e12',fog:'#d0e0ec',ray:'#f0f8ff',dark:'#020304',moss:'#98b4c4',rim:'#3e5868',acc:'#e0f0ff'},
+      musica:{root:52,sc:'dor',bpm:136,ch:[[0,2,4],[3,5,7],[4,6,8],[6,8,10]],mel:'saw',den:.22,bass:'ost',pad:.06},base:'pozo',fam:'piedra'},
+    cm2por:{pal:{skyT:'#201a12',skyB:'#080604',far:'#241c14',mid:'#19130d',near:'#110d09',fog:'#f0dcc0',ray:'#fff4e4',dark:'#030201',moss:'#d8b890',rim:'#7a5a38',acc:'#ffe0b8'},
+      musica:{root:48,sc:'hm',bpm:148,ch:[[0,2,4],[5,7,9],[3,5,7],[4,6,8]],mel:'saw',den:.24,bass:'ost',pad:.06,choir:.12},base:'bronce',fam:'piedra'}},
+  // ni escondites debajo de la brea ni del agua
+  puertas:[...[206,210,158,164,170,176,182,186,102,108,114,120,126,132,138,60,66,72,78,84,90,16,20,31,36].map(x=>[x,x>200?2633:x>140?2643:2658])].map(([x,y])=>({r:[x,y,0,0],abierta:()=>true})),
+  lant:[[231,2631],[146,2634],[95,2655]],
+  tabs:[[226,2631,'Tallado en el pilar de la Bocana: «De aquí para abajo, cada cual en su orilla. Lo manda el Consejo».'],
+    [143,2634,'Pintado con brea en la roca: «El humo no deja pasar a los del Faro. Que se vuelvan a su luz».'],
+    [98,2655,'Raspado en la piedra, con letra de niño: «Si embistes en el aire, cambias de orilla antes de caer».']],
+  carteles:[['← Las Orillas',213,2631],['← La Orilla de la Brea',151,2634],['← El Portazgo',93,2655]],
+  enem:[['f',184,2625],['f',169,2628],['f',124,2636],['f',110,2640],['f',83,2645],['f',64,2644]],
+  vecino:{id:'vado',name:'Vado, la barquera',tx:219,ty:2631,voz:{g:'f',e:'mayor'},
+    spec:{e:'cera',cera:'#c8a868',ropa:'#3a3a52',ropa2:'#1c1820',acc:'',ojo:'#1a1a1a',esc:.88},
+    bark:['(Rema en el aire, sin remos, por costumbre.) Una, dos. Una, dos.','A la orilla del Faro se iba de día. A la de la Brea, de noche. Así nadie veía a nadie.','El agua no es de ninguna orilla. Por eso la cerraron.'],
+    lineas(){
+      if(dest.f.cm2_fin)return['La Portazguera ya no cobra. Dice que el Paso es gratis para quien sepa de dónde va. Que eso lo has dicho tú. ¿Lo has dicho tú?',
+        'Tus padres siguieron río abajo, hacia la Hoya. Dicen que allí el agua se para y se queda pensando.',
+        'Si vuelves a la Dársena, el sumidero sigue ahí, al lado del muelle. Y si quieres bajar al Portazgo sin mojarte, la escala de la punta de la Bocana ya baja.'];
+      if(beaten.portazguera){dest.f.cm2_fin=1;return['(Se pone de pie en la barca, que cruje.) ¿Le has pagado a la Portazguera? ¿Con qué? Si tú no tienes ni bolsillos.',
+        '… ¿Con sus propias monedas? ¿Con las de las dos orillas a la vez? Eso no lo había visto nunca. Ni siquiera con tus padres.',
+        'Ellos cruzaron por aquí, sí. Los pasé yo, en esta barca, la última noche que la saqué. Ella les cobró dos peajes, uno por cada orilla. Casi toda la luz que llevaban.',
+        'Siguieron igual, río abajo, cogidos de la mano y mojados hasta la mecha. Hacia la Hoya. Por ahí no baja nadie: es muy honda.',
+        '(Te mira la llama, que ahora va amarilla, ahora negra.) Tienes las dos. No las escondas. A mí me tuvieron media vida diciéndome que eligiera, y mira: sigo aquí, entera.']}
+      if(dest.f.cm2_vado)return['Embiste y la llama se te da la vuelta. En el aire también: así se pasa de una tabla del Faro a una losa de la Brea sin tocar el suelo.',
+        'Con la del Faro, los rayos no te hacen nada. Con la de la Brea, el humo te deja pasar y andas por la brea.',
+        'Y el agua del fondo, ni la mires. Esa no es de ninguna orilla, y quema a todas.'];
+      dest.f.cm2_vado=1;return['(Una vela vieja sentada en una barca sin remos, varada en la orilla. Tiene la cera de dos colores: amarilla de un lado y negra del otro, como si la hubieran mojado a medias.) Mira por dónde. Hacía años que no bajaba nadie por la Bocana.',
+        'Soy Vado. Pasaba gente de una orilla a otra, en esta barca. A los del Faro a la Brea y a los de la Brea al Faro. Hasta que el Consejo dijo que cada cual en la suya.',
+        'Aquí abajo el agua se parte en dos: la orilla del Faro, con sus tablas y sus rayos, y la de la Brea, con su humo y su brea. Las tablas del Faro sólo aguantan una llama del Faro. Las losas de la Brea, sólo una de la Brea.',
+        '(Te mira la llama.) Tú eres de las dos, ¿verdad? Se nota. Embiste y verás: la llama se te da la vuelta. Lo de tu padre por un lado y lo de tu madre por el otro.',
+        'Con la del Faro pasas los rayos y pisas sus tablas, pero la brea te traga. Con la de la Brea andas por la brea y cruzas el humo, pero los rayos te queman.',
+        '(Rebusca debajo del asiento.) Se me volaron tres cartas cuando cerraron el Paso. Cartas de una orilla para la otra, que nunca llegué a llevar. Si las ves, tráemelas.']}},
+  mision:MB('cm2_ca','vado',{t:'Las cartas del Vado',cond:()=>cm2Es()&&!!dest.f.cm2_vado,
+    res:'A Vado se le volaron tres cartas cuando cerraron el Paso: cartas de una orilla a la otra que nunca llegó a llevar.',
+    of:['Una quedó en una losa de la Brea, entre los rayos de la Orilla del Faro.','Otra, en la escalera de losas de la Orilla de la Brea. La tercera, en una tabla del Vado.'],
+    pasos:[{txt:'Recoge las tres cartas',ok:()=>cm2Cartas()>=3},
+      {txt:'Vuelve con Vado, a la Bocana',ok:()=>zone==='La Bocana'}],
+    cie:['(Les da la vuelta, una por una, sin abrirlas.) Esta va del Faro a la Brea. Esta, de la Brea al Faro. Y esta… no lleva nombre. Sólo dos manchas: una amarilla y una negra.',
+      'Las escribían de noche, a escondidas. Yo las llevaba en la barca, debajo del asiento. Nunca leí ninguna. Nunca.',
+      '¿Qué hago con ellas?'],
+    q:'Vado tiene las tres cartas. ¿Qué le dices?',
+    fin:[['Que las lleve, aunque sea tarde','lleva',{faro:2},120],
+      ['Que las suelte en el agua, que el agua sabe adónde ir','agua',{cera:2},120],
+      ['Que abra la de las dos manchas','abre',{ceniza:2},120,1]]}),
+  etapa:{n:'Comandersiño · Capítulo II',t:'El Paso de las Dos Orillas',ep:'«Tú eres de dónde vas.»',au:'la Portazguera',
+    r:'Bajo la Bocana el agua se parte en dos orillas: las tablas del Faro sólo aguantan su llama y las losas de la Brea, la suya. Cada embestida le da la vuelta a la llama de Comandersiño. En el Portazgo, la Portazguera cobra a cada cual en la moneda de su orilla.'},
+  abierto:()=>cm2Es()&&!!dest.f.cm1_fin,
+  hecho:()=>!!dest.f.cm2_fin,
+  objetivo:()=>cm2Obj(),
+  entra:1});
+function cm2Obj(){
+  if(!dest.f.cm1_fin)return null;
+  if(!dest.f.cm2_baja)return['En la Dársena, entra por el sumidero, al este del muelle',240,2589];
+  if(!dest.f.cm2_vado)return['Habla con la vela de la barca varada',219,2631];
+  if(!beaten.portazguera)return['Cruza las dos orillas hasta el Portazgo',30,2655];
+  if(!dest.f.cm2_fin)return['Vuelve con Vado, a la Bocana',219,2631];
+  return null}
+{const H=HILOS.comander;if(H){const o0=H.objetivo;H.id='comander2';H.etapas=[...(H.etapas||[]),'cap_cm2'];H.vecinos=[...(H.vecinos||[]),'vado'];
+  H.hecho=()=>!!dest.f.cm2_fin;H.objetivo=function(){const r=o0?o0.apply(this,arguments):null;return r||cm2Obj()}}}
+if(typeof VECP!=='undefined')VECP.vado={cuerpo:'fino',tocado:'pañuelo',pelo:'#9a8a7a',marca:['arrugas'],cejas:'seria',boca:'sonrisa',
+  acc:'',extra:'bufanda',edad:'mayor',gesto:'tararear',react:'asiente',habla:'manos'};
+bajada({id:'cm2',x:240,fila:2590,a:[229,2632],abierta:()=>csnEs()&&!!dest.f.cm1_fin,texto:'bajar por el sumidero de la Bocana',dib:BAJ_DIB.sumidero,son:'door',
+  llegar(){dest.f.cm2_baja=1;for(const l of cm2Llamas()){l._or='f';l._oOn=null;l._oFy=null}},aviso:['La Bocana','Por aquí se va el agua del lago']});
+bajada({id:'cm2s',x:234,fila:2632,a:[238,2590],abierta:()=>csnEs()&&!!dest.f.cm2_baja,texto:'subir a la Dársena',dib:BAJ_DIB.escala});
+bajada({id:'cm2v',x:10,fila:2656,a:[222,2632],abierta:()=>csnEs()&&!!beaten.portazguera,texto:'subir por la escala a la Bocana',dib:BAJ_DIB.escala,son:'door',
+  llegar(){for(const l of cm2Llamas())l._or='f'},aviso:['La Bocana','Vado querrá saberlo']});
+bajada({id:'cm2vb',x:199,fila:2632,a:[12,2656],abierta:()=>csnEs()&&!!beaten.portazguera,texto:'bajar por la escala al Portazgo',dib:BAJ_DIB.escala,son:'door'});
+
+/* ---------- la Portazguera del Paso: jefa del capítulo II de Comandersiño ----------
+   Una vela larga con dos caras, una del Faro (amarilla) y otra de la Brea (negra), sobre un torno de hierro en una isla
+   del Paso. Mecánicas propias (nadie más las usa):
+   · el portazgo: una llama de una sola orilla no le hace nada. Sus monedas de cera son de la orilla de la cara que
+     enseña; si llevas la llama de esa orilla, la moneda no duele: te la guardas. Con la bolsa llena (tres monedas),
+     un rato eres de las dos orillas a la vez: ahí sí le duele, y pisas todas las tablas.
+   · el torno: cada poco da media vuelta, clac, y enseña la otra cara (y cobra en la otra moneda).
+   · el cobro: lanza monedas en arco adonde estás. Las de la otra orilla queman.
+   · el cambio de guardia: los cuatro tramos del suelo, sobre el agua, parpadean y se cambian de orilla.
+   · la barra: saca la barra del torno a ras de suelo, de la isla a la pared; es de la orilla contraria a su cara, y
+     sólo quema a quien no es de su orilla: se salta, o se embiste para cambiar.
+   · la aduana (en la segunda mitad): cierra un lado con una puerta de luz (quema a la Brea) o de humo (no deja pasar
+     al Faro).
+   · tercera fase, «Doble peaje»: monedas de las dos orillas en la misma tanda, el suelo cambia dos veces seguidas y la
+     bolsa pide una moneda más.
+   Animaciones propias: la media vuelta del torno (la vela se estrecha y sale la otra cara), el mandil que tintinea,
+   el brazo de la bolsa, las caras que gotean cera de su color y la llama de dos colores al final. */
+const PZ={cx:25.5,suelo:2656,bolsa:()=>[3,3,4][cm2Df()]+(boss&&boss.alive&&boss.kind==='portazguera'&&boss.F3?1:0),mix:()=>[5.5,5,4.5][cm2Df()]};
+function pzClank(b){if((b._clank||0)>time)return;b._clank=time+.45;sfx(1300,.05,'square',.03,900);burst(PZ.cx*T,(PZ.suelo-3)*T,'#e8d8b0',6,120);
+  cm2Aviso('cm2_clank','La Portazguera','Una llama de una sola orilla no le hace nada. Guarda las monedas de tu color hasta llenar la bolsa: entonces serás de las dos.',6)}
+function pzMoneda(b,tx,c,i){const x0=(PZ.cx+b.face*.9)*T,y0=(PZ.suelo-4.4)*T,ft=[1.15,1.05,.95][cm2Df()]+i*.07,g=1400,ty=(PZ.suelo-.4)*T;
+  PZ_MON.push({x:x0,y:y0,vx:(tx-x0)/ft,vy:(ty-y0-.5*g*ft*ft)/ft,c,t:0,tx})}
+capJefe('portazguera',{
+  nombre:'la Portazguera',alcance:13*T,voz:{g:'f',e:'mayor'},
+  arena:{gx:42,gy:2648,gh:8,x0:8,x1:41,y0:2640,y1:2662,name:'La Portazguera del Paso'},
+  intro:['(En medio del agua, sobre un torno de hierro, una vela larga con dos caras: una amarilla y tiesa, y otra negra que gotea. Lleva un mandil lleno de monedas de cera.)',
+    'Alto. Esto es el Paso. Aquí se paga el portazgo: los del Faro, en moneda del Faro; los de la Brea, en moneda de la Brea.',
+    '(Las dos caras te miran a la vez.) ¿Y tú de qué orilla eres? … De las dos no se puede. De las dos no se pasa.',
+    '(El torno da media vuelta. Clac.) ¡Peaje!'],
+  corto:['(Clac.)','¿Otra vez el de las dos orillas? ¡Peaje doble!'],
+  crear(A){if(!jefeSeco)pzLimpia();
+    return{x:(PZ.cx-1.1)*T,y:(PZ.suelo-5.6)*T,w:2.2*T,h:5.6*T,max:30,face:1,st:'nada',k:0,cd:2.2,cara:'f',tg:3.4,spin:0,brazo:0,ult:'',muerto:0,ventanas:1}},
+  ia(b,dt){const dif=cm2Df(),L=cm2Llamas().filter(cm2Aqui),f2=b.hp<=b.max/2;
+    if(!b.guia){b.guia=1;if(typeof gtip==='function'&&typeof guideOn==='function'&&guideOn())gtip('boss_portazguera','Sus monedas son de la orilla de la cara que enseña. Lleva la llama de esa orilla y te las guardas: con la bolsa llena eres de las dos, y entonces le duele.')}
+    if(f2&&!b.f2){b.f2=1;say('La Portazguera','¡Aduana! ¡Aquí cada cual a su lado!',2);snd('toll',20)}
+    b.fl=Math.max(0,(b.fl||0)-dt);
+    // mira a la llama más cercana
+    let q0=L[0]||p,dmin=1e9;for(const l of L){const d=Math.abs(l.x+l.w/2-PZ.cx*T);if(d<dmin){dmin=d;q0=l}}b.face=q0.x+q0.w/2<PZ.cx*T?-1:1;
+    // el torno: media vuelta y la otra cara
+    if(b.spin>0){const s0=b.spin;b.spin-=dt;if(s0>.25&&b.spin<=.25){b.cara=b.cara==='f'?'b':'f';sfx(500,.05,'square',.04,300);snd('door')}if(b.spin<0)b.spin=0}
+    else{b.tg-=dt;if(b.tg<=0){b.spin=.5;b.tg=[3.6,3.2,2.8][dif]*(b.F3?.75:1)}}
+    // quien la toca se quema
+    for(const l of L)if(ov(l,{x:b.x+6,y:b.y+10,w:b.w-12,h:b.h-10}))cm2Danar(l,PZ.cx*T,'la Portazguera');
+    b.brazo=Math.max(0,b.brazo-dt*2);
+    if(b.st==='nada'){b.cd-=dt;if(b.cd<=0){const r=Math.random();b.k=0;b.g2=0;
+        b.st=f2&&!PZ_PUERTA&&r<.16?'aduana':r<.52?'cobro':r<.76?'guardia':'barra'}}
+    else if(b.st==='cobro'){b.k+=dt;b.brazo=Math.min(1,b.k/.5);if(b.k>=.6){const n=[3,4,5][dif]+(b.F3?1:0);
+        for(let i=0;i<n;i++){const l0=L[i%Math.max(1,L.length)]||p,o=[0,-1,1,-2,2,-3,3][i]||0,tx=l0.x+l0.w/2+o*1.45*T+(i?(Math.random()-.5)*12:0);pzMoneda(b,Math.max(9.6*T,Math.min(41.5*T,tx)),b.F3?(i%2?'f':'b'):b.cara,i)}
+        sfx(1500,.1,'triangle',.04,900);snd('dash');b.st='nada';b.cd=[2.3,2,1.7][dif]*(b.F3?.8:1)}}
+    else if(b.st==='guardia'){b.k+=dt;const av=[1.3,1.1,.9][dif];for(const S of PZ_SEG)S.av=Math.min(1,b.k/av);
+      if(b.k>=av){for(const S of PZ_SEG){S.c=S.c==='f'?'b':'f';S.av=0}PZ_SUCIO=1;snd('toll',12);shake=Math.max(shake,3);
+        if(b.F3&&!b.g2){b.g2=1;b.k=0}else{b.st='nada';b.cd=[2,1.8,1.5][dif]*(b.F3?.8:1)}}}
+    else if(b.st==='barra'){if(!PZ_BAR){const s=q0.x+q0.w/2<PZ.cx*T?-1:1;PZ_BAR={s,c:b.cara==='f'?'b':'f',t:0,fx:PZ.cx+s*2.7}}
+      const B=PZ_BAR;B.t+=dt;const av=.55,ida=[.85,.75,.65][dif],x0=PZ.cx+B.s*2.7,x1=B.s>0?38:13;
+      B.fx=B.t<av?x0:B.t<av+ida?x0+(x1-x0)*((B.t-av)/ida):B.t<av+ida+.4?x1+(x0-x1)*((B.t-av-ida)/.4):x0;
+      if(B.t>=av&&B.t<av+ida+.4){const a=Math.min(x0,B.fx)*T,w=Math.abs(B.fx-x0)*T,Y=(PZ.suelo-1.3)*T;
+        for(const l of L){if(cm2Mix(l)||cm2Or(l)===B.c||(l._pzBar||0)>time)continue;if(ov(l,{x:a,y:Y,w,h:.75*T})){l._pzBar=time+.6;cm2Danar(l,PZ.cx*T,'la barra del torno')}}}
+      if(B.t>=av+ida+.4){PZ_BAR=null;b.st='nada';b.cd=[1.8,1.6,1.3][dif]*(b.F3?.8:1)}}
+    else if(b.st==='aduana'){const s=q0.x+q0.w/2<PZ.cx*T?-1:1,x=s<0?18:33,c=Math.random()<.5?'f':'b';
+      PZ_PUERTA={c,t:0,r:{x0:x,x1:x,y0:2640,y1:2655,ci:null},dur:[4.5,5,5.5][dif]};snd('toll',8);say('La Portazguera',c==='f'?'¡Puerta de luz!':'¡Puerta de humo!',1.6);b.st='nada';b.cd=[1.4,1.2,1][dif]}
+    if(PZ_PUERTA){PZ_PUERTA.t+=dt;if(PZ_PUERTA.t>PZ_PUERTA.dur)PZ_PUERTA=null}
+    // las monedas
+    for(const c of PZ_MON){c.t+=dt;c.x+=c.vx*dt;c.vy+=1400*dt;c.y+=c.vy*dt;
+      const tx=Math.floor(c.x/T),ty=Math.floor((c.y+4)/T);if(c.y>(PZ.suelo+.4)*T||solid(get(tx,ty))){c.fin=1;burst(c.x,c.y,c.c==='f'?'#ffe08a':'#3a2238',8,120);continue}
+      for(const l of L){if(Math.hypot(l.x+l.w/2-c.x,l.y+l.h/2-c.y)>l.w/2+16)continue;c.fin=1;
+        if(cm2Mix(l)||cm2Or(l)===c.c){l.ess=Math.min(99,(l.ess||0)+4);snd('item');sfx(c.c==='f'?1760:660,.08,'sine',.04,c.c==='f'?2200:880);flotar(c.x,c.y-20,'+1','#ffe8a0',13);
+          if(!cm2Mix(l)){l._pzB=(l._pzB||0)+1;if(l===p)cm2Aviso('cm2_mon','La moneda de tu orilla','Si llevas la llama de la orilla de la moneda, no duele: te la guardas. Con la bolsa llena serás de las dos orillas un rato.',5);
+            if(l._pzB>=PZ.bolsa()){l._pzB=0;l._pzMix=PZ.mix();flash=.35;snd('heal');burst(l.x+l.w/2,l.y+l.h/2,'#ffd870',20,240);burst(l.x+l.w/2,l.y+l.h/2,'#ff5aa0',20,240);
+              if(l===p)say('¡De las dos orillas!','Ahora le duele. Y pisas todas las tablas.',2.4)}}}
+        else cm2Danar(l,c.x,'el cobro');break}}
+    PZ_MON=PZ_MON.filter(c=>!c.fin)},
+  muere(b,dt){b.muerto+=dt;b.st='muere';PZ_MON=[];PZ_BAR=null;PZ_PUERTA=null},
+  limpiar(b){pzLimpia()},
+  fin(b){pzLimpia();if(typeof ambarSoltar==='function')ambarSoltar(PZ.cx*T,(PZ.suelo-2)*T,52);
+    startTalk('La Portazguera',['(Las dos caras dejan de girar y se quedan mirando cada una a un lado.) Me has pagado con mis propias monedas. Con las de un lado y con las del otro.',
+      'Hace mucho cobré a una barca con dos banderas. Dos peajes, uno por orilla. Les quité casi toda la luz. Y aun así pasaron, cogidos de la mano, mojados hasta la mecha.',
+      'Yo creía que el Paso estaba para separar. Para que cada cual supiera de dónde es.',
+      '(El torno chirría, despacio.) Tú eres de dónde vas. Anda, pasa. Gratis. Pero no se lo digas a nadie.'],
+      ()=>{flash=.5;const nuevo=!has.double;has.double=true;
+        say('Comandersiño · Capítulo II',nuevo?`Salto de las Dos Orillas: ${kn('j')} otra vez en el aire. Vado querrá saberlo`:'El Paso queda abierto. Vado querrá saberlo',6);saveGame()})},
+  dibujar(b){pzDibujar(b)},
+  encima(b){}
+});
+if(typeof F3C!=='undefined'){
+  F3_DICE.portazguera=['«Doble peaje»','Monedas de las dos orillas en la misma tanda, el suelo cambia dos veces seguidas y la bolsa pide una moneda más'];
+  F3C.portazguera={
+    entra(b){b.F3=1;snd('toll',22);shake=Math.max(shake,6);say('La Portazguera','¡Doble peaje! ¡Por las dos orillas!',2.2)},
+    paso(b,dt){},
+    limpiar(b){b.F3=0},
+    dibujar(b){}}}
+// una llama de una sola orilla no le hace nada: ni el golpe ni las habilidades
+// con la bolsa llena se paga doble: cada golpe cuenta dos veces
+{const f0=strike;strike=function(e,isBoss){const b=boss;if(isBoss&&b&&b===e&&b.kind==='portazguera'){if(!cm2Mix(p)){pzClank(b);if(p.hitSet)p.hitSet.add(e);return false}
+    const h0=b.hp,r=f0.apply(this,arguments);if(b.alive&&b.hp<h0){b.hp-=(h0-b.hp);if(b.hp<=0)killBoss()}return r}return f0.apply(this,arguments)}}
+{const f0=hurtBoss;hurtBoss=function(n){const b=boss;if(b&&b.kind==='portazguera'&&b.alive&&!cm2Mix(p)){pzClank(b);return}return f0.apply(this,arguments)}}
+function pzDibujar(b){const t=time,X=PZ.cx*T,Y=PZ.suelo*T;ctx.save();
+  // la puerta de la aduana: el contorno avisa antes
+  if(PZ_PUERTA&&PZ_PUERTA.t<=.6){const R=PZ_PUERTA.r;ctx.strokeStyle=PZ_PUERTA.c==='f'?'rgba(255,230,150,.7)':'rgba(255,106,168,.6)';ctx.setLineDash([6,5]);ctx.lineWidth=2;ctx.strokeRect(R.x0*T,R.y0*T,T,(R.y1-R.y0+1)*T);ctx.setLineDash([])}
+  // la barra del torno
+  if(PZ_BAR){const B=PZ_BAR,x0=(PZ.cx+B.s*2.7)*T,x1=B.fx*T,yb=(PZ.suelo-.95)*T,f=B.c==='f';ctx.save();if(B.t<.55&&Math.sin(t*30)>0)ctx.globalAlpha=.5;
+    ctx.fillStyle='#2a2420';ctx.fillRect(Math.min(x0,x1),yb-5,Math.abs(x1-x0),10);ctx.fillStyle=f?'#f0d070':'#1c1418';ctx.fillRect(Math.min(x0,x1),yb-3,Math.abs(x1-x0),6);
+    ctx.globalCompositeOperation='lighter';glow(x1,yb,22,f?'#ffd870':'#ff5aa0',.35);ctx.restore()}
+  // las monedas
+  for(const c of PZ_MON){const f=c.c==='f',sx=Math.abs(Math.sin(t*12+c.x*.05));ctx.save();ctx.translate(c.x,c.y);ctx.globalCompositeOperation='lighter';glow(0,0,14,f?'#ffd870':'#ff5aa0',.35);ctx.globalCompositeOperation='source-over';
+    ctx.scale(.3+.7*sx,1);ctx.fillStyle=f?'#f0c850':'#1c1418';ctx.beginPath();ctx.arc(0,0,7,0,TAU);ctx.fill();ctx.strokeStyle=f?'#8a6420':'#ff6aa8';ctx.lineWidth=1.5;ctx.stroke();
+    ctx.fillStyle=f?'#fff0b0':'#ff8ac0';ctx.fillRect(-1,-4,2,8);ctx.restore()}
+  // el torno de hierro, sobre la isla
+  ctx.save();ctx.translate(X,Y);ctx.fillStyle='#24201c';ctx.fillRect(-1.4*T,-.8*T,2.8*T,.8*T);ctx.strokeStyle='#6a5a4a';ctx.lineWidth=2;ctx.strokeRect(-1.4*T,-.8*T,2.8*T,.8*T);
+  const gi=(b.spin>0?(.5-b.spin)*2*Math.PI:0)+(b.cara==='b'?Math.PI:0);for(let i=0;i<4;i++){const a=gi+i*Math.PI/2;ctx.fillStyle='#8a7a6a';ctx.fillRect(Math.cos(a)*1.1*T-3,-.55*T,6,.3*T)}
+  ctx.restore();
+  // ella: la media vuelta estrecha la vela y sale la otra cara
+  ctx.save();ctx.translate(X,Y-.8*T);if(b.st==='muere')ctx.globalAlpha=Math.max(.25,1-b.muerto*.2);if(b.fl>0)ctx.filter='brightness(1.6)';
+  const sw=b.spin>0?Math.abs(Math.cos((.5-b.spin)*2*Math.PI)):1,f=b.cara==='f',W=b.w*.5;ctx.scale(Math.max(.12,sw),1);ctx.translate(0,Math.sin(t*1.7)*1.5);
+  const H=b.h-.8*T,g=ctx.createLinearGradient(-W,0,W,0);
+  if(f){g.addColorStop(0,'#c8a040');g.addColorStop(.5,'#f4dc90');g.addColorStop(1,'#b08830')}else{g.addColorStop(0,'#0e0a0c');g.addColorStop(.5,'#2e2228');g.addColorStop(1,'#0a0708')}
+  ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(-W,0);ctx.lineTo(-W*.86,-H);ctx.quadraticCurveTo(0,-H-8,W*.86,-H);ctx.lineTo(W,0);ctx.closePath();ctx.fill();ctx.strokeStyle=f?'#7a5a20':'#ff6aa8';ctx.lineWidth=1.5;ctx.stroke();
+  // la cera que gotea por la cara que enseña
+  ctx.fillStyle=f?'#fff0c0':'#3a2a34';for(const x of[-W*.6,-W*.1,W*.5]){const h=8+((x*13+40)%10)+Math.sin(t+x)*2;ctx.beginPath();ctx.ellipse(x,-H+4+h/2,2.6,h/2,0,0,TAU);ctx.fill()}
+  // el mandil con monedas que tintinean
+  ctx.fillStyle='#4a3a2e';ctx.fillRect(-W*.7,-H*.5,W*1.4,H*.45);ctx.strokeStyle='#2a1e16';ctx.strokeRect(-W*.7,-H*.5,W*1.4,H*.45);
+  for(let i=0;i<6;i++){const cx=-W*.5+(i%3)*W*.5,cy=-H*.42+Math.floor(i/3)*12+Math.sin(t*6+i)*(b.st==='cobro'?2:.6);ctx.fillStyle=i%2?'#f0c850':'#1c1418';ctx.beginPath();ctx.arc(cx,cy,4,0,TAU);ctx.fill();ctx.strokeStyle=i%2?'#8a6420':'#ff6aa8';ctx.lineWidth=1;ctx.stroke()}
+  // la cara: del Faro, con la franja roja de los faros; de la Brea, con los ojos rosas
+  const fy=-H*.78;if(f){ctx.fillStyle='#c8402a';ctx.fillRect(-W*.86,fy-14,W*1.72,6);ctx.fillStyle='#2a1a0a';ctx.fillRect(-W*.4,fy,6,3);ctx.fillRect(W*.4-6,fy,6,3);ctx.fillRect(-6,fy+12,12,2)}
+  else{ctx.fillStyle='#ff6aa8';ctx.beginPath();ctx.arc(-W*.35,fy+1,2.6,0,TAU);ctx.arc(W*.35,fy+1,2.6,0,TAU);ctx.fill();ctx.strokeStyle='#ff6aa8';ctx.lineWidth=1.2;ctx.beginPath();ctx.arc(0,fy+14,5,Math.PI*1.15,Math.PI*1.85);ctx.stroke()}
+  // el brazo de la bolsa
+  ctx.save();ctx.translate(b.face*W*.9,-H*.62);ctx.rotate(b.face*(-.4-b.brazo*1.6));ctx.fillStyle=f?'#d8b860':'#1c1418';ctx.fillRect(-3,0,6,H*.3);ctx.fillStyle='#6a4a2a';ctx.beginPath();ctx.arc(0,H*.32,7,0,TAU);ctx.fill();ctx.restore();
+  // la llama: de su orilla; al final, de las dos
+  const fl=b.st==='muere'?.6:1;ctx.globalCompositeOperation='lighter';glow(0,-H-10,26,f?'#ffd870':'#ff5aa0',.4*fl);ctx.globalCompositeOperation='source-over';
+  ctx.fillStyle=b.st==='muere'?(Math.sin(t*8)>0?'#ffd870':'#ff5aa0'):f?'#fff0c0':'#3a1a30';ctx.beginPath();ctx.ellipse(0,-H-10,6,11+Math.sin(t*13)*2,0,0,TAU);ctx.fill();
+  if(!f){ctx.strokeStyle='#ff6aa8';ctx.lineWidth=1.4;ctx.stroke()}
+  ctx.restore();ctx.restore()}
+alaCamara('m_comander_2#3',function(){if(!(boss&&boss.alive&&boss.kind==='portazguera'))return;
+  cam.x=Math.max(8*T,Math.min(42*T-VW,p.x+p.w/2-VW/2));cam.y=2663*T-VH});
 /* ---------- El Rellano de las Tres: el primer cruce de las tres historias ----------
    Un ensanche del pozo que baja de La Rejilla a la Hullera (cap. XI, x 166–167), justo en la roca que separa la sala del
    Sin Destino (Pavesa) del Semillero (Tea). La misma escena se ve desde las tres historias, cada una a su manera:

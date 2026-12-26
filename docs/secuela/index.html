@@ -5219,6 +5219,38 @@ function drawTermo(){
    Antes pedía 4, 8 y 12 golpes; se bajó a 3, 6 y 9 porque los combos costaban demasiados golpes. */
 const COMBO_VENTANA=2.2,COMBO_FALLO=.5,COMBO_REMATE=3.5,COMBO_NIV=[3,6,9],REMATE_X=[0,2.5,4,6],REMATE_N=['','I','II','III'];
 const cbFx=[];
+// los textos flotantes no se pisan: cada uno nuevo busca hueco por encima de los que siguen en pantalla. Todos suben
+// a la misma velocidad, así que la distancia entre ellos no cambia y ya no se juntan después.
+const txfCaja=(f,dy)=>{const k=f.t/1.3,y=f.y-30*k-(f.grande?10:0)+dy,hp=f.grande?30:17,w=Math.max(String(f.txt).length*hp*.5,f.sub?String(f.sub).length*10:0)+12;
+  return{x0:f.x-w/2,x1:f.x+w/2,y0:y-hp*.85-3,y1:y+(f.sub?28:5)}};
+cbFx.push=function(...nuevos){for(const f of nuevos){let dy=0;
+    for(let n=0;n<12;n++){const c=txfCaja(f,dy);let arriba=null;
+      for(const o of this){const d=txfCaja(o,o.dy||0);if(d.x1<c.x0||d.x0>c.x1||d.y1<c.y0||d.y0>c.y1)continue;arriba=arriba==null?d.y0:Math.min(arriba,d.y0)}
+      if(arriba==null)break;dy+=arriba-c.y1}
+    f.dy=dy;Array.prototype.push.call(this,f)}return this.length};
+// y si hay un aviso de botón («↑ descansar», «↑ hablar»…) donde van los textos, el montón entero sube por encima, sin saltos
+let cbSube=0;
+// el cartel del capítulo (arriba, al empezar) se aparta mientras un texto del combate le caería encima, y vuelve después
+let cbVelaEtapa=1;
+function cbPisaEtapa(){if(typeof chapter==='undefined'||!chapter||!chapter.ov||state!=='play'||chapter.t>=6.5||!cbFx.length)return false;
+  let n=2;try{n=medir('18px "Alegreya Sans",sans-serif',()=>wrapText(chapter.e.ep,MSG_W)).slice(0,2).length}catch(e){motorFallo(e)}
+  const B=cam.y+112+n*22+12;return cbFx.some(f=>txfCaja(f,(f.dy||0)+cbSube).y0<B)}
+function cbSubeMeta(){let m=0;if(!cbFx.length)return 0;
+  const tapan=(typeof prompts!=='undefined'?prompts:[]).map(([px,py,t])=>{const w=String(t||'').length*8+60;return{x0:px-w/2,x1:px+w/2,y0:py-6-14-4,y1:py-6+14+9}});
+  // el bocadillo de la llama («¡Hala! Me lo quedo.»), si se está viendo
+  if(typeof pjCajaV!=='undefined'&&pjCajaV&&time-pjCajaV.t<.15)tapan.push(pjCajaV);
+  for(const a of tapan){
+    for(const f of cbFx){const c=txfCaja(f,(f.dy||0)+m);if(c.x1<a.x0||c.x0>a.x1||c.y1<a.y0||c.y0>a.y1)continue;m+=a.y0-c.y1}}
+  return m}
+// y si el montón, ya subido, cae sobre el marcador de arriba a la izquierda (vidas, círculos, misión) o sobre el minimapa,
+// se aparta de lado: nunca encima del HUD
+let cbLado=0;
+function cbLadoMeta(m){if(!cbFx.length||MOVIL)return 0;let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
+  for(const f of cbFx){const c=txfCaja(f,(f.dy||0)+m);x0=Math.min(x0,c.x0-cam.x);x1=Math.max(x1,c.x1-cam.x);y0=Math.min(y0,c.y0-cam.y);y1=Math.max(y1,c.y1-cam.y)}
+  const mis=typeof misActivas==='function'&&misActivas().length,hud=[{x0:0,x1:310,y0:0,y1:140,d:1}];if(mis)hud.push({x0:0,x1:330,y0:0,y1:215,d:1});
+  if(typeof mapaVisible!=='function'||mapaVisible())hud.push({x0:VW-260,x1:VW,y0:0,y1:195,d:-1});
+  let dx=0;for(const h of hud){if(x1+dx<h.x0||x0+dx>h.x1||y1<h.y0||y0>h.y1)continue;dx=h.d>0?h.x1+8-x0:h.x0-8-x1}
+  return dx}
 function cbDe(q){return q.cb||(q.cb={n:0,t:0,sw:0,ok:0,max:0,niv:0,fin:null,golpe:0})}
 function cbNivel(n){return n>=COMBO_NIV[2]?3:n>=COMBO_NIV[1]?2:n>=COMBO_NIV[0]?1:0}
 function cbRomper(q,por){
@@ -5299,7 +5331,10 @@ function cbBotonTick(){const on=!!(P1&&P1.cb&&P1.cb.niv>=1&&state==='play');if(o
 function drawCombo(){
   if(state!=='play'&&state!=='talk')return;
   ctx.save();ctx.textBaseline='alphabetic';
-  for(const f of cbFx){const k=f.t/1.3,X=f.x-cam.x,Y=f.y-cam.y-30*k-(f.grande?10:0);
+  {const m=cbSubeMeta();cbSube=m<cbSube?m:cbSube+(m-cbSube)*Math.min(1,(typeof dtF!=='undefined'?dtF:.016)*6);if(!cbFx.length)cbSube=0;
+    {const l=cbLadoMeta(cbSube),dl=typeof dtF!=='undefined'?dtF:.016;cbLado=cbFx.length?cbLado+(l-cbLado)*Math.min(1,dl*8):0}
+    const dtv=typeof dtF!=='undefined'?dtF:.016;cbVelaEtapa=cbPisaEtapa()?Math.max(0,cbVelaEtapa-dtv*6):Math.min(1,cbVelaEtapa+dtv*2)}
+  for(const f of cbFx){const k=f.t/1.3,X=f.x-cam.x+cbLado,Y=f.y-cam.y-30*k-(f.grande?10:0)+(f.dy||0)+cbSube;
     ctx.globalAlpha=Math.max(0,1-k*k);ctx.textAlign='center';
     ctx.font=(f.grande?'30px':'17px')+' "IM Fell English SC",serif';ctx.lineWidth=4;ctx.strokeStyle='rgba(20,10,4,.85)';
     ctx.strokeText(f.txt,X,Y);ctx.fillStyle=f.col;ctx.fillText(f.txt,X,Y);
@@ -13047,9 +13082,9 @@ function drawMisHud(){
   if(state!=='play'||paused||cerem)return;const A=misActivas();if(!A.length)return;
   const m=A.sort((a,b)=>(misSt(b.id).t||0)-(misSt(a.id).t||0))[0],s=misSt(m.id),q=misPaso(m);
   const t=s.e==='lista'?`Vuelve con ${misNombre(m.quien)}`:misTxt(q.txt)+(q.matar?` ${s.c}/${q.matar.n}`:'')+(q.frio||q.calor?` ${Math.floor(s.c)}/${q.frio||q.calor} s`:'');
-  ctx.save();ctx.globalAlpha=velo(22,(MOVIL?168:130)-14,340,(MOVIL?186:148)+6);ctx.textAlign='left';ctx.font='bold 12px "Alegreya Sans",sans-serif';ctx.fillStyle='#ffd59a';ctx.shadowColor='#000';ctx.shadowBlur=5;
-  ctx.fillText('◆ '+m.t+(A.length>1?`  (+${A.length-1})`:''),22,MOVIL?168:130);ctx.font='13px "Alegreya Sans",sans-serif';ctx.fillStyle='rgba(225,232,240,.9)';
-  ctx.fillText(medir(ctx.font,()=>wrapText(t,300))[0]||'',22,MOVIL?186:148);ctx.restore()}
+  ctx.save();ctx.globalAlpha=velo(22,(MOVIL?168:148)-14,340,(MOVIL?186:166)+6);ctx.textAlign='left';ctx.font='bold 12px "Alegreya Sans",sans-serif';ctx.fillStyle='#ffd59a';ctx.shadowColor='#000';ctx.shadowBlur=5;
+  ctx.fillText('◆ '+m.t+(A.length>1?`  (+${A.length-1})`:''),22,MOVIL?168:148);ctx.font='13px "Alegreya Sans",sans-serif';ctx.fillStyle='rgba(225,232,240,.9)';
+  ctx.fillText(medir(ctx.font,()=>wrapText(t,300))[0]||'',22,MOVIL?186:166);ctx.restore()}
 /* ---------- el legado, al final de la historia ---------- */
 function legadoDe(){misDatos();const f=dest.fac,ks=['cera','faro','ceniza'].sort((a,b)=>f[b]-f[a]),tot=f.cera+f.faro+f.ceniza;
   if(misMez()>=2)return'mezcla';if(tot<3)return'olvido';return ks[0]}
@@ -13953,6 +13988,7 @@ function pjTick(dt){
   if(osc){const k=Math.min(1,pjDice.t*1.5,(pjDice.d+.6-pjDice.t)*1.5);ctx.save();ctx.filter=`saturate(${1-.55*k}) brightness(${1-.25*k})`}
   try{f0.apply(this,arguments)}finally{if(osc)ctx.restore()}
   if(mia&&pjDice&&state!=='dead')pjBocadillo(p)}}
+let pjCajaV=null;
 function pjBocadillo(q){const D=pjDice,x=q.x+q.w/2;
   emis.push(()=>{const a=Math.max(0,Math.min(1,D.t*4,(D.d+.6-D.t)*2.2));if(a<=0)return;
     ctx.save();ctx.globalAlpha=a;ctx.font='italic 13px "Alegreya Sans",sans-serif';
@@ -13964,6 +14000,8 @@ function pjBocadillo(q){const D=pjDice,x=q.x+q.w/2;
     // y por encima de los letreros que saltan de ella («¡Última llama!»)
     if(typeof anims!=='undefined')for(const A of anims)if(A.k==='txt'&&A.t<A.d&&Math.abs(A.x-x)<w/2+60&&A.y>q.y-90&&A.y<q.y+30)y=Math.min(y,A.y-58);
     const bx=x-w/2,by=y-h-(1-a)*6;
+    // los textos flotantes del combate miran esta caja para no taparla
+    pjCajaV={x0:bx,x1:bx+w,y0:by,y1:by+h+8,t:time};
     ctx.fillStyle=D.sombra?'rgba(6,5,14,.72)':'rgba(8,6,4,.6)';ctx.beginPath();ctx.roundRect(bx,by,w,h,8);ctx.moveTo(x-5,by+h);ctx.lineTo(x,by+h+6);ctx.lineTo(x+5,by+h);ctx.fill();
     ctx.strokeStyle=D.sombra?'rgba(150,140,200,.35)':'rgba(255,190,120,.25)';ctx.lineWidth=1;ctx.beginPath();ctx.roundRect(bx,by,w,h,8);ctx.stroke();
     ctx.fillStyle=D.sombra?PJ_SOMBRA:PJ_COL[chId]||'#ecdfc8';ctx.textAlign='center';ctx.textBaseline='alphabetic';
@@ -14882,7 +14920,9 @@ let cfAviso=null;
 {const f0=hud;hud=function(){const r=f0.apply(this,arguments);
   try{const c=cfDe();if(c&&!coop&&state==='play'){ctx.save();ctx.setTransform(RS,0,0,RS,0,0);ctx.font='13px "Alegreya Sans",sans-serif';ctx.textAlign='left';
     const t=`Cera fría: ${Math.ceil(c.ess)} de brillo${c.ult>0?` · ${Math.ceil(c.ult)} % de definitiva`:''}`,w=ctx.measureText(t).width;
-    ctx.fillStyle='rgba(10,8,6,.55)';ctx.fillRect(104,142,w+14,20);ctx.fillStyle='#cfcac0';ctx.fillText(t,111,156);ctx.restore()}}catch(e){motorFallo(e)}
+    // mientras está el cartel del capítulo (que ocupa esa franja), casi se borra
+    const ce=typeof chapter!=='undefined'&&chapter&&chapter.t!=null?Math.max(0,Math.min(1,chapter.t*1.5,(6.5-chapter.t)*1.2)):0;ctx.globalAlpha=1-.88*ce;
+    ctx.fillStyle='rgba(10,8,6,.55)';ctx.fillRect(182,90,w+14,20);ctx.fillStyle='#cfcac0';ctx.fillText(t,189,104);ctx.restore()}}catch(e){motorFallo(e)}
   return r}}
 // la pista de la primera caída
 {const f0=gtip;gtip=function(id,t,...r){if(id==='muerte')t='Vuelves al último farol. Lo que brillabas se enfría dentro de ti: tus golpes lo vuelven a fundir.';return f0.call(this,id,t,...r)}}
@@ -16063,7 +16103,7 @@ function msgSub(sub,y){ctx.font='18px "Alegreya Sans",sans-serif';const L=wrapTe
   L.forEach((l,i)=>centerText(l,y+(L.length>1?i*22-6:0),18,'#cdd6e2','"Alegreya Sans",sans-serif'))}
 /* cartel de etapa sin detener el juego: arriba, con velo suave, entra y sale solo */
 function drawEtapaOv(){
-  const c=chapter,t=c.t,a=Math.max(0,Math.min(1,t*1.5,(6.5-t)*1.2));if(a<=0)return;if(zoneT>0)zoneT=0;
+  const c=chapter,t=c.t,a=Math.max(0,Math.min(1,t*1.5,(6.5-t)*1.2))*(typeof cbVelaEtapa!=='undefined'?cbVelaEtapa:1);if(a<=0)return;if(zoneT>0)zoneT=0;
   const vv=velo(VW/2-300,20,VW/2+300,170);ctx.save();ctx.globalAlpha=a*vv;
   const g=ctx.createLinearGradient(0,0,0,190);g.addColorStop(0,'rgba(2,3,6,.82)');g.addColorStop(1,'rgba(2,3,6,0)');ctx.fillStyle=g;ctx.fillRect(0,0,VW,190);
   ctx.globalCompositeOperation='lighter';glow(VW/2,70,200,'#ff8a30',.12);ctx.globalCompositeOperation='source-over';
@@ -17058,7 +17098,7 @@ if(typeof mzSalir==='function'){const f0=mzSalir;mzSalir=function(motivo){const 
 // en pantalla: el encargo de la zona en que estás (o el que acaba de avanzar), las cosas perdidas y el paquete
 function encHud(){if(!encSt||state!=='play'||paused||encEnMz())return;
   const A=encActivos(),e=A.find(E=>E.tipo==='entrega'&&E.c)||A.find(E=>E.z===zone)||(encToast>0&&encSt.hoy.find(E=>!E.hecho));if(!e)return;
-  const y=MOVIL?208:170;ctx.save();ctx.globalAlpha=typeof velo==='function'?velo(22,y-14,340,y+24):1;ctx.textAlign='left';ctx.shadowColor='#000';ctx.shadowBlur=5;
+  const y=MOVIL?208:190;ctx.save();ctx.globalAlpha=typeof velo==='function'?velo(22,y-14,340,y+24):1;ctx.textAlign='left';ctx.shadowColor='#000';ctx.shadowBlur=5;
   ctx.font='bold 12px "Alegreya Sans",sans-serif';ctx.fillStyle='#ffcf7a';ctx.fillText(`✦ Encargo de ${encCorto(e.v)}`+(A.length>1?`  (+${A.length-1})`:''),22,y);
   ctx.font='13px "Alegreya Sans",sans-serif';ctx.fillStyle='rgba(225,232,240,.9)';const t=encTexto(e).replace(/ \(\d+:\d+\)$/,'')+'  ·  '+encProgreso(e);
   ctx.fillText((medir(ctx.font,()=>wrapText(t,320))[0])||'',22,y+18);ctx.restore()}

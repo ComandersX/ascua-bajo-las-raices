@@ -158,7 +158,7 @@ footer{color:#5d6a7c;font-size:14px;margin-top:18px}
 <script>
 {
 const cv=document.getElementById('c'),ctx=cv.getContext('2d',{alpha:false});
-const VW=960,VH=540,T=32,W=300,H=3182,OCU_H0=185,MAZ_Y0=3140;
+const VW=960,VH=540,T=32,W=300,H=3272,OCU_H0=185,MAZ_Y0=3230;
 const MOVIL=matchMedia('(pointer:coarse)').matches;
 if(MOVIL)document.body.classList.add('movil');
 let RS=1,hiRes=true;try{if(localStorage.getItem('ascua-nitidez')==='0')hiRes=false}catch(e){motorFallo(e)}
@@ -46730,6 +46730,521 @@ if(typeof F3C!=='undefined'){
   F3_DICE.gorgojo=['«Gorgojo con hambre»','Anda más deprisa y, boca arriba, se endereza antes'];
   F3C.gorgojo={
     entra(b){b.F3=1;snd('toll',22);shake=Math.max(shake,6);cm7Say('El Gorgojo','¡Crrr! ¡Más harina!',2.2)},
+    paso(b,dt){},
+    limpiar(b){b.F3=0},
+    dibujar(b){}}}
+/* ---------- Historia de Comandersiño · Capítulo VIII: El Molino de las Aspas ----------
+   El Gorgojo vio el cielo por la tolva rota de su sala. Por ahí se sube al Molino: una torre de madera, entera por
+   dentro de ruedas, ejes y cadenas, que mueve el viento de fuera con las aspas. Ahí vive Maquila, la molinera, que no
+   ha parado el molino ni un día, aunque ya no quede grano que moler.
+   La mecánica propia: el embrague.
+   · Todo el molino gira con el eje de las aspas, y el eje gira con el viento (con sus rachas: unas veces más deprisa).
+   · Cada máquina tiene su palanca de embrague, de tres muescas: adelante, suelta y atrás. Un golpe empuja la palanca
+     hacia donde pegas: de cara a la derecha la pasa una muesca a la derecha; de cara a la izquierda, a la izquierda.
+   · Las máquinas tienen inercia: tardan en arrancar y, sueltas, siguen un poco antes de pararse. Paradas, se quedan
+     donde estén (el trinquete las sujeta).
+   · La lanzadera va y viene por su carril, empujada por una biela. El montasacos es una cadena sin fin con tablas que
+     suben por un lado y bajan por el otro. Los pisones los sube una leva y caen de golpe: aplastan lo que pillen, y
+     sólo se pasa por debajo si se paran arriba.
+   · Las paredes de los huecos están untadas de sebo, para los ratones: ahí la garra no agarra.
+   Maquila perdió tres dientes de la rueda catalina. En la Caperuza, arriba del todo, junto a las aspas, anida la
+   Lechuza de la Caperuza, blanca y callada, que vuela sin hacer ruido.
+   Región: x 10–154, filas 3143–3228 (H 3140 → 3230). */
+const cm8Es=()=>hiloCh==='comander';
+const cm8Llamas=()=>typeof jugadores==='function'?jugadores().filter(q=>q&&!q.down):[p];
+const cm8Aqui=q=>q&&q.y/T>3140&&q.y/T<3229&&q.x/T>6&&q.x/T<158;
+const cm8Df=()=>Math.max(0,Math.min(2,typeof diff==='number'?diff:1));
+const cm8Vis=(x,y,w,h)=>x+w>cam.x-80&&x<cam.x+VW+80&&y+h>cam.y-80&&y<cam.y+VH+80;
+// los avisos del capítulo nunca llegan tarde (como en el VII)
+const CM8_TIT=new Set();
+function cm8Say(t,s,d){CM8_TIT.add(t);
+  for(let i=msgQ.length-1;i>=0;i--)if(CM8_TIT.has(msgQ[i].title))msgQ.splice(i,1);
+  if(msg&&CM8_TIT.has(msg.title)&&msg.title!==t)msg.t=Math.min(msg.t,.6);
+  else if(msg&&msg.title===t)msg=null;
+  say(t,s,Math.min(d||4.5,5))}
+function cm8Aviso(k,t,s,d){if(dest.f[k])return;dest.f[k]=1;cm8Say(t,s,d)}
+function cm8Caja(l){if(!(l.atk>0))return null;const o=p;p=l;let hb=null;try{hb=atkBox()}catch(e){motorFallo(e)}finally{p=o}return hb}
+function cm8Danar(l,sx,src){if(!l||l.inv>0)return false;golpeJ=l;if(boss&&boss.kind==='lechuza')boss.ult=src||'';return hurt(sx)}
+function cm8Golpes(L){const r=[];for(const l of L){const hb=cm8Caja(l);if(!hb){l._c8=null;continue}if(!l._c8)l._c8={};r.push([l,hb])}return r}
+function cm8Da(G,k,R){for(const[l,hb]of G){if(l._c8[k]||!ov(hb,R))continue;l._c8[k]=1;return l}return null}
+const cm8Fr=f=>((f%1)+1)%1;
+
+/* ---- las máquinas (en casillas) ----
+   lz: lanzadera (tabla que va y viene; x0..x1 es dónde empieza la tabla, y la fila de su cara de arriba)
+   lv: montacargas de biela (sube y baja entre y0 y y1)
+   pt: montasacos (cadena sin fin: sube por xr, cruza arriba en yt, baja por xl y cruza abajo en yb)
+   ps: pisón (cae sobre la fila F; top es la primera fila del hueco; lmax lo que sube, en casillas) ---- */
+const CM8_MAQ=[
+  {id:'h1',t:'lz',x0:40,x1:55,y:3224,w:3,per:7.6},
+  {id:'p1',t:'pt',xl:72.6,xr:79.6,yb:3224,yt:3197,w:2.4,n:8},
+  {id:'s1',t:'ps',x:90,w:3,F:3200,top:3194,lmax:4,per:2.6,ph:.9},
+  {id:'s2',t:'ps',x:98,w:3,F:3200,top:3194,lmax:4,per:2.6,ph:.6},
+  {id:'s3',t:'ps',x:112,w:3,F:3200,top:3194,lmax:4,per:2.4,ph:.9},
+  {id:'s4',t:'ps',x:120,w:3,F:3200,top:3194,lmax:4,per:2.4,ph:.6},
+  {id:'s5',t:'ps',x:132,w:3,F:3200,top:3194,lmax:4,per:2.2,ph:.9},
+  {id:'v1',t:'lv',x:140,y0:3200,y1:3176,w:3,per:6.4},
+  {id:'h3',t:'lz',x0:112,x1:133,y:3176,w:3,per:9.5},
+  {id:'h2',t:'lz',x0:92,x1:105,y:3176,w:3,per:6.8},
+  {id:'p2',t:'pt',xl:72.6,xr:79.6,yb:3176,yt:3151,w:2.4,n:8},
+  {id:'a1',t:'ps',x:122,w:3,F:3154,top:3143,lmax:4.6,per:2.2,ph:.85,ar:1},
+  {id:'a2',t:'ps',x:142,w:3,F:3154,top:3143,lmax:4.6,per:2.2,ph:.85,ar:1}];
+// las palancas: x del centro, fy la fila del suelo; m las máquinas que embraga
+const CM8_PAL=[
+  {id:'L1',x:37.5,fy:3224,m:['h1']},
+  {id:'L2',x:66.5,fy:3224,m:['p1']},
+  {id:'L3',x:86.5,fy:3200,m:['s1','s2']},
+  {id:'L4',x:108.5,fy:3200,m:['s3','s4']},
+  {id:'L5',x:128.5,fy:3200,m:['s5']},
+  {id:'L6',x:138.5,fy:3200,m:['v1']},
+  {id:'L7',x:138.5,fy:3176,m:['h3']},
+  {id:'L8',x:110,fy:3176,m:['h2']},
+  {id:'L9',x:85,fy:3176,m:['p2']},
+  {id:'A1',x:119.2,fy:3154,m:['a1'],ar:1},
+  {id:'A2',x:146.8,fy:3154,m:['a2'],ar:1}];
+// los tres dientes de la catalina
+const CM8_DIE=[{id:'d1',x:71,y:3197.3},{id:'d2',x:113.5,y:3201.3},{id:'d3',x:115,y:3170.3}];
+const CM8_LANT=[[22,3223],[104,3199],[90,3175],[86,3153]];
+const CM8_ACC=[1.3,1.4,1.5];// lo que tarda una máquina en arrancar o pararse (casi: la inercia)
+let S8={m:{},pal:{},vis:{},gr:{},t:0,om:1,cx:null,polvo:[]};
+alConstruir('m_comander_8#1',function(){try{S8={m:{},pal:{},vis:{},gr:{},t:0,om:1,cx:null,polvo:[]}}catch(e){motorFallo(e)}});
+const cm8M=M=>S8.m[M.id]||(S8.m[M.id]={v:0,phi:M.ph||0,px:null,py:null,dx:0,dy:0,lf:0,f:M.ph||0});
+const cm8N=P=>S8.pal[P.id]||0;
+const cm8Die=()=>CM8_DIE.filter(d=>dest.f['cm8_'+d.id]).length;
+const cm8MaqId=id=>CM8_MAQ.find(M=>M.id===id);
+const cm8PalDe=M=>CM8_PAL.find(P=>P.m.includes(M.id));
+
+/* ---- la geometría de cada máquina ---- */
+function cm8PtLargo(M){return 2*(M.yb-M.yt)+2*(M.xr-M.xl)}
+function cm8PtPos(M,s){const H=M.yb-M.yt,D=M.xr-M.xl,L=cm8PtLargo(M);s=((s%L)+L)%L;
+  if(s<H)return[M.xr,M.yb-s,0];
+  if(s<H+D)return[M.xr-(s-H),M.yt,1];
+  if(s<2*H+D)return[M.xl,M.yt+(s-H-D),2];
+  return[M.xl+(s-2*H-D),M.yb,3]}
+function cm8Lift(M,f){if(f<.7)return M.lmax*f/.7;if(f<.78){const u=(f-.7)/.08;return M.lmax*(1-u*u)}return 0}
+// las tablas que se pisan: [{id,x,y,w,dx,dy}] en píxeles (x,y: esquina de arriba a la izquierda)
+function cm8Tablas(){const r=[];
+  for(const M of CM8_MAQ){const s=cm8M(M);
+    if(M.t==='lz'){const u=(1-Math.cos(s.phi*TAU))/2;r.push({id:M.id,x:(M.x0+(M.x1-M.x0)*u)*T,y:M.y*T,w:M.w*T})}
+    else if(M.t==='lv'){const u=(1-Math.cos(s.phi*TAU))/2;r.push({id:M.id,x:M.x*T,y:(M.y0-(M.y0-M.y1)*u)*T,w:M.w*T})}
+    else if(M.t==='pt'){const L=cm8PtLargo(M);for(let i=0;i<M.n;i++){const[x,y]=cm8PtPos(M,s.phi*L+i*L/M.n);r.push({id:M.id+'_'+i,x:x*T,y:y*T,w:M.w*T})}}}
+  for(const B of r){const o=S8.vis[B.id];B.dx=o?B.x-o.x:0;B.dy=o?B.y-o.y:0;if(Math.abs(B.dx)>2*T||Math.abs(B.dy)>2*T){B.dx=0;B.dy=0}S8.vis[B.id]={x:B.x,y:B.y}}
+  return r}
+
+/* ---- el paso ---- */
+function cm8Paso(dt){const L=cm8Llamas(),df=cm8Df(),pc=(p.x+p.w/2)/T,py=(p.y+p.h/2)/T;S8.t+=dt;
+  // el viento de fuera mueve las aspas, y las aspas el eje: con rachas
+  const am=[.12,.15,.2][df];S8.om=[1,1.05,1.12][df]*(1+am*Math.sin(S8.t*.55)*Math.sin(S8.t*.21+1));
+  // los avisos de cada sitio
+  if(pc>30&&pc<40&&py>3212&&py<3225)cm8Aviso('cm8_a1','La palanca de embrague','Un golpe la empuja hacia donde pegas: de cara a la derecha, adelante; de cara a la izquierda, atrás. En el medio, suelta.',6.5);
+  if(pc>60&&pc<72&&py>3212&&py<3225)cm8Aviso('cm8_a2','El montasacos','Una cadena sin fin con tablas: suben por la derecha y bajan por la izquierda. Embrágala y súbete. En los huecos la garra no agarra: hay sebo.',7);
+  if(pc>83&&pc<90&&py>3193&&py<3201)cm8Aviso('cm8_a3','Los pisones','Una leva los sube y caen de golpe. Por debajo sólo se pasa si los paras arriba. Ojo: sueltos, todavía andan un poco.',6.5);
+  if(pc>134&&pc<140&&py>3193&&py<3201)cm8Aviso('cm8_a4','El montacargas','La biela lo sube y lo baja. Embrágalo y súbete antes de que se vaya.',5);
+  if(pc>133&&pc<141&&py>3165&&py<3177)cm8Aviso('cm8_a5','Las lanzaderas','Van y vienen sobre el vacío. Si caes, vuelves a los pisones. Cada una tiene su palanca.',6);
+  if(pc>82&&pc<96&&py>3147&&py<3155)cm8Aviso('cm8_a6','La Caperuza','Arriba del todo, junto a las aspas. Huele a plumas.',4);
+  const G=cm8Golpes(L);
+  // las palancas: un golpe la pasa una muesca hacia donde pegas
+  for(const P of CM8_PAL){const R={x:(P.x-.6)*T,y:(P.fy-1.6)*T,w:1.2*T,h:1.6*T};const l=cm8Da(G,'l'+P.id,R);if(!l)continue;
+    const d=(l.face||1)>0?1:-1,n0=cm8N(P),n=Math.max(-1,Math.min(1,n0+d));S8.pal[P.id]=n;
+    if(n===n0){sfx(220,.08,'square',.03,180);cm8Aviso('cm8_tope','Al tope','La palanca ya está del todo hacia ese lado. Para soltarla, pega hacia el otro.',4)}
+    else{sfx(n?520:300,.1,'square',.04,n?260:140);sfx(140,.12,'sine',.04,90);burst(P.x*T,(P.fy-1.1)*T,'#c8a050',8,120);
+      if(n!==0)cm8Aviso('cm8_emb','Embragada','La máquina arranca, despacio. Pega hacia el otro lado para soltarla.',4)}}
+  // las máquinas: a su ritmo, con inercia
+  for(const M of CM8_MAQ){const s=cm8M(M),P=cm8PalDe(M);let tg=P?cm8N(P):0;if(M.t==='ps')tg=Math.abs(tg);
+    const a=dt/CM8_ACC[df]*1.6;s.v+=Math.max(-a,Math.min(a,tg-s.v));if(Math.abs(s.v)<.002&&tg===0)s.v=0;
+    if(M.t==='pt')s.phi+=s.v*S8.om*[2.6,2.8,3.1][df]*dt/cm8PtLargo(M);
+    else s.phi+=Math.abs(M.t==='ps'?Math.abs(s.v):1)*(M.t==='ps'?1:s.v)*S8.om*dt/M.per}
+  // los pisones: sus casillas, lo que aplastan y la harina fresca
+  for(const M of CM8_MAQ){if(M.t!=='ps')continue;const s=cm8M(M),f=cm8Fr(s.phi),lf=cm8Lift(M,f),cae=f>=.7&&f<.78;
+    const hb=(M.F-lf)*T,R={x:M.x*T+2,y:M.top*T,w:M.w*T-4,h:hb-M.top*T};
+    if(cae||lf<s.lf-.05){for(const q of L)if(ov(q,R)){cm8Danar(q,(M.x+M.w/2)*T,'un pisón');
+        // fuera de debajo: al lado más cercano que esté libre
+        const izq=M.x*T-q.w-1,der=(M.x+M.w)*T+1,c=q.x+q.w/2<(M.x+M.w/2)*T;let nx=c?izq:der;if(!libreEn(nx,q.y,q.w,q.h))nx=c?der:izq;if(libreEn(nx,q.y,q.w,q.h))q.x=nx}
+      for(const e of enemies)if(!e.dead&&cm8Aqui(e)&&ov(e,R))hurtEnemy(e,6,Math.sign(e.x+e.w/2-(M.x+M.w/2)*T)||1);
+      const b=boss;if(M.ar&&b&&b.kind==='lechuza'&&b.alive&&!b.dormido&&ov(b,R))lzaMachaca(b)}
+    // el golpe contra el suelo: harina fresca y polvo
+    if(cm8Fr(s.f)<.78&&f>=.78&&s.phi>s.f&&cm8Vis(M.x*T-T,M.top*T,(M.w+2)*T,(M.F-M.top+1)*T)){sfx(60,.35,'square',.06,30);sfx(180,.1,'sine',.04,60);shake=Math.max(shake,M.ar?5:3);
+      for(let i=0;i<14;i++)S8.polvo.push({x:(M.x+Math.random()*M.w)*T,y:M.F*T-3,vx:rnd(-1,1)*140,vy:-rnd(20,120),t:0,max:rnd(.6,1.1)})}
+    if(cm8Fr(s.f)<.78&&f>=.78&&s.phi>s.f)S8.gr[M.id]=[7,6,5.5][df];
+    S8.gr[M.id]=Math.max(0,(S8.gr[M.id]||0)-dt);
+    s.f=s.phi;s.lf=lf;
+    if(!M.ar)for(let y=M.top;y<M.F;y++){const v=y+.5<M.F-lf?1:0;for(let x=M.x;x<M.x+M.w;x++)if(get(x,y)!==v)set(x,y,v)}}
+  // las tablas: llevan a quien está encima
+  const B=cm8Tablas();
+  for(const l of L){const cx=l.x+l.w/2,fy=l.y+l.h,pf=l._c8pf==null||Math.abs(l._c8pf-fy)>2*T?fy:l._c8pf;l._c8pf=fy;
+    if(l.dead)continue;let el=null,ey=0;
+    for(const b of B){if(cx<b.x-3||cx>b.x+b.w+3)continue;const ya=l._c8b===b.id;
+      if(ya){if(l.vy<-40||Math.abs(fy-b.y)>18)continue}else{if(l.vy<0||pf>b.y-b.dy+3||fy<b.y-2)continue}
+      if(!el||b.y<ey){el=b;ey=b.y}}
+    if(el){let nx=l.x+(l._c8b===el.id?el.dx:0);if(!libreEn(nx,ey-l.h,l.w,l.h))nx=l.x;
+      if(!libreEn(nx,ey-l.h,l.w,l.h)){l._c8b=null;continue}
+      l.x=nx;l.y=ey-l.h;l.vy=Math.max(0,l.vy);if(l.vy>0)l.vy=0;l.onG=true;l._c8b=el.id;l._c8pf=ey;if(l.coy!=null)l.coy=Math.max(l.coy||0,.08)}
+    else if(l._c8b)l._c8b=null}
+  // los dientes de la catalina
+  for(const D of CM8_DIE){if(dest.f['cm8_'+D.id])continue;const R={x:(D.x-.6)*T,y:(D.y-.9)*T,w:1.2*T,h:1.2*T};
+    if(L.some(l=>ov(l,R))){dest.f['cm8_'+D.id]=1;snd('item');burst(D.x*T,D.y*T,'#e8c070',18,200);const n=cm8Die();
+      cm8Say('Un diente de la catalina',n>=3?'Los tres dientes. Maquila está en la Planta de las Muelas, junto al primer farol.':`Un diente de madera de encina, gastado de tanto engranar. Llevas ${n} de tres.`,4.5)}}
+  for(const d of S8.polvo){d.t+=dt;d.x+=d.vx*dt;d.y+=d.vy*dt;d.vx*=Math.pow(.3,dt);d.vy+=40*dt}S8.polvo=S8.polvo.filter(d=>d.t<d.max);if(S8.polvo.length>160)S8.polvo.splice(0,S8.polvo.length-160)}
+alPaso('m_comander_8#2',function(dt){try{if(state==='play'&&!paused&&!(typeof redInv==='function'&&redInv())&&cm8Es()&&cm8Llamas().some(cm8Aqui))cm8Paso(dt)}catch(e){if(!window._cm8e){window._cm8e=1;console.error(e)}}});
+{const f0=safeGround;safeGround=function(){const r=f0.apply(this,arguments);if(!r)return r;if(p._c8b)return false;return r}}
+// en los huecos del molino, las paredes untadas de sebo: la garra no agarra
+const CM8_SEBO=[[70,3146,14,80],[140,3165,8,36],[92,3176,44,18]];
+if(typeof wallAt==='function'){const f0=wallAt;wallAt=function(d){const r=f0.apply(this,arguments);if(!r||!cm8Es())return r;const x=(p.x+p.w/2)/T,y=(p.y+p.h/2)/T;
+  if(!CM8_SEBO.some(([x0,y0,w,h])=>x>x0&&x<x0+w&&y>y0&&y<y0+h))return r;cm8Aviso('cm8_sebo','Sebo','Estas paredes están untadas de sebo, para los ratones. La garra resbala.',4);return false}}
+
+/* ---- el dibujo del molino ---- */
+function cm8Rueda(x,y,r,n,a,c1,c2){ctx.save();ctx.translate(x,y);ctx.rotate(a);ctx.fillStyle=c1;ctx.beginPath();
+  for(let i=0;i<n;i++){const u=i/n*TAU,v=(i+.5)/n*TAU;ctx.lineTo(Math.cos(u-.12)*r*1.18,Math.sin(u-.12)*r*1.18);ctx.lineTo(Math.cos(u+.12)*r*1.18,Math.sin(u+.12)*r*1.18);ctx.lineTo(Math.cos(v)*r,Math.sin(v)*r)}
+  ctx.closePath();ctx.fill();ctx.strokeStyle=c2;ctx.lineWidth=1.5;ctx.stroke();
+  ctx.strokeStyle=c2;ctx.lineWidth=2;for(let i=0;i<4;i++){const u=i/4*TAU;ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(Math.cos(u)*r*.8,Math.sin(u)*r*.8);ctx.stroke()}
+  ctx.beginPath();ctx.arc(0,0,r*.8,0,TAU);ctx.stroke();ctx.fillStyle='#2a2a30';ctx.beginPath();ctx.arc(0,0,r*.22,0,TAU);ctx.fill();ctx.restore()}
+function cm8DibPal(P){const n=cm8N(P),v=S8.pal['_v'+P.id]=(S8.pal['_v'+P.id]||0)+(n-(S8.pal['_v'+P.id]||0))*.3,x=P.x*T,yb=P.fy*T;ctx.save();
+  // la base, el arco de las tres muescas y el mango
+  ctx.fillStyle='#3a2a1a';ctx.fillRect(x-.5*T,yb-.35*T,T,.35*T);ctx.fillStyle='#5a4228';ctx.fillRect(x-.5*T,yb-.35*T,T,3);
+  ctx.strokeStyle='#8a7a5a';ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,yb-.35*T,.62*T,-Math.PI/2-.7,-Math.PI/2+.7);ctx.stroke();
+  for(const k of[-1,0,1]){const a=-Math.PI/2+k*.6,on=k===n;ctx.fillStyle=on?(k?'#ffd060':'#c8c0b0'):'#3a3228';ctx.beginPath();ctx.arc(x+Math.cos(a)*.62*T,yb-.35*T+Math.sin(a)*.62*T,on?3.4:2.4,0,TAU);ctx.fill()}
+  const a=-Math.PI/2+v*.6;ctx.strokeStyle='#2a2018';ctx.lineWidth=5;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(x,yb-.35*T);ctx.lineTo(x+Math.cos(a)*1.1*T,yb-.35*T+Math.sin(a)*1.1*T);ctx.stroke();
+  ctx.strokeStyle='#8a6a40';ctx.lineWidth=3;ctx.stroke();ctx.fillStyle='#a8241c';ctx.beginPath();ctx.arc(x+Math.cos(a)*1.1*T,yb-.35*T+Math.sin(a)*1.1*T,4.5,0,TAU);ctx.fill();
+  ctx.fillStyle='#4a4a52';ctx.beginPath();ctx.arc(x,yb-.35*T,4,0,TAU);ctx.fill();
+  // la flecha de hacia dónde anda la máquina
+  if(n){ctx.fillStyle='rgba(255,208,96,.75)';ctx.beginPath();const ax=x+n*.2*T,ay=yb-1.55*T;ctx.moveTo(ax+n*7,ay);ctx.lineTo(ax-n*4,ay-5);ctx.lineTo(ax-n*4,ay+5);ctx.closePath();ctx.fill()}
+  ctx.restore()}
+function cm8DibLz(M,b){const s=cm8M(M),y=M.y*T,x0=M.x0*T,x1=(M.x1+M.w)*T;ctx.save();
+  // el carril y su biela
+  ctx.fillStyle='#2e2a28';ctx.fillRect(x0,y+.55*T,x1-x0,4);for(let x=x0;x<x1;x+=T){ctx.fillStyle='#4a3a28';ctx.fillRect(x,y+.55*T+4,5,.5*T)}
+  const wx=M.t==='lz'?x0-1.1*T:0,wy=y+.6*T,a=s.phi*TAU;cm8Rueda(wx,wy,.75*T,10,a,'#5a4a38','#2a2018');
+  const cx=wx+Math.cos(a+Math.PI)*.55*T,cy=wy+Math.sin(a+Math.PI)*.55*T;ctx.strokeStyle='#4a4a52';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(cx,cy);ctx.lineTo(b.x,b.y+.35*T);ctx.stroke();
+  ctx.fillStyle='#8a8a96';ctx.beginPath();ctx.arc(cx,cy,3,0,TAU);ctx.fill();
+  cm8DibTabla(b.x,b.y,b.w);ctx.restore()}
+function cm8DibTabla(x,y,w){ctx.fillStyle='#7a5a34';ctx.fillRect(x,y,w,.38*T);ctx.fillStyle='#9a7a4a';ctx.fillRect(x,y,w,3);ctx.fillStyle='#4a3420';ctx.fillRect(x,y+.38*T-3,w,3);
+  ctx.fillStyle='#3a3a42';for(const u of[.12,.88]){ctx.fillRect(x+w*u-3,y-1,6,.38*T+2)}ctx.fillStyle='#8a8a96';for(const u of[.12,.88]){ctx.fillRect(x+w*u-1,y+3,2,2)}}
+function cm8DibLv(M,b){const s=cm8M(M),x=M.x*T,w=M.w*T,ya=M.y1*T-1.2*T,yb=M.y0*T+.4*T;ctx.save();
+  ctx.fillStyle='#3a2a1a';ctx.fillRect(x-6,ya,5,yb-ya);ctx.fillRect(x+w+1,ya,5,yb-ya);ctx.fillStyle='rgba(200,180,140,.15)';ctx.fillRect(x-6,ya,2,yb-ya);ctx.fillRect(x+w+1,ya,2,yb-ya);
+  const wx=x+w/2,wy=ya-.2*T,a=s.phi*TAU;cm8Rueda(wx,wy,.85*T,12,a,'#5a4a38','#2a2018');
+  ctx.strokeStyle='#5a4a3a';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(wx-.6*T,wy);ctx.lineTo(b.x+.3*T,b.y);ctx.moveTo(wx+.6*T,wy);ctx.lineTo(b.x+w-.3*T,b.y);ctx.stroke();
+  cm8DibTabla(b.x,b.y,b.w);ctx.restore()}
+function cm8DibPt(M,tab){const s=cm8M(M),L=cm8PtLargo(M),xr=M.xr*T,xl=M.xl*T,w=M.w*T;ctx.save();
+  // las ruedas de las esquinas y la cadena
+  const a=s.phi*L*1.4;for(const[x,y]of[[M.xr+M.w/2,M.yt+.2],[M.xl+M.w/2,M.yt+.2],[M.xr+M.w/2,M.yb+.2],[M.xl+M.w/2,M.yb+.2]])cm8Rueda(x*T,y*T,.55*T,8,a,'#4a4a52','#22222a');
+  ctx.strokeStyle='#5a5a64';ctx.lineWidth=2;ctx.setLineDash([5,4]);ctx.lineDashOffset=-s.phi*L*T;
+  for(const ox of[.15,M.w-.15]){ctx.beginPath();ctx.moveTo(xr+ox*T,M.yb*T);ctx.lineTo(xr+ox*T,M.yt*T);ctx.lineTo(xl+ox*T,M.yt*T);ctx.lineTo(xl+ox*T,M.yb*T);ctx.closePath();ctx.stroke()}
+  ctx.setLineDash([]);
+  for(const b of tab)cm8DibTabla(b.x,b.y,b.w);ctx.restore()}
+function cm8DibPs(M){const s=cm8M(M),f=cm8Fr(s.phi),lf=cm8Lift(M,f),x=M.x*T,w=M.w*T,hb=(M.F-lf)*T,top=M.top*T;ctx.save();
+  // el eje de las levas, arriba, y la leva que gira
+  ctx.fillStyle='#2a2018';ctx.fillRect(x-.6*T,top-.55*T,w+1.2*T,.3*T);
+  ctx.save();ctx.translate(x+w/2,top-.4*T);ctx.rotate(f*TAU);ctx.fillStyle='#5a4a38';ctx.beginPath();ctx.ellipse(.25*T,0,.55*T,.3*T,0,0,TAU);ctx.fill();ctx.strokeStyle='#2a2018';ctx.stroke();ctx.restore();
+  // el vástago y la maza con sus flejes
+  ctx.fillStyle='#5a4028';ctx.fillRect(x+w/2-.3*T,top-.1*T,.6*T,hb-2*T-top+.1*T);ctx.fillStyle='rgba(255,230,180,.12)';ctx.fillRect(x+w/2-.3*T,top,3,hb-2*T-top);
+  const g=ctx.createLinearGradient(0,hb-2*T,0,hb);g.addColorStop(0,'#5a4430');g.addColorStop(1,'#3a2a1a');ctx.fillStyle=g;ctx.fillRect(x,hb-2*T,w,2*T);
+  ctx.fillStyle='#3a3a42';ctx.fillRect(x,hb-1.7*T,w,4);ctx.fillRect(x,hb-.45*T,w,4);ctx.fillStyle='#8a8a96';for(const u of[.15,.5,.85]){ctx.fillRect(x+w*u-1.5,hb-1.7*T+1,3,2);ctx.fillRect(x+w*u-1.5,hb-.45*T+1,3,2)}
+  ctx.fillStyle='#2a2018';ctx.fillRect(x,hb-4,w,4);
+  if(f>=.7&&f<.78){ctx.strokeStyle='rgba(255,240,210,.3)';ctx.lineWidth=2;for(let i=0;i<4;i++){const xx=x+w*(.15+i*.23);ctx.beginPath();ctx.moveTo(xx,hb-2.6*T);ctx.lineTo(xx,hb-3.8*T);ctx.stroke()}}
+  // la harina que muele: blanca si está fresca
+  const gr=S8.gr[M.id]||0;ctx.fillStyle=gr>0?`rgba(250,246,236,${.45+.45*Math.min(1,gr/2)})`:'rgba(200,190,170,.35)';ctx.beginPath();ctx.ellipse(x+w/2,M.F*T-1,w*.62,4+3*Math.min(1,gr/3),0,Math.PI,TAU);ctx.fill();
+  ctx.restore()}
+function cm8DibDie(D){const x=D.x*T,y=D.y*T+Math.sin(time*3+D.x)*1.5;ctx.save();ctx.translate(x,y);
+  ctx.fillStyle='#8a6a40';ctx.beginPath();ctx.moveTo(-6,6);ctx.lineTo(-4,-8);ctx.lineTo(4,-8);ctx.lineTo(6,6);ctx.closePath();ctx.fill();ctx.strokeStyle='#4a3420';ctx.lineWidth=1.5;ctx.stroke();
+  ctx.strokeStyle='rgba(60,40,20,.6)';ctx.lineWidth=1;for(let i=0;i<3;i++){ctx.beginPath();ctx.moveTo(-4+i*3,5);ctx.lineTo(-3+i*3,-6);ctx.stroke()}
+  ctx.globalCompositeOperation='lighter';glow(0,-1,28,'#ffd080',.22+.1*Math.sin(time*4));ctx.restore()}
+// una ventana redonda con las aspas pasando por fuera
+function cm8Ventana(x,y,r){ctx.save();ctx.fillStyle='#1a1410';ctx.beginPath();ctx.arc(x,y,r+5,0,TAU);ctx.fill();
+  const g=ctx.createRadialGradient(x,y-r*.3,2,x,y,r);g.addColorStop(0,'#c8d8e8');g.addColorStop(1,'#6a88a8');ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,r,0,TAU);ctx.fill();
+  ctx.save();ctx.beginPath();ctx.arc(x,y,r,0,TAU);ctx.clip();ctx.translate(x+r*.9,y+r*.9);ctx.rotate(S8.t*.9*S8.om);ctx.fillStyle='#2a2018';
+  for(let i=0;i<4;i++){ctx.rotate(TAU/4);ctx.fillRect(-4,0,8,r*2.6);ctx.fillStyle='rgba(42,32,24,.7)';ctx.fillRect(4,r*.4,r*.5,r*2.1);ctx.fillStyle='#2a2018'}ctx.restore();
+  ctx.strokeStyle='#3a2a1a';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(x-r,y);ctx.lineTo(x+r,y);ctx.moveTo(x,y-r);ctx.lineTo(x,y+r);ctx.stroke();
+  ctx.globalCompositeOperation='lighter';glow(x,y,r*2.4,'#b8d0e8',.12);ctx.restore()}
+function cm8DibMolino(){ctx.save();
+  // las vigas de cada planta y los pies derechos
+  for(const[x0,x1,yy]of[[10,72,3212],[82,146,3194],[84,148,3166],[82,152,3143]]){ctx.fillStyle='#3a2a1c';ctx.fillRect(x0*T,yy*T,(x1-x0)*T,7);
+    for(let x=x0+3;x<x1;x+=7){ctx.fillStyle='#2e2014';ctx.fillRect(x*T,yy*T,9,T*.8)}}
+  // las muelas grandes de la planta de abajo, que giran con el eje
+  for(const[mx,my,mr,sg]of[[18,3219.5,3.2,1],[31,3219.5,3.2,-1]]){ctx.save();ctx.translate(mx*T,my*T);ctx.rotate(S8.t*.35*S8.om*sg);ctx.fillStyle='#4a4440';ctx.beginPath();ctx.arc(0,0,mr*T,0,TAU);ctx.fill();
+    ctx.strokeStyle='#2a2624';ctx.lineWidth=2;for(let i=0;i<12;i++){const a=i*TAU/12;ctx.beginPath();ctx.moveTo(Math.cos(a)*.5*T,Math.sin(a)*.5*T);ctx.lineTo(Math.cos(a+.35)*mr*T*.95,Math.sin(a+.35)*mr*T*.95);ctx.stroke()}
+    ctx.fillStyle='#1e1a18';ctx.beginPath();ctx.arc(0,0,.5*T,0,TAU);ctx.fill();ctx.restore()}
+  // el árbol: el eje grande que baja de las aspas, con su rueda catalina
+  {const x=79*T+T*.0;ctx.fillStyle='#3a2a18';ctx.fillRect(81.2*T,3144*T,.7*T,80*T);ctx.fillStyle='rgba(255,230,180,.1)';ctx.fillRect(81.2*T,3144*T,3,80*T)}
+  cm8Rueda(48*T,3214.6*T,1.4*T,16,S8.t*.6*S8.om,'#4a3a28','#2a1e12');cm8Rueda(58*T,3214.6*T,.9*T,10,-S8.t*.95*S8.om,'#4a3a28','#2a1e12');
+  cm8Rueda(100*T,3168.6*T,1.2*T,14,S8.t*.5*S8.om,'#4a3a28','#2a1e12');cm8Rueda(132*T,3196.4*T,1*T,12,-S8.t*.7*S8.om,'#4a3a28','#2a1e12');
+  // las ventanas de las aspas
+  cm8Ventana(60*T,3215*T,1.3*T);cm8Ventana(118*T,3168.5*T,1.2*T);cm8Ventana(132*T,3146.2*T,1.5*T);cm8Ventana(96*T,3150*T,1*T);
+  // los sacos viejos y los costales
+  for(const[x,y]of[[12.5,3224],[13.6,3224],[25,3224],[147,3200],[84,3200]]){ctx.fillStyle='#8a7050';ctx.beginPath();ctx.ellipse(x*T,y*T-.45*T,.45*T,.45*T,0,Math.PI,TAU);ctx.fill();ctx.fillRect(x*T-.45*T,y*T-.45*T,.9*T,.45*T)}
+  ctx.restore();
+  const B=cm8Tablas();
+  for(const M of CM8_MAQ){if(M.t==='ps'){if(cm8Vis(M.x*T-T,M.top*T-T,(M.w+2)*T,(M.F-M.top+2)*T))cm8DibPs(M);continue}
+    const tab=B.filter(b=>b.id===M.id||b.id.startsWith(M.id+'_'));
+    if(M.t==='lz'&&cm8Vis(M.x0*T-2*T,M.y*T-T,(M.x1-M.x0+M.w+3)*T,2*T))cm8DibLz(M,tab[0]);
+    else if(M.t==='lv'&&cm8Vis(M.x*T-T,M.y1*T-2*T,(M.w+2)*T,(M.y0-M.y1+3)*T))cm8DibLv(M,tab[0]);
+    else if(M.t==='pt'&&cm8Vis(M.xl*T-T,M.yt*T-T,(M.xr-M.xl+M.w+2)*T,(M.yb-M.yt+2)*T))cm8DibPt(M,tab)}
+  for(const P of CM8_PAL)if(cm8Vis(P.x*T-T,P.fy*T-2*T,2*T,2*T))cm8DibPal(P);
+  for(const D of CM8_DIE)if(!dest.f['cm8_'+D.id]&&cm8Vis(D.x*T-T,D.y*T-T,2*T,2*T))cm8DibDie(D);
+  // motas de harina vieja en el aire
+  ctx.fillStyle='rgba(240,232,210,.25)';for(let i=0;i<30;i++){const x=cam.x+((i*97+time*14*(1+i%3)*S8.om)%VW),y=cam.y+((i*53+time*(4+i%4)*2)%VH);ctx.fillRect(x,y,1.5,1.5)}}
+function cm8DibPolvo(){ctx.save();for(const d of S8.polvo){const a=1-d.t/d.max;ctx.fillStyle=`rgba(250,246,236,${.5*a})`;ctx.beginPath();ctx.arc(d.x,d.y,2+d.t*6,0,TAU);ctx.fill()}ctx.restore()}
+enCapa('escenario','comander8 molino',()=>{if(cm8Es()&&cm8Aqui(p))try{cm8DibMolino()}catch(e){if(!window._cm8d){window._cm8d=1;console.error(e)}}},0);
+enCapa('efectos','comander8 polvo',()=>{if(cm8Es()&&cm8Aqui(p))try{cm8DibPolvo();lzaDibEfectos()}catch(e){if(!window._cm8n){window._cm8n=1;console.error(e)}}},0);
+
+capitulo({
+  id:'cm8',nivel:1,H0:3230,
+  tallar(){
+    // La Planta de las Muelas: la llegada, el farol y Maquila; el foso de la primera lanzadera
+    rect(10,3212,58,12,0);rect(40,3224,18,4,0);rect(68,3218,4,6,0);
+    // el montasacos de abajo (y el nicho del diente de arriba)
+    rect(72,3196,10,28,0);rect(70,3196,2,2,0);
+    // Los Pisones (con el hoyo del diente debajo del tercero) y el hueco del montacargas
+    rect(82,3194,64,6,0);rect(112,3200,3,2,0);rect(140,3166,8,34,0);
+    // Las Lanzaderas: dos fosos con el pilar en medio, la repisa del diente y los agujeros que devuelven a los pisones
+    rect(84,3166,56,10,0);rect(92,3176,16,8,0);rect(112,3176,24,8,0);rect(114,3171,2,1,1);rect(104,3184,3,10,0);rect(125,3184,3,10,0);
+    // el montasacos de arriba, la antesala y la Caperuza
+    rect(82,3170,2,6,0);rect(72,3148,10,28,0);rect(82,3148,30,6,0);rect(112,3143,40,11,0)},
+  zonas:[['La Planta de las Muelas',8,3208,62,22,'cm8mue'],['El Montasacos',70,3145,13,84,'cm8mon'],['Los Pisones',83,3190,57,14,'cm8pis'],
+    ['Las Lanzaderas',83,3160,66,30,'cm8lan'],['La Caperuza',83,3140,72,16,'cm8cap']],
+  temas:{
+    cm8mue:{pal:{skyT:'#1e1a14',skyB:'#080604',far:'#3a3024',mid:'#2c241a',near:'#18130e',fog:'#8a7a60',ray:'#f0e6d0',dark:'#040302',moss:'#b8a888',rim:'#6a5a44',acc:'#ffe4b0'},
+      musica:{root:48,sc:'mix',bpm:100,ch:[[0,2,4],[3,5,7],[4,6,8],[0,2,4]],mel:'bell',den:.12,bass:'walk',pad:.1},base:'corteza',fam:'madera'},
+    cm8mon:{pal:{skyT:'#1a1612',skyB:'#060504',far:'#30281e',mid:'#251f17',near:'#14100c',fog:'#7a6e5a',ray:'#e8dcc4',dark:'#030202',moss:'#a89878',rim:'#5a4c3a',acc:'#f0d8a8'},
+      musica:{root:46,sc:'dor',bpm:118,ch:[[0,2,4],[5,7,9],[3,5,7],[4,6,8]],mel:'pluck',den:.16,bass:'pulse',pad:.08},base:'pozo',fam:'madera'},
+    cm8pis:{pal:{skyT:'#1c1612',skyB:'#070504',far:'#342a20',mid:'#29211a',near:'#17120e',fog:'#806e58',ray:'#ecdcc0',dark:'#040302',moss:'#b0a080',rim:'#62503c',acc:'#f4d4a0'},
+      musica:{root:44,sc:'phr',bpm:128,ch:[[0,2,4],[1,3,5],[0,2,4],[6,8,10]],mel:'box',den:.2,bass:'ost',pad:.06},base:'bronce',fam:'madera'},
+    cm8lan:{pal:{skyT:'#1a1814',skyB:'#060504',far:'#2e2a22',mid:'#24201a',near:'#14110d',fog:'#7e7666',ray:'#e4e0d4',dark:'#030302',moss:'#a8a088',rim:'#5a5242',acc:'#e8dcc0'},
+      musica:{root:51,sc:'aeo',bpm:124,ch:[[0,2,4],[5,7,9],[6,8,10],[4,6,8]],mel:'flute',den:.15,bass:'walk',pad:.08},base:'archivo',fam:'madera'},
+    cm8cap:{pal:{skyT:'#18161a',skyB:'#050406',far:'#2a2630',mid:'#201d24',near:'#121014',fog:'#706a78',ray:'#dce4f0',dark:'#030203',moss:'#9a96a4',rim:'#504a58',acc:'#e0e8f4'},
+      musica:{root:41,sc:'phr',bpm:146,ch:[[0,2,4],[1,3,5],[4,6,8],[3,5,7]],mel:'saw',den:.22,bass:'ost',pad:.07,choir:.16},base:'cupula',fam:'madera'}},
+  // ni escondites en las paredes de los huecos, ni en el pilar ni en la repisa
+  puertas:[[71,3200],[71,3210],[83,3180],[83,3190],[109,3178],[110,3182],[115,3172],[148,3180],[149,3190],[139,3178]].map(([x,y])=>({r:[x,y,0,0],abierta:()=>true})),
+  lant:CM8_LANT,
+  tabs:[[26,3223,'Tallado en la viga, con navaja: «Lo que el viento mueve, la palanca lo manda». Y debajo: «Y la palanca la mando yo. — M.»'],
+    [69,3223,'Una tablilla colgada: «Al montasacos se sube por la derecha y se baja por la izquierda. NUNCA al revés». Alguien ha añadido: «¿Y si va al revés?».'],
+    [84,3199,'En la pared, a la altura de la rodilla: «Los pisones, parados arriba. Y no te quedes debajo a mirar».'],
+    [88,3175,'Un cartel de los molineros: «Si caes del foso, vuelves a los pisones. Ya lo sabéis. Por eso hay farol aquí».'],
+    [100,3153,'Raspado en la puerta de la Caperuza: «No se le da de comer a la lechuza». Debajo, con otra letra: «Se da de comer sola».']],
+  carteles:[['El Montasacos →',64,3223],['Los Pisones →',84,3199],['La Caperuza →',96,3153]],
+  enem:[['c',63,3223],['f',120,3168],['c',125,3199]],
+  vecino:{id:'maquila',name:'Maquila, la molinera',tx:29,ty:3223,voz:{g:'f',e:'mayor'},
+    spec:{e:'cera',cera:'#e8dcc4',ropa:'#8a6a4a',ropa2:'#4a3420',acc:'',ojo:'#2a1e12',esc:1},
+    bark:['(Escucha el molino con la oreja pegada a una viga.) Ese eje cojea. Lo noto en los dientes.','El viento de fuera no pide permiso. Entra, empuja y se va.','¿Moler? No queda grano. Pero si paro el molino, se oxida. Y si se oxida, se muere.'],
+    lineas(){
+      if(dest.f.cm8_fin)return['Por la puerta de las aspas se sale al tejado. Ahí fuera hace frío de verdad. Abrígate la llama.',
+        'La lechuza ya no caza en la Caperuza. Dice que ahora sólo mira el viento.','Para volver a la Sala de las Muelas, la tolva rota del principio.'];
+      if(beaten.lechuza){dest.f.cm8_fin=1;return['(Deja caer la aceitera.) ¿La lechuza? ¿Arriba? ¿Con mis pisones?',
+        '… Toda la vida diciendo que los pisones eran para el grano. Mira tú.',
+        '¿Tus padres? Sí, subieron. Ella no tocó ni una palanca: me pidió permiso para cada una. Él las tocaba todas, a ver qué hacían.',
+        'Les dije que por la puerta de las aspas se sale al tejado, al viento de fuera. Él se rió y dijo que por fin un viento que no venía de un fuelle.']}
+      if(dest.f.cm8_maquila)return['Cada palanca tiene tres muescas: adelante, suelta y atrás. Un golpe la empuja hacia donde pegas.',
+        'Las máquinas pesan: tardan en arrancar y, sueltas, siguen un poco. Suéltalas antes de que lleguen.',
+        'El montasacos sube por la derecha y baja por la izquierda. Si lo pones atrás, al revés.',
+        'Los pisones, parados arriba, dejan pasar por debajo. Parados abajo, no pasa ni el aire.',
+        'Mis tres dientes de la catalina: uno arriba del montasacos, en un nicho; otro debajo de un pisón; y otro en una repisa encima de las lanzaderas.'];
+      dest.f.cm8_maquila=1;return['(Una vela ancha, con delantal de cuero y una aceitera en la mano, que no deja de mirar al techo.) ¿Lo oyes? El eje. Cojea.',
+        '… Ah, una llama. Perdona: llevo tanto tiempo hablando con el molino que se me olvida que hay gente. Soy Maquila, la molinera.',
+        'Todo esto lo mueve el viento de fuera, con las aspas. El eje gira, y cada máquina se engancha al eje con su palanca de embrague.',
+        'Tres muescas: adelante, suelta y atrás. Un golpe empuja la palanca hacia donde pegas. Y las máquinas pesan: tardan en arrancar y tardan en pararse.',
+        'Y arriba, en la Caperuza, anida una lechuza blanca que no hace ningún ruido al volar. Ninguno. Eso no es natural.',
+        'Te pido una cosa: a la rueda catalina le faltan tres dientes de madera. Se cayeron por el molino. Si los encuentras, tráemelos.']}},
+  mision:MB('cm8_di','maquila',{t:'Los dientes de la catalina',cond:()=>cm8Es()&&!!dest.f.cm8_maquila,
+    res:'A la rueda catalina del Molino le faltan tres dientes de madera de encina. Se cayeron por la torre.',
+    of:['Uno está arriba del montasacos de abajo, en un nicho de la pared de la izquierda.','Otro, en un hoyo debajo de un pisón. El tercero, en una repisa encima de las lanzaderas, junto al pilar.'],
+    pasos:[{txt:'Recoge los tres dientes de la catalina',ok:()=>cm8Die()>=3},
+      {txt:'Vuelve con Maquila, a la Planta de las Muelas',ok:()=>zone==='La Planta de las Muelas'}],
+    cie:['(Los prueba uno por uno en la rueda, con el pulgar.) Éste encaja. Éste… también. Y éste, con un poco de sebo.',
+      '(Escucha.) ¿Lo oyes? Ya no cojea. Hacía años que no le oía girar redondo.','Bueno. ¿Y ahora qué muelo, si no hay grano?'],
+    q:'La rueda catalina ya tiene sus dientes. ¿Qué le dices a Maquila?',
+    fin:[['Que muela la harina de Salvado, para el pan del Pozo','harina',{faro:2},150],
+      ['Que pare el molino un día y descanse','descansa',{cera:2},150],
+      ['Que lo deje girar para que lo oigan desde abajo','gira',{ceniza:2},150,1]]}),
+  etapa:{n:'Comandersiño · Capítulo VIII',t:'El Molino de las Aspas',ep:'«Lo que el viento mueve, la palanca lo manda.»',au:'Maquila',
+    r:'Por la tolva rota se sube al Molino: una torre de ruedas, ejes y cadenas que mueve el viento de fuera. Cada máquina se embraga con su palanca, adelante o atrás, y pesa: tarda en arrancar y en pararse. Arriba, en la Caperuza, anida una lechuza que vuela sin ruido.'},
+  abierto:()=>cm8Es()&&!!dest.f.cm7_fin,
+  hecho:()=>!!dest.f.cm8_fin,
+  objetivo:()=>cm8Obj(),
+  entra:1});
+function cm8Obj(){
+  if(!dest.f.cm7_fin)return null;
+  if(!dest.f.cm8_baja)return['En la Sala de las Muelas, sube por la tolva rota al Molino',233,3129];
+  if(!dest.f.cm8_maquila)return['Habla con la molinera',29,3223];
+  if(!beaten.lechuza)return['Sube por el Molino hasta la Caperuza',130,3153];
+  if(!dest.f.cm8_fin)return['Vuelve con Maquila, a la Planta de las Muelas',29,3223];
+  return null}
+{const H=HILOS.comander;if(H){const o0=H.objetivo;H.id='comander8';H.etapas=[...(H.etapas||[]),'cap_cm8'];H.vecinos=[...(H.vecinos||[]),'maquila'];
+  H.hecho=()=>!!dest.f.cm8_fin;H.objetivo=function(){const r=o0?o0.apply(this,arguments):null;return r||cm8Obj()}}}
+if(typeof VECP!=='undefined')VECP.maquila={cuerpo:'mono',camisa:'#a8805a',tocado:'gorro',tc:'#5a4228',tc2:'#8a6a40',pelo:'#9a8a7a',marca:['arrugas'],cejas:'alta',boca:'apretada',
+  acc:'cazo',extra:'delantal',edad:'mayor',gesto:'amasar',react:'saluda',habla:'manos'};
+bajada({id:'cm8',x:233,fila:3130,a:[16,3224],abierta:()=>cm8Es()&&!!dest.f.cm7_fin,texto:'subir por la tolva rota, al Molino',dib:BAJ_DIB.escala,son:'door',
+  llegar(){dest.f.cm8_baja=1}});
+bajada({id:'cm8s',x:12,fila:3224,a:[233,3130],abierta:()=>cm8Es()&&!!dest.f.cm8_baja,texto:'bajar a la Sala de las Muelas',dib:BAJ_DIB.escala});
+bajada({id:'cm7a',x:40,fila:3080,a:[247,3130],abierta:()=>cm8Es()&&!!dest.f.cm7_fin,texto:'bajar por la escala a la Sala de las Muelas',dib:BAJ_DIB.escala});
+bajada({id:'cm8v',x:150,fila:3154,a:[18,3224],abierta:()=>cm8Es()&&!!beaten.lechuza,texto:'bajar por la escala del molinero',dib:BAJ_DIB.escala,son:'door',
+  aviso:['La Planta de las Muelas','Maquila querrá saberlo']});
+
+/* ---------- la Lechuza de la Caperuza: jefa del capítulo VIII de Comandersiño ----------
+   Una lechuza blanca y dorada, con la cara en forma de corazón, que anida en las vigas de la Caperuza. Vuela sin hacer
+   ningún ruido. Mecánicas propias:
+   · la pasada: se suelta de la viga y pasa rozando el suelo, por donde estás, en una curva, hasta la viga de enfrente.
+     No se oye: sólo se ve su sombra en el suelo, que viene hacia ti.
+   · la harina fresca: si un pisón acaba de moler (harina blanca debajo), en vez de volver a la viga baja a picarla.
+     Mientras pica, los golpes casi no le hacen nada (se esponja). Pero si el pisón le cae encima, se queda aturdida:
+     entonces sí. En difícil no baja si el pisón está a punto de caer.
+   · el chillido: se esponja y chilla. El chillido suelta todas las palancas (las máquinas se paran, poco a poco) y te
+     echa hacia atrás.
+   · la egagrópila: tose una bola de pelo y huesecillos que rebota por el suelo hacia ti (en la segunda mitad, dos).
+   · la rasante (segunda mitad): baja a una pared y cruza la sala a ras de suelo con las garras por delante: hay que saltar.
+   Animaciones propias: las alas plegadas y abiertas, la cara de corazón que gira, el picoteo, el esponjarse, la tos,
+   las estrellas del aturdimiento, las plumas que caen. */
+const LZA={x0:112,x1:151,floor:3154,top:3143,per:[116,129.5,136.5,149.5],py:3146.4,beds:['a1','a2']};
+const lzaBed=id=>{const M=cm8MaqId(id);return{x:(M.x+M.w/2)*T,y:LZA.floor*T-.75*T,M}};
+function lzaCaja(b){const w=1.5*T,h=1.4*T;b.w=w;b.h=h;b.x=b.cx-w/2;b.y=b.cy-h/2}
+function lzaMachaca(b){if(b.st!=='pica'&&b.st!=='baja')return;const df=cm8Df();
+  b.hp-=b.max*[.22,.2,.17][df];b.hpV=b.hp;b.st='aturdida';b.k=0;b.at=[2.6,2.2,2][df]*(b.F3?.85:1);b.pk=0;
+  snd('boom');sfx(300,.3,'square',.05,90);shake=Math.max(shake,8);burst(b.cx,b.cy,'#f4f0e8',30,260);for(let i=0;i<10;i++)lzaPluma(b);
+  if(!b.avM){b.avM=1;cm8Say('¡Aplastada!','El pisón la ha pillado picando. Aturdida, ahora sí: pégale antes de que se recupere.',3.2)}
+  if(b.hp<=0)killBoss()}
+function lzaPluma(b){b.plu.push({x:b.cx+rnd(-1,1)*b.w*.5,y:b.cy+rnd(-1,1)*b.h*.4,vx:rnd(-1,1)*60,vy:rnd(-60,10),r:rnd(0,6),t:0})}
+function lzaVuela(b,x,y,dur,tras){b.vu={x0:b.cx,y0:b.cy,x1:x,y1:y,cx:null,dur,tras}}
+capJefe('lechuza',{
+  nombre:'la Lechuza de la Caperuza',alcance:40*T,voz:{g:'f',e:'mayor'},
+  arena:{gx:112,gy:3148,gh:6,x0:112,x1:152,y0:3143,y1:3154,name:'La Lechuza de la Caperuza'},
+  intro:['(La Caperuza: vigas, la rueda catalina y, por la ventana redonda, las aspas pasando. Huele a plumas y a ratón.)',
+    '(En la viga más alta, algo blanco gira la cabeza del todo, despacio, hasta mirarte del revés.)',
+    '… Una llama. Las llamas no se cazan. Las llamas se miran, desde lejos, y se espera a que se apaguen.',
+    'Yo espero muy bien. Y vuelo sin ruido. ¿Oyes algo? No. Exacto.'],
+  corto:['(La cara de corazón gira hacia ti, sin un ruido.)','… Otra vez la llama.'],
+  crear(A){const b={cx:LZA.per[3]*T,cy:LZA.py*T,max:30,st:'posada',k:0,cd:2,pi:3,face:-1,hpV:null,ult:'',plu:[],bol:[],ani:[],vu:null,pk:0,sx:null};lzaCaja(b);return b},
+  ia(b,dt){const dif=cm8Df(),L=cm8Llamas().filter(cm8Aqui),f2=b.hp<=b.max/2,F=b.F3?1:0,pc=p.x+p.w/2,fl=LZA.floor*T;
+    if(!b.guia){b.guia=1;if(typeof gtip==='function'&&typeof guideOn==='function'&&guideOn())gtip('boss_lechuza','La lechuza baja a picar la harina fresca que deja un pisón al caer. Mientras pica, embraga el pisón para que le caiga encima: aturdida, sí le hacen daño los golpes.')}
+    // las plumas: lo que no sea aturdida, casi no le hace nada
+    if(b.hpV!=null&&b.hp<b.hpV&&b.st!=='aturdida'){const d=b.hpV-b.hp,r=b.st==='pica'?[.55,.6,.68][dif]:[.65,.7,.78][dif];b.hp+=d*r;b.esp=.25;lzaPluma(b);
+      if(b.st==='pica'){b.pk++;if(b.pk>=3){b.st='sube';b.k=0;const i=Math.floor(Math.random()*4);b.pi=i;lzaVuela(b,LZA.per[i]*T,LZA.py*T,.6)}}
+      if(!b.avP){b.avP=1;cm8Say('Plumas','Los golpes se pierden en las plumas. Hay que pillarla picando con un pisón.',3)}}
+    b.hpV=b.hp;b.esp=Math.max(0,(b.esp||0)-dt);
+    if(f2&&!b.f2){b.f2=1;cm8Say('La Lechuza','(Gira la cabeza del todo.) Se acabó esperar.',2.4)}
+    lzaBolas(b,dt,L);lzaAnillos(b,dt,L);
+    for(const u of b.plu){u.t+=dt;u.x+=u.vx*dt+Math.sin(u.t*4+u.r)*20*dt;u.y+=u.vy*dt;u.vy=Math.min(40,u.vy+60*dt);u.vx*=Math.pow(.4,dt)}b.plu=b.plu.filter(u=>u.t<3);
+    b.cd-=dt;b.k+=dt;const st=b.st;
+    // los vuelos: de un punto a otro, en curva suave
+    if(b.vu){const v=b.vu,u=Math.min(1,b.k/v.dur),e=u*u*(3-2*u);b.cx=v.x0+(v.x1-v.x0)*e;b.cy=v.y0+(v.y1-v.y0)*e-Math.sin(u*Math.PI)*.8*T;b.face=Math.sign(v.x1-v.x0)||b.face;if(u>=1){b.vu=null;b.cx=v.x1;b.cy=v.y1}}
+    if(st==='posada'){b.face=Math.sign(pc-b.cx)||b.face;if(b.cd<=0&&!b.vu)lzaAtaca(b,dif,f2,F,L)}
+    else if(st==='sube'){if(!b.vu){b.st='posada';b.k=0;b.cd=[1.6,1.3,1][dif]*(F?.85:1)}}
+    else if(st==='acecha'){// la sombra viene hacia ti; ella, quieta en la viga, con la cara girada
+      const tel=[.8,.68,.56][dif]*(F?.85:1);b.tel=tel;if(b.k<tel*.75)b.tx=Math.max((LZA.x0+1.5)*T,Math.min((LZA.x1-.5)*T,pc));
+      b.sx=b.cx+(b.tx-b.cx)*Math.min(1,b.k/tel);
+      if(b.k>=tel){b.st='pasada';b.k=0;const P0={x:b.cx,y:b.cy},Tg={x:b.tx,y:fl-.75*T};
+        // ¿hay harina fresca? entonces baja a picarla
+        let bed=null;for(const id of LZA.beds){const B=lzaBed(id),s=cm8M(B.M),f=cm8Fr(s.phi);if(!((S8.gr[id]||0)>0))continue;
+          if(dif>=2&&f>=.52&&f<.78&&Math.abs(s.v)>.1)continue;if(!bed||Math.abs(B.x-Tg.x)<Math.abs(bed.x-Tg.x))bed=B}
+        let P2;if(bed){P2={x:bed.x,y:bed.y};b.bed=bed.M.id}else{b.bed=null;let i=b.tx>b.cx?(b.tx>(LZA.x0+LZA.x1)/2*T?3:2):(b.tx<(LZA.x0+LZA.x1)/2*T?0:1);if(i===b.pi)i=(i+2)%4;b.pi=i;P2={x:LZA.per[i]*T,y:LZA.py*T}}
+        b.pa={P0,P2,C:{x:2*Tg.x-(P0.x+P2.x)/2,y:2*Tg.y-(P0.y+P2.y)/2},dur:[1.15,1,.85][dif]*(F?.9:1)};b.sx=null}}
+    else if(st==='pasada'){const a=b.pa,u=Math.min(1,b.k/a.dur),m=1-u;b.cx=m*m*a.P0.x+2*m*u*a.C.x+u*u*a.P2.x;b.cy=Math.min(fl-.75*T,m*m*a.P0.y+2*m*u*a.C.y+u*u*a.P2.y);
+      b.face=Math.sign(2*m*(a.C.x-a.P0.x)+2*u*(a.P2.x-a.C.x))||b.face;lzaCaja(b);
+      for(const q of L)if(ov(q,{x:b.x+4,y:b.y+4,w:b.w-8,h:b.h-8}))cm8Danar(q,b.cx,'la pasada');
+      if(u>=1){if(b.bed){b.st='baja';b.k=0}else{b.st='posada';b.k=0;b.cd=[1.6,1.3,1.05][dif]*(F?.85:1)}}}
+    else if(st==='baja'){if(b.k>=.25){b.st='pica';b.k=0;b.pk=0;b.pt=[2.2,1.8,1.55][dif]*(F?.9:1);cm8Aviso('cm8_pi','Pica la harina','La lechuza ha bajado a picar la harina fresca. Si el pisón le cae encima…',4)}}
+    else if(st==='pica'){b.face=Math.sign(pc-b.cx)||b.face;if(b.k>=b.pt){b.st='sube';b.k=0;const i=Math.floor(Math.random()*4);b.pi=i;lzaVuela(b,LZA.per[i]*T,LZA.py*T,.65)}}
+    else if(st==='aturdida'){if(b.k>=b.at){b.st='sube';b.k=0;const i=pc<(LZA.x0+LZA.x1)/2*T?3:0;b.pi=i;lzaVuela(b,LZA.per[i]*T,LZA.py*T,.6);sfx(700,.2,'triangle',.02,1200)}}
+    else if(st==='chilla'){b.face=Math.sign(pc-b.cx)||b.face;
+      if(b.k>=[.85,.75,.62][dif]&&!b.chOk){b.chOk=1;
+        // el chillido: anillos que te echan atrás, y todas las palancas sueltas
+        for(let i=0;i<2;i++)b.ani.push({x:b.cx,y:b.cy,r:0,t:-i*.18,hit:new Set()});
+        sfx(2400,.5,'sawtooth',.03,3600);sfx(1800,.6,'square',.02,2600);
+        let n=0;for(const P of CM8_PAL)if(P.ar&&cm8N(P)){S8.pal[P.id]=0;n++}
+        if(n)cm8Aviso('cm8_ch','El chillido','El chillido de la lechuza ha soltado las palancas: las máquinas se paran.',4)}
+      if(b.k>=1.3){b.st='posada';b.k=0;b.chOk=0;b.cd=[1.4,1.15,.9][dif]}}
+    else if(st==='tose'){if(b.k>=.55&&!b.tsOk){b.tsOk=1;const n=f2?2:1;for(let i=0;i<n;i++){const sg=Math.sign(pc-b.cx)||b.face;
+          b.bol.push({x:b.cx,y:b.cy+.4*T,vx:sg*[4.5,5,5.3][dif]*T*(i?1.3:1),vy:-6*T,bo:0,t:0,r:0})}sfx(160,.2,'sine',.05,80)}
+      if(b.k>=.9){b.st='posada';b.k=0;b.tsOk=0;b.cd=[1.3,1.1,.9][dif]}}
+    else if(st==='rva'){if(!b.vu){b.st='rta';b.k=0;b.face=b.cx<(LZA.x0+LZA.x1)/2*T?1:-1}}
+    else if(st==='rta'){if(b.k>=[.6,.5,.42][dif]){b.st='ras';b.k=0;sfx(500,.15,'triangle',.02,250)}}
+    else if(st==='ras'){const v=[11,13,15][dif]*T;b.cx+=b.face*v*dt;b.cy=fl-.95*T;lzaCaja(b);
+      for(const q of L)if(ov(q,{x:b.x+3,y:b.y+6,w:b.w-6,h:b.h-10}))cm8Danar(q,b.cx,'las garras');
+      if((b.face>0&&b.cx>(LZA.x1-1)*T)||(b.face<0&&b.cx<(LZA.x0+1.5)*T)){b.st='sube';b.k=0;const i=b.face>0?3:0;b.pi=i;lzaVuela(b,LZA.per[i]*T,LZA.py*T,.6)}}
+    // picando o aturdida en el suelo, sólo aparta
+    if(st==='pica'||st==='aturdida'||st==='baja'){for(const q of L){if(!ov(q,b))continue;const sg=Math.sign(q.x+q.w/2-b.cx)||1;q.x+=sg*Math.min(5,200*dt);if(Math.abs(q.vx)<150||Math.sign(q.vx)!==sg)q.vx=sg*150}}
+    lzaCaja(b)},
+  muere(b,dt){b.st='muere';b.vu=null;b.bol=[];b.ani=[];b.cy=Math.min(LZA.floor*T-.7*T,b.cy+160*dt);if(Math.random()<dt*10)lzaPluma(b);lzaCaja(b)},
+  limpiar(b){b.bol=[];b.ani=[];b.vu=null;b.pa=null},
+  fin(b){if(typeof ambarSoltar==='function')ambarSoltar(b.x+b.w/2,b.y,60);
+    startTalk('La Lechuza de la Caperuza',['(Sentada en el suelo, con las plumas revueltas, gira la cabeza hacia la ventana redonda. Por fuera pasan las aspas.) … Qué ruido haces, llama. Todo el rato.',
+      'Yo no hago ninguno. Llevo años sin oírme. Me había olvidado de que existía.',
+      '(La cara de corazón se vuelve hacia ti.) Hueles a otras dos. A una que pedía permiso hasta para pisar. A otro que tocaba todas las palancas, a ver qué pasaba.',
+      'Salieron por la puerta de las aspas, al tejado. Al viento de fuera. Él dijo que su niño tenía que verlo. Ella dijo que hacía frío. Los dos tenían razón.',
+      '(Se arranca una pluma blanca del pecho y la deja a tus pies.) Toma. Para el frío de fuera. Una pluma de lechuza abriga más que una vela entera.'],
+      ()=>{flash=.5;p.maxHp++;p.hp=p.maxHp;
+        say('Comandersiño · Capítulo VIII','Pluma Blanca: una ascua más de vida. Maquila querrá saberlo',6);saveGame()})},
+  dibujar(b){lzaDibujar(b)},
+  encima(b){}
+});
+function lzaAtaca(b,dif,f2,F,L){const pc=p.x+p.w/2,emb=CM8_PAL.some(P=>P.ar&&cm8N(P));
+  const op=['pasa','pasa','pasa','tose','tose'];if(emb)op.push('chilla','chilla');else op.push('chilla');if(f2)op.push('ras','ras');
+  let o=op[Math.floor(Math.random()*op.length)];if(o===b.ult2&&Math.random()<.6)o=op[Math.floor(Math.random()*op.length)];b.ult2=o;
+  if(o==='pasa'){b.st='acecha';b.k=0;b.tx=pc}
+  else if(o==='tose'){b.st='tose';b.k=0;b.tsOk=0;sfx(120,.4,'sine',.03,60)}
+  else if(o==='chilla'){b.st='chilla';b.k=0;b.chOk=0;sfx(900,.6,'sine',.015,1400)}
+  else{b.st='rva';b.k=0;const izq=pc>(LZA.x0+LZA.x1)/2*T;lzaVuela(b,(izq?LZA.x0+1.6:LZA.x1-1.2)*T,LZA.floor*T-.95*T,.6)}}
+function lzaBolas(b,dt,L){const fl=LZA.floor*T;for(const o of b.bol){o.t+=dt;o.vy+=1600*dt;o.x+=o.vx*dt;o.y+=o.vy*dt;o.r+=o.vx*dt*.05;
+    if(o.y>fl-8){o.y=fl-8;if(o.bo<3){o.vy=-[14,11,8][o.bo]*T;o.bo++;sfx(220,.06,'sine',.03,120)}else{o.vy=0;o.vx*=Math.pow(.3,dt)}}
+    if(o.x<(LZA.x0+.5)*T||o.x>(LZA.x1+.5)*T){o.vx=-o.vx*.5;o.x=Math.max((LZA.x0+.5)*T,Math.min((LZA.x1+.5)*T,o.x))}
+    // de un golpe se deshace
+    if(o.t<9)for(const q of L){const hb=cm8Caja(q);if(hb&&ov(hb,{x:o.x-10,y:o.y-10,w:20,h:20})){o.t=9;burst(o.x,o.y,'#8a7a6a',12,180);sfx(140,.12,'square',.04,70);
+        if(!b.avB){b.avB=1;cm8Say('Egagrópila','Una bola de pelo y huesecillos: de un golpe se deshace.',3)}break}}
+    if(o.t<9)for(const q of L)if(ov(q,{x:o.x-8,y:o.y-8,w:16,h:16})){cm8Danar(q,o.x,'una egagrópila');o.t=9}}
+  b.bol=b.bol.filter(o=>o.t<3.2)}
+function lzaAnillos(b,dt,L){const df=cm8Df();for(const a of b.ani){a.t+=dt;if(a.t<0)continue;a.r=a.t*16*T;
+    for(const q of L){if(a.hit.has(q))continue;const d=Math.hypot(q.x+q.w/2-a.x,q.y+q.h/2-a.y);if(Math.abs(d-a.r)<.8*T){a.hit.add(q);const sg=Math.sign(q.x+q.w/2-a.x)||1;q.kb=.22;q.kbv=sg*300;
+        if(df>=2&&d<3.2*T)cm8Danar(q,a.x,'el chillido')}}}
+  b.ani=b.ani.filter(a=>a.t<1)}
+function lzaDibEfectos(){const b=boss;if(!b||b.kind!=='lechuza')return;ctx.save();
+  for(const a of b.ani){if(a.t<0)continue;const u=a.t;ctx.strokeStyle=`rgba(230,236,250,${.55*(1-u)})`;ctx.lineWidth=5*(1-u)+1;ctx.beginPath();ctx.arc(a.x,a.y,a.r,0,TAU);ctx.stroke();
+    ctx.strokeStyle=`rgba(200,210,240,${.3*(1-u)})`;ctx.lineWidth=2;ctx.beginPath();ctx.arc(a.x,a.y,a.r*.85,0,TAU);ctx.stroke()}
+  for(const u of b.plu){ctx.save();ctx.translate(u.x,u.y);ctx.rotate(Math.sin(u.t*3+u.r)*.8);ctx.fillStyle=`rgba(246,240,228,${Math.min(1,3-u.t)})`;ctx.beginPath();ctx.ellipse(0,0,2.2,6,0,0,TAU);ctx.fill();ctx.restore()}
+  ctx.restore()}
+function lzaDibujar(b){const fl=LZA.floor*T;ctx.save();
+  // la sombra de la pasada: lo único que se ve venir
+  if(b.st==='acecha'&&b.sx!=null){const a=Math.min(1,b.k/.4);ctx.fillStyle=`rgba(0,0,0,${.2+.25*a})`;ctx.beginPath();ctx.ellipse(b.sx,fl-2,(1.2+.8*a)*T,5,0,0,TAU);ctx.fill();
+    ctx.strokeStyle=`rgba(220,230,250,${.25*a})`;ctx.lineWidth=1.5;ctx.beginPath();ctx.ellipse(b.sx,fl-2,(1.2+.8*a)*T,5,0,0,TAU);ctx.stroke()}
+  if(b.st==='pasada'||b.st==='ras'||b.vu){const h=fl-b.cy;ctx.fillStyle=`rgba(0,0,0,${Math.max(.08,.3-h/(30*T))})`;ctx.beginPath();ctx.ellipse(b.cx,fl-2,1.3*T,4,0,0,TAU);ctx.fill()}
+  // las bolas
+  for(const o of b.bol){ctx.save();ctx.translate(o.x,o.y);ctx.rotate(o.r);ctx.fillStyle='#6a5a4a';ctx.beginPath();ctx.ellipse(0,0,9,7,0,0,TAU);ctx.fill();ctx.strokeStyle='#3a3028';ctx.lineWidth=1.2;ctx.stroke();
+    ctx.strokeStyle='#e8e0d0';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(-5,-2);ctx.lineTo(3,-4);ctx.moveTo(-2,3);ctx.lineTo(5,1);ctx.stroke();ctx.restore()}
+  ctx.translate(b.cx,b.cy);const f=b.face||1,vuela=b.st==='pasada'||b.st==='ras'||!!b.vu||b.st==='rva',suelo=b.st==='pica'||b.st==='aturdida'||b.st==='baja';
+  const esp=b.st==='chilla'?Math.min(1,b.k/.6)*(b.chOk?.6:1):(b.esp||0)*2;ctx.scale(f*(1+esp*.12),1+esp*.12);
+  if(b.st==='aturdida')ctx.rotate(Math.sin(time*5)*.15);
+  if(b.st==='tose')ctx.translate(0,Math.sin(Math.min(1,b.k/.55)*Math.PI*3)*3);
+  const W=1.5*T,H=1.4*T;
+  // las alas: abiertas al volar (sin un ruido), plegadas posada
+  if(vuela){const ab=Math.sin(time*(b.st==='ras'?16:9))*.5;for(const s of[-1,1]){ctx.save();ctx.rotate(s*(.2+ab*.6));
+      const g=ctx.createLinearGradient(0,0,0,-2*T);g.addColorStop(0,'#d8b880');g.addColorStop(1,'#f4ecdc');ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(0,-H*.1);
+      ctx.quadraticCurveTo(s*1.4*T,-1.6*T,s*2.4*T,-.6*T);ctx.quadraticCurveTo(s*1.6*T,-.4*T,s*1.9*T,.1*T);ctx.quadraticCurveTo(s*1*T,0,0,H*.15);ctx.closePath();ctx.fill();
+      ctx.strokeStyle='rgba(120,90,50,.6)';ctx.lineWidth=1;for(let i=1;i<5;i++){ctx.beginPath();ctx.moveTo(s*i*.4*T,-.2*T);ctx.lineTo(s*(i*.45+.3)*T,-.9*T+i*.08*T);ctx.stroke()}ctx.restore()}}
+  // el cuerpo: lomo dorado moteado de gris, pecho blanco
+  ctx.fillStyle='#d4b078';ctx.beginPath();ctx.ellipse(-W*.05,H*.08,W*.42,H*.48,0,0,TAU);ctx.fill();
+  ctx.fillStyle='#f6f0e6';ctx.beginPath();ctx.ellipse(W*.12,H*.16,W*.26,H*.38,0,0,TAU);ctx.fill();
+  ctx.fillStyle='rgba(110,100,100,.6)';for(let i=0;i<9;i++){const a=(i*.61)%1,c=(i*.37)%1;ctx.fillRect(-W*.4+a*W*.45,-H*.2+c*H*.6,2,2)}
+  ctx.fillStyle='rgba(150,120,80,.55)';for(let i=0;i<6;i++){const a=(i*.53)%1,c=(i*.29)%1;ctx.fillRect(W*.02+a*W*.24,-H*.05+c*H*.5,1.5,1.5)}
+  if(!vuela){ctx.fillStyle='#c8a068';ctx.beginPath();ctx.ellipse(-W*.18,H*.1,W*.26,H*.4,.15,0,TAU);ctx.fill();ctx.strokeStyle='rgba(110,80,40,.5)';ctx.lineWidth=1;for(let i=0;i<3;i++){ctx.beginPath();ctx.moveTo(-W*.38,H*(-.1+i*.18));ctx.lineTo(-W*.02,H*(.02+i*.18));ctx.stroke()}}
+  // las patas (posada en la viga o en el suelo)
+  if(!vuela){ctx.strokeStyle='#8a7a68';ctx.lineWidth=2.4;for(const s of[-.12,.12]){ctx.beginPath();ctx.moveTo(W*s,H*.5);ctx.lineTo(W*s,H*.62);ctx.lineTo(W*s+5,H*.66);ctx.stroke()}}
+  // la cabeza y la cara de corazón; picando, cabecea hacia abajo
+  let hy=-H*.42,hx=W*.12;if(b.st==='pica')hy+=Math.max(0,Math.sin(time*14))*H*.35;
+  ctx.save();ctx.translate(hx,hy);const gi=b.st==='acecha'?Math.sin(Math.min(1,b.k/.3)*Math.PI*.5)*.0:0;ctx.rotate(gi);
+  ctx.fillStyle='#d8b880';ctx.beginPath();ctx.arc(0,0,W*.3,0,TAU);ctx.fill();
+  ctx.fillStyle='#fbf8f2';ctx.beginPath();ctx.moveTo(0,-W*.14);ctx.bezierCurveTo(W*.16,-W*.34,W*.38,-W*.12,W*.22,W*.08);ctx.lineTo(0,W*.3);ctx.lineTo(-W*.22,W*.08);ctx.bezierCurveTo(-W*.38,-W*.12,-W*.16,-W*.34,0,-W*.14);ctx.fill();
+  ctx.strokeStyle='#c8a070';ctx.lineWidth=1.5;ctx.stroke();
+  const ojo=b.st==='aturdida'?0:1,brillo=b.st==='rta'||b.st==='chilla';
+  for(const s of[-1,1]){if(ojo){ctx.fillStyle='#1a1210';ctx.beginPath();ctx.arc(s*W*.1,-W*.02,3.2,0,TAU);ctx.fill();if(brillo){ctx.globalCompositeOperation='lighter';glow(s*W*.1,-W*.02,10,'#c8d8ff',.4);ctx.globalCompositeOperation='source-over'}}
+    else{ctx.strokeStyle='#1a1210';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(s*W*.1-3,-W*.02-3);ctx.lineTo(s*W*.1+3,-W*.02+3);ctx.moveTo(s*W*.1+3,-W*.02-3);ctx.lineTo(s*W*.1-3,-W*.02+3);ctx.stroke()}}
+  ctx.fillStyle='#c8a888';ctx.beginPath();ctx.moveTo(-2,W*.06);ctx.lineTo(2,W*.06);ctx.lineTo(0,W*.14);ctx.closePath();ctx.fill();
+  if(b.st==='chilla'&&b.chOk){ctx.fillStyle='#3a2018';ctx.beginPath();ctx.ellipse(0,W*.13,3,4,0,0,TAU);ctx.fill()}
+  ctx.restore();
+  // aturdida: estrellitas
+  if(b.st==='aturdida'){for(let i=0;i<3;i++){const a=time*4+i*TAU/3;ctx.fillStyle='#fff0a0';ctx.save();ctx.translate(hx+Math.cos(a)*W*.35,hy-W*.38+Math.sin(a)*4);ctx.rotate(a);ctx.fillRect(-3,-1,6,2);ctx.fillRect(-1,-3,2,6);ctx.restore()}}
+  if(b.esp>0){ctx.globalCompositeOperation='lighter';glow(0,0,W*.7,'#ffffff',.2*b.esp/.25);ctx.globalCompositeOperation='source-over'}
+  ctx.restore()}
+// la Caperuza en combate: la cámara con el suelo por encima del nombre y la barra
+alaCamara('m_comander_8#3',function(){const b=boss;if(!cm8Es()||!(b&&b.alive&&!b.dormido&&b.kind==='lechuza')){S8.cx=null;return}
+  let tx=p.x+p.w/2-VW/2;tx=Math.max((LZA.x0-1)*T,Math.min((LZA.x1+2)*T-VW,tx));S8.cx=S8.cx==null?cam.x:S8.cx+(tx-S8.cx)*.12;cam.x=S8.cx;cam.y=(LZA.floor+2.6)*T-VH});
+if(typeof F3C!=='undefined'){
+  F3_DICE.lechuza=['«Lechuza de noche cerrada»','Avisa menos antes de la pasada y se recupera antes'];
+  F3C.lechuza={
+    entra(b){b.F3=1;snd('toll',22);shake=Math.max(shake,6);cm8Say('La Lechuza','(Las plumas se le erizan.) Ya es de noche. Mi hora.',2.2)},
     paso(b,dt){},
     limpiar(b){b.F3=0},
     dibujar(b){}}}

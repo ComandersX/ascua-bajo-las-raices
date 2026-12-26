@@ -158,7 +158,7 @@ footer{color:#5d6a7c;font-size:14px;margin-top:18px}
 <script>
 {
 const cv=document.getElementById('c'),ctx=cv.getContext('2d',{alpha:false});
-const VW=960,VH=540,T=32,W=300,H=2912,OCU_H0=185,MAZ_Y0=2870;
+const VW=960,VH=540,T=32,W=300,H=3002,OCU_H0=185,MAZ_Y0=2960;
 const MOVIL=matchMedia('(pointer:coarse)').matches;
 if(MOVIL)document.body.classList.add('movil');
 let RS=1,hiRes=true;try{if(localStorage.getItem('ascua-nitidez')==='0')hiRes=false}catch(e){motorFallo(e)}
@@ -45205,6 +45205,496 @@ function pkEncima(){try{let b=cm4EnJefe()?boss:null;
     if(!b||!cm4Vis(b.x-60,b.y-60,b.w+120,b.h+120))return;pkDibujar(b,true);if(!b.dormido)pkCosas(b)}catch(e){motorFallo(e)}}
 alaCamara('m_comander_4#3',function(){if(!cm4EnJefe())return;
   cam.x=Math.max(PK.x0*T,Math.min((PK.x1+2)*T-VW,p.x+p.w/2-VW/2));cam.y=(PK.floor+3.1)*T-VH});// el suelo, por encima del nombre y la barra de la jefa
+/* ---------- Historia de Comandersiño · Capítulo V: El Monigote de Cera ----------
+   La Picapedrera les abrió un pozo a sus padres «hacia donde huele a hilo quemado». Abajo vive la Titiritera, que cose
+   las llamas rotas y, con lo que le sobra, hace monigotes de cera que cuelgan de hilos.
+   La mecánica propia: el monigote.
+   · En las repisas hay dos carriles: abajo andas tú; arriba, en la repisa, anda un monigote de cera que te copia al
+     revés: si vas a la derecha, él va a la izquierda. Copia tu gesto, no tu paso: si te topas con algo y sigues
+     empujando, él sigue andando. Así se cambia la distancia entre los dos.
+   · Si saltas, salta (con su propio doble salto). Los pinchos de la repisa lo rompen y se vuelve a coser en su sitio.
+   · Sólo él pisa las placas de latón: la que abre para siempre, la que aguanta (abre mientras la pisa) y la del reloj
+     (abre un rato). Cada placa y su compuerta llevan el mismo color. En el Taller hay un espejo: un golpe y el
+     monigote deja de llevarte la contraria.
+   · Tres llamitas cosidas se escaparon por las repisas: sólo él llega a recogerlas.
+   En el Pozo vive Retal, una vela vieja cosida a puntadas. En el Desván de los Monigotes, la Titiritera.
+   Región: x 8–282, filas 2874–2934 (H 2870 → 2960). */
+const cm5Es=()=>hiloCh==='comander';
+const cm5Llamas=()=>typeof jugadores==='function'?jugadores().filter(q=>q&&!q.down):[p];
+const cm5Aqui=q=>q&&q.y/T>2871&&q.y/T<2958&&q.x/T>6&&q.x/T<290;
+const cm5Df=()=>Math.max(0,Math.min(2,typeof diff==='number'?diff:1));
+const cm5Vis=(x,y,w,h)=>x+w>cam.x-80&&x<cam.x+VW+80&&y+h>cam.y-80&&y<cam.y+VH+80;
+function cm5Aviso(k,t,s,d){if(dest.f[k])return;dest.f[k]=1;say(t,s,d||4.5)}
+function cm5Caja(l){if(!(l.atk>0))return null;const o=p;p=l;let hb=null;try{hb=atkBox()}catch(e){motorFallo(e)}finally{p=o}return hb}
+function cm5Danar(l,sx,src){if(!l||l.inv>0)return false;golpeJ=l;if(boss&&boss.kind==='titiritera')boss.ult=src||'';return hurt(sx)}
+const cm5Pj=()=>typeof PJ==='function'?PJ():{spd:1,jv:1};
+
+/* ---- las repisas: abajo andas tú (filas pt..fy-1); arriba anda el monigote (filas mt..mf-1, su suelo es la fila mf) ---- */
+const CM5_SEC=[
+  {id:1,x0:44,x1:80,fy:2888,mf:2881,mt:2876,pt:2883,ms:78},
+  {id:2,x0:84,x1:124,fy:2888,mf:2881,mt:2876,pt:2883,ms:120},
+  {id:3,x0:132,x1:180,fy:2902,mf:2895,mt:2890,pt:2897,ms:178},
+  {id:4,x0:184,x1:214,fy:2902,mf:2895,mt:2890,pt:2897,ms:186},
+  {id:5,x0:238,x1:273,fy:2930,mf:2925,mt:2921,pt:2926,ms:null}];// el Desván: sale enfrente de ti
+// las placas (en la repisa) y sus compuertas (en tu carril). abre: para siempre; tiene: mientras la pisa; reloj: un rato
+const CM5_PLA=[{s:1,x:64,w:2,tipo:'abre',g:'g1'},{s:2,x:84,w:2,tipo:'tiene',g:'g2'},{s:3,x:150,w:2,tipo:'reloj',g:'g3'},{s:4,x:213,w:2,tipo:'tiene',g:'g4'}];
+const CM5_PUE={g1:{x:70,y:2883,h:5,s:1},g2:{x:112,y:2883,h:5,s:2},g3:{x:176,y:2897,h:5,s:3},g4:{x:190,y:2897,h:5,x2:205,s:4,puente:[191,204,2902]}};
+const CM5_COL={g1:'#ffd060',g2:'#7ec8ff',g3:'#9cf0a0',g4:'#ff8a7a'};
+const CM5_LLA=[{k:1,x:50.5,y:2878.6},{k:2,x:107.5,y:2877.7},{k:3,x:139.5,y:2888}];
+const CM5_ESP={x:186,y:2900};// el espejo del Taller: dos casillas de alto, de pie en tu carril
+const CM5_LANT=[[22,2887],[118,2887],[136,2901],[210,2901]];
+let MN=null;
+let CM5={pis:{},gr:{},ab:{},reloj:0,rt:0,modo:-1,pj:false,cy:null,cx:null,espCd:0,sec:null};
+function cm5Limpia(){MN=null;CM5.pis={};CM5.gr={};CM5.ab={};CM5.reloj=0;CM5.modo=-1;CM5.cy=null;CM5.cx=null;CM5.sec=null}
+alConstruir('m_comander_5#1',function(){try{cm5Limpia()}catch(e){motorFallo(e)}});
+const cm5Llas=()=>CM5_LLA.filter(L=>dest.f['cm5_l'+L.k]).length;
+const cm5EnJefe=()=>!!(boss&&boss.alive&&!boss.dormido&&boss.kind==='titiritera');
+function cm5Sec(q){if(!q)return null;const cx=(q.x+q.w/2)/T,cy=(q.y+q.h/2)/T;
+  for(const S of CM5_SEC)if(cx>=S.x0-.5&&cx<=S.x1+1.5&&cy>S.pt-.5&&cy<S.fy+.3)return S;return null}
+function cm5Abre(g){if(dest.f['cm5_'+g])return true;if(g==='g2'||g==='g4')return(CM5.gr[g]||0)>0;if(g==='g3')return CM5.reloj>0;return false}
+
+/* ---- el monigote: su propio cuerpo, que anda con tu gesto al revés y salta cuando tú saltas ---- */
+const MN_W=16,MN_H=26;
+function mnSale(S){if(S.ms!=null)return(S.ms+.5)*T;const c=p.x+p.w/2;return Math.max((S.x0+.6)*T,Math.min((S.x1+.4)*T,(S.x0+S.x1+1)*T-c))}
+function mnPon(S){const x=mnSale(S);MN={s:S.id,x:x-MN_W/2,y:S.mf*T-MN_H,w:MN_W,h:MN_H,vx:0,vy:0,onG:true,aire:1,coy:0,roto:0,face:-1,paso:0,nace:.6,pz:null}}
+function mnRompe(por){if(!MN||MN.roto>0)return;MN.roto=1.5;const X=MN.x+MN.w/2,Y=MN.y+MN.h/2;
+  burst(X,Y,'#f0e2c4',18,260);burst(X,Y-8,'#8ac8ff',8,160);sfx(1100,.1,'square',.035,400);sfx(240,.3,'triangle',.04,110);
+  MN.pz=[0,1,2,3,4,5].map(i=>({x:X,y:Y,vx:(Math.random()-.5)*260,vy:-120-Math.random()*220,r:Math.random()*6,va:(Math.random()-.5)*14,k:i}));
+  if(por!=='tij')cm5Aviso('cm5_rot','¡Se ha roto!','Los pinchos rompen al monigote, y vuelve a coserse en su sitio. Salta tú cuando llegue, que él salta contigo.',5.5)}
+function cm5Traba(x,y,aviso){sfx(220,.12,'square',.04,110);sfx(330,.1,'square',.03,165);burst(x*T,y*T,'#e8c890',16,160);shake=Math.max(shake,3);
+  if(aviso&&!(boss&&boss.alive)&&msgQ.length<2)aviso()}
+function mnPaso(S,dt){
+  if(!MN||MN.s!==S.id){mnPon(S);CM5.modo=-1;burst(MN.x+MN.w/2,MN.y+MN.h/2,'#f0e2c4',10,140)}
+  if(MN.pz)for(const z of MN.pz){z.vy+=1400*dt;z.x+=z.vx*dt;z.y+=z.vy*dt;z.r+=z.va*dt;const f=S.mf*T-3;if(z.y>f){z.y=f;z.vy*=-.3;z.vx*=.6;z.va*=.6}}
+  if(MN.roto>0){MN.roto-=dt;if(MN.roto<=0){mnPon(S);sfx(660,.15,'sine',.03,990);burst(MN.x+MN.w/2,MN.y+MN.h/2,'#cfe6ff',14,160)}return}
+  MN.nace=Math.max(0,MN.nace-dt);
+  const libre=state==='play'&&!talk&&!p.dead,mx=libre?(down.r?1:0)-(down.l?1:0):0,J=libre&&!!down.j;
+  MN.vx=CM5.modo*mx*RUN*(cm5Pj().spd||1);if(mx)MN.face=Math.sign(MN.vx)||MN.face;
+  if(MN.onG){MN.coy=.1;MN.aire=has.double?1:0}else MN.coy-=dt;
+  if(J&&!CM5.pj){const jv=JV*(cm5Pj().jv||1);
+    if(MN.coy>0){MN.vy=-jv;MN.coy=0;sfx(700,.06,'triangle',.02,900)}
+    else if(MN.aire>0){MN.aire--;MN.vy=-jv*.92;burst(MN.x+MN.w/2,MN.y+MN.h,'#cfe6ff',6,90);sfx(900,.06,'triangle',.02,1200)}}
+  // la misma caída que la tuya: si sueltas el salto, sube menos
+  if(J&&!MN.onG&&MN.vy>=0&&MN.vy<120)MN.vy-=G*dt*.45;
+  MN.vy=Math.min(MN.vy+G*dt*(!J&&MN.vy<0?2.6:1),MAXF);
+  moveEnt(MN,dt,false);
+  if(MN.onG&&MN.vx)MN.paso+=Math.abs(MN.vx)*dt;
+  if(spikeIn(MN))mnRompe('pin')}
+
+/* ---- las compuertas: roca de verdad mientras están cerradas (no se cierran encima de nadie) ---- */
+function cm5Sync(){const L=cm5Llamas();
+  for(const g in CM5_PUE){const Q=CM5_PUE[g],ab=cm5Abre(g),w=ab?0:1;
+    if(CM5.ab[g]!==undefined&&CM5.ab[g]!==ab&&cm5Vis(Q.x*T-60,Q.y*T,(Q.x2?Q.x2-Q.x:1)*T+120,Q.h*T)){if(ab)snd('door');else sfx(110,.2,'square',.04,70)}CM5.ab[g]=ab;
+    for(const x of Q.x2?[Q.x,Q.x2]:[Q.x]){if(get(x,Q.y)===w&&get(x,Q.y+Q.h-1)===w)continue;
+      if(w===1&&L.some(l=>ov(l,{x:x*T,y:Q.y*T,w:T,h:Q.h*T})))continue;for(let y=Q.y;y<Q.y+Q.h;y++)set(x,y,w)}
+    if(Q.puente){const[a,b,f]=Q.puente,v=ab?1:0;if(get(a,f)!==v||get(b,f)!==v)for(let x=a;x<=b;x++)set(x,f,v)}}}
+
+/* ---- el paso ---- */
+function cm5Paso(dt){const L=cm5Llamas(),S=cm5Sec(p),df=cm5Df();
+  if(S)mnPaso(S,dt);else MN=null;
+  CM5.sec=S;CM5.pj=state==='play'&&!talk&&!!down.j;
+  if(S&&S.id===1)cm5Aviso('cm5_r1','El monigote','Arriba, en la repisa, anda un monigote de cera. Lo que tú haces, él lo hace al revés; si saltas, salta. Sólo él pisa las placas de latón.',7);
+  if(S&&S.id===2)cm5Aviso('cm5_r2','Esta placa aguanta','Sólo abre mientras el monigote la pisa. Si te topas con algo y sigues empujando, él sigue andando.',6.5);
+  if(S&&S.id===3)cm5Aviso('cm5_r3','La placa del reloj','Si el monigote la pisa, la compuerta se abre un rato. Luego corre tú.',5);
+  if(S&&S.id===4)cm5Aviso('cm5_r4','El espejo','Dale un golpe al espejo y el monigote deja de llevarte la contraria. Otro golpe, y vuelve.',6);
+  // las placas
+  for(const k in CM5.gr)CM5.gr[k]=Math.max(0,CM5.gr[k]-dt);
+  if(CM5.reloj>0){CM5.reloj-=dt;CM5.rt-=dt;if(CM5.rt<=0){CM5.rt=CM5.reloj<1.2?.18:.42;sfx(CM5.reloj<1.2?1600:1200,.04,'square',.025,1800)}
+    if(CM5.reloj<=0){CM5.reloj=0;sfx(300,.25,'sawtooth',.03,150)}}
+  for(const P of CM5_PLA){const Sp=CM5_SEC[P.s-1],pis=!!(MN&&MN.s===P.s&&MN.roto<=0&&MN.onG&&MN.x+MN.w/2>P.x*T&&MN.x+MN.w/2<(P.x+P.w)*T),era=!!CM5.pis[P.g];CM5.pis[P.g]=pis;
+    if(pis&&!era){sfx(520,.1,'triangle',.04,760);sfx(150,.2,'square',.03,90);burst((P.x+P.w/2)*T,Sp.mf*T-2,CM5_COL[P.g],10,140)}
+    if(!pis)continue;
+    if(P.tipo==='abre'){if(!dest.f.cm5_g1){dest.f.cm5_g1=1;shake=Math.max(shake,3);cm5Aviso('cm5_a1','Las placas de latón','El monigote ha pisado la placa: la compuerta de abajo, del mismo color, se abre.',5)}}
+    else if(P.tipo==='tiene')CM5.gr[P.g]=P.g==='g4'?.9:.6;
+    else if(P.tipo==='reloj'&&!era&&!dest.f.cm5_g3){CM5.reloj=[4.4,3.8,3.3][df];CM5.rt=0}}
+  // una vez cruzadas, las compuertas se quedan trabadas (para volver sin repetir); el aviso sólo la primera vez
+  const en=(l,x,y0,y1)=>l.x/T>x&&l.y/T>y0&&l.y/T<y1;
+  if(!dest.f.cm5_g2&&cm5Abre('g2')&&L.some(l=>en(l,113.2,2881,2888))){dest.f.cm5_g2=1;cm5Traba(113,2885,()=>say('La compuerta','Se ha quedado trabada: ya no se cierra. Las que cruces se quedarán así.',3))}
+  if(!dest.f.cm5_g3&&cm5Abre('g3')&&L.some(l=>en(l,177.2,2895,2902))){dest.f.cm5_g3=1;CM5.reloj=0;cm5Traba(176.5,2899)}
+  if(!dest.f.cm5_g4&&cm5Abre('g4')&&L.some(l=>l.onG&&en(l,206,2895,2902))){dest.f.cm5_g4=1;cm5Traba(198,2902)}
+  cm5Sync();
+  // el espejo
+  CM5.espCd=Math.max(0,CM5.espCd-dt);
+  if(S&&S.id===4&&CM5.espCd<=0)for(const l of L){const hb=cm5Caja(l);if(!hb)continue;const c={x:CM5_ESP.x*T+4,y:CM5_ESP.y*T,w:T-8,h:2*T};if(!ov(hb,c))continue;
+    CM5.espCd=.45;CM5.modo=-CM5.modo;sfx(CM5.modo>0?880:440,.3,'sine',.04,CM5.modo>0?1320:330);sfx(2200,.12,'triangle',.02,2600);burst(c.x+c.w/2,c.y+c.h/2,'#e8f4ff',14,200);
+    say('El espejo',CM5.modo>0?'El monigote ya no te lleva la contraria: va adonde vas tú.':'Otra vez al revés.',2.4);break}
+  // las llamitas cosidas: sólo las coge el monigote
+  if(MN&&MN.roto<=0)for(const Q of CM5_LLA){if(dest.f['cm5_l'+Q.k])continue;const X=Q.x*T,Y=Q.y*T;if(X<MN.x-12||X>MN.x+MN.w+12||Y<MN.y-12||Y>MN.y+MN.h+12)continue;
+    dest.f['cm5_l'+Q.k]=1;snd('item');burst(X,Y,'#ffb070',20,200);sfx(1180,.4,'sine',.035,1560);
+    say('Una llamita cosida',['(El monigote la coge con sus manitas de cera. Es una llama diminuta con tres puntadas de hilo negro. Tiembla.)',
+      '(Otra. Esta lleva un remiendo en forma de estrella y hace un ruidito, como si tarareara.)',
+      '(La última estaba escondida muy arriba. Lleva un botón cosido por ojo, y te guiña el que tiene.)'][Q.k-1],5.5);
+    if(cm5Llas()>=3)setTimeout(()=>{if(state==='play')say('Las tres llamitas','Retal las querrá descoser. Está en el Pozo de la Picapedrera.',4)},6000);break}}
+alPaso('m_comander_5#2',function(dt){try{if(state==='play'&&!paused&&!(typeof redInv==='function'&&redInv())&&cm5Es()&&cm5Llamas().some(cm5Aqui))cm5Paso(dt);else if(MN&&!cm5Aqui(p))MN=null}catch(e){if(!window._cm5e){window._cm5e=1;console.error(e)}}});
+
+/* ---- el dibujo: las repisas, las placas, las compuertas, el espejo y el monigote ---- */
+function cm5DibRepisas(){
+  for(const S of CM5_SEC){const X0=S.x0*T,X1=(S.x1+1)*T,Yt=S.mt*T,Ym=S.mf*T,Yp=S.pt*T;if(!cm5Vis(X0,Yt-T,X1-X0,Yp-Yt+2*T))continue;
+    // el fondo de la repisa: terciopelo viejo con pliegues
+    ctx.fillStyle='rgba(58,18,30,.55)';ctx.fillRect(X0,Yt,X1-X0,Ym-Yt);
+    ctx.fillStyle='rgba(120,40,60,.12)';for(let x=X0+8;x<X1;x+=22)ctx.fillRect(x,Yt,6,Ym-Yt);
+    ctx.strokeStyle='rgba(200,150,90,.35)';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(X0,Yt+3);ctx.lineTo(X1,Yt+3);ctx.stroke();
+    for(let x=X0+16;x<X1;x+=48){ctx.beginPath();ctx.arc(x,Yt+6,3,0,Math.PI);ctx.stroke()}
+    // la tabla de la repisa, que os separa
+    const g=ctx.createLinearGradient(0,Ym,0,Yp);g.addColorStop(0,'#8a5a32');g.addColorStop(.2,'#6a4224');g.addColorStop(1,'#3a2412');ctx.fillStyle=g;ctx.fillRect(X0-T,Ym,X1-X0+2*T,Yp-Ym);
+    ctx.strokeStyle='rgba(20,10,4,.7)';ctx.lineWidth=1;for(let x=X0-T+40;x<X1+T;x+=72){ctx.beginPath();ctx.moveTo(x,Ym);ctx.lineTo(x,Yp);ctx.stroke()}
+    ctx.fillStyle='rgba(255,220,160,.25)';ctx.fillRect(X0-T,Ym,X1-X0+2*T,2);
+    ctx.fillStyle='#b8902a';for(let x=X0+24;x<X1;x+=96){ctx.fillRect(x,Yp-3,10,6);ctx.beginPath();ctx.moveTo(x,Yp+3);ctx.lineTo(x+10,Yp+3);ctx.lineTo(x+5,Yp+12);ctx.fill()}}
+  // las placas de latón
+  for(const P of CM5_PLA){const S=CM5_SEC[P.s-1],X=P.x*T,Y=S.mf*T,W=P.w*T;if(!cm5Vis(X,Y-20,W,30))continue;const pis=CM5.pis[P.g],c=CM5_COL[P.g],usada=P.tipo==='abre'&&dest.f.cm5_g1;
+    ctx.fillStyle=pis?'#e8c060':'#9a7a30';ctx.fillRect(X+3,Y-(pis?2:5),W-6,pis?2:5);ctx.strokeStyle='#4a3410';ctx.strokeRect(X+3,Y-(pis?2:5),W-6,pis?2:5);
+    ctx.fillStyle=c;ctx.globalAlpha=usada?.35:.9;ctx.fillRect(X+W/2-5,Y-(pis?4:7),10,2);ctx.globalAlpha=1;
+    if(!usada){ctx.globalCompositeOperation='lighter';glow(X+W/2,Y-4,22,c,pis?.4:.14+.06*Math.sin(time*3));ctx.globalCompositeOperation='source-over'}
+    // su señal: ↓ la que abre, una cadena la que aguanta, un reloj la del reloj
+    ctx.strokeStyle=c;ctx.lineWidth=1.6;const sx=X+W/2,sy=Y-16;ctx.beginPath();
+    if(P.tipo==='abre'){ctx.moveTo(sx,sy-6);ctx.lineTo(sx,sy+4);ctx.moveTo(sx-4,sy);ctx.lineTo(sx,sy+4);ctx.lineTo(sx+4,sy)}
+    else if(P.tipo==='tiene'){ctx.ellipse(sx-3,sy,3,2,0,0,TAU);ctx.moveTo(sx+6,sy);ctx.ellipse(sx+3,sy,3,2,0,0,TAU)}
+    else{ctx.arc(sx,sy,5,0,TAU);ctx.moveTo(sx,sy);ctx.lineTo(sx,sy-3.5);ctx.moveTo(sx,sy);ctx.lineTo(sx+2.5,sy)}
+    ctx.stroke()}
+  // las compuertas: tablones con la franja de su color; abiertas, enrolladas arriba
+  for(const g in CM5_PUE){const Q=CM5_PUE[g],c=CM5_COL[g];for(const x of Q.x2?[Q.x,Q.x2]:[Q.x]){const X=x*T,Y=Q.y*T,H=Q.h*T;if(!cm5Vis(X,Y,T,H))continue;
+      if(solid(get(x,Q.y))){ctx.fillStyle='#5a3a20';ctx.fillRect(X+3,Y,T-6,H);ctx.strokeStyle='#26160a';ctx.lineWidth=1.5;ctx.strokeRect(X+3,Y,T-6,H);
+        for(let y=Y+12;y<Y+H;y+=18){ctx.beginPath();ctx.moveTo(X+3,y);ctx.lineTo(X+T-3,y);ctx.stroke()}
+        ctx.fillStyle=c;ctx.fillRect(X+6,Y+H*.42,T-12,6);ctx.fillStyle='#c8a050';for(const yy of[Y+8,Y+H-10])for(const xx of[X+8,X+T-8]){ctx.beginPath();ctx.arc(xx,yy,2,0,TAU);ctx.fill()}}
+      else{ctx.fillStyle='#4a3018';ctx.fillRect(X+2,Y,T-4,9);ctx.fillStyle=c;ctx.globalAlpha=.7;ctx.fillRect(X+6,Y+3,T-12,3);ctx.globalAlpha=1}}
+    if(Q.puente){const[a,b,f]=Q.puente;if(solid(get(a,f))&&cm5Vis(a*T,f*T,(b-a+1)*T,T)){
+      for(let x=a;x<=b;x++){ctx.fillStyle=x%2?'#7a5228':'#6a4620';ctx.fillRect(x*T+1,f*T,T-2,10);ctx.strokeStyle='#2a1808';ctx.strokeRect(x*T+1,f*T,T-2,10)}
+      ctx.strokeStyle=c;ctx.globalAlpha=.6;ctx.beginPath();ctx.moveTo(a*T,f*T+5);ctx.lineTo((b+1)*T,f*T+5);ctx.stroke();ctx.globalAlpha=1}}}
+  // el reloj de la compuerta g3
+  if(CM5.reloj>0&&!dest.f.cm5_g3){const Q=CM5_PUE.g3,X=(Q.x+.5)*T,Y=Q.y*T-14,k=CM5.reloj/[4.4,3.8,3.3][cm5Df()];
+    ctx.fillStyle='rgba(10,20,10,.8)';ctx.beginPath();ctx.arc(X,Y,10,0,TAU);ctx.fill();ctx.fillStyle=CM5.reloj<1.2?'#ff8a6a':CM5_COL.g3;ctx.beginPath();ctx.moveTo(X,Y);ctx.arc(X,Y,8,-Math.PI/2,-Math.PI/2+TAU*k);ctx.closePath();ctx.fill()}
+  // el espejo del Taller
+  {const X=CM5_ESP.x*T,Y=CM5_ESP.y*T;if(cm5Vis(X,Y,T,2*T)){const ig=CM5.modo>0&&MN&&MN.s===4;
+    ctx.fillStyle='#5a3a20';ctx.fillRect(X+T/2-2,Y+T*1.2,4,T*.8);ctx.fillStyle='#8a6a3a';ctx.beginPath();ctx.ellipse(X+T/2,Y+T*.7,11,17,0,0,TAU);ctx.fill();
+    const gg=ctx.createLinearGradient(X,Y,X+T,Y+T*1.4);gg.addColorStop(0,ig?'#fff0c0':'#d8ecff');gg.addColorStop(1,ig?'#b89040':'#5a7a9a');ctx.fillStyle=gg;ctx.beginPath();ctx.ellipse(X+T/2,Y+T*.7,8,14,0,0,TAU);ctx.fill();
+    ctx.strokeStyle='rgba(255,255,255,.7)';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(X+T/2-4,Y+T*.3);ctx.lineTo(X+T/2-1,Y+T*.15);ctx.stroke();
+    ctx.globalCompositeOperation='lighter';glow(X+T/2,Y+T*.7,24,ig?'#ffd070':'#9fd0ff',.12+.05*Math.sin(time*2));ctx.globalCompositeOperation='source-over'}}
+  // las llamitas cosidas que quedan
+  for(const Q of CM5_LLA){if(dest.f['cm5_l'+Q.k])continue;const X=Q.x*T,Y=Q.y*T+Math.sin(time*2.4+Q.k)*2;if(!cm5Vis(X-20,Y-20,40,40))continue;
+    ctx.globalCompositeOperation='lighter';glow(X,Y,18,'#ff9a50',.35);ctx.globalCompositeOperation='source-over';
+    ctx.fillStyle='#ffb060';ctx.beginPath();ctx.moveTo(X-5,Y+5);ctx.quadraticCurveTo(X-6,Y-3,X,Y-10);ctx.quadraticCurveTo(X+6,Y-3,X+5,Y+5);ctx.closePath();ctx.fill();
+    ctx.fillStyle='#fff0c0';ctx.beginPath();ctx.arc(X,Y+1,2.4,0,TAU);ctx.fill();
+    ctx.strokeStyle='#2a1a10';ctx.lineWidth=1;ctx.beginPath();for(let i=-1;i<=1;i++){ctx.moveTo(X+i*3-1.5,Y-2+i);ctx.lineTo(X+i*3+1.5,Y+1+i)}ctx.stroke()}}
+enCapa('escenario','comander5 repisas',()=>{if(cm5Es()&&cm5Aqui(p))try{cm5DibRepisas()}catch(e){motorFallo(e)}},0);
+// el monigote: cera clara, capucha oscura con dos puntas, ojos de su modo, hilos hasta su cruceta
+function mnFigura(X,Yb,face,paso,aire,col){ctx.save();ctx.translate(X,Yb);ctx.scale(face||1,1);
+  const s=aire?0:Math.sin(paso*.09)*.6;ctx.strokeStyle='#d8c8a8';ctx.lineWidth=3;ctx.lineCap='round';
+  // piernas y brazos de palitos con bolitas en las juntas
+  for(const[d,k]of[[-1,1],[1,-1]]){const a=aire?.5*d:s*k;ctx.beginPath();ctx.moveTo(d*2,-11);ctx.lineTo(d*2+Math.sin(a)*8,-1);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(d*3,-18);ctx.lineTo(d*3+Math.sin(-a*.8+d*.3)*7,-10);ctx.stroke()}
+  ctx.fillStyle='#efe3c8';ctx.beginPath();ctx.ellipse(0,-15,5,6,0,0,TAU);ctx.fill();ctx.strokeStyle='#8a7a5a';ctx.lineWidth=1;ctx.stroke();
+  ctx.fillStyle='#b8a888';for(const[x,y]of[[-2,-11],[2,-11],[-3,-18],[3,-18]]){ctx.beginPath();ctx.arc(x,y,1.3,0,TAU);ctx.fill()}
+  // la cabeza con su capucha de dos puntas (como un yelmo de lobo de juguete)
+  ctx.fillStyle='#efe3c8';ctx.beginPath();ctx.arc(0,-24,5.5,0,TAU);ctx.fill();
+  ctx.fillStyle='#2a2a34';ctx.beginPath();ctx.moveTo(-6.5,-23);ctx.lineTo(-6,-31);ctx.lineTo(-3,-28);ctx.lineTo(3,-28);ctx.lineTo(6,-31);ctx.lineTo(6.5,-23);ctx.quadraticCurveTo(0,-26,-6.5,-23);ctx.fill();
+  ctx.strokeStyle='#c8a040';ctx.lineWidth=.8;ctx.beginPath();ctx.moveTo(-6,-26);ctx.quadraticCurveTo(0,-28.5,6,-26);ctx.stroke();
+  ctx.fillStyle=col;for(const x of[1,4]){ctx.beginPath();ctx.arc(x,-23.5,1.1,0,TAU);ctx.fill()}
+  // la llamita azul de la cabeza
+  const sw=Math.sin(time*9)*1.2;ctx.fillStyle='#7ab8ff';ctx.beginPath();ctx.moveTo(-2,-31);ctx.quadraticCurveTo(-2+sw,-35,sw,-39);ctx.quadraticCurveTo(2+sw,-35,2,-31);ctx.closePath();ctx.fill();
+  ctx.restore()}
+function mnDibujar(){const S=CM5_SEC[MN.s-1],top=S.mt*T+4;
+  if(MN.roto>0){ctx.save();ctx.globalAlpha=Math.min(1,MN.roto/1.5+.2);for(const z of MN.pz||[]){ctx.save();ctx.translate(z.x,z.y);ctx.rotate(z.r);ctx.fillStyle=z.k===0?'#2a2a34':'#efe3c8';
+      if(z.k===0){ctx.beginPath();ctx.arc(0,0,4.5,0,TAU);ctx.fill()}else ctx.fillRect(-4,-1.5,8,3);ctx.restore()}
+    // la cruceta, sola, con los hilos colgando
+    const X=MN.x+MN.w/2;ctx.strokeStyle='rgba(230,220,200,.5)';ctx.lineWidth=1;for(const d of[-8,0,8]){ctx.beginPath();ctx.moveTo(X+d,top);ctx.quadraticCurveTo(X+d+Math.sin(time*3+d)*3,top+16,X+d,top+26);ctx.stroke()}
+    ctx.restore();return}
+  const X=MN.x+MN.w/2,Yb=MN.y+MN.h,col=CM5.modo>0&&MN.s===4?'#ffd070':'#8ac8ff';ctx.save();ctx.globalAlpha=1-MN.nace*.8;
+  ctx.fillStyle='rgba(0,0,0,.3)';ctx.beginPath();ctx.ellipse(X,S.mf*T-1,8,2.5,0,0,TAU);ctx.fill();
+  // la cruceta de madera, arriba, que sigue al monigote, y sus hilos
+  const cx=X+(MN.vx||0)*-.012,f=MN.face||1;ctx.strokeStyle='#7a5a32';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(cx-11,top);ctx.lineTo(cx+11,top);ctx.moveTo(cx,top-5);ctx.lineTo(cx,top+5);ctx.stroke();
+  ctx.strokeStyle='rgba(235,225,205,.55)';ctx.lineWidth=1;for(const[hx,hy]of[[0,-30],[-6*f,-16],[6*f,-16]]){ctx.beginPath();ctx.moveTo(cx+hx*.9,top);ctx.lineTo(X+hx,Yb+hy);ctx.stroke()}
+  mnFigura(X,Yb,f,MN.paso,!MN.onG,col);
+  ctx.globalCompositeOperation='lighter';glow(X,Yb-30,12,'#7ab8ff',.25);ctx.globalCompositeOperation='source-over';ctx.restore()}
+enCapa('enemigos','comander5 monigote',()=>{if(MN&&cm5Es())try{mnDibujar()}catch(e){motorFallo(e)}},0);
+// si el monigote se queda fuera de la pantalla, una flechita en el borde dice dónde anda
+enCapa('efectos','comander5 flecha',()=>{if(!MN||!cm5Es()||MN.roto>0)return;const X=MN.x+MN.w/2,Y=MN.y+MN.h/2;if(X>cam.x+10&&X<cam.x+VW-10)return;
+  const d=X<cam.x?-1:1,ax=d<0?cam.x+18:cam.x+VW-18,ay=Math.max(cam.y+30,Math.min(cam.y+VH-60,Y));ctx.save();ctx.fillStyle='rgba(138,200,255,.85)';
+  ctx.beginPath();ctx.moveTo(ax+d*10,ay);ctx.lineTo(ax-d*4,ay-8);ctx.lineTo(ax-d*4,ay+8);ctx.closePath();ctx.fill();mnFigura(ax-d*18,ay+12,d,0,false,'#8ac8ff');ctx.restore()},0);
+// la cámara: en las repisas se ve tu carril y el del monigote, y si puede ser, a los dos
+alaCamara('m_comander_5#3',function(){
+  const pc=p.x+p.w/2,mc=MN&&MN.roto<=0?MN.x+MN.w/2:pc;
+  if(cm5EnJefe()){let tx=Math.max(pc-VW+150,Math.min(pc-150,(pc+mc)/2-VW/2));tx=Math.max((TT.x0-1)*T,Math.min((TT.x1+2)*T-VW,tx));tx=Math.max(pc-VW+90,Math.min(pc-90,tx));
+    CM5.cx=CM5.cx==null?cam.x:CM5.cx+(tx-CM5.cx)*.12;cam.x=CM5.cx;cam.y=(TT.floor+2.6)*T-VH;CM5.cy=cam.y;return}// el suelo, por encima del nombre y la barra de la jefa
+  const S=CM5.sec;if(!S||!cm5Es()||boss&&boss.alive&&!boss.dormido){CM5.cy=null;CM5.cx=null;return}
+  let tx=(pc+mc)/2-VW/2;tx=Math.max((S.x0-3)*T,Math.min((S.x1+4)*T-VW,tx));tx=Math.max(pc-VW+150,Math.min(pc-150,tx));
+  const ty=(S.fy+2.4)*T-VH;CM5.cx=CM5.cx==null?cam.x:CM5.cx+(tx-CM5.cx)*.12;CM5.cy=CM5.cy==null?cam.y:CM5.cy+(ty-CM5.cy)*.12;cam.x=CM5.cx;cam.y=CM5.cy});
+
+capitulo({
+  id:'cm5',nivel:1,H0:2960,
+  tallar(){
+    // El Pozo de la Picapedrera: la llegada, el farol y Retal
+    rect(10,2877,32,11,0);rect(42,2883,2,5,0);
+    // Las Repisas: tu carril abajo, el del monigote arriba
+    rect(44,2883,40,5,0);rect(44,2876,37,5,0);rect(70,2883,1,5,1);
+    rect(84,2883,47,5,0);rect(84,2876,41,5,0);rect(106,2879,4,2,1);rect(100,2880,2,1,2);rect(112,2883,1,5,1);
+    // el pozo que baja al Taller
+    rect(125,2883,6,19,0);
+    // El Taller de Remiendos: la placa del reloj (con un nicho alto para el monigote) y la del espejo, con su foso
+    rect(125,2897,102,5,0);rect(132,2890,49,5,0);rect(138,2887,3,3,0);rect(160,2894,2,1,2);
+    rect(163,2902,2,1,0);rect(163,2903,2,1,2);rect(172,2902,2,1,0);rect(172,2903,2,1,2);rect(176,2897,1,5,1);
+    rect(184,2890,31,5,0);rect(199,2894,2,1,2);rect(191,2902,14,1,0);rect(191,2903,14,1,2);rect(190,2897,1,5,1);rect(205,2897,1,5,1);
+    // la bajada al Desván y la antesala
+    rect(227,2897,6,33,0);rect(227,2926,10,4,0);
+    // El Desván de los Monigotes: tu carril, la tabla, la repisa del monigote, la viga y, arriba, donde cuelga ella
+    rect(237,2926,37,4,0);rect(238,2921,36,4,0);rect(238,2916,36,4,0)},
+  zonas:[['El Pozo de la Picapedrera',8,2874,36,16,'cm5poz'],['Las Repisas',44,2874,88,30,'cm5rep'],['El Taller de Remiendos',132,2884,95,22,'cm5tal'],
+    ['El Desván de los Monigotes',227,2895,56,40,'cm5des']],
+  temas:{
+    cm5poz:{pal:{skyT:'#140e10',skyB:'#050304',far:'#1e1416',mid:'#160e10',near:'#0e0809',fog:'#5a4040',ray:'#ffd8c8',dark:'#020101',moss:'#8a6a5a',rim:'#4a2a2a',acc:'#ffb898'},
+      musica:{root:47,sc:'dor',bpm:72,ch:[[0,2,4],[3,5,7],[1,3,5],[4,6,8]],mel:'bell',den:.07,bass:'drone',pad:.12},base:'pozo',fam:'piedra'},
+    cm5rep:{pal:{skyT:'#1a0c12',skyB:'#060205',far:'#26121a',mid:'#1c0c14',near:'#12070c',fog:'#6a3a48',ray:'#ffd0dc',dark:'#030102',moss:'#a07080',rim:'#5a2436',acc:'#ffc0d0'},
+      musica:{root:50,sc:'lyd',bpm:104,ch:[[0,2,4],[1,3,5],[4,6,8],[2,4,6]],mel:'pluck',den:.16,bass:'walk',pad:.06},base:'cera',fam:'cera'},
+    cm5tal:{pal:{skyT:'#16100a',skyB:'#050302',far:'#221a10',mid:'#18120a',near:'#0e0a06',fog:'#5e4a30',ray:'#ffe4b8',dark:'#020100',moss:'#a08a60',rim:'#4e3a1e',acc:'#ffd090'},
+      musica:{root:45,sc:'mix',bpm:116,ch:[[0,2,4],[6,8,10],[3,5,7],[4,6,8]],mel:'box',den:.18,bass:'ost',pad:.07},base:'cera',fam:'cera'},
+    cm5des:{pal:{skyT:'#120a16',skyB:'#040206',far:'#1e1024',mid:'#160a1a',near:'#0c060e',fog:'#54385e',ray:'#f0d0ff',dark:'#020103',moss:'#9a78a8',rim:'#4a2a54',acc:'#e8b8ff'},
+      musica:{root:43,sc:'hm',bpm:132,ch:[[0,2,4],[5,7,9],[3,5,7],[4,6,8]],mel:'saw',den:.22,bass:'pulse',pad:.07,choir:.12},base:'bronce',fam:'cera'}},
+  // ni escondites en las repisas del monigote ni en los fosos de pinchos
+  puertas:[...[50,64,78,90,104,118,138,152,166,178,190,204,212].map(x=>[x,x<130?2880:2894]),[163,2903],[172,2903],[195,2903],[201,2903]].map(([x,y])=>({r:[x,y,0,0],abierta:()=>true})),
+  lant:CM5_LANT,
+  tabs:[[40,2887,'Bordado en un trapo: «En las repisas andan los monigotes. Lo que tú haces, ellos lo hacen al revés».'],
+    [82,2887,'Cosido con hilo negro: «Si te topas con algo y sigues empujando, él sigue andando».'],
+    [182,2901,'Escrito con hollín en un espejo roto: «Dale un golpe al espejo y dejará de llevarte la contraria».'],
+    [233,2929,'Un cartelito de función, muy viejo: «Hoy, en el Desván: la Titiritera y sus monigotes. Se ruega no tirar de los hilos».']],
+  carteles:[['Las Repisas →',42,2887],['El Taller de Remiendos ↓',127,2887],['El Desván de los Monigotes ↓',224,2901]],
+  enem:[['c',36,2887],['f',98,2885],['c',146,2901],['f',168,2899],['j',220,2901]],
+  vecino:{id:'retal',name:'Retal, el remendado',tx:32,ty:2887,voz:{g:'m',e:'mayor'},
+    spec:{e:'cera',cera:'#e2d2b8',ropa:'#7a3a3a',ropa2:'#3a1a1a',acc:'',ojo:'#3a2a1a',esc:.92},
+    bark:['(Se repasa una puntada del brazo con el dedo.) Esta se me está soltando.','Huele a hilo quemado, ¿verdad? Es que ella cose con mecha.','Los monigotes de las repisas no hacen daño. Sólo te llevan la contraria.'],
+    lineas(){
+      if(dest.f.cm5_fin)return['El monigote se ha quedado en el Desván. Dice la Titiritera que, si vuelves, bailará contigo.',
+        'Tus padres se fueron hacia el norte, por donde sube un aire caliente que huele a pan. Eso es camino de los Hornos.',
+        'Para subir a la Cámara del Martillo, la escala del fondo del Pozo. La del Desván te trae aquí.'];
+      if(beaten.titiritera){dest.f.cm5_fin=1;return['(Se le cae el ovillo.) ¿Has bajado a la Titiritera de sus hilos? ¿Y te ha regalado una chispa? Entonces le caíste bien.',
+        '¿Que el monigote eras tú? … Ay, criatura. Tus padres pasaron por aquí. Ella llevaba la llama recién cosida y le brillaban las puntadas.',
+        'Él no dejaba de mirar las repisas. Decía que los monigotes andaban como su niño: siempre al revés de lo que le mandaban.',
+        'Si se fueron hacia el aire que huele a pan, van hacia los Hornos. Allí no se pasa frío nunca.']}
+      if(dest.f.cm5_retal)return['Lo que tú haces, el monigote lo hace al revés. Si saltas, salta. Si te topas con algo y sigues empujando, él sigue andando.',
+        'Cada placa de latón tiene su compuerta del mismo color. La de la cadena sólo aguanta mientras él la pisa; la del reloj, un rato.',
+        'En el Taller hay un espejo. Dale un golpe y el monigote deja de llevarte la contraria.',
+        'Al fondo, en el Desván, cuelga la Titiritera. Allí arriba no la alcanzas. Pero ella también cuelga de algo.'];
+      dest.f.cm5_retal=1;return['(Una vela vieja, cosida entera a puntadas, como un calcetín zurcido mil veces.) ¡Ay! ¿Te manda ella? … No, tú no tienes puntadas. Tú estás entero.',
+        'Me llamo Retal. Me rompí hace mucho, y la Titiritera me cosió la llama con hilo de mecha. Por eso aquí abajo huele a hilo quemado.',
+        'Ella cose las llamas rotas, sí. Pero con lo que le sobra hace monigotes de cera, y los cuelga de hilos para que bailen.',
+        'Ahí delante empiezan las repisas. Mira arriba: en cada repisa anda un monigote. Lo que tú haces, él lo hace al revés: si vas a la derecha, él va a la izquierda. Si saltas, salta.',
+        'Las placas de latón de las repisas abren las compuertas de abajo. Sólo un monigote puede pisarlas.',
+        'Y otra cosa: ella cosió tres llamitas sueltas y se le escaparon por las repisas. Allí arriba sólo llegan los monigotes. ¿Me las traes? Yo las descoso, y que se vayan.']}},
+  mision:MB('cm5_ll','retal',{t:'Las llamitas cosidas',cond:()=>cm5Es()&&!!dest.f.cm5_retal,
+    res:'La Titiritera cosió tres llamitas sueltas y se le escaparon por las repisas. Sólo un monigote llega a recogerlas.',
+    of:['Una anda por la primera repisa, a media altura.','Otra, encima de un cajón de la segunda. La última, muy arriba, en un hueco de la repisa del reloj.'],
+    pasos:[{txt:'Haz que el monigote recoja las tres llamitas',ok:()=>cm5Llas()>=3},
+      {txt:'Vuelve con Retal, al Pozo de la Picapedrera',ok:()=>zone==='El Pozo de la Picapedrera'}],
+    cie:['(Las mira de cerca, una por una, con la aguja ya en la mano.) Tres puntadas. Un remiendo de estrella. Un botón por ojo. Qué manía tiene con los botones.',
+      '(Corta un hilo, y otro, y otro. Las tres llamitas se estiran como quien se despierta.) Ya está. Ya no son de nadie.','¿Qué hacemos con ellas?'],
+    q:'Las tres llamitas están descosidas. ¿Qué le dices a Retal?',
+    fin:[['Que las deje ir hacia arriba, al día','suelta',{faro:2},140],
+      ['Que se queden con él, que está solo','queda',{cera:2},140],
+      ['Que les cosa algo bonito, pero que no pique','borda',{ceniza:2},140,1]]}),
+  etapa:{n:'Comandersiño · Capítulo V',t:'El Monigote de Cera',ep:'«Lo que tú haces, él lo hace al revés.»',au:'Retal',
+    r:'Por el pozo de la Picapedrera se baja adonde huele a hilo quemado. Allí la Titiritera cose las llamas rotas y, con lo que sobra, hace monigotes. En sus repisas anda uno que te copia al revés: sólo él pisa las placas que abren el camino.'},
+  abierto:()=>cm5Es()&&!!dest.f.cm4_fin,
+  hecho:()=>!!dest.f.cm5_fin,
+  objetivo:()=>cm5Obj(),
+  entra:1});
+function cm5Obj(){
+  if(!dest.f.cm4_fin)return null;
+  if(!dest.f.cm5_baja)return['En la Cámara del Martillo, baja por el pozo de la Picapedrera',128,2839];
+  if(!dest.f.cm5_retal)return['Habla con la vela cosida a puntadas',32,2887];
+  if(!beaten.titiritera)return['Cruza las repisas hasta el Desván de los Monigotes',250,2929];
+  if(!dest.f.cm5_fin)return['Vuelve con Retal, al Pozo de la Picapedrera',32,2887];
+  return null}
+{const H=HILOS.comander;if(H){const o0=H.objetivo;H.id='comander5';H.etapas=[...(H.etapas||[]),'cap_cm5'];H.vecinos=[...(H.vecinos||[]),'retal'];
+  H.hecho=()=>!!dest.f.cm5_fin;H.objetivo=function(){const r=o0?o0.apply(this,arguments):null;return r||cm5Obj()}}}
+if(typeof VECP!=='undefined')VECP.retal={cuerpo:'chaleco',camisa:'#d8c8b0',tocado:'gorro',tc:'#7a3a3a',tc2:'#c8a060',pelo:'#8a6a4a',marca:['tinta','arrugas'],cejas:'alta',boca:'sonrisa',
+  acc:'ovillo',extra:'delantal',edad:'mayor',gesto:'coser',react:'saluda',habla:'manos'};
+bajada({id:'cm5',x:128,fila:2840,a:[16,2888],abierta:()=>cm5Es()&&!!dest.f.cm4_fin,texto:'bajar por el pozo de la Picapedrera',dib:BAJ_DIB.hueco,son:'door',
+  llegar(){dest.f.cm5_baja=1},aviso:['El Pozo de la Picapedrera','Huele a hilo quemado']});
+bajada({id:'cm5s',x:12,fila:2888,a:[126,2840],abierta:()=>cm5Es()&&!!dest.f.cm5_baja,texto:'subir a la Cámara del Martillo',dib:BAJ_DIB.escala});
+bajada({id:'cm5v',x:271,fila:2930,a:[18,2888],abierta:()=>cm5Es()&&!!beaten.titiritera,texto:'subir por la escala al Pozo',dib:BAJ_DIB.escala,son:'door',
+  aviso:['El Pozo de la Picapedrera','Retal querrá saberlo']});
+
+/* ---------- la Titiritera del Desván de los Monigotes: jefa del capítulo V de Comandersiño ----------
+   Una vela alta y flaca, con un vestido de terciopelo lleno de remiendos, un carrete por sombrero y una cruceta de
+   madera en cada mano. Cuelga de sus propios hilos, muy arriba, encima de la repisa: ahí no se la alcanza. Mueve un
+   muñecón de cera enorme, del que sólo se ven el pie y la pierna. Mecánicas propias (nadie más las usa):
+   · el contrapeso: en la repisa del monigote brilla una placa. Si tu monigote la pisa un momento, el contrapeso cae y
+     tira de ella hacia abajo: se queda en el suelo, mareada y enredada, un rato. Ahí se le pega. Luego sube, y la
+     placa se va a otro sitio, lejos del monigote. Como el monigote va al revés, para llevarlo a la placa tienes que
+     ir tú al lado contrario (o empujar contra la pared para cambiar la distancia).
+   · el pie del muñecón: una sombra en el suelo, y luego el pisotón.
+   · el barrido: la pierna del muñecón se echa atrás crujiendo y barre el suelo de lado a lado: se salta.
+   · las tijeras: corren por la repisa y cortan los hilos del monigote. Salta tú, que él salta contigo.
+   · los hilos ardiendo (segunda mitad): bajan hilos encendidos por columnas; antes cuelgan y brillan. La placa,
+     además, se pasea por la repisa.
+   Animaciones propias: los hilos de los que cuelga (flojos y enredados cuando cae), las crucetas, los carretes que le
+   dan vueltas a la cabeza cuando se marea, el pie y la pierna del muñecón, las tijeras que se abren y se cierran. */
+const TT={x0:237,x1:273,floor:2930,mf:2925,colg:2919.7};
+const TT_PL=[241,267,251,262,245,257];
+const ttX=x=>Math.max((TT.x0+2)*T,Math.min((TT.x1-1)*T,x));
+capJefe('titiritera',{
+  nombre:'la Titiritera',alcance:16*T,voz:{g:'f',e:'mayor'},
+  arena:{gx:237,gy:2926,gh:4,x0:237,x1:274,y0:2916,y1:2931,name:'La Titiritera del Desván de los Monigotes'},
+  intro:['(Del techo cuelgan cientos de monigotes de cera, muy quietos. Uno se mueve. No: es ella, que también cuelga de hilos.)',
+    '(Una vela alta y flaca, con un vestido de terciopelo lleno de remiendos, un carrete por sombrero y una cruceta de madera en cada mano.)',
+    '¡Un monigote nuevo! Y anda solo. Qué raro. Los míos sólo andan cuando yo tiro.',
+    'Mira, mira el de la repisa: se ha despertado al verte. Vamos a jugar. A ver quién mueve a quién.'],
+  corto:['(Tira de la cruceta.) ¿Otra vez tú? Mi monigote te estaba esperando.','¡Arriba el telón!'],
+  crear(A){const hx=250*T;return{x:hx-T,y:TT.colg*T-2.4*T,w:2*T,h:2.4*T,max:20,st:'arriba',k:0,cd:2.2,face:1,hidden:true,hx,
+      pl:{i:0,x:TT_PL[0],cd:1.2,on:0,v:1},pis:null,bar:null,tij:[],hil:[],ult2:'',bajaN:0}},
+  ia(b,dt){const dif=cm5Df(),L=cm5Llamas().filter(cm5Aqui),f2=b.hp<=b.max/2,F=b.F3?1:0,fl=TT.floor*T,pc=p.x+p.w/2;
+    if(!b.guia){b.guia=1;if(typeof gtip==='function'&&typeof guideOn==='function'&&guideOn())gtip('boss_titiritera','Ahí arriba no la alcanzas. Lleva a tu monigote a la placa que brilla en su repisa: el contrapeso la baja, y entonces pégale. Salta el barrido, sal de debajo del pie y, si vienen las tijeras, salta para que salte él.')}
+    if(f2&&!b.f2){b.f2=1;say('La Titiritera','(Se le prenden las puntas de los hilos.) ¡Huy! Hilo quemado. Ahora sí que huele a casa.',2.6)}
+    // la placa del contrapeso, en la repisa del monigote (en la segunda mitad se pasea)
+    const P=b.pl;P.cd-=dt;
+    if(f2&&b.st==='arriba'){P.x+=P.v*[1,1.25,1.5][dif]*dt;if(P.x<TT.x0+1.5){P.x=TT.x0+1.5;P.v=1}if(P.x>TT.x1-2.5){P.x=TT.x1-2.5;P.v=-1}}
+    const mnc=MN&&MN.s===5&&MN.roto<=0&&MN.onG?MN.x+MN.w/2:null,enP=P.cd<=0&&b.st==='arriba'&&mnc!=null&&mnc>P.x*T&&mnc<(P.x+2)*T;
+    P.on=enP?P.on+dt:0;
+    if(b.st==='arriba'){b.hidden=true;
+      // cuelga encima de ti y te sigue despacio
+      const v=[2.4,2.9,3.4][dif]*T,hudX=cam.x+10.5*T;// no se mete debajo del farol y las llamas de arriba a la izquierda
+      b.hx+=Math.max(-v*dt,Math.min(v*dt,Math.max(hudX,ttX(pc))-b.hx));b.face=Math.sign(pc-b.hx)||b.face;
+      b.x=b.hx-b.w/2;b.y=TT.colg*T-b.h+Math.sin(time*1.6)*3;
+      if(P.on>=.4){b.st='cae';b.k=0;b.y0=b.y;P.on=0;snd('boom');sfx(90,.4,'square',.06,45);sfx(1400,.2,'sawtooth',.02,500);shake=Math.max(shake,5);
+        burst(mnc,TT.mf*T-4,'#ffd88a',22,220);b.pis=null;b.bar=null}
+      else{b.cd-=dt;if(b.cd<=0&&!b.pis&&!b.bar)ttAtaca(b,dif,f2,F)}}
+    else if(b.st==='cae'){b.k+=dt;const u=Math.min(1,b.k/.35);b.y=b.y0+(fl-b.h-b.y0)*u*u;
+      if(u>=1){b.st='baja';b.k=0;b.hidden=false;shake=Math.max(shake,8);sfx(70,.5,'square',.07,40);burst(b.x+b.w/2,fl-4,'#e8d8c0',26,280);b.bajaN++;b.bajaHp=b.hp;
+        if(b.bajaN===1)say('La Titiritera','¡Ay! ¡Mis hilos! ¿Quién ha tirado del contrapeso?',2)}}
+    else if(b.st==='baja'){b.k+=dt;b.y=fl-b.h;if(Math.random()<.25)burst(b.x+b.w/2+(Math.random()-.5)*b.w,b.y+4,'#ffe8b0',1,60);
+      const suelta=b.bajaHp!=null&&b.hp<=b.bajaHp-b.max*.12;if(suelta&&!b.ya18){b.ya18=1;say('La Titiritera',['¡Suéltame, que me descoses!','¡Ay, mis puntadas!','¡Arriba, arriba!'][b.bajaN%3],1.4)}
+      if(suelta||b.k>=[2.2,1.9,1.6][dif]*(F?.85:1)){b.ya18=0;b.st='sube';b.k=0;b.hidden=true;b.y0=b.y;sfx(300,.4,'sawtooth',.03,900);sfx(1200,.15,'triangle',.02,1800)}}
+    else if(b.st==='sube'){b.k+=dt;const u=Math.min(1,b.k/.55);b.y=b.y0+(TT.colg*T-b.h-b.y0)*(1-(1-u)*(1-u));
+      if(u>=1){b.st='arriba';b.cd=[1.3,1.1,.9][dif];
+        // la placa se va a otro sitio, lejos del monigote
+        const m=mnc!=null?mnc/T:(TT.x0+TT.x1)/2;let best=0,bd=-1;for(let i=0;i<TT_PL.length;i++){if(i===P.i)continue;const d=Math.abs(TT_PL[i]+1-m)+Math.random()*4;if(d>bd){bd=d;best=i}}
+        P.i=best;P.x=TT_PL[best];P.cd=[2,2.4,2.8][dif];sfx(500,.2,'triangle',.03,700)}}
+    ttPaso(b,dt,dif,L,fl)},
+  muere(b,dt){b.st='muere';b.hidden=false;b.pis=null;b.bar=null;b.tij=[];b.hil=[];b.y=Math.min(TT.floor*T-b.h,b.y+dt*600)},
+  limpiar(b){},
+  fin(b){if(typeof ambarSoltar==='function')ambarSoltar(b.x+b.w/2,b.y,58);
+    startTalk('La Titiritera',['(Se le enredan los hilos y se queda colgando cabeza abajo, muy quieta.) … Vale. Vale. Me has ganado con mi propio monigote. Eso no se hace.',
+      '(Se suelta y baja despacio por un hilo.) Yo no le hago daño a nadie, ¿eh? Coso las llamas rotas. Lo que sobra lo hago monigote. Es que me da pena tirarlo.',
+      '(Mira al monigote, y luego a ti. Mucho rato.) … Claro. Por eso bailaba contigo. Ese monigote no lo hice con sobras.',
+      'Vino una pareja. A ella casi no le quedaba llama; se la cosí con mi mejor hilo. No tenían con qué pagarme, y él me dijo: «Haznos un monigote de nuestro niño. Con un poco de nuestra mecha».',
+      '«Por si viene a buscarnos. Que el monigote lo conozca y baile con él». Y mira. Te ha conocido.',
+      'Se fueron hacia el norte, por donde sube un aire caliente que huele a pan. (Te pone en la mano una chispa diminuta, cosida con un hilo dorado.) Toma. Es de las que uso para cortar hilo. Se tira lejos.'],
+      ()=>{flash=.5;const nuevo=!has.spark;has.spark=true;
+        say('Comandersiño · Capítulo V',nuevo?`Chispa de Remiendo: ${kn('f')}. Lanzas una chispa que atraviesa a las criaturas y rompe las grietas. Retal querrá saberlo`:'El Desván se queda en silencio. Retal querrá saberlo',6);saveGame()})},
+  dibujar(b){ttDibujar(b)},
+  encima(b){}
+});
+function ttAtaca(b,dif,f2,F){const op=['pis','pis','bar','tij'];if(f2)op.push('hil','hil');if(!(MN&&MN.s===5&&MN.roto<=0))op.splice(op.indexOf('tij'),1);else if(b.pl.cd<=0&&Math.abs((MN.x+MN.w/2)/T-(b.pl.x+1))<4)op.push('tij','tij');// si el monigote se acerca a la placa, tijeras
+  let a=op[Math.floor(Math.random()*op.length)];if(a===b.ult2&&Math.random()<.7)a=op[Math.floor(Math.random()*op.length)];b.ult2=a;
+  const pc=p.x+p.w/2,k=f2?.9:1,mid=(TT.x0+TT.x1+1)*T/2;
+  if(a==='pis'){b.pis={x:ttX(pc),t:0,w:[.85,.75,.65][dif],n:f2?2:1,hit:new Set()};sfx(180,.5,'sawtooth',.02,120);b.cd=[1.45,1.25,1.05][dif]*k}
+  else if(a==='bar'){const d=pc<mid?-1:1,x0=d<0?(TT.x1+.5)*T:(TT.x0+1.5)*T,x1=d<0?(TT.x0+1)*T:(TT.x1+1)*T;// empieza en el lado contrario al tuyo
+    b.bar={x0,x1,x:x0,t:0,wu:[1,.85,.7][dif],dur:[1.5,1.3,1.15][dif],hit:new Set()};sfx(120,.6,'sawtooth',.025,80);b.cd=[1.6,1.4,1.2][dif]*k}
+  else if(a==='tij'){const d=MN&&MN.x+MN.w/2<mid?1:-1;const una=dd=>b.tij.push({x:dd>0?(TT.x0+.6)*T:(TT.x1+.6)*T,d:dd,t:-.7,v:[6,7,8][dif]*T});una(d);if(F)una(-d);b.cd=[1.1,.95,.8][dif]*k}
+  else if(a==='hil'){const n=[3,3,4][dif],xs=[ttX(pc)];for(let i=0;i<20&&xs.length<n;i++){const x=ttX((TT.x0+2+Math.random()*(TT.x1-TT.x0-3))*T);if(xs.every(o=>Math.abs(o-x)>2.4*T))xs.push(x)}
+    for(const x of xs)b.hil.push({x,t:-.9,hit:new Set()});sfx(600,.5,'sine',.02,300);b.cd=[1.6,1.35,1.1][dif]*k}}
+function ttPaso(b,dt,dif,L,fl){const top=TT.pt0*T;
+  if(b.pis){const s=b.pis;s.t+=dt;
+    if(s.t>=s.w&&!s.g){s.g=1;shake=Math.max(shake,6);sfx(80,.35,'square',.07,45);snd('boom');burst(s.x,fl-4,'#e8d8c0',20,260)}
+    if(s.t>=s.w&&s.t<s.w+.18){const R={x:s.x-1.1*T,y:top,w:2.2*T,h:fl-top};for(const l of L)if(ov(l,R)&&!s.hit.has(l)){s.hit.add(l);cm5Danar(l,s.x,'el pie del muñecón')}}
+    if(s.t>=s.w+.55){if(s.n>1){b.pis={x:ttX(p.x+p.w/2),t:0,w:[.6,.52,.45][dif],n:s.n-1,hit:new Set()};sfx(180,.4,'sawtooth',.02,120)}else b.pis=null}}
+  if(b.bar){const r=b.bar;r.t+=dt;
+    if(r.t>=r.wu){const u=Math.min(1,(r.t-r.wu)/r.dur);r.x=r.x0+(r.x1-r.x0)*u;
+      if(!r.son){r.son=1;sfx(140,r.dur,'sawtooth',.03,90)}
+      const R={x:r.x-.9*T,y:fl-1.3*T,w:1.8*T,h:1.15*T};for(const l of L)if(ov(l,R)&&!r.hit.has(l)){r.hit.add(l);cm5Danar(l,r.x,'el barrido del muñecón')}
+      if(u>=1)b.bar=null}}
+  for(const s of b.tij){s.t+=dt;if(s.t<0){if(Math.random()<dt*8)sfx(2600,.03,'square',.015,3000);continue}
+    if(!s.son){s.son=1;sfx(1800,.25,'sawtooth',.02,2600)}
+    s.x+=s.d*s.v*dt;if(s.x<TT.x0*T||s.x>(TT.x1+1.5)*T){s.fin=1;continue}
+    if(MN&&MN.s===5&&MN.roto<=0&&ov(MN,{x:s.x-.5*T,y:TT.mf*T-.62*T,w:T,h:.55*T})){mnRompe('tij');sfx(2400,.08,'square',.04,3000);
+      cm5Aviso('cm5_tij','¡Las tijeras!','Cortan los hilos del monigote. Salta tú cuando lleguen, que él salta contigo.',4.5)}}
+  b.tij=b.tij.filter(s=>!s.fin);
+  for(const h of b.hil){h.t+=dt;if(h.t>=0&&!h.son){h.son=1;sfx(260,.4,'sawtooth',.035,120);burst(h.x,top+4,'#ff9a4a',10,160)}
+    if(h.t>=0&&h.t<.45){const R={x:h.x-.38*T,y:top,w:.76*T,h:fl-top};for(const l of L)if(ov(l,R)&&!h.hit.has(l)){h.hit.add(l);cm5Danar(l,h.x,'un hilo ardiendo')}}
+    if(h.t>=.6)h.fin=1}
+  b.hil=b.hil.filter(h=>!h.fin)}
+TT.pt0=2926;// la primera fila de tu carril en el Desván
+// el dibujo de la Titiritera: hilos, vestido de remiendos, carrete por sombrero y las dos crucetas
+function ttCuerpo(b){const X=b.x+b.w/2,Y=b.y+b.h,H=b.h,abajo=b.st==='baja'||b.st==='cae'||b.st==='muere',dor=b.dormido,t=time;
+  ctx.save();if(b.fl>0)ctx.filter='brightness(1.8)';
+  // los hilos de los que cuelga: tensos arriba, flojos y enredados cuando cae
+  ctx.strokeStyle='rgba(235,225,240,.55)';ctx.lineWidth=1;const yT=Math.min(cam.y-10,b.y-200);
+  for(const d of[-12,-4,4,12]){ctx.beginPath();ctx.moveTo(X+d,yT);if(abajo){const m=(yT+b.y)/2;ctx.bezierCurveTo(X+d+30*Math.sin(t*2+d),m,X+d-26*Math.cos(t*1.7+d),m+40,X+d*.6,b.y+6)}else ctx.lineTo(X+d*.7,b.y+8);ctx.stroke()}
+  ctx.translate(X,Y);if(b.st==='muere')ctx.rotate(-.5);
+  // el vestido de terciopelo, lleno de remiendos
+  ctx.fillStyle='#4a1e3a';ctx.beginPath();ctx.moveTo(-b.w*.46,0);ctx.lineTo(-b.w*.2,-H*.62);ctx.lineTo(b.w*.2,-H*.62);ctx.lineTo(b.w*.46,0);ctx.closePath();ctx.fill();ctx.strokeStyle='#1e0a18';ctx.lineWidth=1.5;ctx.stroke();
+  for(const[px,py,c]of[[-10,-14,'#7a3a5a'],[8,-26,'#5a6a3a'],[-4,-40,'#8a6a3a']]){ctx.fillStyle=c;ctx.fillRect(px-5,py-5,10,10);ctx.strokeStyle='#e8d8c0';ctx.lineWidth=.8;ctx.beginPath();
+    for(let i=0;i<3;i++){ctx.moveTo(px-5+i*4,py-6);ctx.lineTo(px-3+i*4,py-4)}ctx.stroke()}
+  // el cuello de vela y la cabeza
+  ctx.fillStyle='#e6d6f0';ctx.fillRect(-6,-H*.8,12,H*.2);ctx.beginPath();ctx.ellipse(0,-H*.84,10,11,0,0,TAU);ctx.fill();ctx.strokeStyle='#8a7a9a';ctx.lineWidth=1;ctx.stroke();
+  // ojos de botón (cruces si está mareada) y la boca
+  const ey=-H*.86;if(abajo&&b.st!=='muere'||dor){ctx.strokeStyle='#1a0a14';ctx.lineWidth=1.6;for(const ex of[-4,4]){ctx.beginPath();if(dor){ctx.moveTo(ex-2.5,ey);ctx.lineTo(ex+2.5,ey)}else{ctx.moveTo(ex-2.5,ey-2.5);ctx.lineTo(ex+2.5,ey+2.5);ctx.moveTo(ex+2.5,ey-2.5);ctx.lineTo(ex-2.5,ey+2.5)}ctx.stroke()}}
+  else{ctx.fillStyle='#1a0a14';for(const ex of[-4,4]){ctx.beginPath();ctx.arc(ex,ey,2.6,0,TAU);ctx.fill()}ctx.fillStyle='#e6d6f0';for(const ex of[-4,4]){ctx.fillRect(ex-1.2,ey-.4,.8,.8);ctx.fillRect(ex+.4,ey-.4,.8,.8)}}
+  ctx.strokeStyle='#6a2a4a';ctx.lineWidth=1.4;ctx.beginPath();ctx.arc(0,ey+5,3.5,.2,Math.PI-.2);ctx.stroke();
+  // el carrete por sombrero, con dos agujas, y su llamita lila
+  ctx.fillStyle='#a07a4a';ctx.fillRect(-9,-H*.84-16,18,4);ctx.fillRect(-9,-H*.84-26,18,4);ctx.fillStyle='#b03a3a';ctx.fillRect(-7,-H*.84-22,14,6);
+  ctx.strokeStyle='#d0d0d8';ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(4,-H*.84-24);ctx.lineTo(14,-H*.84-36);ctx.moveTo(-3,-H*.84-24);ctx.lineTo(-10,-H*.84-34);ctx.stroke();
+  const sw=Math.sin(t*3)*2;ctx.fillStyle=b.st==='muere'?'#fff0c8':'#d8a8ff';ctx.beginPath();ctx.moveTo(-3,-H*.84-26);ctx.quadraticCurveTo(-4+sw,-H*.84-33,sw,-H*.84-40);ctx.quadraticCurveTo(4+sw,-H*.84-33,3,-H*.84-26);ctx.closePath();ctx.fill();
+  // las dos crucetas, una en cada mano
+  for(const d of[-1,1]){const hx=d*(b.w*.5+6),hy=-H*.55+(abajo?10:Math.sin(t*2+d)*4);ctx.strokeStyle='#e6d6f0';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(d*8,-H*.6);ctx.lineTo(hx,hy);ctx.stroke();
+    ctx.save();ctx.translate(hx,hy);ctx.rotate(abajo?d*.9:d*.2+Math.sin(t*2.2+d)*.15);ctx.strokeStyle='#7a5a32';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(-10,0);ctx.lineTo(10,0);ctx.moveTo(0,-7);ctx.lineTo(0,9);ctx.stroke();ctx.restore()}
+  // mareada: carretes que le dan vueltas a la cabeza
+  if(b.st==='baja')for(let i=0;i<3;i++){const a=t*4+i*TAU/3;ctx.fillStyle='#c89a5a';ctx.fillRect(Math.cos(a)*16-3,-H*.84-22+Math.sin(a)*5-2,6,4);ctx.fillStyle='#b03a3a';ctx.fillRect(Math.cos(a)*16-2,-H*.84-22+Math.sin(a)*5-1,4,2)}
+  ctx.restore()}
+function ttDibujar(b){const fl=TT.floor*T,top=TT.pt0*T;ctx.save();
+  if(!b.dormido&&b.st!=='muere'){
+    // la placa del contrapeso, su cuerda, la polea en la viga y la cuerda hasta su cintura
+    const P=b.pl,px=P.x*T,py=TT.mf*T,on=P.cd<=0&&b.st==='arriba',k=Math.min(1,P.on/.4);
+    ctx.fillStyle=on?'#f0c860':'#6a5a3a';ctx.fillRect(px+3,py-5+k*3,2*T-6,5-k*3);ctx.strokeStyle='#3a2a10';ctx.lineWidth=1;ctx.strokeRect(px+3,py-5+k*3,2*T-6,5-k*3);
+    if(on){ctx.globalCompositeOperation='lighter';glow(px+T,py-6,34,'#ffd060',.3+.12*Math.sin(time*5));ctx.globalCompositeOperation='source-over'}
+    const pyl=(TT.mt0)*T-4;ctx.strokeStyle=on?'rgba(255,220,140,.8)':'rgba(180,160,120,.5)';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(px+T,py-5);ctx.lineTo(px+T,pyl);ctx.lineTo(b.x+b.w/2,b.y+b.h*.45);ctx.stroke();
+    ctx.fillStyle='#8a6a3a';ctx.beginPath();ctx.arc(px+T,pyl,5,0,TAU);ctx.fill();ctx.fillStyle='#3a2a10';ctx.beginPath();ctx.arc(px+T,pyl,1.8,0,TAU);ctx.fill()}
+  ttCuerpo(b);
+  if(!b.dormido){
+    // el pie del muñecón: primero su sombra, luego el pisotón
+    if(b.pis){const s=b.pis,u=Math.min(1,s.t/s.w),dn=s.t<s.w-.12?0:Math.min(1,(s.t-(s.w-.12))/.12),up=s.t>s.w+.18?Math.min(1,(s.t-s.w-.18)/.37):0;
+      ctx.fillStyle=`rgba(0,0,0,${.25+.4*u})`;ctx.beginPath();ctx.ellipse(s.x,fl-2,1.1*T*(.5+.5*u),5,0,0,TAU);ctx.fill();
+      ctx.strokeStyle=`rgba(255,200,150,${.3+.5*u})`;ctx.lineWidth=1.5;ctx.beginPath();ctx.ellipse(s.x,fl-2,1.1*T,6,0,0,TAU);ctx.stroke();
+      const fy=top-30+Math.sin(time*7)*3+(fl-top+30-1.2*T)*dn*(1-up),bw=2.2*T;
+      ctx.strokeStyle='rgba(235,225,240,.5)';ctx.lineWidth=1;for(const d of[-.3,.3]){ctx.beginPath();ctx.moveTo(s.x+d*bw,cam.y-10);ctx.lineTo(s.x+d*bw,fy);ctx.stroke()}
+      ctx.fillStyle='#5a3a24';ctx.beginPath();ctx.moveTo(s.x-bw/2,fy+1.2*T);ctx.lineTo(s.x-bw/2+6,fy+10);ctx.quadraticCurveTo(s.x-bw*.1,fy-6,s.x+bw*.2,fy+6);ctx.lineTo(s.x+bw/2,fy+.7*T);ctx.lineTo(s.x+bw/2,fy+1.2*T);ctx.closePath();ctx.fill();
+      ctx.strokeStyle='#e8c890';ctx.lineWidth=1;ctx.beginPath();for(let i=0;i<5;i++){const xx=s.x-bw*.35+i*bw*.15;ctx.moveTo(xx,fy+1.2*T-5);ctx.lineTo(xx+4,fy+1.2*T-9)}ctx.stroke();
+      ctx.fillStyle='#e6d6c0';ctx.fillRect(s.x-bw/2,fy+1.2*T-4,bw,4)}
+    // la pierna del muñecón: se echa atrás crujiendo y barre el suelo
+    if(b.bar){const r=b.bar,wu=r.t<r.wu,jit=wu?Math.sin(time*40)*2:0,X=(wu?r.x0:r.x)+jit,pv=X+(wu?(r.x0<r.x1?-1:1)*.6*T:0);
+      ctx.strokeStyle='rgba(235,225,240,.5)';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(pv,cam.y-10);ctx.lineTo(X,top+6);ctx.stroke();
+      ctx.strokeStyle='#7a5228';ctx.lineWidth=9;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(pv,top+4);ctx.lineTo(X,fl-.75*T);ctx.stroke();
+      ctx.fillStyle='#5a3a24';ctx.beginPath();ctx.ellipse(X,fl-.55*T,.85*T,.42*T,0,0,TAU);ctx.fill();ctx.strokeStyle='#e8c890';ctx.lineWidth=1;ctx.stroke();
+      if(!wu){ctx.globalAlpha=.35;ctx.fillStyle='#e8d8c0';ctx.fillRect(Math.min(X,X-(r.x1-r.x0)*.06),fl-6,Math.abs((r.x1-r.x0)*.06),4);ctx.globalAlpha=1}}
+    // las tijeras de la repisa
+    for(const s of b.tij){const Y=TT.mf*T-.34*T,a=s.t<0?.35+.3*Math.sin(time*30):.15+.35*Math.abs(Math.sin(time*18));ctx.save();ctx.translate(s.x,Y);ctx.scale(s.d,1);
+      ctx.strokeStyle='#d8d8e0';ctx.lineWidth=3;for(const g of[-1,1]){ctx.save();ctx.rotate(g*a);ctx.beginPath();ctx.moveTo(-10,0);ctx.lineTo(14,0);ctx.stroke();ctx.restore()}
+      ctx.strokeStyle='#b03a3a';ctx.lineWidth=2;for(const g of[-1,1]){ctx.beginPath();ctx.arc(-14,g*4,4,0,TAU);ctx.stroke()}ctx.restore();
+      if(s.t<0){ctx.globalCompositeOperation='lighter';glow(s.x,Y,18,'#ffffff',.2);ctx.globalCompositeOperation='source-over'}}
+    // los hilos ardiendo
+    for(const h of b.hil){if(h.t<0){const k=1+h.t/.9;ctx.strokeStyle=`rgba(255,${150-k*60|0},80,${.25+.6*k})`;ctx.lineWidth=1+k*1.5;ctx.beginPath();ctx.moveTo(h.x,top);
+        for(let y=top;y<=fl;y+=8)ctx.lineTo(h.x+Math.sin(y*.1+time*6)*1.5,y);ctx.stroke();continue}
+      ctx.globalCompositeOperation='lighter';const a=1-Math.max(0,(h.t-.35)/.25);glow(h.x,(top+fl)/2,.8*T,'#ff8a3a',.5*a);
+      ctx.fillStyle=`rgba(255,190,110,${.8*a})`;ctx.fillRect(h.x-.3*T,top,.6*T,fl-top);ctx.fillStyle=`rgba(255,250,220,${.9*a})`;ctx.fillRect(h.x-3,top,6,fl-top);ctx.globalCompositeOperation='source-over'}}
+  ctx.restore()}
+// el desván de arriba está cerrado por la viga y nadie llega: sin esto los secretos lo tomarían por una cámara escondida
+// y lo taparían de roca, con la Titiritera dentro mientras cuelga
+if(typeof veloCalc==='function'){const f0=veloCalc;veloCalc=function(){f0.apply(this,arguments);if(!tapado||!W)return;
+  for(let y=2916;y<=2919;y++)for(let x=238;x<=273;x++)tapado[y*W+x]=0}}
+TT.mt0=2921;// la primera fila de la repisa del monigote en el Desván (la viga está justo encima)
+if(typeof F3C!=='undefined'){
+  F3_DICE.titiritera=['«Hilos cortos»','Las tijeras vienen por los dos lados a la vez y en el suelo aguanta menos'];
+  F3C.titiritera={
+    entra(b){b.F3=1;snd('toll',22);shake=Math.max(shake,6);say('La Titiritera','¡Tijeras, a cortar los dos hilos!',2.2)},
+    paso(b,dt){},
+    limpiar(b){b.F3=0},
+    dibujar(b){}}}
+// el Desván: la viga de la tramoya y los monigotes colgados del techo
+enCapa('escenario','comander5 desvan',()=>{if(!cm5Es()||!cm5Aqui(p)||!cm5Vis(TT.x0*T,2915*T,(TT.x1-TT.x0+2)*T,16*T))return;ctx.save();
+  const X0=(TT.x0+1)*T,X1=(TT.x1+1)*T,yv=2920*T;ctx.fillStyle='#5a3a20';ctx.fillRect(X0-T,yv,X1-X0+2*T,T);ctx.fillStyle='rgba(255,220,160,.18)';ctx.fillRect(X0-T,yv+T-3,X1-X0+2*T,2);
+  ctx.strokeStyle='#2a1808';ctx.lineWidth=1;for(let x=X0;x<X1;x+=56){ctx.beginPath();ctx.moveTo(x,yv);ctx.lineTo(x+24,yv+T);ctx.moveTo(x+24,yv);ctx.lineTo(x,yv+T);ctx.stroke()}
+  ctx.fillStyle='rgba(40,16,40,.5)';ctx.fillRect(X0,2916*T,X1-X0,4*T);
+  for(let i=0;i<14;i++){const x=X0+20+i*((X1-X0-40)/13),y=2916*T+18+((i*37)%30),sw=Math.sin(time*.8+i)*3;ctx.strokeStyle='rgba(220,210,230,.25)';ctx.beginPath();ctx.moveTo(x,2916*T);ctx.lineTo(x+sw,y-10);ctx.stroke();
+    ctx.globalAlpha=.4;mnFigura(x+sw,y+16,i%2?1:-1,0,true,'#6a6a7a');ctx.globalAlpha=1}
+  ctx.restore()},-10);
 /* ---------- El Rellano de las Tres: el primer cruce de las tres historias ----------
    Un ensanche del pozo que baja de La Rejilla a la Hullera (cap. XI, x 166–167), justo en la roca que separa la sala del
    Sin Destino (Pavesa) del Semillero (Tea). La misma escena se ve desde las tres historias, cada una a su manera:

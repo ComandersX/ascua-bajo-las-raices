@@ -158,7 +158,7 @@ footer{color:#5d6a7c;font-size:14px;margin-top:18px}
 <script>
 {
 const cv=document.getElementById('c'),ctx=cv.getContext('2d',{alpha:false});
-const VW=960,VH=540,T=32,W=300,H=2822,OCU_H0=185,MAZ_Y0=2780;
+const VW=960,VH=540,T=32,W=300,H=2912,OCU_H0=185,MAZ_Y0=2870;
 const MOVIL=matchMedia('(pointer:coarse)').matches;
 if(MOVIL)document.body.classList.add('movil');
 let RS=1,hiRes=true;try{if(localStorage.getItem('ascua-nitidez')==='0')hiRes=false}catch(e){motorFallo(e)}
@@ -44526,6 +44526,415 @@ function enDibujar(b){const t=time,top=enTop(),X=b.sx*T;ctx.save();
   ctx.restore()}
 alaCamara('m_comander_3#3',function(){if(!cm3EnJefe())return;
   cam.x=Math.max(176*T,Math.min(235*T-VW,p.x+p.w/2-VW/2));cam.y=2772*T-VH});
+/* ---------- Historia de Comandersiño · Capítulo IV: Donde Suena el Martillo ----------
+   Rebote le contó que sus padres bajaron por la grieta de debajo del Espejo, «donde suena un martillo». Abajo no hay
+   luz: la roca es de hollín y se come el brillo de cualquier llama a dos pasos.
+   La mecánica propia: ver con el oído.
+   · Todo está a oscuras. La llama sólo alumbra lo que tiene pegado.
+   · Cada golpe que das suena, y el eco te enseña la roca un momento: sale de ti, dobla las esquinas por donde haya
+     aire y se apaga a unos pasos. Caer de alto también suena, menos.
+   · Las piedras que suenan (minerales huecos) suenan muy fuerte si las golpeas: su eco llega lejos.
+   · El martillo: muy hondo, alguien pica la roca a su ritmo. Cada martillazo hace temblar la piedra y la enseña entera
+     un momento (cada vez más débil cuanto más lejos). Arriba, en el Umbral, no llega: ahí sólo tienes tus golpes.
+   · En el Hollín Sordo la roca no tiembla, y unas cortinas de hollín se tragan el eco: lo de detrás no suena hasta
+     que pasas.
+   · Lo que se dijo aquí abajo se quedó en la piedra: tres «ecos que se quedaron», que sólo brillan cuando un eco les pasa
+     por encima.
+   En el Umbral vive Tiento, un viejo ciego que toca la roca con el bastón. En la Cámara del Martillo, la Picapedrera.
+   Región: x 8–236, filas 2784–2841 (H 2780 → 2870). */
+const cm4Es=()=>hiloCh==='comander';
+const cm4Llamas=()=>typeof jugadores==='function'?jugadores().filter(q=>q&&!q.down):[p];
+const cm4Aqui=q=>q&&q.y/T>2781&&q.y/T<2866&&q.x/T>6&&q.x/T<238;
+const cm4Df=()=>Math.max(0,Math.min(2,typeof diff==='number'?diff:1));
+const cm4Vis=(x,y,w,h)=>x+w>cam.x-80&&x<cam.x+VW+80&&y+h>cam.y-80&&y<cam.y+VH+80;
+function cm4Aviso(k,t,s,d){if(dest.f[k])return;dest.f[k]=1;say(t,s,d||4.5)}
+function cm4Caja(l){if(!(l.atk>0))return null;const o=p;p=l;let hb=null;try{hb=atkBox()}catch(e){motorFallo(e)}finally{p=o}return hb}
+function cm4Danar(l,sx,ult){if(!l||l.inv>0)return false;golpeJ=l;if(boss&&boss.kind==='picapedrera')boss.ult=ult||'';return hurt(sx)}
+function cm4Mancha(cx,cy,rx,ry,s,y0,y1){for(let y=Math.floor(cy-ry-2);y<=cy+ry+2;y++)for(let x=Math.floor(cx-rx-2);x<=cx+rx+2;x++){
+    if(x<8||x>236||y<y0||y>y1)continue;const dx=(x-cx)/rx,dy=(y-cy)/ry,n=hr(x*2.71+y*4.13+s)*.34+.2*Math.sin(x*.6+s)*Math.cos(y*.8+s*.3);if(dx*dx+dy*dy<.78+n)set(x,y,0)}}
+
+/* ---- la memoria del eco: cada casilla recuerda cuánto la ha tocado un eco, y de quién ---- */
+const CM4R={x0:6,x1:238,y0:2780,y1:2870};
+const E4W=CM4R.x1-CM4R.x0+1,E4H=CM4R.y1-CM4R.y0+1;
+const E4B=new Float32Array(E4W*E4H),E4C=new Uint8Array(E4W*E4H),E4V=new Int32Array(E4W*E4H);let e4S=0;
+const e4i=(x,y)=>x<CM4R.x0||x>CM4R.x1||y<CM4R.y0||y>CM4R.y1?-1:(y-CM4R.y0)*E4W+(x-CM4R.x0);
+const e4xy=j=>[CM4R.x0+j%E4W,CM4R.y0+Math.floor(j/E4W)];
+// de quién es el eco: 0 tus golpes (azul), 1 el martillo (ámbar), 2 una piedra que suena (verde), 3 la Picapedrera (blanco)
+const E4COL=['#9fd8ff','#ffc27a','#b8ffcf','#f4f0ff'],E4DEC=[1/1.9,1/2.2,1/2.4,1/1.7];
+// las cortinas del Hollín Sordo: columnas de aire por donde el eco no pasa
+const CM4_TAB=[{x:137,y0:2800,y1:2813},{x:150,y0:2800,y1:2813},{x:163,y0:2800,y1:2813},{x:177,y0:2800,y1:2813}];
+const e4Tela=(x,y)=>{for(const c of CM4_TAB)if(c.x===x&&y>=c.y0&&y<=c.y1)return true;return false};
+// el hollín que no tiembla: ahí el martillo no enseña nada
+const e4Sordo=(x,y)=>x>=130&&x<=190&&y>=2796&&y<=2815;
+const e4Pasa=(x,y)=>!solid(get(x,y))&&!e4Tela(x,y);
+const E4N=[[1,0],[-1,0],[0,1],[0,-1]];
+// el eco va por el aire y dobla las esquinas: un recorrido a lo ancho desde donde suena, hasta maxD casillas
+function e4Bfs(cx,cy,maxD){const out=[],s=++e4S,i0=e4i(cx,cy);if(i0<0)return out;E4V[i0]=s;out.push([i0,0]);let fr=[[cx,cy]];
+  for(let d=1;d<=maxD&&fr.length;d++){const nx=[];
+    for(const[x,y]of fr)for(const[dx,dy]of E4N){const X=x+dx,Y=y+dy,j=e4i(X,Y);if(j<0||E4V[j]===s)continue;E4V[j]=s;out.push([j,d]);if(e4Pasa(X,Y))nx.push([X,Y])}
+    fr=nx}
+  return out}
+let E4P=[],E4M=null;
+function e4Ping(x,y,maxD,col,amp,v){const L=e4Bfs(Math.floor(x/T),Math.floor(y/T),maxD);E4P.push({L,i:0,r:0,v:(v||18),amp:amp||1,col,maxD});return L}
+// el martillo: la roca tiembla en línea recta desde donde pica, más flojo cuanto más lejos (y nada en el hollín)
+const CM4_MX=121,CM4_MY=2836,CM4_MR=80;
+function e4Temblor(){const out=[];for(let y=CM4R.y0;y<=CM4R.y1;y++)for(let x=CM4R.x0;x<=CM4R.x1;x++){const d=Math.hypot(x-CM4_MX,y-CM4_MY);if(d>CM4_MR||e4Sordo(x,y))continue;
+    if(!solid(get(x,y))){if(get(x,y)!==2&&get(x,y)!==3)continue}out.push([e4i(x,y),d])}
+  return out.sort((a,b)=>a[1]-b[1])}
+let CM4={t:0,mt:3,oido:null,ecoT:[],a:0,telaT:0};
+function cm4Limpia(){E4P=[];E4M=null;E4B.fill(0);CM4.mt=3;CM4.oido=null;CM4.ecoT=[];for(const S of CM4_PIE)S.cd=0}
+alConstruir('m_comander_4#1',function(){try{cm4Limpia();for(const l of cm4Llamas())if(l){l._4a=0;l._4g=1}}catch(e){motorFallo(e)}});
+const cm4EnSala=q=>q&&q.x/T>119&&q.x/T<168&&q.y/T>2825&&q.y/T<2841;
+const cm4EnJefe=()=>!!(boss&&boss.alive&&!boss.dormido&&boss.kind==='picapedrera');
+// las piedras que suenan, los ecos que se quedaron y los faroles (para la luz)
+const CM4_PIE=[{x:70,y:2803},{x:116,y:2803},{x:152,y:2813}];
+const CM4_ECO=[{k:1,x:58,y:2795},{k:2,x:99,y:2800},{k:3,x:184,y:2813}];
+const CM4_LANT=[[18,2795],[64,2803],[120,2803],[148,2813]];
+const cm4Ecos=()=>CM4_ECO.filter(E=>dest.f['cm4_e'+E.k]).length;
+const e4En=(x,y)=>{const j=e4i(Math.floor(x/T),Math.floor(y/T));return j<0?0:E4B[j]};
+// lo que la Picapedrera oye: un golpe, y en su fase fina también caer y embestir
+function cm4Oye(x,y,fino){if(fino&&!(cm4EnJefe()&&boss.F3))return;CM4.oido={x,y,t:time}}
+function cm4Tic(x,y,v){if(!cm4Vis(x-60,y-60,120,120))return;sfx(1900+Math.random()*300,.05,'sine',.018*v,2600);CM4.ecoT.push({t:.14,v:v*.5},{t:.3,v:v*.22})}
+function cm4Martillazo(){if(!E4M)E4M=e4Temblor();E4P.push({L:E4M,i:0,r:0,v:30,amp:.62,col:1,maxD:CM4_MR});
+  const d=Math.hypot(p.x/T-CM4_MX,p.y/T-CM4_MY),v=Math.max(0,1-d/110);if(v>0){sfx(95,.28,'square',.06*v,55);sfx(1300,.06,'triangle',.03*v,900);if(d<40)shake=Math.max(shake,2*v)}
+  if(d<CM4_MR&&cm4Aqui(p)&&!e4Sordo(p.x/T,p.y/T))cm4Aviso('cm4_mart','El martillo','Cada martillazo hace temblar la roca y la enseña entera un momento. Muévete cuando suene.',5.5)}
+
+/* ---- el paso ---- */
+function cm4Paso(dt){CM4.t+=dt;const L=cm4Llamas();
+  // los ecos corren y se apagan
+  for(const P of E4P){P.r+=P.v*dt;while(P.i<P.L.length&&P.L[P.i][1]<=P.r){const[j,d]=P.L[P.i++];const a=P.amp*(1-.45*d/P.maxD);if(a>E4B[j]){E4B[j]=a;E4C[j]=P.col}}}
+  E4P=E4P.filter(P=>P.i<P.L.length);
+  for(let j=0;j<E4B.length;j++)if(E4B[j]>0){const v=E4B[j]-dt*E4DEC[E4C[j]];E4B[j]=v>0?v:0}
+  for(const e of CM4.ecoT){e.t-=dt;if(e.t<=0&&!e.ya){e.ya=1;sfx(1700+Math.random()*200,.06,'sine',.018*e.v,2300)}}CM4.ecoT=CM4.ecoT.filter(e=>!e.ya);
+  // el martillo, a su ritmo (en el combate lo lleva ella)
+  if(!cm4EnJefe()&&!cm4EnSala(p)){CM4.mt-=dt;if(CM4.mt<=0){CM4.mt=4.4;cm4Martillazo()}}
+  for(const S of CM4_PIE)S.cd=Math.max(0,(S.cd||0)-dt);
+  for(const l of L){if(l.dead||!cm4Aqui(l))continue;const cx=l.x+l.w/2,cy=l.y+l.h/2;
+    if(l===p&&l.x/T<30)cm4Aviso('cm4_intro','El Umbral Sordo','Aquí no llega la luz. Cada golpe que das suena, y el eco te enseña la roca un momento.',6);
+    // un golpe suena
+    const a=(l.atk||0)>0;if(a&&!l._4a&&(l._4pc||0)<=0){e4Ping(cx,cy,7,0,1,18);l._4pc=.25;cm4Oye(cx,cy,false);cm4Tic(cx,cy,1)}
+    l._4a=a;l._4pc=(l._4pc||0)-dt;
+    // caer de alto suena (menos); embestir, sólo para su oído fino
+    if(l.onG&&!l._4g&&(l._4vy||0)>520){e4Ping(cx,l.y+l.h-4,3,0,.7,14);cm4Oye(cx,cy,true)}
+    const dsh=(l.dash||0)>0;if(dsh&&!l._4d)cm4Oye(cx,cy,true);l._4d=dsh;
+    l._4g=l.onG;l._4vy=l.vy;
+    // las piedras que suenan
+    const hb=cm4Caja(l);if(hb)for(const S of CM4_PIE){if(S.cd>0)continue;const c={x:S.x*T+3,y:(S.y-.2)*T,w:T-6,h:1.2*T};if(!ov(hb,c))continue;
+      S.cd=.9;e4Ping((S.x+.5)*T,(S.y+.4)*T,18,2,1,22);sfx(210,.7,'sine',.055,170);sfx(630,.45,'triangle',.03,600);burst((S.x+.5)*T,(S.y+.5)*T,'#b8ffcf',10,120);
+      cm4Oye((S.x+.5)*T,(S.y+.5)*T,false);cm4Aviso('cm4_pie','Una piedra que suena','Está hueca: si la golpeas, suena muy fuerte y su eco llega lejos.',5)}
+    // las cortinas: se pasan, pero el eco no
+    const tx=Math.floor(cx/T),ty=Math.floor(cy/T);if(e4Tela(tx,ty)){if(time-CM4.telaT>.6){CM4.telaT=time;sfx(140,.18,'sine',.02,90)}
+      if(l===p)cm4Aviso('cm4_tela','Las cortinas de hollín','Se tragan el eco: lo que hay detrás no suena hasta que las pasas. Y aquí la roca no tiembla con el martillo.',6)}}
+  // los ecos que se quedaron
+  if(dest.f.cm4_tiento)for(const E of CM4_ECO){if(dest.f['cm4_e'+E.k])continue;const X=(E.x+.5)*T,Y=(E.y+.3)*T,c={x:X-20,y:Y-40,w:40,h:72};
+    for(const l of L){if(!ov(l,c))continue;dest.f['cm4_e'+E.k]=1;snd('item');burst(X,Y,'#9fd8ff',22,200);sfx(990,.5,'sine',.035,1320);
+      say('Un eco que se quedó',['(Dos pasos. Uno arrastra los pies. Una voz de hombre, muy bajito: «Agárrate a mí. Yo veo por los dos».)',
+        '(Una voz de mujer, cansada: «No me queda llama para alumbrar». Y él: «Pues no alumbres. Canta. Yo te sigo por la voz».)',
+        '(Ella canta una nana muy bajito. A la mitad se le olvida la letra y la sigue tarareando. La piedra la ha guardado entera.)'][E.k-1],6.5);
+      if(cm4Ecos()>=3)setTimeout(()=>{if(state==='play')say('Los tres ecos','Tiento querrá oírlos. Está en el Umbral Sordo.',4)},7000);break}}}
+alPaso('m_comander_4#2',function(dt){try{if(state==='play'&&!paused&&!(typeof redInv==='function'&&redInv())&&cm4Llamas().some(cm4Aqui))cm4Paso(dt)}catch(e){if(!window._cm4e){window._cm4e=1;console.error(e)}}});
+
+/* ---- el dibujo: la oscuridad y, encima, lo que enseña el eco ---- */
+let cm4Lienzo=null;
+const cm4Cam=()=>cm4Aqui(p);
+function cm4Huecos(hueco){
+  for(const l of cm4Llamas())if(cm4Aqui(l))hueco(l.x+l.w/2,l.y+l.h/2,2.5*T+Math.sin(time*7)*2,1);
+  for(const[x,y]of CM4_LANT)hueco((x+.5)*T,(y-.6)*T,3.6*T,1);
+  hueco(26.5*T,2794*T,2*T,.9);// la llama de Tiento
+  for(const S of CM4_PIE)hueco((S.x+.5)*T,(S.y+.5)*T,.9*T,.5);
+  if(typeof BAJ!=='undefined')for(const B of BAJ)if(B.id&&/^cm4/.test(B.id)&&B.abierta())hueco((B.x+.5)*T,(B.fila-.8)*T,1.4*T,.6);
+  const b=cm4EnJefe()?boss:null;if(b){const X=b.x+b.w/2;hueco(X,b.y-6,.9*T,.5);if(b.lumbre>0)hueco(X,b.y+b.h*.5,3.2*T*b.lumbre,.9*b.lumbre);
+    for(const w of b.ondas)hueco(w.x,PK.floor*T-.5*T,1.3*T,.7);for(const c of b.cinceles)hueco(c.x,c.y,1.2*T,.7)}}
+function cm4Oscuro(){
+  if(!cm4Lienzo){cm4Lienzo=document.createElement('canvas')}if(cm4Lienzo.width!==VW||cm4Lienzo.height!==VH){cm4Lienzo.width=VW;cm4Lienzo.height=VH}
+  const g=cm4Lienzo.getContext('2d');g.setTransform(1,0,0,1,0,0);g.globalCompositeOperation='source-over';g.clearRect(0,0,VW,VH);
+  g.fillStyle=`rgba(2,2,4,${.965*CM4.a})`;g.fillRect(0,0,VW,VH);g.globalCompositeOperation='destination-out';
+  cm4Huecos((x,y,r,k)=>{const X=x-cam.x,Y=y-cam.y;if(X<-r||X>VW+r||Y<-r||Y>VH+r)return;const h=g.createRadialGradient(X,Y,0,X,Y,r);h.addColorStop(0,`rgba(0,0,0,${k})`);h.addColorStop(.55,`rgba(0,0,0,${k*.75})`);h.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=h;g.fillRect(X-r,Y-r,2*r,2*r)});
+  ctx.save();ctx.setTransform(RS,0,0,RS,0,0);ctx.drawImage(cm4Lienzo,0,0,VW,VH);ctx.restore()}
+// la roca que el eco toca: sus caras al aire, en líneas; los pinchos, en rojo; las cortinas, como hebras
+function cm4DibEco(){const x0=Math.floor(cam.x/T)-1,x1=Math.ceil((cam.x+VW)/T)+1,y0=Math.floor(cam.y/T)-1,y1=Math.ceil((cam.y+VH)/T)+1;
+  const P={};const path=(c,q)=>{const k=c+'_'+q;return P[k]||(P[k]=new Path2D())};
+  for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){const j=e4i(x,y);if(j<0)continue;const v=E4B[j];if(v<.03)continue;const q=Math.min(4,Math.floor(v*5)),c=E4C[j],t=get(x,y),X=x*T,Y=y*T;
+    if(solid(t)){const pa=path(c,q);if(!solid(get(x,y-1))){pa.moveTo(X,Y+.5);pa.lineTo(X+T,Y+.5)}if(!solid(get(x,y+1))){pa.moveTo(X,Y+T-.5);pa.lineTo(X+T,Y+T-.5)}
+      if(!solid(get(x-1,y))){pa.moveTo(X+.5,Y);pa.lineTo(X+.5,Y+T)}if(!solid(get(x+1,y))){pa.moveTo(X+T-.5,Y);pa.lineTo(X+T-.5,Y+T)}}
+    else if(t===2){const pa=path('r',q);for(let i=0;i<4;i++){pa.moveTo(X+i*8,Y+T);pa.lineTo(X+i*8+4,Y+T-12);pa.lineTo(X+i*8+8,Y+T)}}
+    else if(t===3){const pa=path(c,q);pa.moveTo(X,Y+1);pa.lineTo(X+T,Y+1)}
+    else if(e4Tela(x,y)){const pa=path('t',q);for(let i=0;i<3;i++){const xx=X+6+i*10+Math.sin(time*1.4+y+i)*2;pa.moveTo(xx,Y);pa.lineTo(xx+Math.sin(time+y*.7+i)*2,Y+T)}}}
+  ctx.save();ctx.lineCap='round';
+  for(const k in P){const[c,q]=k.split('_'),a=(+q+1)/5;ctx.globalAlpha=Math.min(1,a*1.1);ctx.strokeStyle=c==='r'?'#ff5a4a':c==='t'?'#8a809c':E4COL[+c];ctx.lineWidth=c==='r'?1.6:2;ctx.stroke(P[k])}
+  // un poco de resplandor donde el eco es fuerte
+  ctx.globalCompositeOperation='lighter';ctx.globalAlpha=1;for(const k in P){const[c,q]=k.split('_');if(+q<3||c==='t')continue;ctx.globalAlpha=.18;ctx.strokeStyle=c==='r'?'#ff5a4a':E4COL[+c];ctx.lineWidth=6;ctx.stroke(P[k])}
+  ctx.restore()}
+// lo que siempre se adivina: los ojos de las criaturas, las piedras que suenan, los ecos que se quedaron cuando les pasa un eco
+function cm4DibCosas(){ctx.save();
+  for(const e of enemies){if(e.dead||!cm4Vis(e.x,e.y,e.w,e.h)||!cm4Aqui(e))continue;const X=e.x+e.w/2,Y=e.y+e.h*.35,v=e4En(X,e.y+e.h/2),s=e.dir||e.face||1;
+    if(v>.15){ctx.globalAlpha=Math.min(1,v*1.2);ctx.strokeStyle=E4COL[0];ctx.lineWidth=1.5;ctx.beginPath();ctx.ellipse(X,e.y+e.h/2,e.w/2+2,e.h/2+2,0,0,TAU);ctx.stroke()}
+    ctx.globalAlpha=.85;ctx.fillStyle='#ffcf6a';for(const d of[-3.5,3.5]){ctx.beginPath();ctx.arc(X+d+s*1.5,Y,1.7,0,TAU);ctx.fill()}}
+  for(const S of CM4_PIE){const X=(S.x+.5)*T,Y=(S.y+1)*T;if(!cm4Vis(X-30,Y-30,60,60))continue;const k=.45+.3*Math.sin(time*2+S.x)+(S.cd>0?S.cd:0);
+    ctx.globalAlpha=1;ctx.fillStyle='#1c2a24';ctx.beginPath();ctx.moveTo(X-11,Y);ctx.lineTo(X-8,Y-12);ctx.lineTo(X+2,Y-16);ctx.lineTo(X+10,Y-9);ctx.lineTo(X+11,Y);ctx.closePath();ctx.fill();
+    ctx.strokeStyle=`rgba(184,255,207,${Math.min(1,k)})`;ctx.lineWidth=1.4;ctx.stroke();ctx.beginPath();ctx.moveTo(X-5,Y-4);ctx.lineTo(X,Y-11);ctx.lineTo(X+5,Y-5);ctx.stroke();
+    ctx.globalCompositeOperation='lighter';glow(X,Y-7,16,'#7affb0',.12*k);ctx.globalCompositeOperation='source-over'}
+  if(dest.f.cm4_tiento)for(const E of CM4_ECO){if(dest.f['cm4_e'+E.k])continue;const X=(E.x+.5)*T,Y=(E.y+.3)*T;if(!cm4Vis(X-30,Y-30,60,60))continue;
+    let v=e4En(X,Y);for(const l of cm4Llamas())if(Math.hypot(l.x+l.w/2-X,l.y+l.h/2-Y)<2.6*T)v=Math.max(v,.8);if(v<.12)continue;
+    ctx.globalAlpha=Math.min(1,v*1.3);ctx.strokeStyle='#d8f0ff';ctx.lineWidth=1.4;for(let i=0;i<3;i++){const r=6+i*6+((time*14)%6);ctx.globalAlpha=Math.min(1,v*1.3)*(1-i*.28);ctx.beginPath();ctx.arc(X,Y,r,-1.1,1.1);ctx.stroke();ctx.beginPath();ctx.arc(X,Y,r,Math.PI-1.1,Math.PI+1.1);ctx.stroke()}
+    ctx.globalAlpha=Math.min(1,v*1.3);ctx.fillStyle='#eef8ff';ctx.beginPath();ctx.arc(X,Y,2.4,0,TAU);ctx.fill()}
+  ctx.restore()}
+enCapa('brillos','comander4 oscuro',()=>{const en=cm4Cam();CM4.a=en?Math.min(1,CM4.a+.04):Math.max(0,CM4.a-.08);if(CM4.a<=0)return;
+  cm4Oscuro();ctx.save();ctx.globalAlpha=CM4.a;cm4DibEco();cm4DibCosas();pkEncima();ctx.restore()},-500);
+
+capitulo({
+  id:'cm4',nivel:.95,H0:2870,
+  tallar(){
+    // El Umbral Sordo: la llegada, el farol, Tiento y dos hoyos con pinchos
+    rect(10,2786,30,10,0);cm4Mancha(25,2786,14,2,1,2782,2790);rect(40,2788,22,8,0);cm4Mancha(50,2788,10,1.6,2,2784,2791);
+    rect(44,2796,3,1,0);rect(44,2797,3,1,2);rect(52,2796,3,1,0);rect(52,2797,3,1,2);
+    // La Galería del Toc: un foso largo de pinchos con pilares, y el martillo ya se nota
+    rect(62,2792,68,12,0);cm4Mancha(96,2792,30,2.2,3,2788,2797);rect(74,2804,39,2,0);rect(74,2806,39,1,2);
+    for(const x of[78,86,94,102,110])rect(x,2803,3,3,1);
+    // El Hollín Sordo: tabiques de roca que se pasan por debajo o por encima, y cortinas de hollín
+    rect(130,2800,60,14,0);cm4Mancha(160,2800,26,2,4,2796,2804);rect(142,2800,2,9,1);rect(156,2810,2,4,1);rect(170,2800,2,9,1);
+    // el pozo y el pasillo que bajan a la Cámara
+    rect(186,2814,3,20,0);rect(168,2834,21,6,0);
+    // La Cámara del Martillo: ancha, con dos repisas para librar sus golpes
+    rect(120,2826,48,14,0);cm4Mancha(144,2826,20,2,5,2822,2830);rect(131,2835,5,1,3);rect(152,2835,5,1,3)},
+  zonas:[['El Umbral Sordo',8,2782,54,18,'cm4umb'],['La Galería del Toc',62,2788,68,22,'cm4gal'],['El Hollín Sordo',130,2796,60,20,'cm4hol'],
+    ['La Cámara del Martillo',118,2816,72,28,'cm4cam']],
+  temas:{
+    cm4umb:{pal:{skyT:'#0c0c10',skyB:'#020203',far:'#101016',mid:'#0b0b10',near:'#07070a',fog:'#3a3a48',ray:'#d8dcff',dark:'#010102',moss:'#6a6a80',rim:'#2a2a3a',acc:'#c8d0ff'},
+      musica:{root:45,sc:'phr',bpm:60,ch:[[0,2,4],[1,3,5],[0,3,5],[6,8,10]],mel:'pluck',den:.06,bass:'drone',pad:.12},base:'pozo',fam:'piedra'},
+    cm4gal:{pal:{skyT:'#100e0c',skyB:'#030202',far:'#16120e',mid:'#0f0c0a',near:'#090706',fog:'#4a4034',ray:'#ffe8c8',dark:'#010101',moss:'#8a7a60',rim:'#3a3024',acc:'#ffd8a0'},
+      musica:{root:48,sc:'hm',bpm:96,ch:[[0,2,4],[4,6,8],[5,7,9],[4,6,8]],mel:'box',den:.14,bass:'pulse',pad:.08},base:'pozo',fam:'piedra'},
+    cm4hol:{pal:{skyT:'#0a0a0a',skyB:'#010101',far:'#0e0e0e',mid:'#0a0a0a',near:'#060606',fog:'#303034',ray:'#e0e0e8',dark:'#000000',moss:'#5a5a62',rim:'#222226',acc:'#c0c0d0'},
+      musica:{root:43,sc:'loc',bpm:70,ch:[[0,2,4],[1,3,5],[4,6,8],[3,5,7]],mel:'flute',den:.08,bass:'drone',pad:.14},base:'pozo',fam:'piedra'},
+    cm4cam:{pal:{skyT:'#120c0a',skyB:'#030201',far:'#1a120e',mid:'#120c0a',near:'#0a0706',fog:'#54402e',ray:'#ffd8a8',dark:'#010100',moss:'#9a7a58',rim:'#4a3220',acc:'#ffc890'},
+      musica:{root:41,sc:'aeo',bpm:120,ch:[[0,2,4],[5,7,9],[3,5,7],[4,6,8]],mel:'saw',den:.2,bass:'ost',pad:.07,choir:.1},base:'bronce',fam:'piedra'}},
+  // ni escondites en los fosos de pinchos
+  puertas:[[45,2797],[53,2797],...[75,83,91,99,107].map(x=>[x,2806])].map(([x,y])=>({r:[x,y,0,0],abierta:()=>true})),
+  lant:CM4_LANT,
+  tabs:[[36,2795,'Rayado en la roca, muy hondo, para leerlo con los dedos: «Aquí abajo nadie ve. Aquí abajo todos oyen».'],
+    [124,2803,'Picado a cincel: «Cuenta los martillazos. Entre uno y otro, quieto; con el golpe, anda».'],
+    [140,2813,'Arañado en el hollín: «Detrás de las cortinas no suena nada. Golpea tú, que tu golpe no miente».']],
+  carteles:[['La Galería del Toc →',60,2795],['El Hollín Sordo →',127,2803],['La Cámara del Martillo ↓',181,2813]],
+  enem:[['c',34,2795],['f',106,2797],['c',124,2803],['f',139,2806],['j',176,2813]],
+  vecino:{id:'tiento',name:'Tiento, el que toca la roca',tx:26,ty:2795,voz:{g:'m',e:'mayor'},
+    spec:{e:'cera',cera:'#d8ccb8',ropa:'#4a4a58',ropa2:'#26262e',acc:'',ojo:'#dcdcdc',esc:.95},
+    bark:['(Toca la pared con el bastón.) Toc: roca. Toc: roca. Toc… aquí no hay nada.','No enciendas nada. Aquí la luz no llega lejos: se la come el hollín.','¿Oyes el martillo? Cada vez que suena, la piedra se enseña entera un momento.'],
+    lineas(){
+      if(dest.f.cm4_fin)return['La Picapedrera ya no pica tan fuerte. Ahora casi no se ve nada… pero se oye mejor.',
+        'Dice que les abrió un pozo, abajo de su cámara, hacia donde huele a hilo quemado. Yo ese olor lo conozco: es de quien cose llamas.',
+        'Para subir, la escala de su cámara llega hasta aquí. Y la grieta de detrás de mí te sube al Espejo.'];
+      if(beaten.picapedrera){dest.f.cm4_fin=1;return['(Deja de tocar la roca.) … No suena el martillo. Por primera vez en cuarenta años, no suena.',
+        '¿La has callado tú? ¿A la Picapedrera? Ella no es mala, ¿sabes? Pica para abrir una ventana. Le han dicho que arriba hay una cosa que se llama día.',
+        '(Te toca la llama con la punta del bastón, con mucho cuidado.) Chisporroteas de dos maneras. Agudo y grave. Así chisporroteaban ellos.',
+        'Yo los oí pasar. Ella cantaba y él la seguía por la voz. Yo les dije: «Por el martillo». Por eso fueron hasta ella.',
+        'Si ella les abrió camino, fue hacia abajo. Hacia donde huele a hilo quemado.']}
+      if(dest.f.cm4_tiento)return['Golpea y escucha. El eco te dice dónde hay roca, dónde hay hueco y dónde hay pinchos.',
+        'Cuando suena el martillo, la piedra tiembla y se ve entera un momento. Anda con el golpe; entre uno y otro, quieto.',
+        'Las piedras huecas suenan muy fuerte. En el Hollín no tiembla nada y las cortinas se tragan el eco: ahí sólo te sirven tus golpes.',
+        'Al fondo, en la Cámara, está la Picapedrera. No ve, pero oye. Cada golpe tuyo le dice dónde estás.'];
+      dest.f.cm4_tiento=1;return['(Un viejo de cera, con los ojos blancos, toca la roca con un bastón.) Toc. Toc. … Toc. ¿Quién anda ahí? Tienes una mecha que chisporrotea mucho.',
+        'No te molestes en mirar: aquí abajo no se ve. La roca es hollín y se come la luz. Aquí se anda con el oído.',
+        'Da un golpe. Al aire, a la pared, a lo que sea. ¿Lo oyes volver? Eso es el eco: te dice dónde hay roca. Si no vuelve nada, hay hueco.',
+        'Y escucha el martillo. Muy hondo alguien pica la roca, día y noche. Cada martillazo hace temblar la piedra y se ve entera un momento. Aquí arriba no llega; más abajo, sí.',
+        'Otra cosa: lo que se dice aquí abajo se queda en la piedra. Hay tres ecos que se quedaron, de gente que pasó. Brillan cuando les pasa un eco por encima.',
+        'Uno está aquí cerca, antes de la Galería. Otro, flotando encima del foso de los pinchos. El último, al final del Hollín. ¿Me los traes? Yo ya no bajo.']}},
+  mision:MB('cm4_ec','tiento',{t:'Los ecos que se quedaron',cond:()=>cm4Es()&&!!dest.f.cm4_tiento,
+    res:'Tiento dice que lo que se dice en la cueva se queda en la piedra. Hay tres ecos de gente que pasó, que brillan cuando les pasa otro eco por encima.',
+    of:['Uno está en el Umbral, antes de la Galería.','Otro flota encima del foso de los pinchos. El último, al final del Hollín Sordo.'],
+    pasos:[{txt:'Encuentra los tres ecos que se quedaron',ok:()=>cm4Ecos()>=3},
+      {txt:'Vuelve con Tiento, al Umbral Sordo',ok:()=>zone==='El Umbral Sordo'}],
+    cie:['(Escucha los tres con la cabeza ladeada.) «Agárrate a mí». «Canta, que yo te sigo». Y una nana sin letra.',
+      'Esa nana la cantaban arriba, en los canales. Hace mucho. Me la sé.','¿Qué hacemos con los ecos?'],
+    q:'Tiento tiene los tres ecos. ¿Qué le dices?',
+    fin:[['Que los deje en la piedra, que es su sitio','roca',{cera:2},130],
+      ['Que se los guarde para oírlos cuando quiera','guarda',{faro:2},130],
+      ['Que te cante la nana entera','nana',{ceniza:2},130,1]]}),
+  etapa:{n:'Comandersiño · Capítulo IV',t:'Donde Suena el Martillo',ep:'«A oscuras, lo que suena es lo que hay.»',au:'Tiento',
+    r:'Debajo del Espejo Hondo no llega la luz: la roca es hollín. Cada golpe suena y su eco enseña la roca un momento; muy hondo, un martillo hace temblar la piedra a su ritmo. Allí pica la Picapedrera, que no ve, pero lo oye todo.'},
+  abierto:()=>cm4Es()&&!!dest.f.cm3_fin,
+  hecho:()=>!!dest.f.cm4_fin,
+  objetivo:()=>cm4Obj(),
+  entra:1});
+function cm4Obj(){
+  if(!dest.f.cm3_fin)return null;
+  if(!dest.f.cm4_baja)return['En el Espejo Hondo, baja por la grieta de la isla del fondo',229,2765];
+  if(!dest.f.cm4_tiento)return['Habla con el viejo del bastón',26,2795];
+  if(!beaten.picapedrera)return['Sigue el martillo hasta la Cámara del Martillo',140,2839];
+  if(!dest.f.cm4_fin)return['Vuelve con Tiento, al Umbral Sordo',26,2795];
+  return null}
+{const H=HILOS.comander;if(H){const o0=H.objetivo;H.id='comander4';H.etapas=[...(H.etapas||[]),'cap_cm4'];H.vecinos=[...(H.vecinos||[]),'tiento'];
+  H.hecho=()=>!!dest.f.cm4_fin;H.objetivo=function(){const r=o0?o0.apply(this,arguments):null;return r||cm4Obj()}}}
+if(typeof VECP!=='undefined')VECP.tiento={cuerpo:'abrigo',camisa:'#8a8a96',tocado:'capucha',tc:'#3a3a46',tc2:'#5a5a68',pelo:'#e0e0e0',marca:['arrugas'],cejas:'alta',boca:'sonrisa',
+  acc:'baston',extra:'',edad:'mayor',ojosT:'medio',gesto:'apoyarse',react:'asiente',habla:'quieto'};
+bajada({id:'cm4',x:229,fila:2766,a:[14,2796],abierta:()=>cm4Es()&&!!dest.f.cm3_fin,texto:'bajar por la grieta, hacia el martillo',dib:BAJ_DIB.grieta,son:'door',
+  llegar(){dest.f.cm4_baja=1;CM4.mt=1.5},aviso:['El Umbral Sordo','Aquí abajo nadie ve. Aquí abajo todos oyen']});
+bajada({id:'cm4s',x:11,fila:2796,a:[227,2766],abierta:()=>cm4Es()&&!!dest.f.cm4_baja,texto:'subir al Espejo Hondo',dib:BAJ_DIB.escala});
+bajada({id:'cm4v',x:164,fila:2840,a:[16,2796],abierta:()=>cm4Es()&&!!beaten.picapedrera,texto:'subir por la escala al Umbral',dib:BAJ_DIB.escala,son:'door',
+  aviso:['El Umbral Sordo','Tiento querrá saberlo']});
+
+/* ---------- la Picapedrera de la Cámara del Martillo: jefa del capítulo IV de Comandersiño ----------
+   Una vela vieja y ancha como una puerta, de cera gris llena de polvo de piedra, con una venda en los ojos y una
+   trompetilla de latón atada a la cabeza. Lleva un mazo en una mano y un cincel en la otra. Es ciega de nacimiento:
+   pica la pared del oeste para abrir «una ventana al día». Mecánicas propias (nadie más las usa):
+   · no se la ve: en la oscuridad sólo se adivina la puntita de su llama. Se la ve cuando un eco le pasa por encima,
+     cuando suelta chispas y cuando la alumbra su propio martillazo.
+   · el oído: cada golpe tuyo suena, y ella lo oye. Gira la trompetilla (que brilla), se agacha y salta adonde sonó.
+     Al caer, el mazo se clava en el suelo: suelta una onda por el suelo hacia cada lado (se salta, o se libra en las
+     repisas) y se queda clavada un rato, lleno de chispas: ahí se le pega. Ver te cuesta que te oiga.
+   · el martillazo: a su ritmo pica la pared o el suelo. Enseña la cámara entera y suelta piedras del techo encima de ti
+     (antes cae un hilo de polvo que se ve).
+   · el cincel: si llevas un rato sin hacer ruido, tira el cincel, silbando, adonde te oyó la última vez.
+   · el silencio (segunda mitad): deja de picar unos segundos y te busca a oscuras, deprisa. Sólo la ves si golpeas…
+     y si golpeas, te oye.
+   Animaciones propias: la trompetilla que se gira hacia el ruido, la venda que se mueve al resoplar, el mazo que sube y
+   baja, las chispas del mazo clavado, el polvo que cae antes de cada piedra. */
+const PK={x0:120,x1:167,floor:2840,ceil:2826};
+const pkCl=x=>Math.max((PK.x0+1.2)*T,Math.min((PK.x1-.2)*T,x));
+capJefe('picapedrera',{
+  nombre:'la Picapedrera',alcance:30*T,voz:{g:'f',e:'mayor'},
+  arena:{gx:168,gy:2834,gh:6,x0:120,x1:168,y0:2826,y1:2841,name:'La Picapedrera de la Cámara del Martillo'},
+  intro:['(Toc. Toc. Toc. El martillo se para en seco. En la oscuridad, algo enorme se gira despacio.)',
+    '(Una vela vieja, ancha como una puerta, con una venda en los ojos y una trompetilla de latón atada a la cabeza. Un mazo en una mano, un cincel en la otra.)',
+    '¿Quién anda ahí? No te veo. No veo a nadie. Pero te oigo. Te oigo la mecha.',
+    'Aquí abajo, el que hace ruido es el que está. Y lo que está, se pica.'],
+  corto:['(La trompetilla se gira hacia ti.) Te oigo.','¿Otra vez esa mecha que chisporrotea? Ven, que te oiga.'],
+  crear(A){return{x:123*T,y:PK.floor*T-3.4*T,w:2.2*T,h:3.4*T,max:19,st:'nada',k:0,cd:1.6,mt:1.4,face:1,ultX:null,oT:time,
+      ondas:[],rocas:[],cinceles:[],salto:null,lumbre:0,oreja:0,sil:0,silCd:8,mazo:0,ventanas:1}},
+  ia(b,dt){const dif=cm4Df(),L=cm4Llamas().filter(cm4Aqui),f2=b.hp<=b.max/2,F=b.F3?1:0,fl=PK.floor*T,cx=b.x+b.w/2;
+    if(!b.guia){b.guia=1;if(typeof gtip==='function'&&typeof guideOn==='function'&&guideOn())gtip('boss_picapedrera','No te ve: te oye. Cada golpe tuyo te enseña la cámara, pero le dice dónde estás. Cuando salte, sal de debajo y salta su onda; con el mazo clavado, pégale.')}
+    if(f2&&!b.f2){b.f2=1;say('La Picapedrera','(Se aprieta la trompetilla.) Shhh. Ahora callo yo. A ver quién oye a quién.',2.4)}
+    b.lumbre=Math.max(0,b.lumbre-dt*1.2);b.oreja=Math.max(0,b.oreja-dt*2);b.mazo=Math.max(0,b.mazo-dt*3);b.silCd-=dt;
+    // lo que oye: el último ruido, si es de su cámara
+    const o=CM4.oido;let oye=null;if(o&&o.t>b.oT&&o.x>PK.x0*T&&o.x<(PK.x1+1)*T){b.oT=o.t;b.ultX=o.x;oye=o;b.callado=0}else b.callado=(b.callado||0)+dt;
+    // tocarla quema (salvo con el mazo clavado, que no se mueve)
+    if(b.st==='nada'||b.st==='martillo'||b.st==='cincel')for(const l of L)if(ov(l,b)&&(l._4c||0)<time){l._4c=time+.9;cm4Danar(l,cx,'la Picapedrera')}
+    if(b.sil>0){b.sil-=dt;if(b.sil<=0)say('La Picapedrera','(Vuelve a picar.) Toc. ¿Dónde te has metido?',1.6)}else if(b.st==='nada')b.mt-=dt;
+    const vel=[1.5,1.8,2.1][dif]*T*(b.sil>0?1.7:1);
+    if(b.st==='nada'){b.y=fl-b.h;
+      if(b.ultX!=null){const d=b.ultX-cx;if(Math.abs(d)>.5*T){b.face=Math.sign(d);b.x+=b.face*Math.min(Math.abs(d),vel*dt);b.x=pkCl(b.x+b.w/2)-b.w/2;b.paso=(b.paso||0)+dt;
+          if(b.paso>.42){b.paso=0;sfx(70,.12,'sine',.03*(b.sil>0?1.4:1),50)}}}
+      b.cd-=dt;
+      if(oye&&b.cd<=0){b.st='oye';b.k=0;b.tx=Math.max(cx-9*T,Math.min(cx+9*T,oye.x));b.oreja=1;sfx(420,.35,'sawtooth',.03,260)}
+      else if(b.mt<=0&&b.sil<=0){b.st='martillo';b.k=0}
+      else if(f2&&b.silCd<=0&&b.sil<=0&&b.cd<=0){b.sil=[4,5,5.5][dif];b.silCd=15;b.cd=.6;say('La Picapedrera','(Deja de picar.) …',1.2)}
+      else if(b.callado>[5.6,4.4,3.4][dif]&&b.ultX!=null&&b.cd<=0){b.st='cincel';b.k=0;b.callado=0;sfx(2400,.3,'sawtooth',.018,3400);sfx(700,.22,'triangle',.02,1100)}}
+    else if(b.st==='oye'){b.k+=dt;b.oreja=1;b.face=Math.sign(b.tx-cx)||b.face;
+      // agachada, escuchando: la trompetilla brilla
+      if(b.k>=[.62,.56,.5][dif]*(F?.85:1)){b.st='salta';b.k=0;b.salto={x0:b.x,tx:pkCl(b.tx)-b.w/2,ft:.62};sfx(160,.3,'sine',.04,320)}}
+    else if(b.st==='salta'){b.k+=dt;const S=b.salto,u=Math.min(1,b.k/S.ft);b.x=S.x0+(S.tx-S.x0)*u;b.y=fl-b.h-Math.sin(Math.PI*u)*4.2*T;
+      if(u>.55)for(const l of L)if(ov(l,b)&&(l._4c||0)<time){l._4c=time+.9;cm4Danar(l,b.x+b.w/2,'la Picapedrera')}
+      if(u>=1){b.y=fl-b.h;const X=b.x+b.w/2+b.face*.9*T;
+        for(const d of[-1,1])b.ondas.push({x:X,d,v:[7,8.5,9.5][dif]*T,hit:new Set()});
+        e4Ping(X,fl-1.5*T,30,3,1,26);shake=Math.max(shake,7);sfx(70,.45,'square',.07,40);snd('boom');burst(X,fl,'#ffd08a',26,300);
+        b.st='clavada';b.k=0;b.lumbre=1;b.mazo=0}}
+    else if(b.st==='clavada'){b.k+=dt;b.lumbre=Math.max(b.lumbre,.85);if(Math.random()<.35)burst(b.x+b.w/2+b.face*.9*T,fl-4,'#ffcf7a',2,120);
+      if(b.k>=[1.7,1.45,1.2][dif]*(F?.85:1)){b.st='arranca';b.k=0;sfx(300,.2,'triangle',.03,180);sfx(120,.4,'sawtooth',.025,70)}}
+    // arranca el mazo del suelo: tira, gruñe y salta la piedra; ni anda ni quema
+    else if(b.st==='arranca'){b.k+=dt;b.lumbre=Math.max(b.lumbre,.7*(1-b.k/.5));if(Math.random()<.5)burst(b.x+b.w/2+b.face*.9*T,PK.floor*T-4,'#c8b8a0',2,160);
+      if(b.k>=[.55,.5,.42][dif]){b.st='nada';b.cd=[1.1,1,.9][dif];burst(b.x+b.w/2+b.face*.9*T,PK.floor*T-6,'#8a8278',10,220);sfx(200,.15,'square',.03,120)}}
+    else if(b.st==='martillo'){b.k+=dt;b.mazo=Math.min(1,b.k/.55);b.lumbre=Math.max(b.lumbre,.35);
+      if(b.k>=.55){const pared=cx<(PK.x0+6)*T,X=pared?PK.x0*T:cx+b.face*1.2*T,Y=pared?fl-2*T:fl-.5*T;
+        e4Ping(X+(pared?T:0),Y,60,1,.85,30);sfx(95,.3,'square',.07,55);sfx(1300,.06,'triangle',.035,900);shake=Math.max(shake,4);burst(X,Y,'#ffc27a',18,220);b.lumbre=1;
+        const n=[3,4,4][dif]+F;for(let i=0;i<n;i++){const l0=L[i%Math.max(1,L.length)]||p,off=[0,2.6,-2.6,5,-5][i]*T+(i?(Math.random()-.5)*20:0);
+          b.rocas.push({x:Math.max((PK.x0+1)*T,Math.min(PK.x1*T,l0.x+l0.w/2+off)),y:PK.ceil*T+4,vy:0,t:-[1,.9,.8][dif]-i*.12})}
+        b.mt=[3.4,3.1,2.8][dif];b.st='nada';b.cd=Math.max(b.cd,.5)}}
+    else if(b.st==='cincel'){b.k+=dt;b.lumbre=Math.max(b.lumbre,.75);b.face=Math.sign(b.ultX-cx)||b.face;
+      if(b.k>=[.6,.55,.5][dif]){const yy=fl-.9*T;b.cinceles.push({x:cx+b.face*T,y:yy,d:b.face,v:[7,8.5,10][dif]*T,hit:new Set()});sfx(1500,.5,'sine',.025,700);b.st='nada';b.cd=.8}}
+    // la onda del mazo, por el suelo
+    for(const w of b.ondas){w.x+=w.d*w.v*dt;if(w.x<PK.x0*T||w.x>(PK.x1+1)*T){w.fin=1;continue}const R={x:w.x-.4*T,y:fl-.9*T,w:.8*T,h:.9*T};
+      for(const l of L)if(ov(l,R)&&!w.hit.has(l)){w.hit.add(l);cm4Danar(l,w.x-w.d*T,'la onda del mazo')}}
+    b.ondas=b.ondas.filter(w=>!w.fin);
+    // las piedras del techo: primero el polvo, luego la piedra
+    for(const r of b.rocas){r.t+=dt;if(r.t<0)continue;r.vy+=1900*dt;r.y+=r.vy*dt;const R={x:r.x-11,y:r.y-11,w:22,h:22};
+      for(const l of L)if(ov(l,R)){cm4Danar(l,r.x,'una piedra del techo');r.fin=1;break}
+      if(!r.fin&&r.y>=fl-8){r.fin=1;burst(r.x,fl-4,'#8a8278',12,180);sfx(130,.15,'square',.035,80);e4Ping(r.x,fl-T,4,3,.7,16)}}
+    b.rocas=b.rocas.filter(r=>!r.fin);
+    // el cincel, silbando
+    for(const c of b.cinceles){c.x+=c.d*c.v*dt;if(c.x<PK.x0*T||c.x>(PK.x1+1)*T){c.fin=1;sfx(900,.08,'square',.03,500);continue}
+      const R={x:c.x-12,y:c.y-5,w:24,h:10};for(const l of L)if(ov(l,R)&&!c.hit.has(l)){c.hit.add(l);cm4Danar(l,c.x,'el cincel de la Picapedrera')}}
+    b.cinceles=b.cinceles.filter(c=>!c.fin)},
+  muere(b,dt){b.st='muere';b.ondas=[];b.rocas=[];b.cinceles=[];b.lumbre=1;b.y=PK.floor*T-b.h},
+  limpiar(b){CM4.oido=null},
+  fin(b){if(typeof ambarSoltar==='function')ambarSoltar(b.x+b.w/2,b.y,56);CM4.mt=6;
+    startTalk('La Picapedrera',['(Deja caer el mazo. Se quita la trompetilla y se la vuelve a poner, como quien se frota los ojos.) … Ya no suena nada. ¿Me has callado el martillo?',
+      'Llevo picando desde que tengo memoria. Pico para abrir una ventana. Dicen que arriba hay una cosa que se llama día. Yo no lo he visto nunca: aquí abajo todos nacemos ciegos.',
+      '(Te acerca la trompetilla a la llama.) Chisporroteas de dos maneras. Una aguda y otra grave. Así chisporroteaban ellos.',
+      'Una pareja. Ella cantaba para que él la siguiera; casi no le quedaba llama. Me pidieron que les abriera camino hacia abajo, y les abrí un pozo con el mazo. Tardé tres días.',
+      'Bajaron hacia donde huele a hilo quemado. Dicen que allí vive una que cose las llamas rotas.',
+      '(Pesa el mazo en la mano y da con todo el cuerpo en el suelo.) Toma, esto te lo regalo: así se baja más deprisa. Por donde la piedra está floja, se baja del todo.'],
+      ()=>{flash=.5;const nuevo=!has.dive;has.dive=true;
+        say('Comandersiño · Capítulo IV',nuevo?`Pisotón de la Cantera: en el aire, ${kn('d')} + ${kn('s')}. Caes de golpe y rompes la piedra floja. Tiento querrá saberlo`:'La cámara queda en silencio. Tiento querrá saberlo',6);saveGame()})},
+  dibujar(b){pkDibujar(b,false)},
+  encima(b){}
+});
+if(typeof F3C!=='undefined'){
+  F3_DICE.picapedrera=['«Oído fino»','También te oye caer y embestir, salta antes y el mazo se le queda clavado menos rato'];
+  F3C.picapedrera={
+    entra(b){b.F3=1;snd('toll',22);shake=Math.max(shake,6);b.lumbre=1;say('La Picapedrera','¡Ahora oigo hasta cómo respiras!',2.2)},
+    paso(b,dt){},
+    limpiar(b){b.F3=0},
+    dibujar(b){}}}
+// la vela: ancha, gris de polvo, venda, trompetilla, mazo y cincel. Con vis<1 sólo se ve lo que alumbra algo
+function pkCuerpo(b,X,Y,t){const H=b.h,W=b.w/2,mu=b.st==='muere',ag=b.st==='oye'?.12:0;ctx.save();ctx.translate(X,Y);ctx.scale(b.face||1,1);
+  if(b.fl>0)ctx.filter='brightness(1.8)';
+  ctx.scale(1+ag*.6,1-ag);
+  const g=ctx.createLinearGradient(-W,0,W,0);g.addColorStop(0,'#5a5650');g.addColorStop(.5,'#8a857c');g.addColorStop(1,'#4a4640');ctx.fillStyle=g;
+  ctx.beginPath();ctx.moveTo(-W,0);ctx.lineTo(-W*.92,-H*.9);ctx.quadraticCurveTo(0,-H-8,W*.92,-H*.9);ctx.lineTo(W,0);ctx.closePath();ctx.fill();ctx.strokeStyle='#2a2622';ctx.lineWidth=1.6;ctx.stroke();
+  // polvo de piedra y goterones
+  ctx.fillStyle='rgba(200,190,170,.35)';for(let i=0;i<9;i++){ctx.beginPath();ctx.arc(-W*.7+((i*37)%100)/100*W*1.4,-H*(.15+((i*53)%70)/100),2+i%3,0,TAU);ctx.fill()}
+  ctx.strokeStyle='#6a655c';ctx.lineWidth=3;for(const s of[-.5,.1,.6]){ctx.beginPath();ctx.moveTo(s*W,-H*.9);ctx.lineTo(s*W+2,-H*(.7-Math.abs(s)*.2));ctx.stroke()}
+  // el delantal de cuero
+  ctx.fillStyle='#3a2a1e';ctx.beginPath();ctx.moveTo(-W*.6,-H*.62);ctx.lineTo(W*.6,-H*.62);ctx.lineTo(W*.7,-H*.05);ctx.lineTo(-W*.7,-H*.05);ctx.closePath();ctx.fill();
+  ctx.strokeStyle='#1a120c';ctx.lineWidth=1;ctx.stroke();
+  // la venda
+  const fy=-H*.8,rs=Math.sin(t*2.4)*1.5;ctx.fillStyle='#c8b8a0';ctx.fillRect(-W*.95,fy-5,W*1.9,10);ctx.strokeStyle='#7a6a54';ctx.strokeRect(-W*.95,fy-5,W*1.9,10);
+  ctx.beginPath();ctx.moveTo(-W*.95,fy);ctx.quadraticCurveTo(-W*1.3,fy+6+rs,-W*1.2,fy+16+rs);ctx.lineTo(-W*1.05,fy+15+rs);ctx.quadraticCurveTo(-W*1.15,fy+6,-W*.95,fy+4);ctx.fill();
+  // la boca
+  ctx.strokeStyle='#2a2622';ctx.lineWidth=1.5;ctx.beginPath();if(b.st==='oye')ctx.arc(0,fy+16,3,0,TAU);else ctx.arc(0,fy+13,4,.3,Math.PI-.3);ctx.stroke();
+  // la trompetilla de latón: se gira hacia el ruido y brilla al escuchar
+  const tr=b.oreja;ctx.save();ctx.translate(W*.55,fy-8);ctx.rotate(-.5-tr*.5);ctx.fillStyle='#b8902a';ctx.beginPath();ctx.moveTo(0,-2);ctx.lineTo(18,-6);ctx.lineTo(24,-12);ctx.lineTo(26,6);ctx.lineTo(18,3);ctx.lineTo(0,3);ctx.closePath();ctx.fill();
+  ctx.strokeStyle='#5a4210';ctx.lineWidth=1;ctx.stroke();if(tr>0){ctx.globalCompositeOperation='lighter';glow(24,-3,22,'#ffd060',.45*tr);ctx.globalCompositeOperation='source-over'}ctx.restore();
+  // el mazo (sube al picar, clavado delante tras el salto) y el cincel en la otra mano
+  ctx.save();const cl=b.st==='clavada'||b.st==='salta'&&b.k>.5,ang=b.st==='arranca'?1.25-1.1*Math.min(1,b.k/.5)+Math.sin(time*60)*.04:cl?1.25:b.st==='martillo'?-1.6*b.mazo+.3:mu?1.4:.35;ctx.translate(W*.7,-H*.5);ctx.rotate(ang);
+  ctx.fillStyle='#5a3a22';ctx.fillRect(-3,0,6,1.6*T);ctx.fillStyle='#3a3a3e';ctx.fillRect(-14,1.5*T,28,18);ctx.strokeStyle='#1a1a1e';ctx.strokeRect(-14,1.5*T,28,18);
+  ctx.fillStyle='rgba(255,255,255,.18)';ctx.fillRect(-12,1.5*T+2,24,3);ctx.restore();
+  ctx.save();ctx.translate(-W*.75,-H*.45);ctx.rotate(b.st==='cincel'?-1.9+b.k*2:.5);ctx.fillStyle='#7a7a82';ctx.fillRect(-2,-.9*T,4,.9*T);ctx.fillStyle='#4a3020';ctx.fillRect(-3,-.2*T,6,10);ctx.restore();
+  // la llama: chiquita y azulada; no la necesita
+  const sw=Math.sin(t*3)*2;ctx.fillStyle=mu?'#fff0c8':'#a8c0ff';ctx.beginPath();ctx.moveTo(-3,-H-4);ctx.quadraticCurveTo(-4+sw,-H-11,sw,-H-17);ctx.quadraticCurveTo(4+sw,-H-11,3,-H-4);ctx.closePath();ctx.fill();
+  ctx.restore()}
+function pkVis(b){if(b.dormido)return Math.max(.0,e4En(b.x+b.w/2,b.y+b.h*.5)*1.1);let v=Math.max(e4En(b.x+b.w/2,b.y+b.h*.3),e4En(b.x+b.w/2,b.y+b.h*.8));return Math.min(1,Math.max(v*1.15,b.lumbre))}
+function pkDibujar(b,encima){const t=time,X=b.x+b.w/2,Y=b.y+b.h;
+  if(!encima){pkCuerpo(b,X,Y,t);return}
+  // por encima de la oscuridad: lo que se ve de ella
+  const v=pkVis(b);ctx.save();if(v>.02){ctx.globalAlpha=v;pkCuerpo(b,X,Y,t)}
+  // la puntita de su llama, siempre
+  ctx.globalAlpha=1;ctx.globalCompositeOperation='lighter';glow(X,b.y-12,14,'#8aa8ff',.35);ctx.globalCompositeOperation='source-over';
+  ctx.fillStyle='#b8ccff';ctx.beginPath();ctx.arc(X,b.y-10,2.2,0,TAU);ctx.fill();
+  if(b.oreja>0){ctx.globalCompositeOperation='lighter';glow(X+(b.face||1)*b.w*.45,b.y+b.h*.12,26,'#ffd060',.5*b.oreja);ctx.globalCompositeOperation='source-over'}
+  ctx.restore()}
+// lo de la pelea que siempre se ve: las ondas del mazo (chispas), el polvo y las piedras, el cincel
+function pkCosas(b){const fl=PK.floor*T;ctx.save();
+  if((b.st==='oye'||b.st==='salta')&&b.tx!=null){const X=b.st==='salta'&&b.salto?b.salto.tx+b.w/2:pkCl(b.tx),k=b.st==='oye'?Math.min(1,b.k/.3):1,r=b.w*.6*(1+.15*Math.sin(time*18));
+    ctx.globalCompositeOperation='lighter';glow(X,fl-6,1.4*T,'#ffb060',.28*k);ctx.globalCompositeOperation='source-over';
+    ctx.globalAlpha=.85*k;ctx.strokeStyle='#ffd08a';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(X,fl-2,r,5,0,0,TAU);ctx.stroke();
+    ctx.globalAlpha=.5*k;ctx.beginPath();ctx.ellipse(X,fl-2,r*.55,3,0,0,TAU);ctx.stroke();
+    ctx.fillStyle='#e8d8b8';for(let i=0;i<7;i++){const a=i/7*TAU+time*2,rr=r*(.4+.5*((time*3+i*.37)%1));ctx.globalAlpha=.6*k*(1-((time*3+i*.37)%1));ctx.fillRect(X+Math.cos(a)*rr-1,fl-4-((time*40+i*9)%14),2,2)}
+    ctx.globalAlpha=1}
+  for(const w of b.ondas){ctx.globalCompositeOperation='lighter';glow(w.x,fl-12,26,'#ffb050',.45);ctx.globalCompositeOperation='source-over';
+    ctx.fillStyle='#ffe0a0';ctx.beginPath();ctx.moveTo(w.x-w.d*1.4*T,fl);ctx.quadraticCurveTo(w.x-w.d*.3*T,fl-.9*T,w.x+w.d*.2*T,fl-.55*T);ctx.quadraticCurveTo(w.x+w.d*.4*T,fl-.2*T,w.x+w.d*.6*T,fl);ctx.closePath();ctx.fill()}
+  for(const r of b.rocas){if(r.t<0){const k=1+r.t/1;ctx.fillStyle=`rgba(220,205,180,${.35+.5*Math.max(0,k)})`;for(let i=0;i<6;i++){const yy=PK.ceil*T+6+((time*160+i*31)%Math.max(20,(fl-PK.ceil*T)*.9));ctx.fillRect(r.x-1+Math.sin(i*2.3)*3,yy,2,4)}
+      ctx.globalCompositeOperation='lighter';glow(r.x,fl-4,18,'#ffd8a0',.18+.2*Math.max(0,k));ctx.globalCompositeOperation='source-over';continue}
+    ctx.fillStyle='#8a8278';ctx.beginPath();ctx.moveTo(r.x-10,r.y-4);ctx.lineTo(r.x-3,r.y-11);ctx.lineTo(r.x+9,r.y-7);ctx.lineTo(r.x+10,r.y+6);ctx.lineTo(r.x-6,r.y+9);ctx.closePath();ctx.fill();
+    ctx.strokeStyle='#e8dcc8';ctx.lineWidth=1.2;ctx.stroke()}
+  for(const c of b.cinceles){ctx.globalCompositeOperation='lighter';glow(c.x,c.y,18,'#d0e0ff',.4);ctx.globalCompositeOperation='source-over';ctx.save();ctx.translate(c.x,c.y);ctx.scale(c.d,1);
+    ctx.fillStyle='#c8c8d0';ctx.fillRect(-12,-2,18,4);ctx.beginPath();ctx.moveTo(6,-3);ctx.lineTo(13,0);ctx.lineTo(6,3);ctx.fill();ctx.fillStyle='#4a3020';ctx.fillRect(-16,-3,6,6);ctx.restore();
+    ctx.strokeStyle='rgba(210,225,255,.4)';ctx.beginPath();ctx.moveTo(c.x-c.d*14,c.y);ctx.lineTo(c.x-c.d*46,c.y);ctx.stroke()}
+  ctx.restore()}
+function pkEncima(){try{let b=cm4EnJefe()?boss:null;
+    if(!b&&!beaten.picapedrera&&typeof moldeJefe==='function'&&cm4Aqui(p)&&p.y/T>2814){const m=moldeJefe('picapedrera');if(m)b=m}
+    if(!b||!cm4Vis(b.x-60,b.y-60,b.w+120,b.h+120))return;pkDibujar(b,true);if(!b.dormido)pkCosas(b)}catch(e){motorFallo(e)}}
+alaCamara('m_comander_4#3',function(){if(!cm4EnJefe())return;
+  cam.x=Math.max(PK.x0*T,Math.min((PK.x1+2)*T-VW,p.x+p.w/2-VW/2));cam.y=(PK.floor+3.1)*T-VH});// el suelo, por encima del nombre y la barra de la jefa
 /* ---------- El Rellano de las Tres: el primer cruce de las tres historias ----------
    Un ensanche del pozo que baja de La Rejilla a la Hullera (cap. XI, x 166–167), justo en la roca que separa la sala del
    Sin Destino (Pavesa) del Semillero (Tea). La misma escena se ve desde las tres historias, cada una a su manera:

@@ -158,7 +158,7 @@ footer{color:#5d6a7c;font-size:14px;margin-top:18px}
 <script>
 {
 const cv=document.getElementById('c'),ctx=cv.getContext('2d',{alpha:false});
-const VW=960,VH=540,T=32,W=300,H=3092,OCU_H0=185,MAZ_Y0=3050;
+const VW=960,VH=540,T=32,W=300,H=3182,OCU_H0=185,MAZ_Y0=3140;
 const MOVIL=matchMedia('(pointer:coarse)').matches;
 if(MOVIL)document.body.classList.add('movil');
 let RS=1,hiRes=true;try{if(localStorage.getItem('ascua-nitidez')==='0')hiRes=false}catch(e){motorFallo(e)}
@@ -46185,6 +46185,551 @@ if(typeof F3C!=='undefined'){
   F3_DICE.masamadre=['«Masa con prisa»','Pellizca una bolita más, el engullido pide más golpes y la costra le dura menos'];
   F3C.masamadre={
     entra(b){b.F3=1;snd('toll',22);shake=Math.max(shake,6);say('La Masa Madre','¡Más levadura!',2.2)},
+    paso(b,dt){},
+    limpiar(b){b.F3=0},
+    dibujar(b){}}}
+/* ---------- Historia de Comandersiño · Capítulo VII: El Canal de la Harina ----------
+   La Masa Madre contó que sus padres se fueron por el canal de la harina, hacia el Molino. Del Horno Mayor baja una
+   trampilla a una acequia seca y blanca, por donde antes corría la harina recién molida. Ahí vive Salvado, el último
+   cernedor, que tiene un miedo terrible al fuego. Y con razón.
+   La mecánica propia: el polvo de harina arde.
+   · Un saco de harina, de un golpe, revienta en una nube de polvo. Las cribas del techo y la tolva del fondo echan
+     nubes solas, y la corriente del canal se las lleva.
+   · Una nube de polvo prende con una chispa: un golpe al pedernal, un candil encendido o el petardo. Chisporrotea un
+     momento y estalla. Una nube que estalla prende a las que tiene pegadas, y un saco que pille revienta y estalla
+     también: en cadena.
+   · El estallido rompe la harina apelmazada (las paredes y tapones blancos) y daña a las criaturas. A ti: en el
+     corazón de la nube te quema; en el borde no, te lanza hacia arriba (el estallido devuelve el doble salto).
+   · Los candiles se apagan de un golpe y se encienden con otro.
+   · En el Tiro las paredes están enharinadas: la garra resbala. Se sube a estallidos.
+   Salvado tenía tres sacos sellados que se le quedaron por el canal. En la Sala de las Muelas, bajo el Molino, vive el
+   Gorgojo de la Tolva, que se come la harina y no deja nada.
+   Región: x 10–254, filas 3054–3130 (H 3050 → 3140). */
+const cm7Es=()=>hiloCh==='comander';
+const cm7Llamas=()=>typeof jugadores==='function'?jugadores().filter(q=>q&&!q.down):[p];
+const cm7Aqui=q=>q&&q.y/T>3051&&q.y/T<3138&&q.x/T>6&&q.x/T<262;
+const cm7Df=()=>Math.max(0,Math.min(2,typeof diff==='number'?diff:1));
+const cm7Vis=(x,y,w,h)=>x+w>cam.x-80&&x<cam.x+VW+80&&y+h>cam.y-80&&y<cam.y+VH+80;
+// los avisos del capítulo nunca llegan tarde: uno nuevo quita de la cola los avisos suyos que aún esperaban
+// y acorta el que se está leyendo; así no sale «Harina apelmazada» cuando ya vas por la Tolva
+const CM7_TIT=new Set();
+function cm7Say(t,s,d){CM7_TIT.add(t);
+  for(let i=msgQ.length-1;i>=0;i--)if(CM7_TIT.has(msgQ[i].title))msgQ.splice(i,1);
+  if(msg&&CM7_TIT.has(msg.title)&&msg.title!==t)msg.t=Math.min(msg.t,.6);
+  else if(msg&&msg.title===t)msg=null;
+  say(t,s,Math.min(d||4.5,5))}
+function cm7Aviso(k,t,s,d){if(dest.f[k])return;dest.f[k]=1;cm7Say(t,s,d)}
+function cm7Caja(l){if(!(l.atk>0))return null;const o=p;p=l;let hb=null;try{hb=atkBox()}catch(e){motorFallo(e)}finally{p=o}return hb}
+function cm7Danar(l,sx,src){if(!l||l.inv>0)return false;golpeJ=l;if(boss&&boss.kind==='gorgojo')boss.ult=src||'';return hurt(sx)}
+function cm7Golpes(L){const r=[];for(const l of L){const hb=cm7Caja(l);if(!hb){l._c7=null;continue}if(!l._c7)l._c7={};r.push([l,hb])}return r}
+function cm7Da(G,k,R){for(const[l,hb]of G){if(l._c7[k]||!ov(hb,R))continue;l._c7[k]=1;return l}return null}
+// ¿toca el círculo (en píxeles) al rectángulo?
+function cm7Toca(cx,cy,r,R){const x=Math.max(R.x,Math.min(cx,R.x+R.w)),y=Math.max(R.y,Math.min(cy,R.y+R.h));return (x-cx)*(x-cx)+(y-cy)*(y-cy)<r*r}
+
+/* ---- lo que hay por el canal (en casillas) ----
+   pas: harina apelmazada [x,y,w,h], con saco sellado dentro o no; sac: sacos colgados (x del centro, fy la fila del suelo
+   que tienen debajo; cuelgan con el culo a 0,7 casillas); ped: pedernales (x,y del centro); can: candiles (x, fila del suelo);
+   ced: cribas del techo; tiro: corrientes de aire [x0,y0,x1,y1, vx en casillas/s]; sel: los sacos sellados ---- */
+const CM7_PAS=[
+  {id:'w1',x:36,y:3066,w:2,h:14},
+  {id:'p2',x:44,y:3078,w:2,h:2,saco:'s1'},
+  {id:'w3',x:106,y:3066,w:2,h:14},
+  {id:'p4',x:152,y:3062,w:2,h:2,saco:'s3'},
+  {id:'p5',x:196,y:3064,w:4,h:1}];
+const CM7_SAC=[
+  {id:'k1',x:33.5,fy:3080,re:3},{id:'k2',x:46.8,fy:3080,re:3},
+  {id:'k4',x:95.5,fy:3080,re:3},
+  {id:'k5',x:113.6,fy:3080,re:2.5},{id:'k6',x:110.6,fy:3071,re:2.5},
+  {id:'a1',x:220,fy:3130,hy:3120,re:6,ar:1},{id:'a2',x:247,fy:3130,hy:3120,re:6,ar:1}];
+const CM7_PED=[{id:'f1',x:30.5,y:3079.4},{id:'f2',x:50.2,y:3079.4},{id:'f3',x:103.5,y:3079.4},{id:'f4',x:98.5,y:3079.4},
+  {id:'f5',x:116.6,y:3079.4},{id:'f6',x:113.5,y:3070.3,cuelga:1},{id:'f7',x:195,y:3063.4},
+  {id:'fa',x:215.3,y:3128.6,pared:1},{id:'fb',x:251.7,y:3128.6,pared:-1},{id:'fc',x:233.5,y:3129.4}];
+const CM7_CAN=[{id:'c0',x:90.5,fy:3080},{id:'c1',x:154.7,fy:3064},{id:'c2',x:166.5,fy:3064},{id:'c3',x:182.5,fy:3064}];
+const CM7_CED=[{id:'e1',x:60,y:3075},{id:'e2',x:72,y:3075},{id:'e3',x:84,y:3075}];
+const CM7_TIRO=[[53,3066,105.5,3077.9,2.2],[122,3056,201,3064,-1.6]];
+const CM7_SEL=[{id:'s1',x:45,y:3079.2},{id:'s2',x:90.5,y:3070.2},{id:'s3',x:153,y:3063.2}];
+const CM7_LANT=[[20,3079],[102,3079],[125,3063],[174,3063],[187,3129]];
+const CM7_ESP=.45,CM7_CAD=.14;// lo que chisporrotea antes de estallar; lo que tarda en pasar a la nube de al lado
+let S7={nub:[],bum:[],sac:{},ced:{},can:{},chi:[],t:0,tol:0,cx:null,ini:false};
+alConstruir('m_comander_7#1',function(){try{S7={nub:[],bum:[],sac:{},ced:{},can:{},chi:[],t:0,tol:0,cx:null,ini:false}}catch(e){motorFallo(e)}});
+const cm7Sac=()=>CM7_SEL.filter(s=>dest.f['cm7_'+s.id]).length;
+const cm7Cerca=(x,y)=>Math.abs(x-(p.x+p.w/2)/T)<34&&Math.abs(y-(p.y+p.h/2)/T)<22;
+const cm7Rota=P=>!!dest.f['cm7_'+P.id];
+const cm7SacBox=K=>({x:(K.x-.5)*T,y:(K.hy!=null?K.hy:K.fy-2.25)*T,w:T,h:1.55*T});
+function cm7SacE(K){return S7.sac[K.id]||(S7.sac[K.id]={on:true,t:0,cae:null,sw:0})}
+function cm7CanE(C){return S7.can[C.id]||(S7.can[C.id]={on:true,hum:0})}
+
+/* ---- las nubes ---- */
+function cm7Nube(x,y,r,o){const n=Object.assign({x:x*T,y:y*T,r:r*T,vx:0,vy:0,v:0,max:10,ign:-1,nace:0},o||{});n.v=0;S7.nub.push(n);
+  if(cm7Vis(n.x-n.r,n.y-n.r,2*n.r,2*n.r))sfx(180,.25,'sine',.02,90);return n}
+function cm7Prende(cx,cy,rr,quien){let k=0;for(const n of S7.nub){if(n.ign>=0)continue;const d=Math.hypot(n.x-cx,n.y-cy);if(d<n.r+rr){n.ign=CM7_ESP;k++}}
+  if(k&&quien)cm7Aviso('cm7_pr','¡Chisporrotea!','La nube de polvo ha prendido: va a estallar. Apártate… o quédate en el borde, que lanza.',4.5);return k}
+function cm7Chispas(x,y,n){for(let i=0;i<(n||14);i++)parts.push({x,y,vx:rnd(-1,1)*260,vy:rnd(-1,.4)*240,life:.35,max:.35,col:i%2?'#fff2a0':'#ffb040',s:rnd(1.5,3),g:900})}
+function cm7Estalla(n){n.fin=1;const L=cm7Llamas(),r=n.r,cx=n.x,cy=n.y,vis=cm7Vis(cx-r,cy-r,2*r,2*r);
+  S7.bum.push({x:cx,y:cy,r,t:0});
+  if(vis){snd('boom');sfx(70,.7,'sawtooth',.06,30);sfx(260,.35,'square',.03,60);shake=Math.max(shake,4+r/T);flash=Math.max(flash||0,.08)}
+  for(let i=0;i<22;i++)parts.push({x:cx+rnd(-1,1)*r*.5,y:cy+rnd(-1,1)*r*.5,vx:rnd(-1,1)*320,vy:rnd(-1,.5)*300,life:.7,max:.7,col:i%3?'#ffb040':'#fff0b0',s:rnd(2,5),g:500});
+  // en cadena: las nubes pegadas y los sacos que pille
+  for(const m of S7.nub)if(m!==n&&!m.fin&&m.ign<0&&Math.hypot(m.x-cx,m.y-cy)<r+m.r-.4*T)m.ign=CM7_CAD;
+  for(const K of CM7_SAC){const s=cm7SacE(K);if(!s.on||s.cae)continue;if(cm7Toca(cx,cy,r,cm7SacBox(K))){const m=cm7Revienta(K,s);if(m)m.ign=CM7_CAD}}
+  // la harina apelmazada
+  for(const P of CM7_PAS){if(cm7Rota(P))continue;let toca=false;
+    for(let x=P.x;x<P.x+P.w&&!toca;x++)for(let y=P.y;y<P.y+P.h;y++)if(Math.hypot((x+.5)*T-cx,(y+.5)*T-cy)<r+T){toca=true;break}
+    if(toca)cm7Rompe(P)}
+  // las llamas: en el corazón quema; en el borde lanza
+  for(const q of L){const qx=q.x+q.w/2,qy=q.y+q.h/2,d=Math.hypot(qx-cx,qy-cy);if(d>r*1.15)continue;
+    if(d<r*.5)cm7Danar(q,cx,'el estallido');
+    const sg=Math.sign(qx-cx)||1;q.vy=-[1060,1030,1000][cm7Df()];q.onG=false;q.kb=.22;q.kbv=sg*260;if(q===p){p.air=has.double?1:0;p._c7lz=.75}
+    if(d>=r*.5)cm7Aviso('cm7_la','¡Te ha lanzado!','En el borde del estallido no quema: te lanza hacia arriba. Y te devuelve el doble salto.',5)}
+  for(const e of enemies)if(!e.dead&&cm7Aqui(e)&&cm7Toca(cx,cy,r,e))hurtEnemy(e,4,Math.sign(e.x+e.w/2-cx)||1);
+  const b=boss;if(b&&b.kind==='gorgojo'&&b.alive&&!b.dormido&&cm7Toca(cx,cy,r*1.05,b))gorVuelca(b)}
+function cm7Revienta(K,s){s.on=false;s.t=K.re*(K.ar?[1,1,.85][cm7Df()]:1);s.cae=null;const B=cm7SacBox(K),x=B.x+B.w/2,y=B.y+B.h/2;
+  if(cm7Vis(B.x,B.y,B.w,B.h)){sfx(240,.12,'sine',.05,120);sfx(900,.05,'square',.02,500);burst(x,y,'#f6f0e0',26,240)}
+  cm7Aviso('cm7_sa','Polvo de harina','El saco revienta en una nube de polvo. Con una chispa, estalla: un golpe al pedernal, un candil o el petardo.',5.5);
+  return cm7Nube(x/T,y/T,2.4,{max:K.ar?6:8})}
+function cm7Rompe(P){dest.f['cm7_'+P.id]=1;for(let x=P.x;x<P.x+P.w;x++)for(let y=P.y;y<P.y+P.h;y++){set(x,y,0);if(Math.random()<.6)burst((x+.5)*T,(y+.5)*T,'#f2ead8',6,200)}
+  sfx(300,.3,'square',.04,80);shake=Math.max(shake,5);
+  cm7Aviso('cm7_ap','Harina apelmazada','El estallido la ha deshecho. La harina apelmazada no se rompe a golpes: sólo así.',4.5);
+  if(P.saco)say('Un saco sellado','Dentro de la harina había un saco con el sello de Salvado. Cógelo.',3.5)}
+
+/* ---- el paso ---- */
+function cm7Paso(dt){const L=cm7Llamas(),df=cm7Df(),pc=(p.x+p.w/2)/T,py=(p.y+p.h/2)/T;S7.t+=dt;
+  // el estallido lanza de verdad: mientras sube, sin el frenazo de soltar el salto
+  // (el motor sube con el triple de gravedad si no se mantiene el salto: mientras te lanza, cuenta como mantenido)
+  if(p._c7lz>0){p._c7lz-=dt;if(p.onG&&p._c7lz<.6)p._c7lz=0;
+    if(p._c7lz>0&&p.vy<-60){if(!down.j){down.j=true;S7.fj=1}}else p._c7lz=0}
+  if(!(p._c7lz>0)&&S7.fj){S7.fj=0;down.j=!!window._c7j}
+  if(pc>24&&pc<36&&py>3065&&py<3081)cm7Aviso('cm7_a1','Harina apelmazada','Esa pared blanca no se rompe a golpes. Revienta el saco junto a ella y dale al pedernal desde lejos.',6.5);
+  if(pc>53&&pc<70&&py>3065&&py<3081)cm7Aviso('cm7_a2','Los Cedazos','Las cribas echan polvo y la corriente se lo lleva hacia la pared del fondo. Mientras el candil arda, lo prende por el camino.',6.5);
+  if(pc>86&&pc<100&&py>3065&&py<3081)cm7Aviso('cm7_a3','Arriba','Ese saco está alto. Ponte en el borde de una nube antes de que estalle: el estallido te sube.',6);
+  if(pc>109&&pc<122&&py>3060&&py<3081)cm7Aviso('cm7_a4','El Tiro','Las paredes están enharinadas: la garra resbala. Se sube a estallidos, en el borde de la nube.',6);
+  if(pc>126&&pc<146&&py<3065)cm7Aviso('cm7_a5','La Tolva','La tolva echa polvo y la corriente lo trae hacia aquí. Donde haya un candil encendido, estalla. De un golpe se apaga; de otro, se enciende.',7);
+  // las piezas que rompe el estallido: roca hasta que se rompen
+  for(const P of CM7_PAS){const v=cm7Rota(P)?0:1;for(let x=P.x;x<P.x+P.w;x++)for(let y=P.y;y<P.y+P.h;y++){if(get(x,y)===v)continue;
+    if(v===1&&L.some(l=>ov(l,{x:x*T,y:y*T,w:T,h:T})))continue;set(x,y,v)}}
+  const G=cm7Golpes(L);
+  // los sacos: de un golpe revientan; vuelven a colgar al rato
+  for(const K of CM7_SAC){const s=cm7SacE(K);if(K.ar&&!(boss&&boss.kind==='gorgojo'&&boss.alive&&!boss.dormido)){if(!s.on&&!s.cae){s.on=true;s.t=0}continue}
+    if(!s.on){s.t-=dt;if(s.t<=0&&!s.cae){const B=cm7SacBox(K);if(!L.some(l=>ov(l,B))&&!S7.nub.some(n=>!n.fin&&cm7Toca(n.x,n.y,n.r,B))){s.on=true;s.sw=.6}}continue}
+    if(s.cae){s.cae.vy+=1800*dt;s.cae.y+=s.cae.vy*dt;const fl=K.fy*T,B={x:(K.x-.5)*T,y:s.cae.y,w:T,h:1.55*T};
+      for(const l of L)if(ov(l,B)){cm7Danar(l,K.x*T,'un saco que cae');}
+      if(s.cae.y+1.55*T>=fl){s.cae=null;s.on=false;s.t=K.re;sfx(150,.2,'sine',.05,70);burst(K.x*T,fl-6,'#f6f0e0',22,220);cm7Nube(K.x,K.fy-.9,2.4,{max:6})}
+      continue}
+    s.sw*=Math.pow(.05,dt);const l=cm7Da(G,'s'+K.id,cm7SacBox(K));if(l)cm7Revienta(K,s)}
+  // los pedernales: un golpe, chispas
+  for(const F of CM7_PED){const R={x:(F.x-.5)*T,y:(F.y-.5)*T,w:T,h:T};const l=cm7Da(G,'f'+F.id,R);if(!l)continue;
+    sfx(1500,.06,'square',.04,2600);sfx(700,.08,'triangle',.03,1800);cm7Chispas(F.x*T,F.y*T,16);
+    if(!cm7Prende(F.x*T,F.y*T,1.4*T,1))cm7Aviso('cm7_pe','Pedernal','Un golpe al pedernal saca chispas. Si hay polvo cerca, prende.',4)}
+  // las cribas: echan polvo cada poco, y la corriente se lo lleva
+  for(const C of CM7_CED){const st=S7.ced[C.id]||(S7.ced[C.id]={t:C.x*.05%1*3,sh:0});if(!cm7Cerca(C.x,C.y))continue;const per=[4,3.6,3.2][df];
+    st.t+=dt;if(st.t>=per-.6)st.sh=1;if(st.t>=per){st.t-=per;st.sh=0;cm7Nube(C.x,C.y+2.2,2,{max:16,vy:20});if(cm7Vis(C.x*T-40,C.y*T,80,40))sfx(320,.2,'triangle',.02,220)}}
+  // la tolva: polvo sin parar hacia el pasillo
+  if(pc>128&&py<3066){S7.tol+=dt;const per=[3.6,3.2,2.8][df];if(S7.tol>=per){S7.tol-=per;cm7Nube(197.5,3062,2.2,{max:40})}}
+  // los candiles: el polvo que les llega, estalla; un golpe los apaga, otro los enciende
+  for(const C of CM7_CAN){const s=cm7CanE(C),fx=C.x*T,fy=(C.fy-1.2)*T;s.hum=Math.max(0,s.hum-dt);
+    const l=cm7Da(G,'c'+C.id,{x:fx-.6*T,y:fy-.4*T,w:1.2*T,h:1.6*T});
+    if(l){s.on=!s.on;s.hum=s.on?0:1.2;if(s.on){sfx(400,.15,'sawtooth',.02,700);burst(fx,fy,'#ffb040',10,120)}else{sfx(200,.2,'sine',.03,90);burst(fx,fy,'#9a9088',10,90)}
+      cm7Aviso('cm7_ca',s.on?'Candil encendido':'Candil apagado',s.on?'Otra vez encendido: el polvo que le llegue, estalla.':'Apagado, el polvo le pasa por encima sin prender. Otro golpe lo enciende.',4.5)}
+    if(s.on)for(const n of S7.nub)if(n.ign<0&&!n.fin&&Math.hypot(n.x-fx,n.y-fy)<n.r)n.ign=CM7_ESP*.7}
+  // la sacudida de las nubes: corriente, vida y estallido
+  for(const n of S7.nub){if(n.fin)continue;n.v+=dt;n.nace=Math.min(1,n.nace+dt*3);
+    const cx=n.x/T,cy=n.y/T;let tv=0;for(const Z of CM7_TIRO)if(cx>=Z[0]&&cx<=Z[2]&&cy>=Z[1]&&cy<=Z[3])tv=Z[4]*T;
+    n.vx+=(tv-n.vx)*Math.min(1,dt*1.5);n.vy*=Math.pow(.2,dt);
+    // no atraviesa la roca: se queda pegada
+    const sg=Math.sign(n.vx);if(sg){const ax=Math.floor((n.x+sg*n.r*.45)/T),ay=Math.floor(n.y/T);if(get(ax,ay)===1)n.vx=0}
+    n.x+=n.vx*dt;n.y+=n.vy*dt;
+    if(n.ign>=0){n.ign-=dt;if(Math.random()<dt*40)cm7Chispas(n.x+rnd(-1,1)*n.r*.6,n.y+rnd(-1,1)*n.r*.6,1);if(n.ign<=0)cm7Estalla(n);continue}
+    if(n.v>=n.max)n.fin=2}
+  S7.nub=S7.nub.filter(n=>!n.fin);if(S7.nub.length>60)S7.nub.splice(0,S7.nub.length-60);
+  for(const B of S7.bum)B.t+=dt;S7.bum=S7.bum.filter(B=>B.t<.7);
+  // los sacos sellados
+  for(const Z of CM7_SEL){if(dest.f['cm7_'+Z.id])continue;const P=CM7_PAS.find(q=>q.saco===Z.id);if(P&&!cm7Rota(P))continue;
+    const R={x:(Z.x-.6)*T,y:(Z.y-.9)*T,w:1.2*T,h:1.1*T};if(L.some(l=>ov(l,R))){dest.f['cm7_'+Z.id]=1;snd('item');burst(Z.x*T,Z.y*T,'#ffd070',18,200);const n=cm7Sac();
+      cm7Say('Saco sellado',n>=3?'Los tres sacos de Salvado. Está en la Acequia Blanca, junto al primer farol.':`Con el sello de Salvado. Llevas ${n} de tres.`,4.5)}}}
+// el salto de verdad (para no tapar el doble salto mientras el estallido cuenta el salto como mantenido)
+addEventListener('keydown',e=>{if(typeof KM!=='undefined'&&KM[e.code]==='j'){window._c7j=1;if(S7.fj){S7.fj=0;down.j=false}}},true);
+addEventListener('keyup',e=>{if(typeof KM!=='undefined'&&KM[e.code]==='j')window._c7j=0},true);
+alPaso('m_comander_7#2',function(dt){try{if(state==='play'&&!paused&&!(typeof redInv==='function'&&redInv())&&cm7Es()&&cm7Llamas().some(cm7Aqui))cm7Paso(dt)}catch(e){if(!window._cm7e){window._cm7e=1;console.error(e)}}});
+// en el Tiro, las paredes enharinadas: la garra resbala
+if(typeof wallAt==='function'){const f0=wallAt;wallAt=function(d){const r=f0.apply(this,arguments);if(!r||!cm7Es())return r;const x=(p.x+p.w/2)/T,y=(p.y+p.h/2)/T;
+  if(!(x>107&&x<123&&y>3053&&y<3081))return r;cm7Aviso('cm7_gr','Paredes enharinadas','Aquí la garra resbala en la harina. Se sube a estallidos.',4.5);return false}}
+// el petardo también prende el polvo
+setTimeout(()=>{if(typeof cmsRevienta==='function'&&!window._cm7pet){window._cm7pet=1;const f0=cmsRevienta;cmsRevienta=function(P){const r=f0.apply(this,arguments);
+  try{if(cm7Es()&&P&&cm7Aqui({x:P.x,y:P.y}))cm7Prende(P.x,P.y,((typeof CMS_P!=='undefined'&&CMS_P.r)||56)+.3*T,1)}catch(e){motorFallo(e)}return r}}},0);
+
+/* ---- el dibujo del canal ---- */
+function cm7DibSaco(x,y,s,sello,k){// x,y: el centro de abajo
+  ctx.save();ctx.translate(x,y);if(k)ctx.rotate(k);const w=s*.9,h=s*1.5;
+  ctx.fillStyle='#b89a6a';ctx.beginPath();ctx.moveTo(-w*.45,0);ctx.quadraticCurveTo(-w*.62,-h*.55,-w*.28,-h*.92);ctx.lineTo(w*.28,-h*.92);ctx.quadraticCurveTo(w*.62,-h*.55,w*.45,0);ctx.closePath();ctx.fill();
+  ctx.strokeStyle='#6a5232';ctx.lineWidth=1.2;ctx.stroke();
+  ctx.strokeStyle='rgba(90,70,40,.45)';ctx.lineWidth=1;for(let i=1;i<5;i++){ctx.beginPath();ctx.moveTo(-w*.42,-h*i/5.3);ctx.lineTo(w*.42,-h*i/5.3);ctx.stroke()}
+  ctx.fillStyle='#8a6a3a';ctx.fillRect(-w*.3,-h*.98,w*.6,h*.1);// la boca atada
+  ctx.fillStyle='rgba(250,246,236,.85)';ctx.beginPath();ctx.ellipse(-w*.1,-h*.98,w*.18,3,0,0,TAU);ctx.fill();
+  if(sello){ctx.fillStyle='#a8241c';ctx.beginPath();ctx.arc(0,-h*.45,w*.2,0,TAU);ctx.fill();ctx.fillStyle='#e05040';ctx.beginPath();ctx.arc(-1,-h*.47,w*.1,0,TAU);ctx.fill()}
+  else{ctx.fillStyle='rgba(60,40,20,.55)';ctx.font='bold 9px sans-serif';ctx.textAlign='center';ctx.fillText('H',0,-h*.4)}
+  ctx.restore()}
+function cm7DibPas(P){const X=P.x*T,Y=P.y*T,W=P.w*T,H=P.h*T;ctx.save();
+  ctx.fillStyle='#e6dcc4';ctx.fillRect(X,Y,W,H);ctx.fillStyle='rgba(255,252,240,.55)';ctx.fillRect(X,Y,W,3);
+  ctx.strokeStyle='rgba(150,130,100,.55)';ctx.lineWidth=1;
+  for(let i=0;i<P.w*P.h*2;i++){const a=(i*7919+P.x*31)%997/997,b=(i*104729+P.y*17)%991/991,x=X+a*W,y=Y+b*H;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+5-a*10,y+4+b*4);ctx.lineTo(x+9-a*6,y+2);ctx.stroke()}
+  ctx.fillStyle='rgba(170,150,120,.35)';for(let i=0;i<P.w*P.h*3;i++){const a=(i*389+P.x*13)%101/101,b=(i*577+P.y*7)%103/103;ctx.fillRect(X+a*W,Y+b*H,2,2)}
+  ctx.restore()}
+function cm7DibPed(F){const x=F.x*T,y=F.y*T;ctx.save();
+  if(F.pared){ctx.fillStyle='#3a3430';ctx.fillRect(F.pared>0?x-.5*T:x+.2*T,y-8,.3*T,16)}
+  else if(F.cuelga){ctx.strokeStyle='#5a4a3a';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(x,y-10);ctx.lineTo(x,y-5*T);ctx.stroke()}
+  else{ctx.fillStyle='#4a3a2a';ctx.fillRect(x-3,y,6,(Math.ceil(F.y)-F.y)*T+2)}
+  ctx.fillStyle='#6e6a66';ctx.beginPath();ctx.moveTo(x-9,y+3);ctx.lineTo(x-6,y-8);ctx.lineTo(x+4,y-10);ctx.lineTo(x+10,y-1);ctx.lineTo(x+5,y+7);ctx.lineTo(x-5,y+7);ctx.closePath();ctx.fill();
+  ctx.strokeStyle='#2e2a28';ctx.lineWidth=1.2;ctx.stroke();ctx.fillStyle='rgba(230,230,240,.5)';ctx.beginPath();ctx.moveTo(x-5,y-6);ctx.lineTo(x+3,y-8);ctx.lineTo(x,y-3);ctx.closePath();ctx.fill();
+  ctx.strokeStyle='#9a8a6a';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(x,y+1,11,.2,1.2);ctx.stroke();
+  if(Math.sin(time*3+F.x)>.96){ctx.fillStyle='#fff6c0';ctx.fillRect(x+3,y-9,2,2)}ctx.restore()}
+function cm7DibCan(C){const s=cm7CanE(C),x=C.x*T,yb=C.fy*T;ctx.save();
+  ctx.fillStyle='#3a2c22';ctx.fillRect(x-4,yb-.9*T,8,.9*T);ctx.fillStyle='#4a3a2e';ctx.fillRect(x-9,yb-3,18,3);
+  ctx.fillStyle='#5a4a3e';ctx.beginPath();ctx.moveTo(x-11,yb-.9*T);ctx.lineTo(x+11,yb-.9*T);ctx.lineTo(x+7,yb-.9*T+7);ctx.lineTo(x-7,yb-.9*T+7);ctx.closePath();ctx.fill();
+  const fy=yb-.9*T;
+  if(s.on){for(let i=0;i<3;i++){const f=Math.sin(time*9+i*2.1)*2;ctx.fillStyle=['#ff6a20','#ffb040','#fff0a0'][i];ctx.beginPath();ctx.moveTo(x-7+i*2.5,fy);ctx.quadraticCurveTo(x+f,fy-16+i*4,x+7-i*2.5,fy);ctx.fill()}
+    ctx.globalCompositeOperation='lighter';glow(x,fy-6,46,'#ff8a30',.28);ctx.globalCompositeOperation='source-over'}
+  else{ctx.fillStyle='#1e1612';ctx.fillRect(x-6,fy-2,12,3);if(s.hum>0||Math.random()<.3){ctx.fillStyle=`rgba(140,130,120,${.25+.3*s.hum})`;ctx.beginPath();ctx.arc(x+Math.sin(time*2)*3,fy-8-((time*12)%14),3+((time*12)%14)*.2,0,TAU);ctx.fill()}}
+  ctx.restore()}
+function cm7DibCed(C){const st=S7.ced[C.id]||{sh:0},x=C.x*T,y=C.y*T,j=st.sh?Math.sin(time*50)*2.5:0;ctx.save();ctx.translate(x+j,y);
+  const ar=-(C.y-3066)*T;ctx.strokeStyle='#4a3a28';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(-1.1*T,ar);ctx.lineTo(-1.1*T,0);ctx.moveTo(1.1*T,ar);ctx.lineTo(1.1*T,0);ctx.stroke();
+  ctx.fillStyle='#7a5a36';ctx.fillRect(-1.4*T,0,2.8*T,6);ctx.fillStyle='#5a4226';ctx.fillRect(-1.4*T,6,2.8*T,3);
+  ctx.strokeStyle='rgba(220,210,190,.55)';ctx.lineWidth=1;for(let i=-10;i<=10;i++){ctx.beginPath();ctx.moveTo(i*4,6);ctx.lineTo(i*4,9);ctx.stroke()}
+  ctx.fillStyle='rgba(250,246,236,.7)';ctx.fillRect(-1.3*T,-3,2.6*T,3);
+  if(st.sh||Math.random()<.25){ctx.fillStyle='rgba(250,246,236,.6)';for(let i=0;i<6;i++)ctx.fillRect(rnd(-1.2,1.2)*T,10+((time*60+i*9)%26),2,2)}
+  ctx.restore()}
+function cm7DibTolva(){const x=197.5*T,y=3056*T;ctx.save();
+  ctx.fillStyle='#5a4028';ctx.beginPath();ctx.moveTo(x-3*T,y);ctx.lineTo(x+3*T,y);ctx.lineTo(x+.8*T,y+3.2*T);ctx.lineTo(x-.8*T,y+3.2*T);ctx.closePath();ctx.fill();
+  ctx.strokeStyle='#2e2014';ctx.lineWidth=2;ctx.stroke();ctx.strokeStyle='rgba(30,20,10,.5)';ctx.lineWidth=1;
+  for(let i=1;i<5;i++){const u=i/5;ctx.beginPath();ctx.moveTo(x-3*T+2.2*T*u,y+3.2*T*u);ctx.lineTo(x+3*T-2.2*T*u,y+3.2*T*u);ctx.stroke()}
+  ctx.fillStyle='#3a2a1a';ctx.fillRect(x-3.2*T,y,6.4*T,5);
+  // el chorro de harina
+  const g=ctx.createLinearGradient(0,y+3.2*T,0,y+7.6*T);g.addColorStop(0,'rgba(250,246,236,.9)');g.addColorStop(1,'rgba(250,246,236,0)');ctx.fillStyle=g;
+  ctx.fillRect(x-.45*T+Math.sin(time*4)*2,y+3.2*T,.9*T,4.4*T);ctx.fillStyle='rgba(255,255,250,.8)';for(let i=0;i<10;i++)ctx.fillRect(x-.4*T+((i*7)%26),y+3.2*T+((time*160+i*31)%(4*T)),2,3);
+  ctx.restore()}
+function cm7DibCanal(){const fl3080=3080*T;
+  // las vigas del techo y la acequia blanca (un surco de harina vieja por el suelo)
+  ctx.save();
+  for(const [x0,x1,yy] of [[10,52,3066],[52,106,3066],[122,202,3056]]){ctx.fillStyle='#3a2a1c';ctx.fillRect(x0*T,yy*T,(x1-x0)*T,6);
+    for(let x=x0+2;x<x1;x+=6){ctx.fillStyle='#2e2014';ctx.fillRect(x*T,yy*T,8,T*.9);ctx.fillStyle='rgba(250,246,236,.25)';ctx.fillRect(x*T,yy*T+6,8,2)}}
+  for(const [x0,x1,fy] of [[10,106,3080],[122,196,3064],[186,253,3130]]){ctx.fillStyle='rgba(246,240,226,.42)';ctx.fillRect(x0*T,fy*T-3,(x1-x0)*T,3);
+    for(let x=x0;x<x1;x+=1.7){const h=1+((x*13)%5);ctx.fillStyle='rgba(246,240,226,.3)';ctx.fillRect(x*T,fy*T-3-h,T*.9,h)}}
+  // el estante alto de los Cedazos
+  {const X=88*T,Y=3071*T;ctx.fillStyle='#6a4a2a';ctx.fillRect(X,Y,6*T,6);ctx.fillStyle='#4a3218';ctx.fillRect(X,Y+6,6*T,T-6);ctx.fillStyle='rgba(250,246,236,.4)';ctx.fillRect(X,Y,6*T,2);
+    ctx.fillStyle='#3a2810';ctx.fillRect(X+6,Y+T,5,1.5*T);ctx.fillRect(X+6*T-11,Y+T,5,1.5*T)}
+  // los repechos del Tiro
+  for(const [x0,w,y] of [[110,3,3071],[116,6,3063]]){ctx.fillStyle='#6a4a2a';ctx.fillRect(x0*T,y*T,w*T,6);ctx.fillStyle='rgba(250,246,236,.45)';ctx.fillRect(x0*T,y*T,w*T,2)}
+  // la harina pegada a las paredes del Tiro
+  ctx.fillStyle='rgba(246,240,226,.28)';ctx.fillRect(109*T,3054*T,T*.35,26*T);ctx.fillRect(122*T-T*.35,3064*T,T*.35,16*T);
+  // las muelas del fondo de la sala, que giran despacio
+  for(const [mx,my,mr] of [[226,3123.2,2.6],[241,3123.2,2.6]]){ctx.save();ctx.translate(mx*T,my*T);ctx.rotate(time*.25*(mx>230?-1:1));ctx.fillStyle='#4a4440';ctx.beginPath();ctx.arc(0,0,mr*T,0,TAU);ctx.fill();
+    ctx.strokeStyle='#2a2624';ctx.lineWidth=2;for(let i=0;i<10;i++){const a=i*TAU/10;ctx.beginPath();ctx.moveTo(Math.cos(a)*.4*T,Math.sin(a)*.4*T);ctx.lineTo(Math.cos(a+.3)*mr*T*.95,Math.sin(a+.3)*mr*T*.95);ctx.stroke()}
+    ctx.fillStyle='#1e1a18';ctx.beginPath();ctx.arc(0,0,.4*T,0,TAU);ctx.fill();ctx.fillStyle='rgba(250,246,236,.18)';ctx.beginPath();ctx.arc(0,0,mr*T,0,TAU);ctx.arc(0,0,mr*T*.82,0,TAU,true);ctx.fill();ctx.restore()}
+  ctx.restore();
+  for(const P of CM7_PAS)if(!cm7Rota(P)&&cm7Vis(P.x*T,P.y*T,P.w*T,P.h*T))cm7DibPas(P);
+  for(const Z of CM7_SEL){if(dest.f['cm7_'+Z.id])continue;const P=CM7_PAS.find(q=>q.saco===Z.id);const x=Z.x*T,y=Z.y*T+.75*T;if(!cm7Vis(x-T,y-2*T,2*T,2*T))continue;
+    if(P&&!cm7Rota(P)){ctx.save();ctx.globalAlpha=.35;cm7DibSaco(x,y-.25*T,T*.8,1,0);ctx.restore();continue}
+    cm7DibSaco(x,y-.25*T+Math.sin(time*3)*1.5,T*.8,1,0);ctx.save();ctx.globalCompositeOperation='lighter';glow(x,y-.8*T,30,'#ffd070',.2+.1*Math.sin(time*4));ctx.restore()}
+  for(const K of CM7_SAC){const s=cm7SacE(K),B=cm7SacBox(K),x=B.x+B.w/2;if(!cm7Vis(B.x-T,B.y-12*T,3*T,14*T))continue;
+    let top=K.fy-3;while(top>K.fy-16&&get(Math.floor(K.x),top-1)!==1)top--;
+    if(s.cae){cm7DibSaco(x,s.cae.y+1.55*T,T*.95,0,Math.sin(time*20)*.1);ctx.fillStyle='rgba(0,0,0,.25)';ctx.beginPath();ctx.ellipse(x,K.fy*T-2,.6*T,4,0,0,TAU);ctx.fill();continue}
+    const k=(s.sw||0)*Math.sin(time*9)*.25+Math.sin(time*1.3+K.x)*.03;
+    ctx.strokeStyle='#7a6440';ctx.lineWidth=1.6;ctx.beginPath();ctx.moveTo(x,top*T);ctx.lineTo(x+Math.sin(k)*B.h,B.y+2);ctx.stroke();
+    if(s.on)cm7DibSaco(x+Math.sin(k)*B.h,B.y+B.h,T*.95,0,k);
+    else{ctx.fillStyle='rgba(120,100,70,.6)';ctx.fillRect(x-3,B.y,6,5)}
+    // los de la sala, mientras va a tirarlos: tiemblan y su sombra
+    if(K.ar&&s.on&&boss&&boss.kind==='gorgojo'&&boss.st==='pisa'){ctx.fillStyle=`rgba(0,0,0,${.15+.2*Math.min(1,boss.k/.6)})`;ctx.beginPath();ctx.ellipse(x,K.fy*T-2,.7*T,4,0,0,TAU);ctx.fill()}}
+  for(const F of CM7_PED)if(cm7Vis(F.x*T-T,F.y*T-6*T,2*T,7*T))cm7DibPed(F);
+  for(const C of CM7_CAN)if(cm7Vis(C.x*T-T,C.fy*T-2*T,2*T,2*T))cm7DibCan(C);
+  for(const C of CM7_CED)if(cm7Vis(C.x*T-2*T,C.y*T-T,4*T,3*T))cm7DibCed(C);
+  if(cm7Vis(194*T,3056*T,7*T,8*T))cm7DibTolva();
+  // motas de harina en el aire, que siguen la corriente
+  ctx.fillStyle='rgba(250,246,236,.35)';for(let i=0;i<46;i++){const x=cam.x+((i*97+time*22*(1+i%3))%VW),y=cam.y+((i*53+time*(5+i%4)*2)%VH);ctx.fillRect(x,y,1.6,1.6)}}
+function cm7DibNubes(){ctx.save();
+  for(const n of S7.nub){if(!cm7Vis(n.x-n.r,n.y-n.r,2*n.r,2*n.r))continue;const a=Math.min(1,(n.max-n.v)/1.2)*n.nace,ig=n.ign>=0;
+    for(let i=0;i<7;i++){const u=i/7*TAU+n.x*.01,rr=n.r*(.45+.12*Math.sin(time*1.3+i)),x=n.x+Math.cos(u+time*.2)*n.r*.42,y=n.y+Math.sin(u+time*.25)*n.r*.32;
+      const g=ctx.createRadialGradient(x,y,2,x,y,rr);g.addColorStop(0,ig?`rgba(255,226,170,${.42*a})`:`rgba(250,246,236,${.34*a})`);g.addColorStop(1,'rgba(250,246,236,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,rr,0,TAU);ctx.fill()}
+    if(ig){ctx.globalCompositeOperation='lighter';glow(n.x,n.y,n.r*1.1,'#ff9a30',.25+.25*Math.sin(time*40));ctx.globalCompositeOperation='source-over'}}
+  for(const B of S7.bum){const u=B.t/.7,r=B.r*(.5+.7*Math.min(1,u*2.2));ctx.globalCompositeOperation='lighter';
+    const g=ctx.createRadialGradient(B.x,B.y,2,B.x,B.y,r);g.addColorStop(0,`rgba(255,250,210,${.9*(1-u)})`);g.addColorStop(.4,`rgba(255,170,60,${.7*(1-u)})`);g.addColorStop(1,'rgba(200,60,10,0)');
+    ctx.fillStyle=g;ctx.beginPath();ctx.arc(B.x,B.y,r,0,TAU);ctx.fill();ctx.globalCompositeOperation='source-over';
+    ctx.strokeStyle=`rgba(120,100,80,${.5*(1-u)})`;ctx.lineWidth=4*(1-u)+1;ctx.beginPath();ctx.arc(B.x,B.y,B.r*(.8+.6*u),0,TAU);ctx.stroke()}
+  ctx.restore()}
+enCapa('escenario','comander7 canal',()=>{if(cm7Es()&&cm7Aqui(p))try{cm7DibCanal()}catch(e){if(!window._cm7d){window._cm7d=1;console.error(e)}}},0);
+enCapa('efectos','comander7 polvo',()=>{if(cm7Es()&&cm7Aqui(p))try{cm7DibNubes()}catch(e){if(!window._cm7n){window._cm7n=1;console.error(e)}}},0);
+
+capitulo({
+  id:'cm7',nivel:1,H0:3140,
+  tallar(){
+    // La Acequia Blanca: la llegada, el farol y Salvado; la primera pared apelmazada
+    rect(10,3066,42,14,0);
+    // Los Cedazos, con el estante alto
+    rect(52,3066,56,14,0);rect(88,3071,6,1,1);
+    // el paso al Tiro y el Tiro, con sus dos repechos
+    rect(108,3066,2,14,0);rect(110,3054,12,26,0);rect(110,3071,3,1,1);rect(116,3063,6,1,1);
+    // La Tolva: el pasillo de arriba y el caño que baja a la Sala de las Muelas
+    rect(122,3056,80,8,0);rect(196,3064,4,60,0);
+    // la antesala y la sala
+    rect(186,3124,28,6,0);rect(214,3118,39,12,0)},
+  zonas:[['La Acequia Blanca',8,3062,44,20,'cm7ace'],['Los Cedazos',52,3062,56,20,'cm7ced'],['El Tiro',108,3052,14,30,'cm7tir'],
+    ['La Tolva',122,3052,80,13,'cm7tol'],['La Sala de las Muelas',184,3065,76,70,'cm7mue']],
+  temas:{
+    cm7ace:{pal:{skyT:'#1c1a16',skyB:'#070605',far:'#2e2a22',mid:'#24201a',near:'#15120e',fog:'#8a8270',ray:'#fff6e0',dark:'#030302',moss:'#c8bca0',rim:'#6a6050',acc:'#fff0d0'},
+      musica:{root:50,sc:'dor',bpm:90,ch:[[0,2,4],[3,5,7],[1,3,5],[4,6,8]],mel:'flute',den:.1,bass:'drone',pad:.12},base:'archivo',fam:'piedra'},
+    cm7ced:{pal:{skyT:'#1e1c16',skyB:'#080705',far:'#322c22',mid:'#28221a',near:'#17130e',fog:'#9a9078',ray:'#fff2d0',dark:'#040302',moss:'#d0c4a4',rim:'#7a6a50',acc:'#ffe8c0'},
+      musica:{root:52,sc:'mix',bpm:112,ch:[[0,2,4],[4,6,8],[5,7,9],[3,5,7]],mel:'pluck',den:.18,bass:'walk',pad:.07},base:'corteza',fam:'piedra'},
+    cm7tir:{pal:{skyT:'#18140e',skyB:'#060403',far:'#2a2218',mid:'#201a12',near:'#120e0a',fog:'#7a6e58',ray:'#ffe6b0',dark:'#030201',moss:'#b8a888',rim:'#5a4c38',acc:'#ffd8a0'},
+      musica:{root:45,sc:'aeo',bpm:120,ch:[[0,2,4],[5,7,9],[6,8,10],[4,6,8]],mel:'box',den:.16,bass:'pulse',pad:.08},base:'pozo',fam:'piedra'},
+    cm7tol:{pal:{skyT:'#201810',skyB:'#080604',far:'#342818',mid:'#2a2014',near:'#18120a',fog:'#8a7a5a',ray:'#ffe0a8',dark:'#040301',moss:'#c0aa80',rim:'#6a5634',acc:'#ffcc80'},
+      musica:{root:47,sc:'phr',bpm:132,ch:[[0,2,4],[1,3,5],[6,8,10],[0,2,4]],mel:'saw',den:.2,bass:'ost',pad:.07},base:'bronce',fam:'piedra'},
+    cm7mue:{pal:{skyT:'#1a1612',skyB:'#060504',far:'#2c2620',mid:'#221d18',near:'#14110e',fog:'#7a7064',ray:'#f4e8d0',dark:'#030302',moss:'#a89c88',rim:'#5a5044',acc:'#f0dcc0'},
+      musica:{root:43,sc:'phr',bpm:150,ch:[[0,2,4],[1,3,5],[4,6,8],[3,5,7]],mel:'bell',den:.24,bass:'ost',pad:.07,choir:.14},base:'cupula',fam:'piedra'}},
+  // ni escondites en las paredes apelmazadas, los repechos, el estante ni el caño
+  puertas:[[36,3072],[37,3075],[44,3078],[45,3079],[90,3070],[92,3070],[106,3072],[107,3076],[111,3070],[118,3062],[90,3079],[95,3079],[152,3062],[153,3063],[197,3064],[198,3090],[198,3110]].map(([x,y])=>({r:[x,y,0,0],abierta:()=>true})),
+  lant:CM7_LANT,
+  tabs:[[24,3079,'Pintado en la pared, con letras grandes y temblonas: «NI UNA CHISPA». Debajo, más pequeño: «Ni media».'],
+    [56,3079,'Una tabla de los cernedores: «El polvo vuela con el aire. Si una nube prende, prende la de al lado. Y la de al lado».'],
+    [104,3079,'Grabado en la madera: «Al Tiro se sube con el estallido, no con las uñas. En el borde, que en el medio quema».'],
+    [128,3063,'Una nota clavada: «Los candiles del pasillo, siempre apagados, que la tolva no para de echar polvo. ¿Quién los enciende? — S.»'],
+    [192,3129,'Raspado en una muela rota: «Lo que entra en la Sala de las Muelas, sale harina. Menos el Gorgojo».']],
+  carteles:[['Los Cedazos →',50,3079],['El Tiro →',108,3079],['La Tolva →',124,3063],['La Sala de las Muelas ↓',194,3063]],
+  enem:[['f',80,3071],['c',132,3063],['f',188,3059]],
+  vecino:{id:'salvado',name:'Salvado, el cernedor',tx:28,ty:3079,voz:{g:'m',e:'mayor'},
+    spec:{e:'cera',cera:'#ece2c8',ropa:'#c4a878',ropa2:'#7a5a36',acc:'',ojo:'#3a2a1a',esc:.96},
+    bark:['(Se sacude el salvado de los hombros, sin parar.) Polvo, polvo, polvo.','¡Esa llama, más lejos! … Perdona. Es la costumbre.','Aquí se cernía la harina más fina de la raíz. Ahora sólo se cierne el miedo.'],
+    lineas(){
+      if(dest.f.cm7_fin)return['Por el Molino se sube a las aspas, arriba del todo, donde entra el viento de fuera. Por ahí se fueron tus padres.',
+        'El Gorgojo ya no se come la harina. Dice que, boca arriba, vio las estrellas por la tolva.','Para volver al Horno Mayor, la escala del principio. La de la Sala de las Muelas te trae aquí.'];
+      if(beaten.gorgojo){dest.f.cm7_fin=1;return['(Se tapa la cara con las manos y mira entre los dedos.) ¿Has hecho estallar al Gorgojo? ¿Con polvo de harina? ¿Tú? ¿Una llama?',
+        '… Siempre dije que una chispa aquí dentro sería el fin. No dije el fin de quién.',
+        '¿Tus padres? Sí. Pasaron con mucho cuidado, de puntillas. Ella llevaba la llama tapada con las dos manos, para no prender nada. Me cayeron bien por eso.',
+        'Él preguntó por el Molino. Le dije que arriba, en las aspas, entra el viento de fuera, el de verdad. Dijo que un niño suyo tenía que sentir ese viento algún día.']}
+      if(dest.f.cm7_salvado)return['Un saco, de un golpe, revienta en polvo. El polvo, con una chispa, estalla. Una nube que estalla prende la de al lado.',
+        'Los pedernales sacan chispas de un golpe. Los candiles, de un golpe se apagan; de otro, se encienden. Y tu petardo… mejor no me lo enseñes.',
+        'En el borde del estallido no quema: te lanza hacia arriba. Así se sube el Tiro. En el medio, sí quema.',
+        'La harina apelmazada no se rompe a golpes. Sólo así. Mis tres sacos sellados se quedaron dentro de ella, o donde no llega nadie.',
+        'Y al fondo, bajo el Molino, el Gorgojo de la Tolva. Tiene un caparazón que no se rompe con nada. Pero los bichos boca arriba… ya sabes.'];
+      dest.f.cm7_salvado=1;return['(Una vela delgada, cubierta de salvado de pies a cabeza, que da un salto atrás al verte.) ¡Una llama! ¡Aquí! ¡Quieta! ¡No te muevas! … ¡No respires!',
+        '… Bueno, respira. Pero hacia el otro lado. Me llamo Salvado. Soy el último cernedor del canal de la harina.',
+        'Aquí todo es polvo de harina: los sacos, las cribas, la tolva. Y el polvo de harina, con una chispa, estalla. ¿Lo entiendes? ¡Estalla!',
+        'Un saco, de un golpe, revienta en una nube. La nube, con una chispa (un pedernal, un candil), estalla. Y prende las que tiene pegadas.',
+        'Lo único bueno: el estallido deshace la harina apelmazada. Y en el borde no quema: te lanza para arriba. Lo he visto. No pregunto cómo.',
+        'Te pido una cosa, ya que vas a ir prendiendo cosas: se me quedaron tres sacos sellados por el canal, con mi sello rojo. Tráemelos.']}},
+  mision:MB('cm7_sa','salvado',{t:'Los sacos de Salvado',cond:()=>cm7Es()&&!!dest.f.cm7_salvado,
+    res:'Salvado perdió tres sacos sellados por el canal de la harina, con su sello rojo. Dos están dentro de harina apelmazada y uno, muy alto.',
+    of:['Uno está aquí mismo, en la Acequia Blanca, dentro de un bloque de harina apelmazada.','Otro, en el estante alto de los Cedazos. El tercero, por la Tolva.'],
+    pasos:[{txt:'Recoge los tres sacos sellados de Salvado',ok:()=>cm7Sac()>=3},
+      {txt:'Vuelve con Salvado, a la Acequia Blanca',ok:()=>zone==='La Acequia Blanca'}],
+    cie:['(Los toca uno por uno, sin abrirlos, como quien cuenta huevos.) Uno. Dos. Tres. Y los sellos, enteros.',
+      '(Huele uno.) La última harina fina que se cernió en el canal. Antes del Gorgojo.','¿Qué hacemos con ella?'],
+    q:'Los tres sacos de Salvado están aquí. ¿Qué le dices?',
+    fin:[['Que se la lleve a Mollete, para el pan del Pozo','mollete',{faro:2},140],
+      ['Que la guarde, por si un día vuelven los cernedores','guarda',{cera:2},140],
+      ['Que la eche al canal, para que corra otra vez','canal',{ceniza:2},140,1]]}),
+  etapa:{n:'Comandersiño · Capítulo VII',t:'El Canal de la Harina',ep:'«Ni una chispa. Ni media.»',au:'Salvado',
+    r:'Por el canal de la harina se va hacia el Molino. Todo es polvo: los sacos, las cribas, la tolva. El polvo de harina, con una chispa, estalla; en el borde, el estallido te lanza. Bajo el Molino vive el Gorgojo de la Tolva.'},
+  abierto:()=>cm7Es()&&!!dest.f.cm6_fin,
+  hecho:()=>!!dest.f.cm7_fin,
+  objetivo:()=>cm7Obj(),
+  entra:1});
+function cm7Obj(){
+  if(!dest.f.cm6_fin)return null;
+  if(!dest.f.cm7_baja)return['En el Horno Mayor, baja por la trampilla del canal de la harina',228,3033];
+  if(!dest.f.cm7_salvado)return['Habla con la vela cubierta de salvado',28,3079];
+  if(!beaten.gorgojo)return['Sigue el canal de la harina hasta la Sala de las Muelas',232,3129];
+  if(!dest.f.cm7_fin)return['Vuelve con Salvado, a la Acequia Blanca',28,3079];
+  return null}
+{const H=HILOS.comander;if(H){const o0=H.objetivo;H.id='comander7';H.etapas=[...(H.etapas||[]),'cap_cm7'];H.vecinos=[...(H.vecinos||[]),'salvado'];
+  H.hecho=()=>!!dest.f.cm7_fin;H.objetivo=function(){const r=o0?o0.apply(this,arguments):null;return r||cm7Obj()}}}
+if(typeof VECP!=='undefined')VECP.salvado={cuerpo:'flaco',camisa:'#c8ac7c',tocado:'capucha',tc:'#b89a6a',tc2:'#8a6a3a',pelo:'#8a7a5a',marca:['pecas'],cejas:'preocupada',boca:'apretada',
+  acc:'',extra:'delantal',edad:'mayor',gesto:'sacudir',react:'asusta',habla:'manos'};
+bajada({id:'cm7',x:228,fila:3034,a:[16,3080],abierta:()=>cm7Es()&&!!dest.f.cm6_fin,texto:'bajar por la trampilla del canal de la harina',dib:BAJ_DIB.escotilla,son:'door',
+  llegar(){dest.f.cm7_baja=1}});
+bajada({id:'cm7s',x:12,fila:3080,a:[230,3034],abierta:()=>cm7Es()&&!!dest.f.cm7_baja,texto:'subir al Horno Mayor',dib:BAJ_DIB.escala});
+bajada({id:'cm7e',x:189,fila:3130,a:[172,3064],abierta:()=>cm7Es()&&!!dest.f.cm7_baja,texto:'subir por la escala de los molineros',dib:BAJ_DIB.escala});
+bajada({id:'cm7v',x:250,fila:3130,a:[24,3080],abierta:()=>cm7Es()&&!!beaten.gorgojo,texto:'subir por la escala a la Acequia',dib:BAJ_DIB.escala,son:'door',
+  aviso:['La Acequia Blanca','Salvado querrá saberlo']});
+
+/* ---------- el Gorgojo de la Tolva: jefe del capítulo VII de Comandersiño ----------
+   Un gorgojo del tamaño de un carro, negro y lustroso, con el caparazón cubierto de harina y una trompa larga y curva.
+   Se come la harina de la Sala de las Muelas y no deja nada. Mecánicas propias:
+   · el caparazón: los golpes rebotan (casi no le hacen nada). Si le pilla un estallido, se queda boca arriba
+     pataleando un rato, y boca arriba sí se le pega, hasta que se da la vuelta.
+   · la sacudida: se sacude el caparazón y suelta una nube de polvo alrededor; te aparta, pero no daña. Es su polvo…
+     y tu ocasión: hay pedernales en las dos paredes y en el centro, y el petardo también prende.
+   · la pértiga: clava la trompa en el suelo y salta por encima, en arco, a caer donde estabas (antes la trompa brilla y
+     se marca el sitio). Al caer levanta un poco de polvo. En la segunda mitad salta dos veces seguidas.
+   · el costalazo: se levanta sobre las patas de atrás y da un pisotón que descuelga los dos sacos del techo: caen
+     (antes tiemblan y se ve su sombra) y revientan en nubes.
+   · el chasquido (segunda mitad): si andas cerca de una nube, abre las mandíbulas y las cierra de golpe: un abanico de
+     chispas que prende el polvo que toque.
+   Andando, sólo te aparta. Animaciones propias: las seis patas, las antenas acodadas, la trompa que se clava y se dobla,
+   el vuelco y el pataleo, las mandíbulas y sus chispas, el polvo que le cae del lomo. */
+const GOR={x0:214,x1:252,floor:3130,top:3118};
+function gorCaja(b){const w=3.4*T,h=1.9*T;const lo=(GOR.x0+1)*T+w/2,hi=(GOR.x1+1)*T-w/2;b.hitW=0;
+  if(b.cx<lo){b.cx=lo;b.hitW=-1}if(b.cx>hi){b.cx=hi;b.hitW=1}b.w=w;b.h=h;b.x=b.cx-w/2;b.y=GOR.floor*T-h-(b.alt||0)}
+function gorVuelca(b){if(b.st==='patas'||b.st==='muere')return;const df=cm7Df();
+  if((b.st==='vuela'||b.st==='brinca')&&b.alt>T*1.2)return;// en lo alto del salto no le da la vuelta
+  b.st='patas';b.k=0;b.alt=0;b.kt=null;b.kick=0;b.pat=[3.4,3,2.2][df]*(b.F3?.85:1);b.flHp=b.hp;b.flN=(b.flN||0)+1;b.chis=[];
+  snd('boom');sfx(500,.3,'square',.04,120);shake=Math.max(shake,7);burst(b.cx,b.y+b.h*.3,'#f6f0e0',30,260);
+  if(b.flN===1)say('¡Boca arriba!','El estallido le ha dado la vuelta. ¡Ahora sí: pégale en la tripa antes de que se enderece!',3.2);
+  else cm7Say('El Gorgojo',['¡Mis patas!','¡Que no veo el suelo!','¡Otra vez el techo!'][b.flN%3],1.2)}
+capJefe('gorgojo',{
+  nombre:'el Gorgojo de la Tolva',alcance:16*T,voz:{g:'m',e:'mayor'},
+  arena:{gx:214,gy:3124,gh:6,x0:214,x1:253,y0:3118,y1:3130,name:'El Gorgojo de la Sala de las Muelas'},
+  intro:['(La Sala de las Muelas está llena de muelas rotas y montones de cáscara. En medio, algo negro y lustroso del tamaño de un carro mastica sin parar.)',
+    '(Tiene una trompa larga y curva, y el lomo cubierto de harina. Las antenas se le doblan hacia ti.)',
+    'Crrr… ¿Más harina? No. Una llama. Las llamas no se comen. Las llamas queman la harina.',
+    '¡Y la harina es MÍA! ¡Toda! ¡Hasta la del aire!'],
+  corto:['(Las antenas se le doblan hacia ti.) Crrr… la llama otra vez.','¡Fuera de mi harina!'],
+  crear(A){const b={cx:240*T,alt:0,max:24,st:'anda',k:0,cd:2.2,face:-1,hpV:null,chis:[],cas:[],flN:0,salto:null,br:null,ult:''};gorCaja(b);return b},
+  ia(b,dt){const dif=cm7Df(),L=cm7Llamas().filter(cm7Aqui),f2=b.hp<=b.max/2,F=b.F3?1:0,pc=p.x+p.w/2;
+    if(!b.guia){b.guia=1;if(typeof gtip==='function'&&typeof guideOn==='function'&&guideOn())gtip('boss_gorgojo','Los golpes rebotan en el caparazón del Gorgojo. Un estallido de polvo lo deja boca arriba: entonces sí. Revienta un saco cerca de él, o espera a que se sacuda, y prende el polvo con un pedernal o con el petardo.')}
+    // el caparazón: boca abajo, los golpes casi no le hacen nada
+    if(b.hpV!=null&&b.hp<b.hpV&&b.st!=='patas'){const d=b.hpV-b.hp;b.hp+=d*[.86,.88,.92][dif];b.clonc=.2;sfx(900,.05,'square',.03,1400);cm7Chispas(b.cx,b.y+b.h*.4,8);
+      // el caparazón saca chispas: si está metido en polvo, prende
+      if(cm7Prende(b.cx,b.y+b.h*.5,b.w*.45,0))cm7Aviso('cm7_cl','Chispas del caparazón','Pegarle al caparazón saca chispas. Si el Gorgojo está metido en polvo, prende.',4);
+      if(!b.avC){b.avC=1;cm7Say('El caparazón','Los golpes rebotan en el caparazón. Hay que darle la vuelta: un estallido.',3)}}
+    b.hpV=b.hp;b.clonc=Math.max(0,(b.clonc||0)-dt);
+    if(f2&&!b.f2){b.f2=1;cm7Say('El Gorgojo','(Las mandíbulas le echan chispas.) ¡Crrrac! ¡Si hay que quemar la harina, la quemo yo!',2.6)}
+    gorChispas(b,dt,L);gorCasMueve(b,dt,L);
+    b.cd-=dt;b.k+=dt;const st=b.st;
+    if(st==='anda'){const v=[1.6,1.9,2.2][dif]*T*(f2?1.12:1)*(F?1.1:1),dx=pc-b.cx;if(Math.abs(dx)>T*2.2){const nx=b.cx+Math.sign(dx)*Math.min(Math.abs(dx)-T*2.2,v*dt);
+        // en difícil no es tonto: no se mete andando en una nube de polvo (sí cae en ella si salta)
+        const dentro=x=>S7.nub.some(n=>!n.fin&&n.ign<0&&Math.abs(n.x-x)<n.r+b.w*.4&&n.y>(GOR.floor-4)*T);
+        if(dif>=2&&dentro(nx)&&!dentro(b.cx)){if(!b.avN){b.avN=1;cm7Say('El Gorgojo','Crrr… a ese polvo no me meto. No soy tonto.',2)}}else b.cx=nx}b.face=Math.sign(dx)||b.face;
+      if(b.cd<=0)gorAtaca(b,dif,f2,F,L)}
+    else if(st==='sacude'){if(b.k>=.75){b.k=0;b.cd=[1.6,1.35,1.1][dif];const r=[2.6,2.8,3][dif];cm7Nube(b.cx/T,(GOR.floor-1.1),r,{max:7});
+        sfx(260,.4,'sine',.04,120);burst(b.cx,b.y,'#f6f0e0',30,260);
+        for(const q of L){const sg=Math.sign(q.x+q.w/2-b.cx)||1;if(Math.abs(q.x+q.w/2-b.cx)<r*T){q.kb=.25;q.kbv=sg*300}}
+        // y se escabulle de su propia nube, de un brinco hacia atrás (o por encima de ti, si tiene la pared detrás)
+        const aw=Math.sign(b.cx-pc)||-b.face,lo=(GOR.x0+2.8)*T,hi=(GOR.x1-1.8)*T;let tx=Math.max(lo,Math.min(hi,b.cx+aw*5*T)),h=1.8*T;
+        if(Math.abs(tx-b.cx)<3.2*T){tx=Math.max(lo,Math.min(hi,b.cx-aw*6.5*T));h=3.4*T}
+        b.br={x0:b.cx,tx,h,dur:[.5,.45,.4][dif]};b.st='brinca';sfx(340,.2,'triangle',.03,700)}}
+    else if(st==='brinca'){const r=b.br,u=Math.min(1,b.k/r.dur);b.cx=r.x0+(r.tx-r.x0)*u;b.alt=Math.sin(u*Math.PI)*r.h;b.face=Math.sign(pc-b.cx)||b.face;
+      if(u>=1){b.alt=0;b.st='anda';b.k=0;shake=Math.max(shake,2);sfx(120,.15,'square',.03,60);burst(b.cx,GOR.floor*T-4,'#f6f0e0',10,140)}}
+    else if(st==='planta'){// en difícil sigue apuntándote mientras clava la trompa
+      if(dif>=2&&b.k<.22)b.salto.tx=Math.max((GOR.x0+2.8)*T,Math.min((GOR.x1-1.8)*T,pc));
+      if(b.k>=[.55,.46,.34][dif]){b.st='vuela';b.k=0;const s=b.salto;s.x0=b.cx;s.dur=[.8,.72,.6][dif];sfx(200,.3,'triangle',.04,500)}}
+    else if(st==='vuela'){const s=b.salto,u=Math.min(1,b.k/s.dur);b.cx=s.x0+(s.tx-s.x0)*u;b.alt=Math.sin(u*Math.PI)*4.2*T;
+      if(u>=1){b.alt=0;b.st='aterriza';b.k=0;shake=Math.max(shake,6);sfx(90,.4,'square',.05,40);gorCascaras(b,dif);burst(b.cx,GOR.floor*T-4,'#f6f0e0',34,260);
+        gorCaja(b);const R={x:b.x-.3*T,y:b.y,w:b.w+.6*T,h:b.h};for(const q of L)if(ov(q,R))cm7Danar(q,b.cx,'la pértiga')}}
+    else if(st==='aterriza'){if(b.k>=[.75,.65,.55][dif]){if(b.salto&&b.salto.otra){const o=b.salto.otra-1;gorPlanta(b,dif);b.salto.otra=o}else{b.st='anda';b.k=0;b.cd=[1.5,1.25,1][dif]}}}
+    else if(st==='pisa'){if(b.k>=.65){b.st='anda';b.k=0;b.cd=[1.6,1.35,1.1][dif];shake=Math.max(shake,8);sfx(70,.5,'square',.06,30);burst(b.cx,GOR.floor*T-4,'#f6f0e0',20,200);
+        for(const K of CM7_SAC){if(!K.ar)continue;const s=cm7SacE(K);if(s.on&&!s.cae){s.cae={y:cm7SacBox(K).y,vy:0};s.on=true}}}}
+    else if(st==='chasca'){if(b.k>=.6&&!b.chOk){b.chOk=1;sfx(1200,.08,'square',.05,300);sfx(2000,.05,'square',.03,900);
+        for(let i=0;i<7;i++){const a=(-.55+i*.18)+(b.face<0?Math.PI:0);b.chis.push({x:b.cx+b.face*b.w*.55,y:GOR.floor*T-1.1*T,vx:Math.cos(a)*7*T,vy:Math.sin(a)*7*T-60,t:0})}}
+      if(b.k>=.95){b.st='anda';b.k=0;b.cd=[1.5,1.25,1][dif];b.chOk=0}}
+    else if(st==='patas'){b.pat-=dt;
+      // boca arriba patalea, y cada poco encoge las patas y suelta una coz a los lados: no te pases de avaricioso
+      b.kt=(b.kt==null?[1.5,1.2,1][dif]:b.kt)-dt;
+      if(b.kick>0){b.kick-=dt;if(b.kick<=0){b.kick=0;b.kt=[2,1.6,1.3][dif];b.kz=.18;sfx(160,.15,'square',.05,60);shake=Math.max(shake,3);
+          const R={x:b.x-.75*T,y:b.y-.4*T,w:b.w+1.5*T,h:b.h+.4*T};for(const q of L)if(ov(q,R))cm7Danar(q,b.cx,'una coz');
+          cm7Aviso('cm7_coz','La coz','Boca arriba, cuando encoge las patas, suelta una coz a los lados. Apártate un momento.',4)}}
+      else if(b.kt<=0){b.kick=[.6,.5,.42][dif];sfx(420,.25,'triangle',.025,220)}
+      b.kz=Math.max(0,(b.kz||0)-dt);if(b.pat<=0||b.hp<=b.flHp-b.max*[.25,.24,.19][dif]){b.st='endereza';b.k=0;sfx(300,.2,'triangle',.04,600)}}
+    else if(st==='endereza'){if(b.k>=.5){b.st='anda';b.k=0;b.cd=[1.2,1,.8][dif]}}
+    // andando, sólo te aparta
+    if(st==='anda'||st==='patas'||st==='sacude'||st==='aterriza'){const N={x:b.x+b.w*.1,y:b.y+b.h*.2,w:b.w*.8,h:b.h*.8};
+      for(const q of L){if(!ov(q,N))continue;const sg=Math.sign(q.x+q.w/2-b.cx)||1,em=[160,170,210][dif];q.x+=sg*Math.min(6,em*1.6*dt);if(Math.abs(q.vx)<em||Math.sign(q.vx)!==sg)q.vx=sg*em}}
+    gorCaja(b)},
+  muere(b,dt){b.st='muere';b.alt=0;b.chis=[];b.cas=[];if(Math.random()<dt*14)burst(b.x+Math.random()*b.w,b.y,'#f6f0e0',2,120);gorCaja(b)},
+  limpiar(b){b.chis=[];b.cas=[];b.salto=null;b.br=null},
+  fin(b){if(typeof ambarSoltar==='function')ambarSoltar(b.x+b.w/2,b.y,60);
+    startTalk('El Gorgojo de la Tolva',['(Boca arriba, mueve las patas cada vez más despacio. Por la tolva rota del techo se ve un hilo de cielo.) … Crrr. ¿Eso de arriba qué es?',
+      'Llevo toda la vida mirando la harina. Nunca había mirado para arriba. Hay un agujero. Y por el agujero, algo azul que no se come.',
+      '(Las antenas se le doblan hacia ti, despacio.) Tú… hueles a otras dos llamas. A una que tapaba su luz con las manos. A otra que no paraba de preguntar.',
+      'Pasaron de puntillas por mi sala. No les comí nada: no llevaban harina. Él me preguntó por dónde se sube al Molino. Le dije que por las aspas entra el viento de fuera.',
+      '(De entre las patas le cae un grano tostado, que todavía brilla.) Toma. Es lo único que no me he comido: un grano que se tostó con tu primer estallido. Una ascua más, para ti.'],
+      ()=>{flash=.5;p.maxHp++;p.hp=p.maxHp;
+        say('Comandersiño · Capítulo VII','Grano Tostado: una ascua más de vida. Salvado querrá saberlo',6);saveGame()})},
+  dibujar(b){gorDibujar(b)},
+  encima(b){}
+});
+// boca abajo no se le puede acabar: el último golpe sólo vale boca arriba
+{const k0=killBoss;killBoss=function(){const b=boss;if(b&&b.kind==='gorgojo'&&b.alive&&b.st!=='patas'){b.hp=Math.max(b.hp,.5);return}return k0.apply(this,arguments)}}
+function gorPlanta(b,dif){b.st='planta';b.k=0;const tx=Math.max((GOR.x0+2.8)*T,Math.min((GOR.x1-1.8)*T,p.x+p.w/2+Math.max(-2.5*T,Math.min(2.5*T,(p.vx||0)*[.15,.3,.4][dif]))));b.salto={tx,otra:b.salto&&b.salto.otra||0};b.face=Math.sign(tx-b.cx)||b.face;
+  sfx(600,.2,'triangle',.03,900)}
+function gorAtaca(b,dif,f2,F,L){const pc=p.x+p.w/2,enNube=S7.nub.some(n=>!n.fin&&Math.hypot(n.x-pc,n.y-(p.y+p.h/2))<n.r+2*T);
+  const sacs=CM7_SAC.filter(K=>K.ar&&cm7SacE(K).on&&!cm7SacE(K).cae).length;
+  const op=['sacude','sacude','salta','salta'];if(sacs)op.push('pisa','pisa');if(f2&&(enNube||dif>=2))op.push('chasca','chasca');if(f2&&enNube)op.push('chasca');
+  let o=op[Math.floor(Math.random()*op.length)];if(o===b.ult2&&Math.random()<.6)o=op[Math.floor(Math.random()*op.length)];b.ult2=o;
+  if(o==='sacude'){b.st='sacude';b.k=0;sfx(180,.7,'sawtooth',.02,260)}
+  else if(o==='salta'){b.salto={otra:f2?(dif>=2?2:1):0};gorPlanta(b,dif)}
+  else if(o==='pisa'){b.st='pisa';b.k=0;sfx(140,.5,'sine',.04,90)}
+  else{b.st='chasca';b.k=0;b.chOk=0;b.face=Math.sign(pc-b.cx)||b.face;sfx(800,.5,'sawtooth',.015,1600)}}
+// al caer de la pértiga se le desprenden cascarillas del caparazón, que salen volando en arco
+function gorCascaras(b,dif){const n=[3,4,7][dif]+(b.F3?1:0);for(let i=0;i<n;i++){const sg=i%2?1:-1;
+    b.cas.push({x:b.cx+sg*b.w*.3,y:GOR.floor*T-b.h*.7,vx:sg*rnd(2.2,6)*T,vy:-rnd(6.5,9.5)*T,rot:rnd(0,6),vr:rnd(-12,12),t:0})}
+  sfx(700,.12,'square',.025,1100)}
+function gorCasMueve(b,dt,L){for(const c of b.cas){c.t+=dt;c.vy+=1800*dt;c.x+=c.vx*dt;c.y+=c.vy*dt;c.rot+=c.vr*dt;
+    if(c.x<(GOR.x0+1)*T||c.x>(GOR.x1+1)*T){c.vx=-c.vx*.6;c.x=Math.max((GOR.x0+1)*T,Math.min((GOR.x1+1)*T,c.x))}
+    for(const q of L)if(ov(q,{x:c.x-6,y:c.y-6,w:12,h:12})){cm7Danar(q,c.x,'una cascarilla');c.t=9}
+    if(c.y>GOR.floor*T-4){c.t=9;burst(c.x,GOR.floor*T-3,'#3a2c22',5,90)}}
+  b.cas=b.cas.filter(c=>c.t<3)}
+function gorChispas(b,dt,L){for(const c of b.chis){c.t+=dt;c.vy+=900*dt;c.x+=c.vx*dt;c.y+=c.vy*dt;
+    for(const n of S7.nub)if(!n.fin&&n.ign<0&&Math.hypot(n.x-c.x,n.y-c.y)<n.r)n.ign=CM7_ESP*.8;
+    for(const q of L)if(ov(q,{x:c.x-5,y:c.y-5,w:10,h:10})){cm7Danar(q,c.x,'una chispa del Gorgojo');c.t=9}
+    if(c.y>GOR.floor*T)c.t=9}
+  b.chis=b.chis.filter(c=>c.t<.6)}
+function gorDibujar(b){const fl=GOR.floor*T;ctx.save();
+  // la marca donde va a caer
+  if(b.st==='planta'||b.st==='vuela'){const s=b.salto;if(s){const a=b.st==='planta'?Math.min(1,b.k/.5):1;ctx.fillStyle=`rgba(0,0,0,${.18+.2*a})`;ctx.beginPath();ctx.ellipse(s.tx,fl-2,1.8*T,5,0,0,TAU);ctx.fill();
+    ctx.strokeStyle=`rgba(255,240,200,${.35*a})`;ctx.lineWidth=2;ctx.setLineDash([6,5]);ctx.beginPath();ctx.ellipse(s.tx,fl-2,1.8*T,5,0,0,TAU);ctx.stroke();ctx.setLineDash([])}}
+  if(b.alt>0){ctx.fillStyle='rgba(0,0,0,.25)';ctx.beginPath();ctx.ellipse(b.cx,fl-2,1.6*T*(1-b.alt/(6*T)),4,0,0,TAU);ctx.fill()}
+  ctx.translate(b.cx,fl-(b.alt||0));const f=b.face||1,boca=b.st==='patas';let sh=0;
+  if(b.st==='sacude')sh=Math.sin(time*60)*3*Math.min(1,b.k/.3);
+  if(b.st==='endereza'){ctx.rotate(f*Math.PI*(1-Math.min(1,b.k/.5)));ctx.translate(0,-Math.sin(Math.min(1,b.k/.5)*Math.PI)*T)}
+  if(boca){ctx.translate(0,-1.1*T);ctx.scale(1,-1);ctx.translate(0,-.8*T)}
+  if(b.st==='pisa'){ctx.rotate(-f*.35*Math.min(1,b.k/.4))}
+  if(b.st==='planta'){ctx.rotate(f*.18*Math.min(1,b.k/.4))}
+  if(b.st==='vuela'){const s=b.salto,u=Math.min(1,b.k/(s.dur||.75));ctx.rotate(f*(-.6+1.2*u))}
+  ctx.translate(sh,0);ctx.scale(f,1);
+  const W=3.4*T,H=1.9*T;
+  // las patas (tres a cada lado; boca arriba patalean)
+  ctx.strokeStyle='#1a1410';ctx.lineWidth=4;ctx.lineCap='round';
+  const enc=boca&&b.kick>0,coz=boca&&b.kz>0;
+  for(let i=0;i<3;i++){const x=-W*.25+i*W*.24,ph=time*(boca?(enc?2:18):(b.st==='anda'?9:2))+i*2.1,a=Math.sin(ph)*(boca?.9:.35);
+    if(enc){ctx.beginPath();ctx.moveTo(x,-H*.32);ctx.lineTo(x-4,-H*.32+7);ctx.lineTo(x+2,-H*.32+10);ctx.stroke();continue}
+    if(coz){const sg=i===1?0:(i?1:-1);ctx.beginPath();ctx.moveTo(x,-H*.32);ctx.lineTo(x+sg*22,-H*.32+18);ctx.lineTo(x+sg*34,-H*.32+24);ctx.stroke();continue}
+    ctx.beginPath();ctx.moveTo(x,-H*.32);ctx.lineTo(x+Math.cos(1.2+a)*16-6,-H*.32+14);ctx.lineTo(x+Math.cos(1.2+a)*16-2+Math.sin(ph)*6,-2);ctx.stroke()}
+  // el cuerpo: los élitros y el pronoto
+  const g=ctx.createLinearGradient(0,-H,0,0);g.addColorStop(0,'#3a2e26');g.addColorStop(.5,'#1e1612');g.addColorStop(1,'#0e0a08');ctx.fillStyle=g;
+  ctx.beginPath();ctx.ellipse(-W*.08,-H*.55,W*.42,H*.48,0,0,TAU);ctx.fill();
+  ctx.strokeStyle='#0a0604';ctx.lineWidth=2;ctx.stroke();
+  ctx.strokeStyle='rgba(90,70,50,.6)';ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(-W*.08,-H*1.02);ctx.lineTo(-W*.08,-H*.1);ctx.stroke();
+  for(let i=1;i<4;i++){ctx.beginPath();ctx.ellipse(-W*.08,-H*.55,W*.42*i/4,H*.48,0,-Math.PI*.95,-Math.PI*.05);ctx.stroke()}
+  ctx.fillStyle='rgba(255,240,210,.14)';ctx.beginPath();ctx.ellipse(-W*.2,-H*.82,W*.18,H*.1,-.2,0,TAU);ctx.fill();
+  // la harina del lomo
+  ctx.fillStyle='rgba(246,240,226,.55)';for(let i=0;i<9;i++){const a=(i*0.71)%1,c=(i*0.37)%1;ctx.beginPath();ctx.arc(-W*.42+a*W*.68,-H*.95+c*H*.45,4+c*5,0,TAU);ctx.fill()}
+  ctx.fillStyle='#2a201a';ctx.beginPath();ctx.ellipse(W*.3,-H*.55,W*.14,H*.3,0,0,TAU);ctx.fill();
+  // la cabeza y la trompa, curva hacia abajo (clavada en la pértiga)
+  ctx.fillStyle='#241a14';ctx.beginPath();ctx.arc(W*.42,-H*.55,H*.2,0,TAU);ctx.fill();
+  const tr=b.st==='planta'||b.st==='vuela'?1:0;ctx.strokeStyle='#2e221a';ctx.lineWidth=7;ctx.beginPath();ctx.moveTo(W*.5,-H*.55);
+  if(tr)ctx.quadraticCurveTo(W*.85,-H*.4,W*.78,0);else ctx.quadraticCurveTo(W*.85,-H*.6,W*.82,-H*.12);ctx.stroke();
+  ctx.strokeStyle='#4a3a2e';ctx.lineWidth=2;ctx.stroke();
+  if(b.st==='planta'){ctx.fillStyle=`rgba(255,240,180,${.5+.5*Math.sin(time*30)})`;ctx.beginPath();ctx.arc(W*.8,-H*.12,4,0,TAU);ctx.fill()}
+  // las mandíbulas en la punta: se abren antes del chasquido
+  const mb=b.st==='chasca'&&b.k<.6?Math.min(1,b.k/.4):0;ctx.strokeStyle='#5a4030';ctx.lineWidth=3;
+  const tx=W*.82,ty=tr?0:-H*.12;ctx.beginPath();ctx.moveTo(tx,ty);ctx.lineTo(tx+8,ty-4-mb*8);ctx.moveTo(tx,ty);ctx.lineTo(tx+8,ty+4+mb*8);ctx.stroke();
+  if(mb>0){ctx.globalCompositeOperation='lighter';glow(tx+6,ty,18+mb*10,'#ffb040',.3*mb);ctx.globalCompositeOperation='source-over'}
+  // las antenas acodadas
+  ctx.strokeStyle='#3a2c22';ctx.lineWidth=2;for(const s of[-1,1]){const a=Math.sin(time*3+s)*.2;ctx.beginPath();ctx.moveTo(W*.6,-H*.62);ctx.lineTo(W*.68,-H*(.95+.05*s)+a*6);ctx.lineTo(W*.86,-H*(1.05+.08*s)+a*10);ctx.stroke();
+    ctx.fillStyle='#3a2c22';ctx.beginPath();ctx.arc(W*.86,-H*(1.05+.08*s)+a*10,3,0,TAU);ctx.fill()}
+  // el ojo
+  ctx.fillStyle=b.f2?'#ffb040':'#c8a070';ctx.beginPath();ctx.arc(W*.45,-H*.62,3.4,0,TAU);ctx.fill();ctx.fillStyle='#000';ctx.beginPath();ctx.arc(W*.46,-H*.62,1.6,0,TAU);ctx.fill();
+  if(b.clonc>0){ctx.globalCompositeOperation='lighter';glow(-W*.1,-H*.7,W*.4,'#ffffff',.25*b.clonc/.2);ctx.globalCompositeOperation='source-over'}
+  ctx.restore();
+  // las cascarillas
+  for(const c of b.cas){ctx.save();ctx.translate(c.x,c.y);ctx.rotate(c.rot);ctx.fillStyle='#2a201a';ctx.beginPath();ctx.moveTo(-7,0);ctx.quadraticCurveTo(0,-7,7,0);ctx.quadraticCurveTo(0,-3,-7,0);ctx.fill();ctx.fillStyle='rgba(246,240,226,.5)';ctx.fillRect(-2,-4,3,2);ctx.restore()}
+  // las chispas del chasquido
+  for(const c of b.chis){ctx.fillStyle=c.t%.1<.05?'#fff6c0':'#ffa030';ctx.fillRect(c.x-2,c.y-2,4,4)}}
+// la Sala de las Muelas en combate: el suelo por encima del nombre y la barra del jefe
+alaCamara('m_comander_7#3',function(){const b=boss;if(!cm7Es()||!(b&&b.alive&&!b.dormido&&b.kind==='gorgojo')){S7.cx=null;return}
+  let tx=p.x+p.w/2-VW/2;tx=Math.max((GOR.x0-1)*T,Math.min((GOR.x1+2)*T-VW,tx));S7.cx=S7.cx==null?cam.x:S7.cx+(tx-S7.cx)*.12;cam.x=S7.cx;cam.y=(GOR.floor+2.6)*T-VH});
+if(typeof F3C!=='undefined'){
+  F3_DICE.gorgojo=['«Gorgojo con hambre»','Anda más deprisa y, boca arriba, se endereza antes'];
+  F3C.gorgojo={
+    entra(b){b.F3=1;snd('toll',22);shake=Math.max(shake,6);cm7Say('El Gorgojo','¡Crrr! ¡Más harina!',2.2)},
     paso(b,dt){},
     limpiar(b){b.F3=0},
     dibujar(b){}}}

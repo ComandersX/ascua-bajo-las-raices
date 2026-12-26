@@ -158,7 +158,7 @@ footer{color:#5d6a7c;font-size:14px;margin-top:18px}
 <script>
 {
 const cv=document.getElementById('c'),ctx=cv.getContext('2d',{alpha:false});
-const VW=960,VH=540,T=32,W=300,H=2732,OCU_H0=185,MAZ_Y0=2690;
+const VW=960,VH=540,T=32,W=300,H=2822,OCU_H0=185,MAZ_Y0=2780;
 const MOVIL=matchMedia('(pointer:coarse)').matches;
 if(MOVIL)document.body.classList.add('movil');
 let RS=1,hiRes=true;try{if(localStorage.getItem('ascua-nitidez')==='0')hiRes=false}catch(e){motorFallo(e)}
@@ -44079,6 +44079,409 @@ function pzDibujar(b){const t=time,X=PZ.cx*T,Y=PZ.suelo*T;ctx.save();
   ctx.restore();ctx.restore()}
 alaCamara('m_comander_2#3',function(){if(!(boss&&boss.alive&&boss.kind==='portazguera'))return;
   cam.x=Math.max(8*T,Math.min(42*T-VW,p.x+p.w/2-VW/2));cam.y=2663*T-VH});
+/* ---------- Historia de Comandersiño · Capítulo III: La Hoya que Piensa ----------
+   Vado le dijo que sus padres siguieron río abajo, hacia la Hoya, «donde el agua se para y se queda pensando».
+   Al este del Portazgo hay una grieta que baja a una cueva honda donde el agua está tan quieta que parece cristal.
+   La mecánica propia: el agua quieta.
+   · El agua de la Hoya aguanta el peso mientras nadie la moleste. Andar por encima no la molesta.
+   · Caer en ella (al aterrizar de un salto o de una caída) y embestir encima la mueven: sale una onda hacia cada lado,
+     que corre por la superficie, choca con la orilla, vuelve una vez y se apaga.
+   · Donde pasa una onda, el agua se abre: si estás encima, te hundes (y el agua apaga). Las ondas se saltan.
+   · De los techos caen gotas, cada una a su ritmo, y cada gota hace su onda.
+   · Cuando un charco lleva un rato quieto, sube «un pensamiento del agua»: lo que el agua recuerda de quien pasó.
+   En la Boca vive Rebote, un niño que tira piedras al agua. En el fondo, la Ensimismada, que lleva años pensando.
+   Región: x 8–236, filas 2694–2771 (H 2690 → 2780). */
+const cm3Es=()=>hiloCh==='comander';
+const cm3Llamas=()=>typeof jugadores==='function'?jugadores().filter(q=>q&&!q.down):[p];
+const cm3Aqui=q=>q&&q.y/T>2690&&q.y/T<2775&&q.x/T>6&&q.x/T<238;
+const cm3Df=()=>Math.max(0,Math.min(2,typeof diff==='number'?diff:1));
+const cm3Vis=(x,y,w,h)=>x+w>cam.x-80&&x<cam.x+VW+80&&y+h>cam.y-80&&y<cam.y+VH+80;
+function cm3Aviso(k,t,s,d){if(dest.f[k])return;dest.f[k]=1;say(t,s,d||4.5)}
+function cm3Caja(l){if(!(l.atk>0))return null;const o=p;p=l;let hb=null;try{hb=atkBox()}catch(e){motorFallo(e)}finally{p=o}return hb}
+function cm3Danar(l,sx,ult){if(!l||l.inv>0)return false;golpeJ=l;if(boss&&boss.kind==='ensimismada')boss.ult=ult||'';return hurt(sx)}
+// vuelve a lo seco: a su último sitio de roca firme
+function cm3Vuelve(l){const s=l===p?(p.safe||l._3S):(l._3S||l.safe);if(s&&l.hp>0){l.x=s.x;l.y=s.y;l.vx=l.vy=0;l.kb=0;l.dash=0;l._3On=null;l._3Fy=null;if(l===p)fade=.6}}
+function cm3Mancha(cx,cy,rx,ry,s,y0,y1){for(let y=Math.floor(cy-ry-2);y<=cy+ry+2;y++)for(let x=Math.floor(cx-rx-2);x<=cx+rx+2;x++){
+    if(x<8||x>236||y<y0||y>y1)continue;const dx=(x-cx)/rx,dy=(y-cy)/ry,n=hr(x*3.17+y*5.41+s)*.34+.2*Math.sin(x*.7+s)*Math.cos(y*.9+s*.3);if(dx*dx+dy*dy<.78+n)set(x,y,0)}}
+
+/* ---- el agua quieta ---- */
+// los charcos: x0..x1 y la fila de su cara de arriba (al ras de la roca de alrededor). El 7 es el Espejo Hondo
+const CM3_POZ=[{x0:34,x1:44,top:2712},{x0:62,x1:75,top:2728},{x0:80,x1:97,top:2728},{x0:102,x1:111,top:2728},
+  {x0:124,x1:131,top:2736},{x0:136,x1:150,top:2748},{x0:154,x1:166,top:2748},{x0:182,x1:228,top:2766}];
+// las gotas del techo: cada una a su ritmo (per) y con su desfase (ph)
+const CM3_GOT=[{x:68.5,y0:2704,P:1,per:3.4,ph:0},{x:85.5,y0:2704,P:2,per:4.1,ph:1.3},{x:93.5,y0:2704,P:2,per:3.7,ph:2.9},
+  {x:139.5,y0:2716,P:5,per:3.3,ph:1.9},{x:147.5,y0:2716,P:5,per:3.9,ph:.2},{x:157.5,y0:2716,P:6,per:3.6,ph:2.4},{x:163.5,y0:2716,P:6,per:4.4,ph:1.1}];
+// los pensamientos del agua: suben de un charco cuando lleva un rato quieto
+const CM3_PEN=[{k:1,P:0},{k:2,P:3},{k:3,P:4}];
+const cm3Pens=()=>CM3_PEN.filter(B=>dest.f['cm3_p'+B.k]).length;
+let CM3={t:0,tiro:null},CM3_OND=[];
+function cm3Limpia(){CM3_OND=[];CM3.tiro=null;for(const P of CM3_POZ)P.calma=0;for(const G of CM3_GOT)G.last=null;for(const B of CM3_PEN)B.h=0}
+try{cm3Limpia()}catch(e){motorFallo(e)}
+alConstruir('m_comander_3#1',function(){try{cm3Limpia();CM3.t=0;for(const l of cm3Llamas())if(l){l._3On=null;l._3Fy=null}}catch(e){motorFallo(e)}});
+const cm3EnJefe=()=>!!(boss&&boss.alive&&boss.kind==='ensimismada');
+const cm3V=()=>[4.5,5,5.6][cm3Df()]*T*(cm3EnJefe()&&boss.F3?1.25:1);
+// una onda: sale hacia los dos lados (o hacia uno), corre, choca con la orilla, vuelve una vez y se apaga
+function cm3Onda(P,x,a0,L,dir,src){if(!CM3_POZ[P])return;const v=cm3V();for(const d of dir?[dir]:[-1,1])CM3_OND.push({P,x,d,a0,L,s:0,rb:1,v,src:src||null})}
+const cm3Amp=o=>o.a0*Math.max(0,1-o.s/o.L);
+// la onda que sale de debajo de una llama no la hunde mientras sale; si vuelve rebotada, sí
+const cm3Abre=(P,x,l)=>CM3_OND.some(o=>o.P===P&&cm3Amp(o)>.22&&Math.abs(o.x-x)<16&&!(l&&o.src===l&&o.s<1.4*T));
+function cm3Chof(x,y,n,son){burst(x,y,'#cfe8f4',n||12,160,40);if(son&&cm3Vis(x-40,y-40,80,80))sfx(300+Math.random()*120,.12,'sine',.035,90)}
+// la gota: si se está formando, por dónde cae y en qué vuelta va
+function cm3Gota(G){const per=G.per,u=CM3.t+G.ph,t=(u%per+per)%per,top=CM3_POZ[G.P].top*T,y0=G.y0*T+6,tf=Math.sqrt(2*(top-y0)/1400);
+  return{t,tf,forma:t<.7,y:t<.7?y0:Math.min(top,y0+.5*1400*(t-.7)*(t-.7)),cyc:Math.floor(u/per)}}
+
+/* ---- el paso de cada llama por el agua ---- */
+function cm3Paso(dt){CM3.t+=dt;const L=cm3Llamas();
+  // las ondas corren
+  for(const o of CM3_OND){const P=CM3_POZ[o.P],st=o.v*dt,X0=P.x0*T,X1=(P.x1+1)*T;o.x+=o.d*st;o.s+=st;
+    if(o.x<X0){if(o.rb-->0){o.x=2*X0-o.x;o.d=1}else o.fin=1}else if(o.x>X1){if(o.rb-->0){o.x=2*X1-o.x;o.d=-1}else o.fin=1}
+    if(cm3Amp(o)<=.05)o.fin=1}
+  CM3_OND=CM3_OND.filter(o=>!o.fin);
+  CM3_POZ.forEach((P,i)=>{P.calma=CM3_OND.some(o=>o.P===i&&cm3Amp(o)>.1)?0:(P.calma||0)+dt});
+  // las gotas
+  for(const G of CM3_GOT){const g=cm3Gota(G);if(g.t>=.7+g.tf&&G.last!==g.cyc){if(G.last!=null||g.t<.7+g.tf+.2){cm3Onda(G.P,G.x*T,.75,9*T);cm3Chof(G.x*T,CM3_POZ[G.P].top*T,8,1)}G.last=g.cyc}}
+  // la piedra de Rebote, la primera vez que pisas el agua de la Boca
+  if(CM3.tiro){const R=CM3.tiro;R.t+=dt;if(R.t>=R.ft){cm3Onda(0,R.tx,.9,12*T);cm3Chof(R.tx,2712*T,16,1);snd('dash');CM3.tiro=null;
+      cm3Aviso('cm3_onda','Las ondas','Donde pasa una onda, el agua se abre y te hundes. Sáltala: en el aire no te hace nada.',5.5)}}
+  for(const l of L){if(l.dead||!cm3Aqui(l))continue;
+    const cx=l.x+l.w/2,fy=l.y+l.h,pf=l._3Fy==null||Math.abs(l._3Fy-fy)>3*T?fy:l._3Fy,d=(l.dash||0)>0;
+    if(l===p&&l.x/T<30&&l.y/T>2700&&l.y/T<2713)cm3Aviso('cm3_intro','La Hoya','Aquí el agua está tan quieta que aguanta tu peso. Andar no la molesta. Saltar, caer y embestir, sí.',6);
+    let on=null;
+    for(let i=0;i<CM3_POZ.length;i++){const P=CM3_POZ[i];if(cx<P.x0*T-2||cx>(P.x1+1)*T+2)continue;const top=P.top*T;let s;
+      if(l._3On===i)s=!(l.vy<-40)&&Math.abs(fy-top)<=14;else s=l.vy>=0&&pf<=top+3&&fy>=top-1&&fy<=top+30;
+      if(s&&libreEn(l.x,top-l.h,l.w,l.h)){on=i;break}}
+    if(on!=null){const P=CM3_POZ[on],top=P.top*T;
+      // donde pasa una onda, el agua se abre
+      if(cm3Abre(on,cx,l)){cm3Chof(cx,top,18,1);sfx(110,.3,'sine',.05,50);cm3Danar(l,cx,'el agua de la Hoya');cm3Vuelve(l);
+        if(l===p)cm3Aviso('cm3_hunde','El agua se abre','Te ha pillado una onda encima del agua. Cuando veas venir una, salta.',5);l._3D=d;continue}
+      const cae=l._3On!==on,vy0=l.vy;l.y=top-l.h;l.vy=0;l.onG=true;l._3On=on;
+      if(cae&&vy0>260){cm3Onda(on,cx,.6,7*T,0,l);cm3Chof(cx,top,8,1);
+        if(l===p)cm3Aviso('cm3_salto','El agua se entera','Al caer encima, el agua se mueve: las ondas se van hacia la orilla, chocan y vuelven una vez.',5.5)}
+      if(d&&!l._3D){cm3Onda(on,cx,.8,9*T,0,l);cm3Chof(cx,top,10,1)}
+      if(l===p)cm3Aviso('cm3_quieta','El agua quieta','Aguanta mientras nadie la moleste. Si andas despacito, ni se entera.',4.5);
+      // la primera vez en el agua de la Boca, Rebote tira una piedra lejos de ti
+      if(l===p&&on===0&&dest.f.cm3_rebote&&!dest.f.cm3_tiro&&!CM3.tiro){dest.f.cm3_tiro=1;const tx=cx<39.5*T?43.5*T:34.5*T;
+        CM3.tiro={x0:27*T,y0:2710*T,tx,t:0,ft:.9};say('Rebote','¡Mira! ¡Hop!',1.4)}}
+    else{l._3On=null;
+      // si se ha metido en el agua (abierta o desde abajo), se hunde
+      for(const P of CM3_POZ){if(cx<P.x0*T||cx>(P.x1+1)*T||fy<=P.top*T+10||fy>P.top*T+5*T)continue;
+        cm3Chof(cx,P.top*T,16,1);sfx(110,.3,'sine',.05,50);cm3Danar(l,cx,'el agua de la Hoya');cm3Vuelve(l);break}}
+    l._3D=d;
+    // roca firme: aquí se vuelve si el agua se abre
+    if(l.onG&&on==null&&typeof solidish==='function'){const ty=Math.floor((l.y+l.h+1)/T);if(solidish(get(Math.floor((l.x+2)/T),ty))&&solidish(get(Math.floor((l.x+l.w-2)/T),ty))&&solidish(get(Math.floor((l.x-T)/T),ty))&&solidish(get(Math.floor((l.x+l.w+T)/T),ty)))l._3S={x:l.x,y:l.y}}
+    l._3Fy=l.y+l.h}
+  // los pensamientos del agua
+  if(dest.f.cm3_rebote)for(const B of CM3_PEN){if(dest.f['cm3_p'+B.k])continue;const P=CM3_POZ[B.P],X=(P.x0+P.x1+1)/2*T,Y=P.top*T,
+      cerca=L.some(l=>Math.abs(l.x+l.w/2-X)<12*T&&Math.abs(l.y-Y)<7*T);
+    if(P.calma>2.6&&cerca){const h0=B.h||0;B.h=Math.min(1,h0+dt/1.6);if(h0===0){sfx(1200,.3,'sine',.03,1800);if(cerca)cm3Aviso('cm3_pen','Un pensamiento del agua','Sube cuando el agua lleva un rato quieta. Si la mueves, se le olvida.',5)}}
+    else if(P.calma<.1&&(B.h||0)>0){B.h=Math.max(0,B.h-dt*3);if(B.h===0)cm3Chof(X,Y,6,0)}
+    if((B.h||0)<.25)continue;const by=Y-B.h*2.6*T,c={x:X-14,y:by-14,w:28,h:28};
+    for(const l of L){const hb=cm3Caja(l);if(!(ov(l,c)||(hb&&ov(hb,c))))continue;dest.f['cm3_p'+B.k]=1;B.h=0;snd('item');burst(X,by,'#e0f4ff',22,200);sfx(1500,.2,'sine',.04,2200);
+      say('Un pensamiento del agua',['(Una vela amarilla, empapada, se sienta en la orilla. Dice: «Aquí no nos ve nadie». Y se ríe por primera vez en muchos días.)',
+        '(Una vela negra le sopla la mecha a la amarilla para que no se le apague. Le cuesta: casi no le queda llama. Lo hace igual.)',
+        '(Los dos se miran en el agua quieta. Ella dice un nombre muy bajito, con la mano en la tripa. El agua no lo entiende bien.)'][B.k-1],6);
+      if(cm3Pens()>=3)setTimeout(()=>{if(state==='play')say('Los tres pensamientos','Rebote querrá oírlos. Está en la Boca de la Hoya.',4)},6500);break}}}
+alPaso('m_comander_3#2',function(dt){try{if(state==='play'&&!paused&&!(typeof redInv==='function'&&redInv())&&cm3Llamas().some(cm3Aqui))cm3Paso(dt)}catch(e){if(!window._cm3e){window._cm3e=1;console.error(e)}}});
+// en compañía: las ondas viajan en la foto
+{const r1=v=>Math.round(v*100)/100;
+  if(typeof foto==='function'){const f0=foto;foto=function(){const s=f0.apply(this,arguments);try{if(s&&typeof s==='object'&&cm3Aqui(p))
+      s.cm3=[CM3_OND.map(o=>[o.P,r1(o.x),o.d,r1(o.a0),r1(o.L),r1(o.s),o.rb]),r1(CM3.t)]}catch(e){motorFallo(e)}return s}}
+  if(typeof aplicarFoto==='function'){const f0=aplicarFoto;aplicarFoto=function(s){const r=f0.apply(this,arguments);
+      try{const c=s&&s.cm3;if(c){const v=cm3V();CM3_OND=c[0].map(([P,x,d,a0,L,s2,rb])=>({P,x,d,a0,L,s:s2,rb,v,src:null}));CM3.t=c[1]}}catch(e){motorFallo(e)}return r}}}
+
+/* ---- el dibujo ---- */
+function cm3DibPozo(P,i){const X=P.x0*T,W=(P.x1-P.x0+1)*T,Y=P.top*T;if(!cm3Vis(X,Y-40,W,5*T))return;ctx.save();
+  const ond=CM3_OND.filter(o=>o.P===i),yAt=x=>{let h=Math.sin(x*.05+CM3.t*1.1)*.5;for(const o of ond){const a=cm3Amp(o),dx=x-o.x;h-=a*9*Math.exp(-dx*dx/242)}return Y+1+h};
+  const g=ctx.createLinearGradient(0,Y,0,Y+4*T);g.addColorStop(0,'rgba(30,62,80,.94)');g.addColorStop(1,'rgba(4,10,16,.99)');ctx.fillStyle=g;
+  ctx.beginPath();ctx.moveTo(X,Y+4*T);for(let x=X;x<=X+W;x+=6)ctx.lineTo(x,yAt(x));ctx.lineTo(X+W,yAt(X+W));ctx.lineTo(X+W,Y+4*T);ctx.closePath();ctx.fill();
+  // la superficie: quieta brilla como un espejo
+  const k=Math.min(1,(P.calma||0)/1.5);ctx.strokeStyle=`rgba(215,240,252,${.55+.4*k})`;ctx.lineWidth=2;ctx.beginPath();
+  for(let x=X;x<=X+W;x+=6){const y=yAt(x);x===X?ctx.moveTo(x,y):ctx.lineTo(x,y)}ctx.stroke();
+  if(k>.4){ctx.globalCompositeOperation='lighter';for(let j=0;j<W/38;j++){const x=X+((j*53+i*17)%Math.max(1,W-16));ctx.fillStyle=`rgba(170,220,255,${.1*k})`;ctx.fillRect(x,Y+4+((j*7)%9),16,1)}
+    ctx.globalCompositeOperation='source-over'}
+  // la cresta de cada onda: espuma (ahí el agua está abierta)
+  for(const o of ond){const a=cm3Amp(o);if(a<.22)continue;const y=yAt(o.x);ctx.fillStyle=`rgba(236,248,255,${Math.min(.95,a+.1)})`;
+    ctx.beginPath();ctx.ellipse(o.x,y-1,7,2.6,0,0,TAU);ctx.fill();ctx.fillStyle=`rgba(236,248,255,${a*.45})`;ctx.fillRect(o.x-o.d*14,y,o.d*8,1.5)}
+  ctx.restore()}
+function cm3DibGota(G){const X=G.x*T,Y0=G.y0*T;if(!cm3Vis(X-20,Y0-10,40,CM3_POZ[G.P].top*T-Y0+20))return;const g=cm3Gota(G);ctx.save();
+  // la estalactita
+  ctx.fillStyle='#2a3a44';ctx.beginPath();ctx.moveTo(X-9,Y0-2);ctx.lineTo(X+9,Y0-2);ctx.lineTo(X+1,Y0+10);ctx.lineTo(X-1,Y0+10);ctx.closePath();ctx.fill();
+  ctx.strokeStyle='rgba(150,200,220,.35)';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(X-6,Y0);ctx.lineTo(X,Y0+9);ctx.stroke();
+  // la gota: se hincha y cae
+  if(g.forma||g.t<.7+g.tf){const r=g.forma?1.5+g.t/.7*2.6:3.6,y=g.forma?Y0+10+r:g.y;ctx.fillStyle='rgba(200,236,252,.92)';ctx.beginPath();ctx.moveTo(X,y-r*2.2);ctx.quadraticCurveTo(X+r,y-r*.3,X,y+r);ctx.quadraticCurveTo(X-r,y-r*.3,X,y-r*2.2);ctx.fill();
+    ctx.globalCompositeOperation='lighter';glow(X,y,10,'#bfe8ff',.25)}
+  ctx.restore()}
+function cm3DibPens(){if(!dest.f.cm3_rebote)return;for(const B of CM3_PEN){if(dest.f['cm3_p'+B.k]||(B.h||0)<=0)continue;const P=CM3_POZ[B.P],X=(P.x0+P.x1+1)/2*T,Y=P.top*T-B.h*2.6*T+Math.sin(CM3.t*1.8+B.k)*3;
+    if(!cm3Vis(X-30,Y-30,60,60))continue;const r=4+B.h*7;ctx.save();ctx.globalCompositeOperation='lighter';glow(X,Y,r*3,'#a8dcff',.25*B.h);ctx.globalCompositeOperation='source-over';
+    ctx.globalAlpha=Math.min(1,B.h*1.6);ctx.strokeStyle='rgba(225,245,255,.9)';ctx.lineWidth=1.4;ctx.beginPath();ctx.arc(X,Y,r,0,TAU);ctx.stroke();
+    ctx.fillStyle='rgba(160,210,240,.18)';ctx.fill();ctx.strokeStyle=B.k===1?'#f0d070':B.k===2?'#ff6aa8':'#ffffff';ctx.lineWidth=1.2;ctx.beginPath();
+    for(let a=0;a<TAU*1.6;a+=.25){const rr=a/(TAU*1.6)*r*.7,xx=X+Math.cos(a+CM3.t*2)*rr,yy=Y+Math.sin(a+CM3.t*2)*rr;a===0?ctx.moveTo(xx,yy):ctx.lineTo(xx,yy)}ctx.stroke();
+    ctx.fillStyle='rgba(255,255,255,.8)';ctx.beginPath();ctx.arc(X-r*.4,Y-r*.4,1.6,0,TAU);ctx.fill();ctx.restore()}}
+function cm3DibTiro(){const R=CM3.tiro;if(!R)return;const u=Math.min(1,R.t/R.ft),x=R.x0+(R.tx-R.x0)*u,y=R.y0+(2712*T-R.y0)*u-Math.sin(Math.PI*u)*90;
+  ctx.save();ctx.translate(x,y);ctx.rotate(R.t*14);ctx.fillStyle='#8a9aa4';ctx.beginPath();ctx.ellipse(0,0,6,3.4,0,0,TAU);ctx.fill();ctx.strokeStyle='#3a4a54';ctx.lineWidth=1;ctx.stroke();ctx.restore()}
+function cm3Dibujar(){ctx.save();CM3_POZ.forEach(cm3DibPozo);for(const G of CM3_GOT)cm3DibGota(G);cm3DibPens();cm3DibTiro();ctx.restore()}
+const cm3Cam=()=>cam.y/T>2676&&cam.y/T<2780;
+enCapa('escenario','comander3',()=>{if(cm3Cam())cm3Dibujar()});
+// encima de la llama, el aviso de que el agua la aguanta
+enCapa('efectos','comander3 agua',()=>{if(!cm3Cam())return;for(const l of cm3Llamas()){if(!cm3Aqui(l)||l._3On==null)continue;const X=l.x+l.w/2,Y=l.y+l.h;
+  ctx.save();ctx.globalCompositeOperation='lighter';glow(X,Y,16,'#bfe8ff',.12);ctx.restore();
+  ctx.save();ctx.strokeStyle='rgba(210,240,255,.35)';ctx.lineWidth=1;const r=(CM3.t*30)%18;ctx.beginPath();ctx.ellipse(X,Y+1,6+r,1.5+r*.12,0,0,TAU);ctx.stroke();ctx.restore()}});
+
+capitulo({
+  id:'cm3',nivel:.9,H0:2780,
+  tallar(){
+    // La Boca de la Hoya: llegada, el farol, Rebote y el primer charco
+    rect(10,2694,42,18,0);cm3Mancha(30,2694,16,2,1,2690,2706);rect(34,2712,11,4,0);
+    // El Remanso: tres charcos anchos sobre el suelo, con gotas
+    rect(52,2704,60,24,0);cm3Mancha(82,2704,26,2.4,2,2700,2716);rect(52,2722,5,1,1);rect(58,2717,4,1,1);
+    rect(62,2728,14,4,0);rect(80,2728,18,4,0);rect(102,2728,10,4,0);
+    // Las Goteras: terrazas que bajan, charcos y muchas gotas
+    rect(112,2716,64,32,0);cm3Mancha(144,2716,28,2.4,3,2712,2730);rect(112,2728,10,20,1);rect(122,2736,12,12,1);
+    rect(124,2736,8,4,0);rect(136,2748,15,4,0);rect(154,2748,13,4,0);
+    // el pozo que baja al Espejo
+    rect(172,2748,3,18,0);rect(175,2758,1,8,0);
+    // El Espejo Hondo: un lago entero de agua quieta entre dos islas de roca
+    rect(176,2746,59,20,0);cm3Mancha(205,2746,26,2.4,4,2742,2756);rect(182,2766,47,4,0)},
+  zonas:[['La Boca de la Hoya',8,2690,45,24,'cm3boc'],['El Remanso',52,2698,60,35,'cm3rem'],['Las Goteras',112,2710,60,44,'cm3got'],
+    ['El Espejo Hondo',172,2740,64,34,'cm3esp']],
+  temas:{
+    cm3boc:{pal:{skyT:'#141c22',skyB:'#05080a',far:'#18222a',mid:'#111a20',near:'#0a1014',fog:'#5e7a88',ray:'#eaf6ff',dark:'#020405',moss:'#8ab0c0',rim:'#3a5664',acc:'#d8f0ff'},
+      musica:{root:53,sc:'dor',bpm:84,ch:[[0,2,4],[3,5,7],[5,7,9],[4,6,8]],mel:'bell',den:.12,bass:'drone',pad:.11},base:'pozo',fam:'piedra'},
+    cm3rem:{pal:{skyT:'#10202a',skyB:'#04090c',far:'#142630',mid:'#0e1c24',near:'#081217',fog:'#56808e',ray:'#e4f6ff',dark:'#010304',moss:'#7ab4c8',rim:'#2e5a6c',acc:'#c8f0ff'},
+      musica:{root:50,sc:'lyd',bpm:76,ch:[[0,2,4],[1,3,5],[4,6,8],[2,4,6]],mel:'flute',den:.1,bass:'drone',pad:.13},base:'pozo',fam:'piedra'},
+    cm3got:{pal:{skyT:'#121a24',skyB:'#04060a',far:'#16202c',mid:'#101822',near:'#0a0f16',fog:'#5e7088',ray:'#eef4ff',dark:'#020305',moss:'#90a8cc',rim:'#3a4c6a',acc:'#dce8ff'},
+      musica:{root:55,sc:'aeo',bpm:108,ch:[[0,2,4],[5,7,9],[3,5,7],[6,8,10]],mel:'pluck',den:.2,bass:'pulse',pad:.07},base:'pozo',fam:'piedra'},
+    cm3esp:{pal:{skyT:'#0e1620',skyB:'#030508',far:'#121c28',mid:'#0c141e',near:'#070c12',fog:'#6a84a0',ray:'#f4faff',dark:'#010203',moss:'#a0c4e0',rim:'#3e5a78',acc:'#e8f4ff'},
+      musica:{root:46,sc:'phr',bpm:132,ch:[[0,2,4],[1,3,5],[5,7,9],[4,6,8]],mel:'bell',den:.22,bass:'ost',pad:.08,choir:.14},base:'bronce',fam:'piedra'}},
+  // ni escondites debajo del agua
+  puertas:[[36,2713],[40,2713],[44,2713],[64,2729],[69,2729],[74,2729],[82,2729],[88,2729],[94,2729],[104,2729],[109,2729],[126,2737],[130,2737],
+    [138,2749],[143,2749],[148,2749],[156,2749],[161,2749],[165,2749],...[184,190,196,202,208,214,220,226].map(x=>[x,2767])].map(([x,y])=>({r:[x,y,0,0],abierta:()=>true})),
+  lant:[[20,2711],[77,2727],[152,2747],[168,2747]],
+  tabs:[[30,2711,'Escrito con el dedo en el barro: «No corras. No saltes. No embistas. Aquí abajo el agua piensa».'],
+    [78,2727,'Tallado en la roca de la isla: «Las gotas no esperan a nadie. Cuéntalas y pasa entre una y otra».'],
+    [134,2747,'Raspado en la piedra, con letra torcida: «Lo que se cae al agua, el agua lo recuerda».']],
+  carteles:[['El Remanso →',50,2711],['Las Goteras →',100,2727],['El Espejo Hondo ↓',171,2747]],
+  enem:[['f',68,2714],['f',89,2712],['f',99,2716],['f',105,2718],['s',120,2727],['f',128,2725],['f',143,2733],['f',160,2735],['s',133,2735]],
+  vecino:{id:'rebote',name:'Rebote, el de las piedras',tx:27,ty:2711,voz:{g:'m',e:'menor'},
+    spec:{e:'cera',cera:'#e0d0b0',ropa:'#3a5a6a',ropa2:'#1c2a30',acc:'',ojo:'#1a1a1a',esc:.72},
+    bark:['(Busca piedras planas en el barro.) Esta no. Esta no. ¡Esta sí!','Mi récord son siete botes. Bueno, seis. Siete si cuentas el que se hundió.','Shhh. Si te quedas muy quieto, el agua piensa en voz alta.'],
+    lineas(){
+      if(dest.f.cm3_fin)return['¿Has oído el martillo? Yo a veces lo oigo, cuando el agua está muy quieta. Toc. Toc. Como si alguien arreglara algo muy grande.',
+        'La grieta del fondo está debajo del Espejo. Ahora que la Ensimismada ya no piensa tanto, el agua deja ver el camino.',
+        'Si quieres subir, la escala de la isla del fondo llega hasta aquí. Y la de la punta te sube al Portazgo.'];
+      if(beaten.ensimismada){dest.f.cm3_fin=1;return['(Se le caen todas las piedras del bolsillo.) ¿La has despertado? ¿A la Ensimismada? ¡Si lleva pensando desde antes de que yo naciera!',
+        '¿Y qué te ha dicho? … ¿Que se acordaba de dos velas? ¿Una amarilla y una negra, empapadas hasta la mecha?',
+        'Yo también me acuerdo. Era muy pequeño. Me dieron esta piedra (plana, con una raya amarilla y otra negra) y me dijeron que la tirara cuando estuviera triste, que rebotaría muchas veces.',
+        'Nunca la he tirado. Nunca he estado tan triste.',
+        'Se fueron por la grieta del fondo, la que hay debajo del Espejo. Ella casi no tenía llama. Él dijo que abajo se oye un martillo, y que donde hay martillo arreglan lo que se rompe.']}
+      if(dest.f.cm3_rebote)return['Anda despacito por el agua y no te hundes. Si saltas o embistes encima, el agua se entera y salen ondas.',
+        'Las ondas se van, chocan con la orilla y vuelven. Una vez nada más. Si ves que viene una, ¡salta!',
+        'Y las gotas del techo caen siempre igual, cada una a su ritmo. Cuéntalas.',
+        'Al fondo del todo está el Espejo Hondo. Allí vive la Ensimismada. Sale cuando el lago está quieto del todo. Si lo mueves, se mete.'];
+      dest.f.cm3_rebote=1;return['(Un niño de cera con el bolsillo lleno de piedras planas, sentado en la orilla.) ¡Shhh! ¡No pises fuerte!',
+        'El agua de la Hoya está quieta porque está pensando. Si la dejas tranquila, te aguanta encima, como si fuera suelo. Si la molestas, se le olvida y se abre.',
+        'Andar no la molesta. Pero si saltas y caes, o embistes encima, salen ondas. Donde pasa una onda, el agua se abre y te hundes. Y el agua apaga.',
+        '(Te mira la llama, amarilla y negra.) Tú no eres de aquí. Nadie es de aquí. Aquí sólo se viene de paso, o a pensar.',
+        'Oye: cuando un charco lleva mucho rato quieto, sube un pensamiento. Una burbuja con algo dentro, algo que el agua se acuerda. Yo nunca los puedo coger: no sé estarme quieto.',
+        'Hay tres que suben siempre: uno aquí mismo, en mi charco; otro en el último charco del Remanso, y otro en la terraza de las Goteras. ¿Me los traes?']}},
+  mision:MB('cm3_pe','rebote',{t:'Los pensamientos del agua',cond:()=>cm3Es()&&!!dest.f.cm3_rebote,
+    res:'Rebote dice que cuando un charco lleva mucho rato quieto sube un pensamiento: algo que el agua recuerda. Él nunca los puede coger.',
+    of:['Uno sube en el charco de Rebote, en la Boca de la Hoya.','Otro, en el último charco del Remanso. El tercero, en la terraza de las Goteras.'],
+    pasos:[{txt:'Coge los tres pensamientos del agua',ok:()=>cm3Pens()>=3},
+      {txt:'Vuelve con Rebote, a la Boca de la Hoya',ok:()=>zone==='La Boca de la Hoya'}],
+    cie:['(Escucha los tres sin moverse. Es la primera vez que lo ves quieto.) Una vela amarilla que se ríe. Una negra que le sopla la mecha. Y un nombre que el agua no entiende.',
+      'Eran ellos. Los que me dieron la piedra.','¿Qué hago con los pensamientos?'],
+    q:'Rebote tiene los tres pensamientos. ¿Qué le dices?',
+    fin:[['Que los devuelva al agua, que son suyos','agua',{cera:2},120],
+      ['Que se los quede, para cuando esté triste','guarda',{faro:2},120],
+      ['Que tire por fin la piedra de las dos rayas','piedra',{ceniza:2},120,1]]}),
+  etapa:{n:'Comandersiño · Capítulo III',t:'La Hoya que Piensa',ep:'«El agua quieta se acuerda.»',au:'la Ensimismada',
+    r:'Bajo el Portazgo, el río se para en una cueva honda. Su agua está tan quieta que aguanta el peso de quien anda despacio, pero saltar, caer y embestir la mueven: donde pasa una onda, el agua se abre. En el fondo, la Ensimismada lleva años pensando.'},
+  abierto:()=>cm3Es()&&!!dest.f.cm2_fin,
+  hecho:()=>!!dest.f.cm3_fin,
+  objetivo:()=>cm3Obj(),
+  entra:1});
+function cm3Obj(){
+  if(!dest.f.cm2_fin)return null;
+  if(!dest.f.cm3_baja)return['En el Portazgo, baja por la grieta de la punta este',40,2655];
+  if(!dest.f.cm3_rebote)return['Habla con el niño de las piedras',27,2711];
+  if(!beaten.ensimismada)return['Baja hasta el Espejo Hondo, al fondo de la Hoya',200,2765];
+  if(!dest.f.cm3_fin)return['Vuelve con Rebote, a la Boca de la Hoya',27,2711];
+  return null}
+{const H=HILOS.comander;if(H){const o0=H.objetivo;H.id='comander3';H.etapas=[...(H.etapas||[]),'cap_cm3'];H.vecinos=[...(H.vecinos||[]),'rebote'];
+  H.hecho=()=>!!dest.f.cm3_fin;H.objetivo=function(){const r=o0?o0.apply(this,arguments):null;return r||cm3Obj()}}}
+if(typeof VECP!=='undefined')VECP.rebote={cuerpo:'chaleco',camisa:'#c8dce4',tocado:'gorro',tc:'#3a6a7a',tc2:'#d8e8f0',pelo:'#6a4a3a',marca:['pecas'],cejas:'alegre',boca:'sonrisa',
+  acc:'',extra:'',edad:'menor',gesto:'saltitos',react:'salta',habla:'manos'};
+bajada({id:'cm3',x:40,fila:2656,a:[14,2712],abierta:()=>csnEs()&&!!dest.f.cm2_fin,texto:'bajar por la grieta del Paso',dib:BAJ_DIB.grieta,son:'door',
+  llegar(){dest.f.cm3_baja=1;for(const l of cm3Llamas()){l._3On=null;l._3Fy=null}},aviso:['La Boca de la Hoya','Aquí el agua se para y se queda pensando']});
+bajada({id:'cm3s',x:11,fila:2712,a:[39,2656],abierta:()=>csnEs()&&!!dest.f.cm3_baja,texto:'subir al Portazgo',dib:BAJ_DIB.escala});
+bajada({id:'cm3v',x:232,fila:2766,a:[16,2712],abierta:()=>csnEs()&&!!beaten.ensimismada,texto:'subir por la escala a la Boca',dib:BAJ_DIB.escala,son:'door',
+  aviso:['La Boca de la Hoya','Rebote querrá saberlo']});
+bajada({id:'cm3vb',x:48,fila:2712,a:[178,2766],abierta:()=>csnEs()&&!!beaten.ensimismada,texto:'bajar por la escala al Espejo Hondo',dib:BAJ_DIB.escala,son:'door'});
+
+/* ---------- la Ensimismada del Espejo Hondo: jefa del capítulo III de Comandersiño ----------
+   Una vela altísima y pálida, de cera casi transparente, que vive debajo del lago y lleva años pensando con las manos
+   en la cara. Mecánicas propias (nadie más las usa):
+   · la calma: sólo sale a la superficie cuando el lago lleva un rato sin una onda. Todo lo que mueve el agua (sus
+     piedras, sus olas, tus saltos y tus embestidas encima del agua) la retrasa. Fuera, se deja golpear, pero se mete
+     en cuanto una onda le llega, cuando ha recibido unos cuantos golpes o cuando se cansa: abre los ojos y se hunde
+     de golpe, y el chapuzón suelta una onda grande hacia los dos lados.
+   · la piedra: desde debajo del agua tira piedras en arco adonde estás (se ve dónde van a caer); al caer en el lago
+     sueltan una onda grande que corre de orilla a orilla.
+   · el suspiro: debajo de cada llama suben burbujas (se ven antes) y revienta una columna de agua.
+   · la ola: levanta el agua por un lado y una ola alta cruza todo el lago y las islas: se salta.
+   · la lluvia (en la segunda mitad): llueve dentro de la cueva un rato; cada gota hace su onda.
+   · tercera fase, «Pensar en voz alta»: las ondas corren más, sale menos rato, tira una piedra más y la ola vuelve.
+   Animaciones propias: la sombra que nada debajo del agua, los anillos de luz que se juntan donde va a salir, su
+   reflejo en el lago quieto, las burbujas de pensar encima de la cabeza (los golpes las revientan), los ojos que se
+   abren de golpe y el brazo que sale del agua a tirar la piedra. */
+const EN={top:2766,x0:182,x1:228,cx:205,ceil:2746};
+const enTop=()=>EN.top*T;
+function enRect(b){if(b.fuera){b.x=(b.sx-1)*T;b.y=enTop()-3.4*T}else{b.x=(b.sx-1)*T;b.y=enTop()+.5*T}}
+capJefe('ensimismada',{
+  nombre:'la Ensimismada',alcance:27*T,voz:{g:'f',e:'mayor'},
+  arena:{gx:175,gy:2758,gh:8,x0:176,x1:234,y0:2746,y1:2772,name:'La Ensimismada del Espejo Hondo'},
+  intro:['(El lago está tan quieto que no se sabe dónde acaba el agua y empieza el techo. Debajo, muy hondo, algo pálido se mueve despacio.)',
+    '(Sale la cabeza de una vela altísima, con las manos en la cara y los ojos cerrados. No te mira. Piensa.)',
+    'Shhh… Estoy pensando una cosa muy larga. Si haces ruido, se me olvida el final.',
+    '(Una onda pequeña le llega a la barbilla. Abre los ojos de golpe.) ¡Ya se me ha olvidado! ¡Fuera de mi agua!'],
+  corto:['(Las manos en la cara.) Shhh…','¿Otra vez tú? ¡Fuera de mi agua!'],
+  crear(A){CM3_OND=CM3_OND.filter(o=>o.P!==7);
+    const b={x:(EN.cx-1)*T,y:enTop()+.5*T,w:2*T,h:3.4*T,max:22,sx:EN.cx,tx:EN.cx,fuera:0,alt:0,st:'nada',k:0,cd:2,calma:0,golpes:0,ojos:0,muerto:0,ventanas:1,
+      piedras:[],ola:null,col:[],gotas:[],lluvia:0,brazo:0,brazoX:EN.cx};return b},
+  ia(b,dt){const dif=cm3Df(),L=cm3Llamas().filter(cm3Aqui),f2=b.hp<=b.max/2,top=enTop(),F=b.F3?1:0;
+    if(!b.guia){b.guia=1;if(typeof gtip==='function'&&typeof guideOn==='function'&&guideOn())gtip('boss_ensimismada','Sólo sale cuando el lago lleva un rato quieto. No saltes ni embistas encima del agua: acércate andando y pégale antes de que se meta.')}
+    if(f2&&!b.f2){b.f2=1;say('La Ensimismada','(Se tapa los oídos.) Shhh… ¡Que estoy pensando!',2.2)}
+    b.fl=Math.max(0,(b.fl||0)-dt);b.brazo=Math.max(0,b.brazo-dt*1.6);
+    // la llama más cercana a ella
+    let q0=L[0]||p,dmin=1e9;for(const l of L){const d=Math.abs(l.x+l.w/2-b.sx*T);if(d<dmin){dmin=d;q0=l}}const qx=q0.x+q0.w/2;
+    // la calma del lago: ni una onda, ni ola, ni lluvia
+    const ruido=CM3_OND.some(o=>o.P===7&&cm3Amp(o)>.15)||!!b.ola||b.lluvia>0;b.calma=ruido?0:b.calma+dt;
+    const clampX=x=>Math.max(EN.x0+3,Math.min(EN.x1-3,x)),clampS=x=>Math.max(EN.x0+5,Math.min(EN.x1-5,x));
+    if(b.st==='nada'){b.fuera=0;b.alt=Math.max(0,b.alt-dt*3);
+      // debajo del agua, la sombra nada hacia la llama
+      b.sx+=Math.sign(clampX(qx/T)-b.sx)*Math.min(Math.abs(clampX(qx/T)-b.sx),2.2*dt);
+      b.cd-=dt;
+      if(b.calma>=[1.4,1.2,1][dif]){const s=Math.random()<.5?-1:1,d=6+Math.random()*3;let t=clampS(qx/T+s*d);if(Math.abs(t-qx/T)<4)t=clampS(qx/T-s*d);
+        b.tx=t;b.st='sube';b.k=0;sfx(520,.5,'sine',.03,780)}
+      else if(b.cd<=0){const r=Math.random();b.k=0;b.st=f2&&r<.18?'lluvia':r<.42?'ola':r<.7?'suspiro':'piedra'}}
+    else if(b.st==='sube'){b.k+=dt;b.sx+=(b.tx-b.sx)*Math.min(1,dt*6);
+      // si una onda llega antes de que salga, se vuelve abajo
+      if(b.k<.7&&CM3_OND.some(o=>o.P===7&&cm3Amp(o)>.15&&Math.abs(o.x-b.tx*T)<1.3*T)){b.st='nada';b.cd=.6;b.calma=0}
+      else if(b.k>=.7){b.alt=Math.min(1,(b.k-.7)/.45);if(b.k>=1.15){b.st='arriba';b.k=0;b.fuera=1;b.golpes=0;b.alt=1;snd('heal');cm3Chof(b.sx*T,top,14,1)}}}
+    else if(b.st==='arriba'){b.k+=dt;b.fuera=1;
+      const W=[3.4,3,2.6][dif]*(F?.8:1),toca=CM3_OND.some(o=>o.P===7&&cm3Amp(o)>.15&&Math.abs(o.x-b.sx*T)<1.3*T);
+      if(b.k>=W||b.golpes>=[4,4,3][dif]||toca){b.st='baja';b.k=0;b.ojos=1;sfx(900,.18,'square',.035,1400);snd('toll',10)}}
+    else if(b.st==='baja'){b.k+=dt;if(b.k>=.32){cm3Onda(7,b.sx*T,1,12*T);cm3Chof(b.sx*T,top,26,1);shake=Math.max(shake,3);sfx(80,.4,'sine',.05,40);
+        b.fuera=0;b.alt=0;b.ojos=0;b.st='nada';b.cd=[1.6,1.4,1.2][dif];b.calma=0}}
+    else if(b.st==='piedra'){if(b.k===0){const n=[1,2,2][dif]+F;b.piedras=[];
+        for(let i=0;i<n;i++){const l0=L[i%Math.max(1,L.length)]||p,o=[0,-1,1,-2][i]||0,tx=Math.max(177.5*T,Math.min(233.5*T,l0.x+l0.w/2+o*2.4*T+(i?(Math.random()-.5)*20:0)));
+          b.piedras.push({x0:b.sx*T,tx,t:-i*.4,ft:[1.15,1.05,.95][dif]*(F?.9:1),x:b.sx*T,y:top})}b.brazo=1;b.brazoX=b.sx;sfx(240,.2,'triangle',.04,520)}
+      b.k+=dt;for(const s of b.piedras){if(s.fin)continue;s.t+=dt;if(s.t<0)continue;const u=Math.min(1,s.t/s.ft);s.x=s.x0+(s.tx-s.x0)*u;s.y=top-Math.sin(Math.PI*u)*7*T;
+        for(const l of L)if(Math.hypot(l.x+l.w/2-s.x,l.y+l.h/2-s.y)<l.w/2+9){cm3Danar(l,s.x,'una piedra de la Ensimismada');s.fin=1;burst(s.x,s.y,'#8a9aa4',10,140);break}
+        if(!s.fin&&u>=1){s.fin=1;const tt=s.tx/T;if(tt>=EN.x0&&tt<=EN.x1+1){cm3Onda(7,s.tx,1,14*T);cm3Chof(s.tx,top,20,1);snd('dash')}else{burst(s.tx,top,'#8a9aa4',12,160);sfx(160,.15,'square',.04,90)}}}
+      if(b.piedras.every(s=>s.fin)){b.piedras=[];b.st='nada';b.cd=[3.2,2.9,2.6][dif]*(F?.85:1)}}
+    else if(b.st==='suspiro'){const tele=[.8,.7,.6][dif]*(F?.9:1);
+      if(b.k===0)b.col=L.map(l=>({x:Math.max(177*T,Math.min(234*T,l.x+l.w/2)),hecho:0}));
+      b.k+=dt;if(b.k>=tele&&b.k<tele+.45){for(const c of b.col){if(!c.hecho){c.hecho=1;sfx(400,.25,'sawtooth',.03,900);const tt=c.x/T;if(tt>=EN.x0&&tt<=EN.x1+1)cm3Onda(7,c.x,.5,5*T)}
+          const R={x:c.x-.8*T,y:top-4.5*T,w:1.6*T,h:4.5*T};for(const l of L)if(ov(l,R)&&(l._3col||0)<time){l._3col=time+.6;cm3Danar(l,c.x,'un suspiro de la Ensimismada')}}}
+      if(b.k>=tele+.55){b.col=[];b.st='nada';b.cd=[2.6,2.3,2][dif]*(F?.85:1)}}
+    else if(b.st==='ola'){if(!b.ola){const d=qx<EN.cx*T?-1:1;b.ola={x:(d<0?234.5:176.5)*T,d,t:0,v:[6.5,7.5,8.5][dif]*T,vuelta:F,hit:new Set()};sfx(70,.6,'sine',.05,120);snd('toll',8)}
+      const O=b.ola;O.t+=dt;if(O.t>.6){O.x+=O.d*O.v*dt;const R={x:O.x-.4*T,y:top-1.3*T,w:.8*T,h:1.3*T};
+        for(const l of L)if(ov(l,R)&&!O.hit.has(l)){O.hit.add(l);cm3Danar(l,O.x-O.d*T,'la ola de la Ensimismada')}
+        if(Math.random()<.5)parts.push({x:O.x,y:top-1.4*T,vx:O.d*-40+(Math.random()-.5)*60,vy:-60-Math.random()*60,life:.5,max:.5,col:'#dff2ff',s:3,g:300,add:0});
+        if((O.d<0&&O.x<176.5*T)||(O.d>0&&O.x>234.5*T)){if(O.vuelta){O.vuelta=0;O.d=-O.d;O.t=.6;O.hit=new Set()}else{b.ola=null;b.st='nada';b.cd=[2.8,2.5,2.2][dif]*(F?.85:1)}}}}
+    else if(b.st==='lluvia'){if(b.lluvia<=0&&!b.llH){b.llH=1;b.lluvia=[4.5,5,5.5][dif];b.llT=0;say('La Ensimismada','(Llueve dentro de su cabeza.)',1.6)}
+      if(b.lluvia>0){b.lluvia-=dt;b.llT-=dt;if(b.llT<=0){b.llT=[.5,.42,.35][dif];const x=(EN.x0+2+Math.random()*(EN.x1-EN.x0-4))*T;b.gotas.push({x,t:0})}}
+      else if(!b.gotas.length){b.llH=0;b.st='nada';b.cd=2.6}}
+    // las gotas de la lluvia
+    for(const g of b.gotas){g.t+=dt;const y=EN.ceil*T+6+(g.t<.5?0:.5*1400*(g.t-.5)*(g.t-.5));g.y=y;if(y>=top){g.fin=1;cm3Onda(7,g.x,.7,7*T);cm3Chof(g.x,top,8,1)}}
+    b.gotas=b.gotas.filter(g=>!g.fin);
+    enRect(b)},
+  muere(b,dt){b.muerto+=dt;b.st='muere';b.fuera=1;b.alt=1;b.ojos=1;b.piedras=[];b.ola=null;b.col=[];b.gotas=[];b.lluvia=0;enRect(b)},
+  limpiar(b){CM3_OND=CM3_OND.filter(o=>o.P!==7)},
+  fin(b){CM3_OND=CM3_OND.filter(o=>o.P!==7);if(typeof ambarSoltar==='function')ambarSoltar(b.sx*T,enTop()-2*T,56);
+    startTalk('La Ensimismada',['(Abre los ojos del todo. Son del color del agua quieta.) … ¿Quién me ha sacado? Estaba pensando una cosa muy larga.',
+      'Pensaba en dos velas que se sentaron en mi orilla. Una amarilla y una negra. Estaban tan cansadas que ni se movían. Por eso las vi tan bien: el agua quieta lo ve todo.',
+      'Se miraban en mí. Ella dijo un nombre, muy bajito, con la mano en la tripa. Me he pasado años intentando acordarme de ese nombre.',
+      '(Te mira la llama: ahora amarilla, ahora negra.) Ah. Era el tuyo.',
+      '(Se hunde despacio, sonriendo, sin hacer ni una onda.) Ya puedo pensar en otra cosa. Sube por las paredes, pequeño. De aquí no se sale andando.'],
+      ()=>{flash=.5;const nuevo=!has.wall;has.wall=true;
+        say('Comandersiño · Capítulo III',nuevo?`Asidero de la Hoya: salta contra una pared y vuelve a saltar (${kn('j')}) para trepar. Rebote querrá saberlo`:'El Espejo queda en calma. Rebote querrá saberlo',6);saveGame()})},
+  dibujar(b){enDibujar(b)},
+  encima(b){}
+});
+if(typeof F3C!=='undefined'){
+  F3_DICE.ensimismada=['«Pensar en voz alta»','Las ondas corren más, sale menos rato, tira una piedra más y la ola vuelve'];
+  F3C.ensimismada={
+    entra(b){b.F3=1;snd('toll',22);shake=Math.max(shake,6);say('La Ensimismada','¡Ya no me acuerdo de nada! ¡Lo pienso en voz alta!',2.2)},
+    paso(b,dt){},
+    limpiar(b){b.F3=0},
+    dibujar(b){}}}
+// debajo del agua no se le puede pegar: ni el golpe ni las habilidades. Fuera, cada golpe la acerca a meterse
+{const f0=strike;strike=function(e,isBoss){const b=boss;if(isBoss&&b&&b===e&&b.kind==='ensimismada'&&b.alive){if(!b.fuera){if(p.hitSet)p.hitSet.add(e);return false}
+    const h0=b.hp,r=f0.apply(this,arguments);if(b.hp<h0){b.golpes=(b.golpes||0)+1;b.fl=.15}return r}return f0.apply(this,arguments)}}
+{const f0=hurtBoss;hurtBoss=function(n){const b=boss;if(b&&b.kind==='ensimismada'&&b.alive&&!b.fuera)return;return f0.apply(this,arguments)}}
+function enCuerpo(b,X,Y,t,refl){// la vela, de pie con los pies en Y (en el reflejo, boca abajo)
+  const H=3.4*T,W=1.05*T,mu=b.st==='muere';ctx.save();ctx.translate(X,Y);if(refl)ctx.scale(1,-1);
+  if(b.fl>0&&!refl)ctx.filter='brightness(1.7)';
+  const g=ctx.createLinearGradient(-W,0,W,0);g.addColorStop(0,'rgba(150,190,210,.92)');g.addColorStop(.5,'rgba(226,242,250,.96)');g.addColorStop(1,'rgba(130,170,196,.92)');
+  ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(-W*.8,0);ctx.lineTo(-W*.62,-H*.92);ctx.quadraticCurveTo(0,-H-10,W*.62,-H*.92);ctx.lineTo(W*.8,0);ctx.closePath();ctx.fill();
+  ctx.strokeStyle='rgba(70,110,140,.8)';ctx.lineWidth=1.4;ctx.stroke();
+  // el pelo de cera: chorretones largos que caen por los lados y se mecen
+  ctx.strokeStyle='rgba(200,228,242,.85)';ctx.lineWidth=3;ctx.lineCap='round';for(const s of[-1,1])for(let i=0;i<3;i++){const x0=s*W*(.35+i*.12),sw=Math.sin(t*1.3+i+s)*4;
+    ctx.beginPath();ctx.moveTo(x0,-H*.9);ctx.quadraticCurveTo(x0+s*10+sw,-H*.55,x0+s*(8+i*3)+sw*1.4,-H*(.22-i*.05));ctx.stroke()}
+  // las manos en la cara (al morir, abajo)
+  const fy=-H*.74;if(!mu){ctx.fillStyle='rgba(215,236,246,.98)';for(const s of[-1,1]){ctx.beginPath();ctx.ellipse(s*W*.5,fy+6,7,11,s*.35,0,TAU);ctx.fill();ctx.strokeStyle='rgba(70,110,140,.6)';ctx.lineWidth=1;ctx.stroke()}}
+  else{ctx.fillStyle='rgba(215,236,246,.98)';for(const s of[-1,1]){ctx.beginPath();ctx.ellipse(s*W*.86,-H*.35,6,10,0,0,TAU);ctx.fill()}}
+  // los ojos: cerrados pensando; abiertos de golpe antes de hundirse
+  if(b.ojos){ctx.fillStyle='#f8fcff';for(const s of[-1,1]){ctx.beginPath();ctx.arc(s*W*.25,fy-2,4.6,0,TAU);ctx.fill()}ctx.fillStyle=mu?'#3a6a8a':'#0a1a28';for(const s of[-1,1]){ctx.beginPath();ctx.arc(s*W*.25,fy-2,mu?2.4:1.6,0,TAU);ctx.fill()}}
+  else{ctx.strokeStyle='#2a4a60';ctx.lineWidth=1.6;for(const s of[-1,1]){ctx.beginPath();ctx.arc(s*W*.25,fy-4,3.6,.2,Math.PI-.2);ctx.stroke()}}
+  ctx.strokeStyle='#2a4a60';ctx.lineWidth=1.2;ctx.beginPath();if(b.ojos&&!mu)ctx.arc(0,fy+12,3,0,TAU);else ctx.arc(0,fy+9,3.5,.3,Math.PI-.3);ctx.stroke();
+  // la llama: azul y lenta, como quien piensa; al hundirse, se aviva
+  const fr=b.st==='baja'?1.6:mu?1.2:1,sw=Math.sin(t*1.1)*3;ctx.globalCompositeOperation='lighter';glow(sw*.5,-H-12,26*fr,mu?'#ffe0a0':'#a8d8ff',.35);ctx.globalCompositeOperation='source-over';
+  ctx.fillStyle=mu?'#fff0c8':'#dff2ff';ctx.beginPath();ctx.moveTo(-5*fr,-H-6);ctx.quadraticCurveTo(-6*fr+sw,-H-16*fr,sw*1.3,-H-26*fr);ctx.quadraticCurveTo(6*fr+sw,-H-16*fr,5*fr,-H-6);ctx.closePath();ctx.fill();
+  ctx.restore()}
+function enDibujar(b){const t=time,top=enTop(),X=b.sx*T;ctx.save();
+  // la sombra que nada debajo del agua
+  if(b.alt<1&&b.st!=='muere'){ctx.save();ctx.globalAlpha=.32*(1-b.alt*.6);ctx.fillStyle='#d8eef8';ctx.beginPath();ctx.ellipse(X,top+1.6*T,1.6*T,.55*T,Math.sin(t*.8)*.08,0,TAU);ctx.fill();
+    ctx.strokeStyle='#0e2230';ctx.lineWidth=1.4;for(const s of[-1,1]){ctx.beginPath();ctx.arc(X+s*10,top+1.5*T,3,.2,Math.PI-.2);ctx.stroke()}
+    ctx.strokeStyle='rgba(216,238,248,.6)';ctx.lineWidth=2;for(let i=0;i<4;i++){const sx=X-1.2*T+i*.8*T;ctx.beginPath();ctx.moveTo(sx,top+1.9*T);ctx.quadraticCurveTo(sx+Math.sin(t*2+i)*8,top+2.4*T,sx+Math.sin(t*1.5+i)*12,top+2.9*T);ctx.stroke()}
+    ctx.restore()}
+  // anillos de luz que se juntan donde va a salir
+  if(b.st==='sube'&&b.k<.7){const k=b.k/.7;ctx.save();ctx.globalCompositeOperation='lighter';for(let i=0;i<3;i++){const r=(1-k)*(60+i*26)+6;ctx.strokeStyle=`rgba(190,230,255,${.5*k})`;ctx.lineWidth=1.5;
+      ctx.beginPath();ctx.ellipse(b.tx*T,top+1,r,r*.18,0,0,TAU);ctx.stroke()}ctx.restore()}
+  // ella, fuera del agua (lo que queda debajo lo tapa el agua) y su reflejo en el lago quieto
+  if(b.alt>0){const dy=(1-b.alt)*3.4*T;ctx.save();ctx.beginPath();ctx.rect(X-3*T,top-6*T,6*T,6*T+1);ctx.clip();enCuerpo(b,X,top+dy,t,false);ctx.restore();
+    if(b.calma>.4||b.st==='muere'){ctx.save();ctx.globalAlpha=.18;ctx.beginPath();ctx.rect(X-3*T,top+2,6*T,4*T);ctx.clip();enCuerpo(b,X,top+2-dy,t,true);ctx.restore()}
+    // las burbujas de pensar
+    if(b.st==='arriba'){ctx.save();for(let i=0;i<3;i++){const ph=(t*.6+i/3)%1,r=2+i*1.6+ph*2;ctx.globalAlpha=(1-ph)*(b.fl>0?.2:.8);ctx.strokeStyle='#e8f6ff';ctx.lineWidth=1.2;
+        ctx.beginPath();ctx.arc(X+14+i*9+Math.sin(t+i)*3,top-3.9*T-i*12-ph*16,r,0,TAU);ctx.stroke()}ctx.restore()}
+    if(b.st==='baja'){ctx.save();ctx.globalCompositeOperation='lighter';const k=Math.min(1,b.k/.32);ctx.strokeStyle=`rgba(255,255,255,${.7*(1-k)})`;ctx.lineWidth=2;ctx.beginPath();ctx.arc(X,top-2.6*T,10+k*40,0,TAU);ctx.stroke();ctx.restore()}}
+  // el brazo que sale del agua a tirar la piedra
+  if(b.brazo>0){const ax=b.brazoX*T,h=Math.sin(Math.min(1,b.brazo)*Math.PI)*1.6*T;ctx.save();ctx.fillStyle='rgba(210,234,246,.95)';ctx.beginPath();ctx.moveTo(ax-6,top+2);ctx.quadraticCurveTo(ax-8,top-h*.6,ax-2,top-h);
+    ctx.lineTo(ax+6,top-h+4);ctx.quadraticCurveTo(ax+6,top-h*.5,ax+6,top+2);ctx.closePath();ctx.fill();ctx.strokeStyle='rgba(70,110,140,.7)';ctx.lineWidth=1;ctx.stroke();ctx.restore()}
+  // las piedras y dónde van a caer
+  for(const s of b.piedras){if(s.fin)continue;ctx.save();const pul=.5+.5*Math.sin(t*14);ctx.strokeStyle=`rgba(255,240,200,${.4+.4*pul})`;ctx.lineWidth=1.6;ctx.setLineDash([4,3]);ctx.beginPath();ctx.ellipse(s.tx,top+1,14,4,0,0,TAU);ctx.stroke();ctx.setLineDash([]);
+    if(s.t>=0){ctx.translate(s.x,s.y);ctx.rotate(s.t*12);ctx.fillStyle='#7a8a94';ctx.beginPath();ctx.ellipse(0,0,8,5,0,0,TAU);ctx.fill();ctx.strokeStyle='#2a3a44';ctx.lineWidth=1;ctx.stroke();
+      ctx.fillStyle='rgba(220,240,250,.5)';ctx.fillRect(-4,-3,4,1.5)}ctx.restore()}
+  // el suspiro: burbujas que avisan y la columna de agua
+  if(b.st==='suspiro'){const tele=[.8,.7,.6][cm3Df()]*(b.F3?.9:1);for(const c of b.col){ctx.save();
+      if(b.k<tele){for(let i=0;i<5;i++){const ph=(t*3+i*.2)%1;ctx.globalAlpha=.6*(1-ph);ctx.strokeStyle='#e0f4ff';ctx.lineWidth=1;ctx.beginPath();ctx.arc(c.x+(i-2)*7,top-ph*14,2+i%2,0,TAU);ctx.stroke()}}
+      else if(b.k<tele+.45){const k=(b.k-tele)/.45,h=4.5*T*Math.sin(Math.min(1,k*2.2)*Math.PI/2)*(1-Math.max(0,k-.7)/.3*.6);const g=ctx.createLinearGradient(0,top-h,0,top);g.addColorStop(0,'rgba(230,248,255,.2)');g.addColorStop(1,'rgba(190,230,250,.85)');
+        ctx.fillStyle=g;ctx.fillRect(c.x-.8*T,top-h,1.6*T,h);ctx.strokeStyle='rgba(240,250,255,.8)';ctx.lineWidth=1.2;for(let i=0;i<6;i++){ctx.beginPath();ctx.arc(c.x+Math.sin(i*2.1+t*9)*.5*T,top-((t*300+i*40)%h),2.5,0,TAU);ctx.stroke()}}
+      ctx.restore()}}
+  // la ola
+  if(b.ola){const O=b.ola;ctx.save();if(O.t<.6){const sx=O.d<0?234.5*T:176.5*T,h=O.t/.6*.9*T;ctx.fillStyle='rgba(170,215,240,.7)';ctx.beginPath();ctx.ellipse(sx-O.d*20,top,50,h,0,Math.PI,0);ctx.fill()}
+    else{const x=O.x,h=1.6*T;const g=ctx.createLinearGradient(0,top-h,0,top);g.addColorStop(0,'rgba(236,248,255,.95)');g.addColorStop(1,'rgba(90,150,190,.85)');ctx.fillStyle=g;ctx.beginPath();
+      ctx.moveTo(x-O.d*2.6*T,top+2);ctx.quadraticCurveTo(x-O.d*1.2*T,top-h*.4,x-O.d*.3*T,top-h);ctx.quadraticCurveTo(x+O.d*.5*T,top-h*.95,x+O.d*.6*T,top-h*.55);ctx.quadraticCurveTo(x+O.d*.3*T,top-h*.3,x+O.d*.9*T,top+2);ctx.closePath();ctx.fill();
+      ctx.strokeStyle='rgba(255,255,255,.85)';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x-O.d*.3*T,top-h);ctx.quadraticCurveTo(x+O.d*.5*T,top-h*.95,x+O.d*.6*T,top-h*.55);ctx.stroke()}ctx.restore()}
+  // la lluvia
+  for(const g of b.gotas){ctx.save();if(g.t<.5){ctx.fillStyle='rgba(200,236,252,.8)';ctx.beginPath();ctx.arc(g.x,EN.ceil*T+8,1.5+g.t*5,0,TAU);ctx.fill()}
+    else{ctx.strokeStyle='rgba(210,240,255,.85)';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(g.x,g.y-10);ctx.lineTo(g.x,g.y);ctx.stroke()}ctx.restore()}
+  ctx.restore()}
+alaCamara('m_comander_3#3',function(){if(!cm3EnJefe())return;
+  cam.x=Math.max(176*T,Math.min(235*T-VW,p.x+p.w/2-VW/2));cam.y=2772*T-VH});
 /* ---------- El Rellano de las Tres: el primer cruce de las tres historias ----------
    Un ensanche del pozo que baja de La Rejilla a la Hullera (cap. XI, x 166–167), justo en la roca que separa la sala del
    Sin Destino (Pavesa) del Semillero (Tea). La misma escena se ve desde las tres historias, cada una a su manera:

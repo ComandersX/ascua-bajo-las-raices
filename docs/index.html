@@ -158,7 +158,7 @@ footer{color:#5d6a7c;font-size:14px;margin-top:18px}
 <script>
 {
 const cv=document.getElementById('c'),ctx=cv.getContext('2d',{alpha:false});
-const VW=960,VH=540,T=32,W=300,H=3002,OCU_H0=185,MAZ_Y0=2960;
+const VW=960,VH=540,T=32,W=300,H=3092,OCU_H0=185,MAZ_Y0=3050;
 const MOVIL=matchMedia('(pointer:coarse)').matches;
 if(MOVIL)document.body.classList.add('movil');
 let RS=1,hiRes=true;try{if(localStorage.getItem('ascua-nitidez')==='0')hiRes=false}catch(e){motorFallo(e)}
@@ -45695,6 +45695,499 @@ enCapa('escenario','comander5 desvan',()=>{if(!cm5Es()||!cm5Aqui(p)||!cm5Vis(TT.
   for(let i=0;i<14;i++){const x=X0+20+i*((X1-X0-40)/13),y=2916*T+18+((i*37)%30),sw=Math.sin(time*.8+i)*3;ctx.strokeStyle='rgba(220,210,230,.25)';ctx.beginPath();ctx.moveTo(x,2916*T);ctx.lineTo(x+sw,y-10);ctx.stroke();
     ctx.globalAlpha=.4;mnFigura(x+sw,y+16,i%2?1:-1,0,true,'#6a6a7a');ctx.globalAlpha=1}
   ctx.restore()},-10);
+/* ---------- Historia de Comandersiño · Capítulo VI: La Tahona Honda ----------
+   Retal dijo que sus padres se fueron por donde sube un aire caliente que huele a pan. Ese aire sale de la Tahona
+   Honda: unos hornos viejos debajo del Pozo, donde Mollete, la última vela panadera, sigue cociendo aunque ya no baja
+   nadie a comprar.
+   La mecánica propia: la masa que leva.
+   · La masa cruda sube sola, de una altura en una altura, hasta cuatro. Un golpe la aplasta una altura (el puñetazo a
+     la masa de los panaderos). Si te subes encima, se aplasta entera: la cruda no aguanta a nadie.
+   · Los hornos respiran: se les pone la boca roja y luego echan una bocanada ardiente por su franja. La bocanada cuece
+     la masa tal como la pille, y ya no cambia: el pan cocido sí aguanta. A ti te quema.
+   · Un pan que sale mal se rompe con tres golpes (o con una zambullida encima): salta la corteza y debajo queda la
+     masa cruda, a la misma altura.
+   · Las paredes de la Tahona son de ladrillo vidriado: la garra resbala.
+   Mollete tiene tres masas con lazo; quiere que se cuezan a la altura de sus marcas. En el Horno Mayor duerme la Masa
+   Madre, que lleva cien años leudando.
+   Región: x 10–254, filas 2964–3034 (H 2960 → 3050). */
+const cm6Es=()=>hiloCh==='comander';
+const cm6Llamas=()=>typeof jugadores==='function'?jugadores().filter(q=>q&&!q.down):[p];
+const cm6Aqui=q=>q&&q.y/T>2961&&q.y/T<3048&&q.x/T>6&&q.x/T<262;
+const cm6Df=()=>Math.max(0,Math.min(2,typeof diff==='number'?diff:1));
+const cm6Vis=(x,y,w,h)=>x+w>cam.x-80&&x<cam.x+VW+80&&y+h>cam.y-80&&y<cam.y+VH+80;
+function cm6Aviso(k,t,s,d){if(dest.f[k])return;dest.f[k]=1;say(t,s,d||4.5)}
+function cm6Caja(l){if(!(l.atk>0))return null;const o=p;p=l;let hb=null;try{hb=atkBox()}catch(e){motorFallo(e)}finally{p=o}return hb}
+function cm6Danar(l,sx,src){if(!l||l.inv>0)return false;golpeJ=l;if(boss&&boss.kind==='masamadre')boss.ult=src||'';return hurt(sx)}
+// los golpes de este momento, uno por cada llama que esté atacando; cada blanco cuenta una vez por golpe
+function cm6Golpes(L){const r=[];for(const l of L){const hb=cm6Caja(l);if(!hb){l._c6=null;continue}if(!l._c6)l._c6={};r.push([l,hb])}return r}
+function cm6Da(G,k,R){for(const[l,hb]of G){if(l._c6[k]||!ov(hb,R))continue;l._c6[k]=1;return l}return null}
+
+/* ---- las masas: x es la primera de sus dos columnas; fy, la fila donde se apoya; ho, el horno que la cuece;
+   m, la marca de Mollete (sólo las tres con lazo); a, la altura con la que empieza ---- */
+const CM6_MAS=[
+  {id:'d1',x:56,fy:2984,ho:'o1',m:2,a:2},
+  {id:'d2',x:91,fy:2984,ho:'o1',a:4},
+  {id:'p1',x:117,fy:2979,ho:'o2',a:3},
+  {id:'p2',x:124,fy:2979,ho:'o2',a:3},
+  {id:'p3',x:131,fy:2979,ho:'o2',a:3},
+  {id:'d3',x:158,fy:2970,ho:'o3',m:3,a:1},
+  {id:'d4',x:170,fy:2970,ho:'o3',m:1,a:3}];
+// los hornos: bx,by, el centro y la base de la boca; banda, la franja que quema [x,y,w,h] en casillas; per, el reposo
+const CM6_HOR=[
+  {id:'o1',bx:77,by:2984,bw:2.6,bh:2.3,banda:[43,2982,53,2],per:[4.6,4.2,3.8],fase:0},
+  {id:'o2',bx:124,by:2973,bw:3.4,bh:3,banda:[112,2966,24,13],per:[5,4.6,4.2],fase:1.7},
+  {id:'o3',bx:176,by:2970,bw:2.6,bh:2.4,banda:[151,2968,29,2],per:[4.6,4.2,3.8],fase:.9}];
+const CM6_BRASA=1.2,CM6_BOC=.6;
+const CM6_LANT=[[18,2983],[104,2974],[140,2969],[203,3033]];
+const CM6_LEV=()=>[2.4,2.1,1.8][cm6Df()];
+let S6={m:{},t:0,hor:{},dv:false,cx:null};
+alConstruir('m_comander_6#1',function(){try{S6.m={};S6.hor={};S6.cx=null}catch(e){motorFallo(e)}});
+const cm6Hog=()=>['d1','d3','d4'].filter(k=>dest.f['cm6_h'+k]).length;
+const cm6Cerca=(x,y)=>Math.abs(x-(p.x+p.w/2)/T)<34&&Math.abs(y-(p.y+p.h/2)/T)<22;
+function cm6Masa(M){let s=S6.m[M.id];if(!s){const hb=dest.f['cm6_'+M.id]|0;
+    s=S6.m[M.id]={h:hb||M.a,coc:hb>0,lev:CM6_LEV()*(.35+Math.random()*.65),gr:0,dh:hb||M.a,sw:0,pl:0}}return s}
+// las casillas de la masa: roca de verdad hasta su altura (nunca encima de nadie)
+function cm6Pon(M,s,L){for(let k=1;k<=4;k++){const v=k<=s.h?1:0,y=M.fy-k;for(const x of[M.x,M.x+1]){if(get(x,y)===v)continue;
+    if(v===1&&L.some(l=>ov(l,{x:x*T,y:y*T,w:T,h:T})))continue;set(x,y,v)}}}
+const cm6Tapada=M=>!!M.m&&!dest.f.cm6_mollete;// las de Mollete llevan un paño mojado hasta que hablas con él
+function cm6Cuece(M){const s=cm6Masa(M);if(s.coc||cm6Tapada(M))return;s.coc=true;s.gr=0;dest.f['cm6_'+M.id]=s.h;
+  const X=(M.x+1)*T,Y=(M.fy-s.h)*T;if(cm6Vis(X-T,Y,2*T,s.h*T)){burst(X,Y,'#ffc870',18,200);sfx(600,.15,'triangle',.03,900);sfx(180,.25,'square',.02,120)}
+  if(M.m){if(s.h===M.m){if(!dest.f['cm6_h'+M.id]){dest.f['cm6_h'+M.id]=1;snd('item');const n=cm6Hog();
+        say('Hogaza en su punto',n>=3?'Las tres hogazas de Mollete, justas en su marca. Mollete está en la Boca de la Tahona.':`Justa en la marca de Mollete. Llevas ${n} de tres.`,4.5)}}
+    else say(s.h>M.m?'Se ha pasado':'Se ha quedado corta',`Mollete la quería a ${M.m===1?'una altura':M.m+' alturas'}. Tres golpes y se le rompe la corteza.`,4)}
+  else cm6Aviso('cm6_co','Pan cocido','La bocanada la ha cocido tal como estaba. El pan cocido aguanta: súbete.',4.5)}
+function cm6Rompe(M,s){s.coc=false;s.gr=0;s.lev=CM6_LEV();delete dest.f['cm6_'+M.id];const X=(M.x+1)*T,Y=(M.fy-1)*T;
+  sfx(420,.12,'square',.04,200);sfx(160,.2,'sine',.04,90);burst(X,Y,'#c8823a',22,240);burst(X,Y,'#f4ead0',10,140);shake=Math.max(shake,3);
+  cm6Aviso('cm6_ro','Se rompe la corteza','Debajo, la masa sigue cruda, a la misma altura: volverá a subir sola, y la próxima bocanada la cocerá otra vez.',5)}
+
+/* ---- el paso ---- */
+function cm6Paso(dt){const L=cm6Llamas(),df=cm6Df(),pc=(p.x+p.w/2)/T,py=(p.y+p.h/2)/T;S6.t+=dt;
+  if(pc>42&&pc<96&&py>2969&&py<2985)cm6Aviso('cm6_a1','La masa que leva','La masa cruda sube sola, hasta cuatro alturas. Un golpe la aplasta una. Si te subes encima, se aplasta entera.',6.5);
+  if(pc>101&&pc<112&&py<2976)cm6Aviso('cm6_a2','La Garganta','Cuando este horno respira, quema todo el foso. Deja que cueza los escalones, y cruza antes de la bocanada siguiente.',6.5);
+  if(pc>142&&pc<200&&py<2971)cm6Aviso('cm6_a3','La Cámara de Leudar','Las masas con lazo son de Mollete. Cuécelas a la altura de su marca: déjalas subir, o aplástalas a golpes justo antes de la bocanada.',7);
+  // los hornos (sólo respiran los que tienes cerca)
+  for(const O of CM6_HOR){const H=S6.hor[O.id]||(S6.hor[O.id]={ph:'reposo',hit:new Set(),u:0,per:O.per[df]}),B=O.banda;
+    if(!cm6Cerca(B[0]+B[2]/2,B[1]+B[3]/2))continue;
+    const per=O.per[df],C=per+CM6_BRASA+CM6_BOC,u=((S6.t+O.fase)%C+C)%C,ph=u<per?'reposo':u<per+CM6_BRASA?'brasa':'bocanada';
+    const R={x:B[0]*T,y:B[1]*T+4,w:B[2]*T,h:B[3]*T-4},vis=cm6Vis(R.x,R.y,R.w,R.h);
+    if(ph!==H.ph){
+      if(vis&&ph==='brasa'){sfx(130,1.1,'sawtooth',.018,260);cm6Aviso('cm6_br','El horno respira','Cuando se le pone la boca roja, va a echar la bocanada. Súbete a algo, o salta.',4.5)}
+      if(ph==='bocanada'){H.hit=new Set();if(vis){sfx(85,.6,'sawtooth',.05,40);sfx(420,.5,'triangle',.02,110);shake=Math.max(shake,3)}
+        for(const M of CM6_MAS)if(M.ho===O.id)cm6Cuece(M)}
+      H.ph=ph}
+    H.u=u;H.per=per;
+    if(ph==='bocanada'){
+      for(const l of L)if(ov(l,R)&&!H.hit.has(l)){H.hit.add(l);cm6Danar(l,O.bx*T,'la bocanada');cm6Aviso('cm6_qu','¡Quema!','La bocanada quema por toda su franja. Súbete a un pan cocido o a la mesa, o salta.',4.5)}
+      for(const e of enemies)if(!e.dead&&cm6Aqui(e)&&ov(e,R)&&!H.hit.has(e)){H.hit.add(e);hurtEnemy(e,3,Math.sign(e.x/T-O.bx)||1)}
+      if(vis&&Math.random()<dt*30)burst(R.x+Math.random()*R.w,R.y+Math.random()*R.h,'#ffb050',1,90)}}
+  // las masas
+  const lev=CM6_LEV(),G=cm6Golpes(L);
+  for(const M of CM6_MAS){const s=cm6Masa(M),X=M.x*T,cerca=cm6Cerca(M.x+1,M.fy-2),top=(M.fy-s.h)*T;
+    const enc=L.some(l=>l.onG&&l.x+l.w>X+3&&l.x<X+2*T-3&&Math.abs(l.y+l.h-top)<5);
+    if(!s.coc){
+      if(enc&&s.h>1){s.h=1;s.lev=lev;s.pl=.4;sfx(150,.2,'sine',.06,60);sfx(90,.12,'triangle',.03,50);burst(X+T,top,'#f4ead0',18,200);
+        cm6Aviso('cm6_pl','¡Plof!','La masa cruda no aguanta a nadie: se aplasta. Sólo el pan cocido aguanta.',4.5)}
+      else if(enc)s.lev=lev;
+      else if(cerca){s.lev-=dt;if(s.lev<=0){s.lev=lev;if(s.h<4){const R={x:X,y:(M.fy-s.h-1)*T,w:2*T,h:T};
+          if(!L.some(l=>ov(l,R))){s.h++;s.sw=.35;if(cm6Vis(X,R.y,2*T,T))sfx(260+s.h*70,.14,'sine',.02,330+s.h*70)}}}}}
+    // a la cruda, un golpe la aplasta una altura; al pan cocido, tres lo rompen
+    const l=cm6Da(G,'m'+M.id,{x:X,y:(M.fy-s.h)*T,w:2*T,h:s.h*T});
+    if(l){if(!s.coc){if(s.h>1){s.h--;s.sw=-.35}s.lev=lev;sfx(210,.1,'sine',.05,100);sfx(120,.08,'triangle',.03,80);burst(X+T,(M.fy-s.h)*T,'#f4ead0',10,170)}
+      else{s.gr++;sfx(520,.06,'square',.03,320);burst(X+T,(M.fy-s.h)*T+4,'#c8823a',8,160);if(s.gr>=3)cm6Rompe(M,s)}}
+    s.sw*=Math.pow(.015,dt);s.pl=Math.max(0,s.pl-dt);s.dh+=(s.h-s.dh)*Math.min(1,dt*12);
+    cm6Pon(M,s,L)}
+  // la zambullida rompe el pan que tengas debajo
+  const dv=p.dive>0;if(S6.dv&&!dv)for(const M of CM6_MAS){const s=cm6Masa(M);if(!s.coc)continue;const X=M.x*T;
+    if(p.x+p.w>X&&p.x<X+2*T&&Math.abs(p.y+p.h-(M.fy-s.h)*T)<8){cm6Rompe(M,s);break}}
+  S6.dv=dv}
+alPaso('m_comander_6#2',function(dt){try{if(state==='play'&&!paused&&!(typeof redInv==='function'&&redInv())&&cm6Es()&&cm6Llamas().some(cm6Aqui))cm6Paso(dt)}catch(e){if(!window._cm6e){window._cm6e=1;console.error(e)}}});
+// el ladrillo vidriado: aquí la garra no se agarra
+if(typeof wallAt==='function'){const f0=wallAt;wallAt=function(d){const r=f0.apply(this,arguments);if(!r||!cm6Es()||!cm6Aqui(p))return r;
+  cm6Aviso('cm6_vid','Ladrillo vidriado','Las paredes de la Tahona están vidriadas y calientes: la garra resbala.',4.5);return false}}
+
+/* ---- el dibujo de la Tahona: hornos, masas, panes, marcas, la mesa y el estante ---- */
+function cm6Boca(cx,yb,w,h,k){const W=w+T*.9,H=h+T*.55,ay=yb-h+w/2,AY=yb-H+W/2;ctx.save();
+  ctx.fillStyle='#4a2418';ctx.beginPath();ctx.moveTo(cx-W/2,yb);ctx.lineTo(cx-W/2,AY);ctx.arc(cx,AY,W/2,Math.PI,0);ctx.lineTo(cx+W/2,yb);ctx.closePath();ctx.fill();
+  ctx.strokeStyle='#26100a';ctx.lineWidth=1.5;
+  for(let i=0;i<=8;i++){const a=Math.PI+i*Math.PI/8;ctx.beginPath();ctx.moveTo(cx+Math.cos(a)*w/2,ay+Math.sin(a)*w/2);ctx.lineTo(cx+Math.cos(a)*W/2,AY+Math.sin(a)*W/2);ctx.stroke()}
+  for(let y=yb-9;y>AY;y-=9){ctx.beginPath();ctx.moveTo(cx-W/2,y);ctx.lineTo(cx-w/2,y);ctx.moveTo(cx+w/2,y);ctx.lineTo(cx+W/2,y);ctx.stroke()}
+  ctx.fillStyle='rgba(255,210,160,.12)';ctx.fillRect(cx-W/2,AY-W/2,W,3);
+  const g=ctx.createRadialGradient(cx,yb-h*.3,2,cx,yb-h*.3,w*.85);g.addColorStop(0,k>.75?'#fff4c0':k>.25?'#ffb050':'#4a1608');g.addColorStop(1,k>.25?'#b8300c':'#140402');
+  ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(cx-w/2,yb);ctx.lineTo(cx-w/2,ay);ctx.arc(cx,ay,w/2,Math.PI,0);ctx.lineTo(cx+w/2,yb);ctx.closePath();ctx.fill();
+  for(let i=0;i<5;i++){const x=cx-w*.36+i*w*.18,f=.5+.5*Math.sin(time*5+i*1.7);ctx.fillStyle=`rgba(255,${110+f*90|0},40,${.35+k*.55})`;ctx.beginPath();ctx.arc(x,yb-4,2.5+f*2+k*2,0,TAU);ctx.fill()}
+  // la puerta de hierro, abierta a un lado
+  ctx.fillStyle='#2a2626';ctx.fillRect(cx+W/2+2,yb-h*.8,6,h*.8);ctx.fillStyle='#5a5250';for(const yy of[yb-h*.65,yb-h*.25])ctx.fillRect(cx+W/2+1,yy,8,3);
+  ctx.globalCompositeOperation='lighter';glow(cx,yb-h*.4,w*(1.1+k),'#ff7a2a',.1+k*.42);ctx.globalCompositeOperation='source-over';ctx.restore()}
+function cm6Llama(R,ox,a){// la bocanada: aire ardiente que corre por su franja desde la boca
+  ctx.save();ctx.globalCompositeOperation='lighter';ctx.fillStyle=`rgba(255,120,40,${.22*a})`;ctx.fillRect(R.x,R.y,R.w,R.h);
+  const n=Math.max(4,Math.min(12,Math.round(R.h/T*2)));
+  for(let i=0;i<n;i++){const y=R.y+R.h*(i+.5)/n;ctx.strokeStyle=`rgba(255,${210-i*6},${90+i*4},${.4*a})`;ctx.lineWidth=2.2;ctx.beginPath();
+    for(let x=R.x;x<=R.x+R.w;x+=14){const d=Math.abs(x-ox)/T,yy=y+Math.sin(x*.045-time*16*Math.sign(x-ox||1)+i*1.3)*(3+Math.min(5,d*.3));x===R.x?ctx.moveTo(x,yy):ctx.lineTo(x,yy)}ctx.stroke()}
+  ctx.restore()}
+function cm6Calor(R,k){ctx.save();ctx.strokeStyle=`rgba(255,170,90,${.06+.16*k})`;ctx.lineWidth=1;
+  for(let x=R.x+10;x<R.x+R.w;x+=26){ctx.beginPath();for(let y=R.y+R.h;y>R.y;y-=8){const xx=x+Math.sin(y*.12+time*6+x)*2.5;y===R.y+R.h?ctx.moveTo(xx,y):ctx.lineTo(xx,y)}ctx.stroke()}ctx.restore()}
+function cm6DibMasa(M,s){const X=M.x*T+2,W=2*T-4,Yb=M.fy*T,H=Math.max(.4,s.dh)*T+s.sw*8,tap=cm6Tapada(M);if(!cm6Vis(X,Yb-5*T,W,5*T))return;ctx.save();
+  // la losa de ladrillo cocido donde se apoya (tapa la roca de debajo)
+  {const Xs=M.x*T-3,Ws=2*T+6;ctx.fillStyle='#5a301e';ctx.fillRect(Xs,Yb,Ws,T);ctx.fillStyle='#7a4630';ctx.fillRect(Xs,Yb,Ws,4);ctx.fillStyle='#3a1c10';ctx.fillRect(Xs,Yb+T-3,Ws,3);
+    ctx.strokeStyle='#2e160c';ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(Xs,Yb+T*.5);ctx.lineTo(Xs+Ws,Yb+T*.5);for(const f of[.33,.7])ctx.moveTo(Xs+Ws*f,Yb+4),ctx.lineTo(Xs+Ws*f,Yb+T*.5);ctx.moveTo(Xs+Ws*.5,Yb+T*.5);ctx.lineTo(Xs+Ws*.5,Yb+T-3);ctx.stroke()}
+  // el molde de hojalata (en la Garganta, sobre su piedra)
+  if(M.ho==='o2'){ctx.fillStyle='#6a666a';ctx.fillRect(X-2,Yb-6,W+4,6);ctx.fillStyle='#9a969a';ctx.fillRect(X-2,Yb-6,W+4,2)}
+  // la marca de Mollete en la pared, a la altura justa
+  if(M.m){const my=Yb-M.m*T,ok=dest.f['cm6_h'+M.id];ctx.strokeStyle=ok?'rgba(255,240,200,.85)':'rgba(240,232,210,.6)';ctx.lineWidth=2;ctx.setLineDash([5,4]);ctx.beginPath();ctx.moveTo(X-10,my);ctx.lineTo(X+W+10,my);ctx.stroke();ctx.setLineDash([]);
+    ctx.lineWidth=1.6;for(let i=0;i<M.m;i++){ctx.beginPath();ctx.moveTo(X-16-i*4,my-7);ctx.lineTo(X-16-i*4,my+1);ctx.stroke()}
+    if(ok){ctx.strokeStyle='#ffe8a0';ctx.lineWidth=2.2;ctx.beginPath();ctx.moveTo(X+W+12,my-3);ctx.lineTo(X+W+16,my+1);ctx.lineTo(X+W+23,my-8);ctx.stroke()}}
+  const sube=!s.coc&&s.h<4&&s.lev<.5,bam=sube?Math.sin(time*26)*1.6:0,top=Yb-H;
+  const forma=()=>{ctx.beginPath();ctx.moveTo(X,Yb);ctx.lineTo(X+1,top+12);ctx.quadraticCurveTo(X+1-bam,top-3,X+W/2,top-4-Math.abs(bam));ctx.quadraticCurveTo(X+W-1+bam,top-3,X+W-1,top+12);ctx.lineTo(X+W,Yb);ctx.closePath()};
+  if(!s.coc){// cruda: blanca, blanda, con burbujas y harina
+    const g=ctx.createLinearGradient(X,0,X+W,0);g.addColorStop(0,'#d8ccb0');g.addColorStop(.35,'#f6eedc');g.addColorStop(1,'#cfc2a4');ctx.fillStyle=g;forma();ctx.fill();
+    ctx.strokeStyle='rgba(120,100,70,.45)';ctx.lineWidth=1;ctx.stroke();
+    ctx.fillStyle='rgba(255,255,255,.5)';ctx.beginPath();ctx.ellipse(X+W*.32,top+8,6,3,-.3,0,TAU);ctx.fill();
+    for(let i=0;i<5;i++){const bx=X+8+((i*23+M.x*7)%(W-16)),by=top+10+((i*31)%Math.max(8,H-16)),r=1.5+((time*.7+i*.37)%1)*2.5;ctx.strokeStyle='rgba(140,120,90,.4)';ctx.beginPath();ctx.arc(bx,by,r,0,TAU);ctx.stroke()}
+    ctx.fillStyle='rgba(255,255,255,.7)';for(let i=0;i<7;i++)ctx.fillRect(X+4+((i*13+M.x)%(W-8)),top+3+((i*7)%10),1.5,1.5);
+    if(s.pl>0){ctx.globalAlpha=s.pl;ctx.fillStyle='#f4ead0';ctx.beginPath();ctx.ellipse(X+W/2,Yb-H*.5,W*.75,6,0,0,TAU);ctx.fill();ctx.globalAlpha=1}}
+  else{// cocida: corteza dorada con greñas, y las grietas de los golpes
+    const g=ctx.createLinearGradient(0,top,0,Yb);g.addColorStop(0,'#e0a050');g.addColorStop(.25,'#c47a32');g.addColorStop(1,'#7a4018');ctx.fillStyle=g;forma();ctx.fill();
+    ctx.strokeStyle='#4a240c';ctx.lineWidth=1.3;ctx.stroke();
+    ctx.strokeStyle='#f4cc80';ctx.lineWidth=2;for(let y=top+10;y<Yb-6;y+=Math.max(14,H/Math.max(1,s.h))){ctx.beginPath();ctx.moveTo(X+8,y+4);ctx.quadraticCurveTo(X+W/2,y-3,X+W-8,y+2);ctx.stroke()}
+    ctx.fillStyle='rgba(255,240,200,.35)';ctx.beginPath();ctx.ellipse(X+W*.3,top+6,7,2.5,-.2,0,TAU);ctx.fill();
+    if(s.gr>0){ctx.strokeStyle='#2a1206';ctx.lineWidth=1.5;ctx.beginPath();for(let i=0;i<s.gr;i++){const x0=X+10+i*14;ctx.moveTo(x0,top+4);ctx.lineTo(x0+5,top+14);ctx.lineTo(x0-2,top+22);ctx.lineTo(x0+4,top+30)}ctx.stroke()}}
+  // el lazo de Mollete, y el paño mojado mientras no hayas hablado con él
+  if(M.m){const ly=Yb-Math.min(H*.5,T*.6);ctx.fillStyle='#c83a3a';ctx.fillRect(X,ly-3,W,5);ctx.beginPath();ctx.moveTo(X+W/2,ly);ctx.lineTo(X+W/2-9,ly-7);ctx.lineTo(X+W/2-9,ly+6);ctx.closePath();ctx.moveTo(X+W/2,ly);ctx.lineTo(X+W/2+9,ly-7);ctx.lineTo(X+W/2+9,ly+6);ctx.closePath();ctx.fill()}
+  if(tap){ctx.fillStyle='rgba(120,140,160,.92)';ctx.beginPath();ctx.moveTo(X-4,top+H*.7);ctx.quadraticCurveTo(X+W/2,top-12,X+W+4,top+H*.7);ctx.lineTo(X+W+2,top+H*.75);ctx.lineTo(X-2,top+H*.75);ctx.closePath();ctx.fill();
+    ctx.strokeStyle='rgba(200,220,240,.5)';ctx.lineWidth=1;for(let i=1;i<4;i++){ctx.beginPath();ctx.moveTo(X+i*W/4,top+2);ctx.lineTo(X+i*W/4-2,top+H*.7);ctx.stroke()}}
+  ctx.restore()}
+function cm6Mueble(x0,x1,y0,y1,tipo){const X=x0*T,W=(x1-x0+1)*T,Y=y0*T,H=(y1-y0+1)*T;if(!cm6Vis(X,Y,W,H))return;
+  ctx.fillStyle='#7a5230';ctx.fillRect(X-2,Y,W+4,9);ctx.fillStyle='#a07040';ctx.fillRect(X-2,Y,W+4,3);ctx.fillStyle='#4a2e18';
+  if(tipo==='mesa'){for(const lx of[X+4,X+W-10])ctx.fillRect(lx,Y+9,6,H-9);ctx.fillRect(X+4,Y+H*.6,W-8,4);
+    // harina y un rodillo encima
+    ctx.fillStyle='rgba(250,245,230,.6)';ctx.beginPath();ctx.ellipse(X+W*.4,Y-1,W*.3,2.5,0,0,TAU);ctx.fill();ctx.fillStyle='#c8a070';ctx.fillRect(X+W*.55,Y-6,W*.35,5);ctx.fillStyle='#8a6a40';ctx.fillRect(X+W*.5,Y-5,4,3);ctx.fillRect(X+W*.9,Y-5,4,3)}
+  else{ctx.fillRect(X,Y+9,W,H-9);ctx.fillStyle='#5e3c20';ctx.fillRect(X+3,Y+H*.5,W-6,3);
+    for(let i=0;i<3;i++){const bx=X+10+i*(W-20)/2;ctx.fillStyle='#c47a32';ctx.beginPath();ctx.ellipse(bx,Y+H*.5-5,9,6,0,Math.PI,0);ctx.fill();ctx.strokeStyle='#f4cc80';ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(bx-5,Y+H*.5-7);ctx.lineTo(bx+4,Y+H*.5-9);ctx.stroke()}}}
+function cm6DibTahona(){
+  // los hornos y su aire
+  for(const O of CM6_HOR){const H=S6.hor[O.id],B=O.banda,R={x:B[0]*T,y:B[1]*T+4,w:B[2]*T,h:B[3]*T-4};if(!cm6Vis(R.x-2*T,R.y-4*T,R.w+4*T,R.h+5*T))continue;
+    const ph=H?H.ph:'reposo',k=!H?0:ph==='brasa'?Math.min(1,(H.u-H.per)/CM6_BRASA):ph==='bocanada'?1:0;
+    cm6Boca(O.bx*T,O.by*T,O.bw*T,O.bh*T,k);if(ph==='brasa')cm6Calor(R,k);if(ph==='bocanada')cm6Llama(R,O.bx*T,1-Math.max(0,(H.u-H.per-CM6_BRASA-CM6_BOC*.6)/(CM6_BOC*.4)))}
+  // las brasas del fondo de la Garganta
+  if(cm6Vis(112*T,2976*T,24*T,4*T)){ctx.save();ctx.globalCompositeOperation='lighter';for(let x=112;x<136;x+=2)glow((x+1)*T,2979*T+6,T*1.3,'#ff5a1a',.16+.06*Math.sin(time*3+x));ctx.restore()}
+  cm6Mueble(60,63,2982,2983,'mesa');cm6Mueble(163,166,2968,2969,'estante');
+  for(const M of CM6_MAS)cm6DibMasa(M,cm6Masa(M));
+  // harina en el aire, cerca de las masas
+  ctx.fillStyle='rgba(250,240,220,.35)';for(let i=0;i<40;i++){const x=cam.x+((i*97+time*12*(1+i%3))%VW),y=cam.y+((i*53+time*(8+i%5)*3)%VH);ctx.fillRect(x,y,1.6,1.6)}}
+enCapa('escenario','comander6 tahona',()=>{if(cm6Es()&&cm6Aqui(p))try{cm6DibTahona()}catch(e){if(!window._cm6d){window._cm6d=1;console.error(e)}}},0);
+
+capitulo({
+  id:'cm6',nivel:1,H0:3050,
+  tallar(){
+    // La Boca de la Tahona: la llegada, el farol y Mollete
+    rect(10,2974,32,10,0);
+    // El Obrador: la mesa (para subirse cuando el horno respira); la pared vidriada del fondo, de nueve alturas
+    rect(42,2970,54,14,0);rect(60,2982,4,2,1);
+    // arriba de la pared, hasta la Garganta
+    rect(96,2966,16,9,0);
+    // La Garganta: las brasas abajo y tres piedras con su molde de masa
+    rect(112,2966,24,13,0);rect(112,2979,24,1,2);rect(117,2979,2,1,1);rect(124,2979,2,1,1);rect(131,2979,2,1,1);
+    // La Cámara de Leudar: el estante y el hueco que baja al Horno Mayor
+    rect(136,2964,64,6,0);rect(163,2968,4,2,1);rect(194,2970,4,59,0);
+    // la antesala y el Horno Mayor
+    rect(184,3029,30,5,0);rect(214,3024,39,10,0)},
+  zonas:[['La Boca de la Tahona',8,2970,34,16,'cm6boc'],['El Obrador',42,2966,54,20,'cm6obr'],['La Garganta',96,2964,40,18,'cm6gar'],
+    ['La Cámara de Leudar',136,2962,64,9,'cm6leu'],['El Horno Mayor',182,2971,76,66,'cm6hor']],
+  temas:{
+    cm6boc:{pal:{skyT:'#1a100a',skyB:'#060302',far:'#281a10',mid:'#1e140c',near:'#120c06',fog:'#6a4a30',ray:'#ffe0b0',dark:'#030100',moss:'#a08060',rim:'#5a3a1e',acc:'#ffc890'},
+      musica:{root:48,sc:'ion',bpm:84,ch:[[0,2,4],[3,5,7],[4,6,8],[0,2,4]],mel:'flute',den:.08,bass:'drone',pad:.12},base:'bronce',fam:'piedra'},
+    cm6obr:{pal:{skyT:'#20120a',skyB:'#080302',far:'#321c10',mid:'#26140a',near:'#160c06',fog:'#7a4a2a',ray:'#ffd8a0',dark:'#040100',moss:'#b08050',rim:'#6a3a18',acc:'#ffb870'},
+      musica:{root:50,sc:'mix',bpm:108,ch:[[0,2,4],[6,8,10],[3,5,7],[4,6,8]],mel:'box',den:.16,bass:'walk',pad:.07},base:'corteza',fam:'piedra'},
+    cm6gar:{pal:{skyT:'#240c06',skyB:'#0a0201',far:'#3a140a',mid:'#2a0e06',near:'#1a0804',fog:'#8a3a1a',ray:'#ffb880',dark:'#050100',moss:'#c06a3a',rim:'#7a2a10',acc:'#ff9a50'},
+      musica:{root:45,sc:'phr',bpm:126,ch:[[0,2,4],[1,3,5],[0,2,4],[6,8,10]],mel:'saw',den:.2,bass:'ost',pad:.07},base:'pozo',fam:'piedra'},
+    cm6leu:{pal:{skyT:'#1c120c',skyB:'#070403',far:'#2c1e14',mid:'#22160e',near:'#140c08',fog:'#6e5438',ray:'#fff0c8',dark:'#030201',moss:'#a89068',rim:'#5a4026',acc:'#ffe0a0'},
+      musica:{root:47,sc:'lyd',bpm:96,ch:[[0,2,4],[1,3,5],[4,6,8],[2,4,6]],mel:'pluck',den:.14,bass:'pulse',pad:.08},base:'archivo',fam:'piedra'},
+    cm6hor:{pal:{skyT:'#1e0a06',skyB:'#070201',far:'#341208',mid:'#260c06',near:'#160604',fog:'#7a3018',ray:'#ffc090',dark:'#040100',moss:'#b8603a',rim:'#6a2410',acc:'#ffa060'},
+      musica:{root:41,sc:'aeo',bpm:144,ch:[[0,2,4],[5,7,9],[3,5,7],[4,6,8]],mel:'bell',den:.22,bass:'ost',pad:.07,choir:.12},base:'cupula',fam:'piedra'}},
+  // ni escondites en las masas, la mesa, el estante ni el foso de brasas
+  puertas:[[56,2983],[57,2983],[91,2983],[92,2983],[61,2981],[117,2978],[124,2978],[131,2978],[120,2979],[128,2979],[134,2979],[158,2969],[170,2969],[164,2967],[196,2990]].map(([x,y])=>({r:[x,y,0,0],abierta:()=>true})),
+  lant:CM6_LANT,
+  tabs:[[40,2983,'Escrito con tiza en un saco de harina: «Cruda se aplasta. Cocida aguanta».'],
+    [100,2974,'Grabado en un ladrillo: «Si un pan sale mal, tres golpes a la corteza. La masa de dentro no se entera».'],
+    [146,2969,'Una lista de encargos, muy vieja: «Tres hogazas para la boda de las velas del Pozo. A la altura de la marca, que si no, no caben en la cesta».'],
+    [186,3033,'Clavado en la puerta: «No despertar a la Masa Madre. Si se despierta, no darle de comer. Si come, que sea al horno».']],
+  carteles:[['El Obrador →',40,2983],['La Garganta →',107,2974],['La Cámara de Leudar →',138,2969],['El Horno Mayor ↓',191,2969]],
+  enem:[['c',82,2983],['f',100,2969],['f',146,2966],['c',182,2969]],
+  vecino:{id:'mollete',name:'Mollete, el hornero',tx:32,ty:2983,voz:{g:'m',e:'mayor'},
+    spec:{e:'cera',cera:'#f4e8d0',ropa:'#ece4d4',ropa2:'#8a6a4a',acc:'',ojo:'#3a2a1a',esc:1.02},
+    bark:['(Amasa el aire con las dos manos.) Fuerza en los nudillos, y paciencia.','Huele a pan, ¿verdad? Es lo único que no se ha ido de aquí.','La masa no tiene prisa. El horno, sí.'],
+    lineas(){
+      if(dest.f.cm6_fin)return['Del Horno Mayor sale el canal de la harina, que va hacia el Molino. Por ahí se fueron tus padres.',
+        'La Masa Madre ya no crece. Dice que, cocida, se está muy a gusto.','Para subir al Pozo, la escala del fondo. La del Horno Mayor te trae aquí.'];
+      if(beaten.masamadre){dest.f.cm6_fin=1;return['(Se le cae el gorro.) ¿Que has cocido a la Masa Madre? ¿En sus propios hornos? … Bueno. Le hacía falta una corteza, que andaba muy blanda.',
+        '¿Tus padres? Sí que vinieron. Ella llevaba la llama recién cosida, con puntadas doradas, y tiritaba. Él me pidió un sitio caliente.',
+        'Les dejé dormir junto al Horno Mayor. La Masa Madre se les enroscó alrededor como una manta. Nunca la había visto hacer eso.',
+        'Por la mañana se fueron por el canal de la harina, hacia el Molino. Él llevaba una hogaza mía debajo del brazo. Sin pagar, pero bueno.']}
+      if(dest.f.cm6_mollete)return['La cruda sube sola y un golpe la aplasta una altura. Si te subes encima, se aplasta entera. La cocida aguanta.',
+        'Los hornos avisan: se les pone la boca roja. Luego, la bocanada. Lo que pille, lo cuece tal como esté.',
+        'Las paredes son de ladrillo vidriado: no te agarras ni con garras. Para subir, escalones de pan.','Si un pan sale mal, tres golpes y se rompe la corteza: debajo sigue la masa, a la misma altura.',
+        'Al fondo, en el Horno Mayor, duerme la Masa Madre. De ella salen todas. Cruda no le haces nada: se estira. Cocida es otra cosa.',
+        'Y le gusta el calor, como a toda masa: en cuanto un horno se pone rojo, se le arrima. No sabe lo que viene después.'];
+      dest.f.cm6_mollete=1;return['(Una vela gorda y enharinada, con un gorro de panadero que se le cae sobre un ojo. Amasa en el aire, sin masa.) ¡Un cliente! … No. Un niño. Bueno, también vale.',
+        'Me llamo Mollete. Soy el último panadero de la Tahona Honda. Antes bajaba media raíz a comprar pan; ahora sólo suben el calor y el olor.',
+        'Aquí la masa leva sola: sube, y sube, de una altura en una altura, hasta cuatro. Si le das un golpe, la aplastas una altura. Si te subes encima, se aplasta entera: la cruda no aguanta a nadie.',
+        'Los hornos respiran: se les pone la boca roja y luego echan una bocanada que quema. La bocanada cuece la masa tal como la pille. Y el pan cocido, ese sí aguanta.',
+        'Por ahí dentro no se pasa sin escalones de pan. Y las paredes son de ladrillo vidriado: no te agarras ni con garras.',
+        'Te pido una cosa: tengo tres masas con lazo, cada una con su marca en la pared. Les he quitado el paño. Cuécemelas a la altura justa; si sale mal, tres golpes y se le rompe la corteza.']}},
+  mision:MB('cm6_ho','mollete',{t:'Las hogazas de Mollete',cond:()=>cm6Es()&&!!dest.f.cm6_mollete,
+    res:'Mollete tiene tres masas con lazo por la Tahona, cada una con su marca en la pared. Hay que cocerlas a esa altura justa.',
+    of:['Una está en el Obrador, junto a la mesa. Las otras dos, en la Cámara de Leudar.','Si una sale mal, tres golpes y se le rompe la corteza: debajo sigue la masa, a la misma altura.'],
+    pasos:[{txt:'Cuece las tres masas con lazo a la altura de su marca',ok:()=>cm6Hog()>=3},
+      {txt:'Vuelve con Mollete, a la Boca de la Tahona',ok:()=>zone==='La Boca de la Tahona'}],
+    cie:['(Las mira de lado, como quien mide una pared.) Dos alturas. Tres. Una. Justas, justas.',
+      '(Les da unos golpecitos con los nudillos. Suenan a hueco, como tienen que sonar.) Así suena el pan bueno. ¿Lo oyes?','¿Y a quién se las llevamos?'],
+    q:'Las tres hogazas están en su punto. ¿Qué le dices a Mollete?',
+    fin:[['Que se las suba a Retal, al Pozo','retal',{faro:2},140],
+      ['Que se las coma él, que está muy flaco','come',{cera:2},140],
+      ['Que guarde una para tus padres, por si vuelven','guarda',{ceniza:2},140,1]]}),
+  etapa:{n:'Comandersiño · Capítulo VI',t:'La Tahona Honda',ep:'«Cruda se aplasta. Cocida aguanta.»',au:'Mollete',
+    r:'Siguiendo el aire que huele a pan se llega a la Tahona Honda, unos hornos viejos donde la masa leva sola. Los hornos respiran y la cuecen tal como la pillen: sólo el pan cocido aguanta tu peso. En el Horno Mayor duerme la Masa Madre.'},
+  abierto:()=>cm6Es()&&!!dest.f.cm5_fin,
+  hecho:()=>!!dest.f.cm6_fin,
+  objetivo:()=>cm6Obj(),
+  entra:1});
+function cm6Obj(){
+  if(!dest.f.cm5_fin)return null;
+  if(!dest.f.cm6_baja)return['En el Pozo de la Picapedrera, sigue el aire que huele a pan',38,2887];
+  if(!dest.f.cm6_mollete)return['Habla con la vela enharinada',32,2983];
+  if(!beaten.masamadre)return['Baja por la Tahona hasta el Horno Mayor',232,3033];
+  if(!dest.f.cm6_fin)return['Vuelve con Mollete, a la Boca de la Tahona',32,2983];
+  return null}
+{const H=HILOS.comander;if(H){const o0=H.objetivo;H.id='comander6';H.etapas=[...(H.etapas||[]),'cap_cm6'];H.vecinos=[...(H.vecinos||[]),'mollete'];
+  H.hecho=()=>!!dest.f.cm6_fin;H.objetivo=function(){const r=o0?o0.apply(this,arguments):null;return r||cm6Obj()}}}
+if(typeof VECP!=='undefined')VECP.mollete={cuerpo:'mono',camisa:'#f0ead8',tocado:'gorro',tc:'#f6f2ea',tc2:'#e0d0b0',pelo:'#6a4a2a',marca:['arrugas'],cejas:'alta',boca:'sonrisa',
+  acc:'cazo',extra:'delantal',edad:'mayor',gesto:'amasar',react:'saluda',habla:'manos'};
+bajada({id:'cm6',x:38,fila:2888,a:[16,2984],abierta:()=>cm6Es()&&!!dest.f.cm5_fin,texto:'seguir el aire que huele a pan',dib:BAJ_DIB.tubo,son:'door',
+  llegar(){dest.f.cm6_baja=1},aviso:['La Boca de la Tahona','Huele a pan']});
+bajada({id:'cm6s',x:12,fila:2984,a:[36,2888],abierta:()=>cm6Es()&&!!dest.f.cm6_baja,texto:'subir al Pozo de la Picapedrera',dib:BAJ_DIB.escala});
+bajada({id:'cm6e',x:186,fila:3034,a:[22,2984],abierta:()=>cm6Es()&&!!dest.f.cm6_baja,texto:'subir por la escala de los panaderos',dib:BAJ_DIB.escala});
+bajada({id:'cm6v',x:250,fila:3034,a:[20,2984],abierta:()=>cm6Es()&&!!beaten.masamadre,texto:'subir por la escala a la Boca',dib:BAJ_DIB.escala,son:'door',
+  aviso:['La Boca de la Tahona','Mollete querrá saberlo']});
+
+/* ---------- la Masa Madre del Horno Mayor: jefa del capítulo VI de Comandersiño ----------
+   La masa de la que salen todas, del tamaño de una casa, que lleva cien años leudando y ya no cabe en su artesa.
+   Blanca, blanda, con dos agujeritos por ojos y un paño de cocina atado en la cabeza. Mecánicas propias:
+   · cruda, los golpes casi no le hacen nada: se estira y crece (y crecida llega más lejos). En los dos extremos del
+     Horno Mayor hay un horno que respira; si la bocanada la pilla, se le hace costra un rato, y con costra sí se le
+     pega. Le gusta el calor: cuando un horno se pone rojo y tú andas cerca, se arrima a su boca. Tú, fuera de la franja.
+   · las bolitas: pellizca bolitas de masa que te persiguen a saltitos y, al cansarse, se quedan pegadas en el suelo.
+   · los charcos de masa: pegajosos; andas despacio y no saltas casi nada.
+   · el engullido: se estira hacia arriba, abre la boca y se lanza; si te traga, aporreas las teclas para salir.
+   · la torre: leva hasta el techo, se inclina y se desploma hacia ti, y se queda tendida.
+   · el tapón (segunda mitad): escupe masa en la boca de un horno y lo deja sin respirar; tres golpes al tapón.
+     En la segunda mitad, además, los charcos fermentan y revientan.
+   Animaciones propias: el paño, las burbujas que nacen y revientan, la boca, la torre que se tumba, la corteza con sus
+   greñas que se resquebraja y salta a trozos, el desinflado final. */
+const MMD={x0:214,x1:252,floor:3034,top:3024};
+const MMD_HOR=[{id:'L',mx:217,banda:[215,3031,7,3],d:1},{id:'R',mx:250,banda:[246,3031,7,3],d:-1}];
+const mmdBanda=O=>({x:O.banda[0]*T,y:O.banda[1]*T+4,w:O.banda[2]*T,h:O.banda[3]*T-4});
+const mmdTapon=O=>O.id==='L'?{x:215*T,y:3031*T,w:1.7*T,h:3*T}:{x:251.3*T,y:3031*T,w:1.7*T,h:3*T};
+function mmdCaja(b){const w=3*T*b.cr*(b.sx||1),h=2.2*T*b.cr*(b.sy||1);const lo=(MMD.x0+1)*T+w/2,hi=(MMD.x1+1)*T-w/2;b.hitW=0;
+  if(b.cx<lo){b.cx=lo;b.hitW=-1}if(b.cx>hi){b.cx=hi;b.hitW=1}b.w=w;b.h=h;b.x=b.cx-w/2;b.y=MMD.floor*T-h}
+const mmdNucleo=b=>({x:b.x+b.w*.12,y:b.y+b.h*.18,w:b.w*.76,h:b.h*.82});
+capJefe('masamadre',{
+  nombre:'la Masa Madre',alcance:16*T,voz:{g:'f',e:'mayor'},
+  arena:{gx:214,gy:3029,gh:5,x0:214,x1:253,y0:3024,y1:3034,name:'La Masa Madre del Horno Mayor'},
+  intro:['(En el centro del Horno Mayor hay una artesa de piedra enorme, rota. Lo que había dentro se ha salido: una masa blanca, del tamaño de una casa, que respira.)',
+    '(Tiene dos agujeritos por ojos y un paño de cocina atado en la cabeza. Huele a pan que todavía no es pan.)',
+    '¿Mmmm? … Manos pequeñas. Manos frías. ¿Vienes a amasarme?',
+    'Nadie me amasa desde hace cien años. Pues ahora te amaso yo a ti.'],
+  corto:['(La masa se infla y se desinfla, muy despacio.) Mmmm… manos frías otra vez.','¡A la artesa!'],
+  crear(A){const b={cx:236*T,cr:1,sx:1,sy:1,incl:0,max:24,st:'anda',k:0,cd:2.4,face:-1,costra:0,hpV:null,
+      hor:MMD_HOR.map((O,i)=>({id:O.id,t:i?2.4:0,tap:0,hit:new Set(),fase:'reposo'})),bol:[],cha:[],eng:null,lan:null,tum:null,gl:null,ult2:'',crN:0,pxV:null,enCv:false};
+    mmdCaja(b);return b},
+  ia(b,dt){const dif=cm6Df(),L=cm6Llamas().filter(cm6Aqui),f2=b.hp<=b.max/2,F=b.F3?1:0,pc=p.x+p.w/2;
+    if(!b.guia){b.guia=1;if(typeof gtip==='function'&&typeof guideOn==='function'&&guideOn())gtip('boss_masamadre','Cruda, la Masa Madre se estira: los golpes casi no le hacen nada, y crece. Le gusta el calor: cuando un horno se pone rojo y andas cerca, se le arrima. Tú, fuera de la franja. Con costra, pégale. Si te traga, aporrea las teclas.')}
+    // en crudo los golpes casi no le hacen nada: se estira y crece
+    if(b.hpV!=null&&b.hp<b.hpV&&!(b.costra>0)){const d=b.hpV-b.hp;b.hp+=d*.82;b.cr=Math.min(1.35,b.cr+.03);b.blando=.3;
+      if(!b.avC){b.avC=1;say('La Masa Madre','(Se estira y se recoge.) Mmmm… cosquillas.',1.8)}}
+    b.hpV=b.hp;b.blando=Math.max(0,(b.blando||0)-dt);
+    if(f2&&!b.f2){b.f2=1;say('La Masa Madre','(Le salen burbujas por todas partes.) ¡Fermento! ¡Ahora os tapo los hornos!',2.6)}
+    mmdHornos(b,dt,dif,f2,L);mmdCharcos(b,dt,dif,f2,L);mmdBolas(b,dt,dif,L);mmdGlobo(b,dt);
+    b.cd-=dt;b.k+=dt;const st=b.st;
+    if(st==='anda'){b.sx=1+Math.sin(time*3)*.04;b.sy=1-Math.sin(time*3)*.04;b.incl=0;
+      // le gusta el calor: si un horno se pone rojo y tú andas cerca, se le arrima a la boca
+      const cal=b.hor.find(o=>o.fase==='brasa'&&!(o.tap>0)&&Math.abs(MMD_HOR.find(q=>q.id===o.id).mx*T-pc)<9*T),tx=cal?MMD_HOR.find(q=>q.id===cal.id).mx*T:pc;
+      if(cal&&!b.avCal){b.avCal=1;say('La Masa Madre','(Se arrima a la boca roja del horno, despacito.) Mmmm… calorcito.',2.2)}
+      const v=[1.5,1.8,2.1][dif]*T*(f2?1.15:1)*(F?1.1:1),dx=tx-b.cx;if(Math.abs(dx)>T*.6){b.cx+=Math.sign(dx)*Math.min(Math.abs(dx),v*dt);b.face=Math.sign(dx)}
+      if(b.cd<=0)mmdAtaca(b,dif,f2,F)}
+    else if(st==='pellizca'){b.sy=1+.12*Math.sin(b.k*32);b.sx=1-.06*Math.sin(b.k*32);if(b.k>=.55){mmdSuelta(b,dif,F);b.st='anda';b.k=0}}
+    else if(st==='estira'){const u=Math.min(1,b.k/b.tw);b.sy=1+.55*u;b.sx=1-.28*u;if(Math.random()<dt*10)burst(b.cx,b.y+8,'#f4ead0',1,60);
+      if(b.k>=b.tw){b.st='lanza';b.k=0;sfx(160,.35,'sawtooth',.04,320);sfx(90,.2,'sine',.05,50)}}
+    else if(st==='lanza'){const l=b.lan,m=Math.min([10,11,12][dif]*T*dt,l.rest);b.cx+=l.d*m;l.rest-=m;b.sx=1.32;b.sy=.8;
+      for(const q of L)if(!(q.inv>0)&&ov(q,mmdNucleo(b))){mmdTraga(b,q,dif,F);break}
+      if(b.st==='lanza'&&(l.rest<=0||b.hitW===l.d)){b.st='anda';b.k=0;b.cd=[1.3,1.1,.9][dif];shake=Math.max(shake,3)}}
+    else if(st==='engulle')mmdDentro(b,dt,dif);
+    else if(st==='leva'){const u=Math.min(1,b.k/b.tl);b.sy=1+1.25*u;b.sx=1-.38*u;b.incl=b.tum.d*u*.22;if(Math.random()<dt*14)burst(b.cx,b.y+6,'#f4ead0',1,70);
+      if(b.k>=b.tl){b.st='cae';b.k=0;sfx(200,.25,'sawtooth',.04,70)}}
+    else if(st==='cae'){const u=Math.min(1,b.k/.24);b.incl=b.tum.d*(.22+1.35*u);if(u>=1)mmdDesploma(b,dif,f2,L)}
+    else if(st==='tendida'){b.sx=2.1;b.sy=.42;b.incl=0;if(b.k>=[1,.85,.72][dif]){b.st='anda';b.k=0;b.cd=[1.2,1,.85][dif];sfx(300,.3,'sine',.03,500)}}
+    else if(st==='costra'){b.sx=1;b.sy=1;b.incl=0;b.costra-=dt;if(Math.random()<dt*6)burst(b.x+Math.random()*b.w,b.y+Math.random()*b.h*.4,'#ffd080',1,50);
+      if(b.costra<=0||b.hp<=b.crHp-b.max*.28){b.costra=0;b.st='rompe';b.k=0;sfx(380,.3,'square',.04,140);sfx(140,.4,'sine',.04,70);shake=Math.max(shake,5);
+        for(let i=0;i<10;i++)parts.push({x:b.x+Math.random()*b.w,y:b.y+Math.random()*b.h*.6,vx:rnd(-1,1)*260,vy:rnd(-380,-120),life:.9,max:.9,col:i%2?'#c47a32':'#e0a050',s:rnd(3,6),g:1300});
+        say('La Masa Madre',['¡Ay, mi corteza!','¡Que me resquebrajo!','Mmmm… otra vez blandita.'][b.crN%3],1.4)}}
+    else if(st==='rompe'){b.sx=1+Math.sin(b.k*40)*.06;b.sy=1-Math.sin(b.k*40)*.06;if(b.k>=.55){b.st='anda';b.k=0;b.cr=1;b.cd=[1.1,.9,.75][dif]}}
+    // tocarla: cuando pellizca o se levanta quema (al lanzarse no: te traga, que ya es bastante); andando o tendida es masa blanda y sólo te aparta,
+    // sin daño (en difícil empuja más fuerte)
+    {const N=mmdNucleo(b),duele=st==='pellizca'||st==='leva';
+      if(duele||st==='anda'||st==='tendida'||st==='estira')for(const q of L){if(!ov(q,N)||(b.eng&&b.eng.q===q))continue;
+        if(duele)cm6Danar(q,b.cx,'la Masa Madre');
+        else{const sg=Math.sign(q.x+q.w/2-b.cx)||1;const em=[160,170,210][dif];q.x+=sg*Math.min(6,em*1.6*dt);if(Math.abs(q.vx)<em||Math.sign(q.vx)!==sg)q.vx=sg*em;
+          if(!b.avBl){b.avBl=1;cm6Aviso('cm6_bl','Masa blanda','Andando, la Masa Madre sólo te aparta. Cuando pellizca o se levanta, quema.',3.5)}}}}
+    mmdCaja(b)},
+  muere(b,dt){b.st='muere';b.costra=1;b.eng=null;b.bol=[];b.gl=null;b.incl=0;b.sy=Math.max(.22,b.sy-dt*.7);b.sx=Math.min(2.4,b.sx+dt*.7);
+    if(Math.random()<dt*20)burst(b.x+Math.random()*b.w,b.y,'#f4ead0',2,120);mmdCaja(b)},
+  limpiar(b){b.eng=null;b.bol=[];b.cha=[];b.gl=null},
+  fin(b){if(typeof ambarSoltar==='function')ambarSoltar(b.x+b.w/2,b.y,58);
+    startTalk('La Masa Madre',['(La corteza le cruje por todas partes. Se queda muy quieta, y por primera vez huele a pan de verdad.) … Ah. Así que esto era estar cocida. Qué calentito.',
+      'Llevaba cien años creciendo porque nadie me daba forma. Mollete ya no tiene fuerza en los brazos. Tú no me has amasado: me has metido en el horno. También vale.',
+      '(Te mira con sus dos agujeritos.) Manos frías… Ya me acuerdo. Hubo otras manos frías. Una llama recién cosida, que tiritaba.',
+      'Me enrosqué alrededor de los dos toda la noche, como una manta. Ella dijo que olía a casa. Él dijo que su niño, de pequeño, se dormía con el olor del pan.',
+      'Por la mañana se fueron por el canal de la harina, hacia el Molino. (De entre la corteza sale una brasa diminuta, roja, que no quema.) Toma. Es un rescoldo de mi horno. Mientras lo lleves, el brillo no se te apaga.'],
+      ()=>{flash=.5;const nuevo=!has.faro;has.faro=true;p.ess=Math.max(p.ess||0,60);
+        say('Comandersiño · Capítulo VI',nuevo?'Rescoldo de Tahona: tu brillo se recarga solo, poco a poco. Mollete querrá saberlo':'El Horno Mayor huele a pan. Mollete querrá saberlo',6);saveGame()})},
+  dibujar(b){mmdDibujar(b)},
+  encima(b){}
+});
+// en crudo no se la puede acabar: el último golpe sólo vale con costra
+{const k0=killBoss;killBoss=function(){const b=boss;if(b&&b.kind==='masamadre'&&b.alive&&!(b.costra>0)){b.hp=Math.max(b.hp,.5);return}return k0.apply(this,arguments)}}
+function mmdCostra(b,dif){b.costra=[4,3.6,3.2][dif]*(b.F3?.85:1);b.st='costra';b.k=0;b.crHp=b.hp;b.crN++;b.lan=null;b.tum=null;b.incl=0;
+  if(b.eng){const q=b.eng.q;b.eng=null;q.vy=-520;q.inv=Math.max(q.inv||0,.8)}
+  snd('boom');sfx(700,.3,'triangle',.04,1000);sfx(200,.4,'square',.03,110);shake=Math.max(shake,7);burst(b.cx,b.y+b.h*.4,'#ffc060',30,300);
+  if(b.crN===1)say('¡Costra!','Ahora sí: la corteza no se estira. ¡Pégale antes de que se resquebraje!',3);else say('La Masa Madre',['¡Quema, quema!','¡Que me tuesto!','¡Ay, el horno!'][b.crN%3],1.2)}
+function mmdHornos(b,dt,dif,f2,L){const G=cm6Golpes(L);
+  for(const o of b.hor){const O=MMD_HOR.find(q=>q.id===o.id),per=[3.6,3.2,2.8][dif]*(f2?.9:1),C=per+CM6_BRASA+CM6_BOC,R=mmdBanda(O);
+    if(o.tap>0){o.fase='tapado';const l=cm6Da(G,'tap'+o.id,mmdTapon(O));
+      if(l){o.tap--;sfx(240,.1,'sine',.05,120);burst(mmdTapon(O).x+T*.8,3032*T,'#f4ead0',12,180);
+        if(o.tap<=0){o.t=per*.55;o.fase='reposo';sfx(500,.3,'triangle',.03,800);say('El horno','¡Respira otra vez!',1.4)}}continue}
+    o.t+=dt;if(o.t>=C){o.t-=C;o.hit=new Set()}
+    const ph=o.t<per?'reposo':o.t<per+CM6_BRASA?'brasa':'bocanada';o.per=per;
+    if(ph!==o.fase){if(ph==='brasa')sfx(120,1.1,'sawtooth',.02,240);if(ph==='bocanada'){sfx(80,.6,'sawtooth',.06,40);sfx(420,.5,'triangle',.02,110);shake=Math.max(shake,3);o.hit=new Set()}o.fase=ph}
+    if(ph==='bocanada'){for(const q of L)if(ov(q,R)&&!o.hit.has(q)&&!(b.eng&&b.eng.q===q)){o.hit.add(q);cm6Danar(q,O.mx*T,'la bocanada del horno')}
+      if(!(b.costra>0)&&b.st!=='muere'&&!o.hit.has(b)&&ov(b,R)){o.hit.add(b);mmdCostra(b,dif)}
+      for(const s of b.bol)if(ov({x:s.x-s.r,y:s.y-s.r,w:2*s.r,h:2*s.r},R))s.fin=2;
+      if(Math.random()<dt*30)burst(R.x+Math.random()*R.w,R.y+Math.random()*R.h,'#ffb050',1,90)}}}
+function mmdAtaca(b,dif,f2,F){const op=['bol','bol','eng','eng','tum'];if(f2){op.push('tum');if(!b.hor.some(o=>o.tap>0)&&!b.gl)op.push('tap','tap')}
+  let a=op[Math.floor(Math.random()*op.length)];if(a===b.ult2&&Math.random()<.7)a=op[Math.floor(Math.random()*op.length)];b.ult2=a;
+  const pc=p.x+p.w/2,k=f2?.85:1;b.k=0;
+  if(a==='bol'){b.st='pellizca';sfx(500,.3,'sine',.03,300);b.cd=[1.9,1.6,1.35][dif]*k}
+  else if(a==='eng'){const d=Math.sign(pc-b.cx)||b.face;b.face=d;b.st='estira';b.tw=[.8,.68,.56][dif];b.lan={d,rest:Math.min(7*T,Math.abs(pc-b.cx)+1.4*T)};sfx(220,.6,'sine',.03,440);b.cd=[1.8,1.5,1.25][dif]*k}
+  else if(a==='tum'){const d=Math.sign(pc-b.cx)||b.face;b.face=d;b.st='leva';b.tl=[1.05,.9,.78][dif];b.tum={d,x:b.cx};sfx(180,1,'sawtooth',.025,360);b.cd=[2,1.7,1.4][dif]*k}
+  else if(a==='tap'){if(!mmdTapa(b))b.cd=.3;else b.cd=[1.6,1.4,1.2][dif]*k}}
+function mmdSuelta(b,dif,F){const n=[2,2,3][dif]+F;for(let i=0;i<n;i++){const d=i%2?1:-1;
+    b.bol.push({x:b.cx+d*b.w*.25,y:b.y+12,vx:d*rnd(.6,1.6)*T,vy:-rnd(420,560),r:9,n:0,max:3,id:Math.random().toString(36).slice(2,7),fin:0,rot:0})}
+  sfx(700,.08,'sine',.04,1000);sfx(520,.08,'sine',.03,800);burst(b.cx,b.y+10,'#f4ead0',10,160)}
+function mmdBolas(b,dt,dif,L){const fl=MMD.floor*T,G=cm6Golpes(L);
+  for(const s of b.bol){if(s.fin)continue;s.vy+=1900*dt;s.x+=s.vx*dt;s.y+=s.vy*dt;s.rot+=s.vx*dt*.05;
+    if(s.x<(MMD.x0+1)*T+s.r){s.x=(MMD.x0+1)*T+s.r;s.vx=Math.abs(s.vx)}if(s.x>(MMD.x1+1)*T-s.r){s.x=(MMD.x1+1)*T-s.r;s.vx=-Math.abs(s.vx)}
+    if(s.y>=fl-s.r&&s.vy>0){s.y=fl-s.r;s.n++;
+      if(s.n>=s.max){s.fin=1;b.cha.push({x:s.x-.8*T,w:1.6*T,t:0,max:[4.5,5,5.5][dif]});sfx(160,.12,'sine',.03,80);burst(s.x,fl-3,'#f4ead0',8,120)}
+      else{s.vy=-[480,520,560][dif];s.vx=Math.sign(p.x+p.w/2-s.x||1)*[2,2.4,2.9][dif]*T;sfx(600+s.n*80,.05,'sine',.025,700)}}
+    const R={x:s.x-s.r,y:s.y-s.r,w:2*s.r,h:2*s.r};
+    if(cm6Da(G,'b'+s.id,R)){s.fin=2;sfx(800,.06,'square',.03,500);burst(s.x,s.y,'#f4ead0',12,180);continue}
+    for(const q of L)if(ov(q,R)){if(cm6Danar(q,s.x,'una bolita de masa')!==false){}s.fin=2;burst(s.x,s.y,'#f4ead0',10,160);break}}
+  for(const s of b.bol)if(s.fin===2&&!s.migas){s.migas=1;for(let i=0;i<5;i++)parts.push({x:s.x,y:s.y,vx:rnd(-1,1)*200,vy:rnd(-260,-60),life:.6,max:.6,col:'#e8d8b8',s:rnd(2,4),g:1200})}
+  b.bol=b.bol.filter(s=>!s.fin)}
+function mmdCharcos(b,dt,dif,f2,L){const fl=MMD.floor*T;
+  for(const c of b.cha){c.t+=dt;
+    if(f2&&!c.pop&&c.t>=c.max-.05){c.pop=1;sfx(220,.15,'square',.03,90);burst(c.x+c.w/2,fl-6,'#fff0d0',14,200);
+      for(const q of L)if(q.onG&&q.x+q.w>c.x&&q.x<c.x+c.w&&Math.abs(q.y+q.h-fl)<6)cm6Danar(q,c.x+c.w/2,'un charco que revienta')}}
+  b.cha=b.cha.filter(c=>c.t<c.max);
+  // pegajosos: andas despacio y casi no saltas
+  const en=p.onG&&Math.abs(p.y+p.h-fl)<6&&b.cha.some(c=>p.x+p.w>c.x&&p.x<c.x+c.w);
+  if(en&&b.pxV!=null)p.x-=(p.x-b.pxV)*.5;
+  if(b.enCv&&p.vy<-360){p.vy=-360;burst(p.x+p.w/2,p.y+p.h,'#f4ead0',6,80);cm6Aviso('cm6_cha','Masa pegajosa','En los charcos de masa andas despacio y casi no saltas. Sal andando.',4)}
+  b.enCv=en;b.pxV=p.x}
+function mmdTraga(b,q,dif,F){b.st='engulle';b.k=0;b.lan=null;b.eng={q,t:0,n:0,need:[5,7,9][dif]+2*F,tick:.6,pa:true};
+  sfx(110,.45,'sine',.07,55);sfx(300,.2,'triangle',.03,150);shake=Math.max(shake,6);
+  cm6Aviso('cm6_tra','¡Te ha tragado!',`Aporrea ${kn('a')} o ${kn('j')} para salir.`,4)}
+function mmdDentro(b,dt,dif){const e=b.eng,q=e&&e.q,fl=MMD.floor*T;if(!e){b.st='anda';return}
+  e.t+=dt;b.sx=1.15+Math.sin(time*10)*.05;b.sy=1.05+Math.cos(time*9)*.05;b.incl=0;
+  q.x=b.cx-q.w/2;q.y=fl-q.h-T*.35*b.cr;q.vx=0;q.vy=0;
+  e.tick-=dt;if(e.tick<=0){e.tick=[1.4,1.2,1][dif];q.inv=0;cm6Danar(q,b.cx,'el engullido')}
+  const pul=q===p&&(down.a||down.j);if(pul&&!e.pa){e.n++;b.blando=.15;sfx(300+e.n*40,.06,'sine',.03,200)}e.pa=pul;
+  if(e.n>=e.need||q.down||q.hp<=0||e.t>7){const d=pc6Lado(b,q);q.x=b.cx+d*(b.w/2+6)-(d<0?q.w:0);q.x=Math.max((MMD.x0+1)*T+2,Math.min((MMD.x1+1)*T-q.w-2,q.x));
+    q.vy=-640;q.kb=.2;q.kbv=d*300;q.inv=Math.max(q.inv||0,1.1);b.eng=null;b.st='anda';b.k=0;b.cd=[1.5,1.25,1][dif];
+    sfx(140,.3,'sawtooth',.04,60);sfx(600,.12,'sine',.03,900);burst(q.x+q.w/2,q.y+q.h/2,'#f4ead0',22,240);say('La Masa Madre','¡Puaj! Sabes a ceniza.',1.3)}}
+const pc6Lado=(b,q)=>{const izq=b.cx-(MMD.x0+1)*T,der=(MMD.x1+1)*T-b.cx;return izq>der?-1:1};
+function mmdDesploma(b,dif,f2,L){const d=b.tum.d,fl=MMD.floor*T,Lg=5.5*T*b.cr,R={x:d>0?b.cx:b.cx-Lg,y:fl-1.3*T,w:Lg,h:1.3*T};
+  snd('boom');sfx(70,.5,'square',.07,40);shake=Math.max(shake,10);burst(b.cx+d*Lg*.6,fl-6,'#f4ead0',30,320);
+  for(const q of L)if(ov(q,R))cm6Danar(q,b.cx+d*.1,'la torre de masa');
+  if(f2)b.cha.push({x:R.x,w:R.w,t:0,max:[3.5,4,4.5][dif]});
+  b.cx+=d*1.65*T*b.cr;b.st='tendida';b.k=0;b.incl=0;b.tum=null}
+function mmdTapa(b){let best=null,bd=1e9;for(const o of b.hor){if(o.tap>0)continue;const O=MMD_HOR.find(q=>q.id===o.id),d=Math.abs(O.mx*T-b.cx);if(d<bd){bd=d;best=o}}
+  if(!best)return false;const O=MMD_HOR.find(q=>q.id===best.id),Tp=mmdTapon(O);
+  b.gl={x0:b.cx,y0:b.y+10,x1:Tp.x+Tp.w/2,y1:Tp.y+T,t:0,dur:.75,o:best.id};b.st='pellizca';b.k=.3;sfx(260,.4,'sine',.04,520);return true}
+function mmdGlobo(b,dt){const g=b.gl;if(!g)return;g.t+=dt;if(g.t<g.dur)return;const o=b.hor.find(h=>h.id===g.o);b.gl=null;
+  if(o&&!o.tap){o.tap=3;o.fase='tapado';sfx(120,.3,'sine',.06,60);burst(g.x1,g.y1,'#f4ead0',18,200);
+    cm6Aviso('cm6_tap','¡Ha tapado el horno!','Con la boca llena de masa no respira. Tres golpes al tapón y vuelve a respirar.',4.5)}}
+// el dibujo de la Masa Madre y de su Horno Mayor
+function mmdHorno(b,o){const O=MMD_HOR.find(q=>q.id===o.id),R=mmdBanda(O),per=o.per||3.2,k=o.fase==='brasa'?Math.min(1,(o.t-per)/CM6_BRASA):o.fase==='bocanada'?1:0;
+  cm6Boca(O.mx*T,MMD.floor*T,2.6*T,2.4*T,b.dormido?0:k);
+  if(o.fase==='brasa')cm6Calor(R,k);if(o.fase==='bocanada')cm6Llama(R,O.mx*T,1-Math.max(0,(o.t-per-CM6_BRASA-CM6_BOC*.6)/(CM6_BOC*.4)));
+  if(o.tap>0){const Tp=mmdTapon(O);ctx.fillStyle='#efe4cc';ctx.beginPath();ctx.ellipse(O.mx*T,MMD.floor*T-1.1*T,1.3*T,1.2*T,0,0,TAU);ctx.fill();ctx.strokeStyle='rgba(120,100,70,.6)';ctx.lineWidth=1.2;ctx.stroke();
+    ctx.strokeStyle='#8a7050';ctx.lineWidth=1.5;for(let i=0;i<3-o.tap;i++){ctx.beginPath();ctx.moveTo(O.mx*T-10+i*10,MMD.floor*T-2*T);ctx.lineTo(O.mx*T-4+i*10,MMD.floor*T-1.2*T);ctx.lineTo(O.mx*T-9+i*10,MMD.floor*T-.6*T);ctx.stroke()}
+    ctx.fillStyle='#fff';ctx.globalAlpha=.6+.3*Math.sin(time*6);ctx.font='bold 14px sans-serif';ctx.textAlign='center';ctx.fillText('×'+o.tap,O.mx*T,Tp.y-8);ctx.globalAlpha=1}}
+function mmdCuerpo(b){const X=b.cx,Yb=MMD.floor*T,W=b.w,H=b.h,cos=b.costra>0||b.st==='muere',dor=b.dormido,t=time;
+  ctx.save();ctx.translate(X,Yb);ctx.rotate(b.incl||0);if(b.fl>0)ctx.filter='brightness(1.7)';
+  const resp=dor?Math.sin(t*1.2)*.04:0,w=W*(1+resp*.5),h=H*(1-resp);
+  ctx.fillStyle='rgba(0,0,0,.3)';ctx.beginPath();ctx.ellipse(0,0,w*.55,6,0,0,TAU);ctx.fill();
+  const forma=()=>{ctx.beginPath();ctx.moveTo(-w/2,0);ctx.bezierCurveTo(-w/2-4,-h*.45,-w*.38,-h,0,-h);ctx.bezierCurveTo(w*.38,-h,w/2+4,-h*.45,w/2,0);ctx.closePath()};
+  const g=ctx.createLinearGradient(-w/2,-h,w/2,0);
+  if(cos){g.addColorStop(0,'#eab060');g.addColorStop(.45,'#c47a32');g.addColorStop(1,'#7a3e16')}else{g.addColorStop(0,'#fbf4e4');g.addColorStop(.5,'#ece2ca');g.addColorStop(1,'#c8baa0')}
+  ctx.fillStyle=g;forma();ctx.fill();ctx.strokeStyle=cos?'#4a220a':'rgba(120,100,70,.55)';ctx.lineWidth=1.6;ctx.stroke();
+  if(cos){// las greñas de la corteza
+    ctx.strokeStyle='#f6d08a';ctx.lineWidth=3;for(let i=0;i<3;i++){const y=-h*(.35+i*.2);ctx.beginPath();ctx.moveTo(-w*.32+i*6,y+6);ctx.quadraticCurveTo(0,y-8,w*.3-i*6,y+4);ctx.stroke()}
+    ctx.fillStyle='rgba(255,240,200,.3)';ctx.beginPath();ctx.ellipse(-w*.18,-h*.8,w*.16,h*.06,-.3,0,TAU);ctx.fill();
+    if(b.st==='costra'&&b.costra<1.2){ctx.strokeStyle='#2a1004';ctx.lineWidth=1.8;ctx.beginPath();ctx.moveTo(-w*.1,-h);ctx.lineTo(-w*.05,-h*.7);ctx.lineTo(-w*.14,-h*.5);ctx.moveTo(w*.2,-h*.9);ctx.lineTo(w*.12,-h*.6);ctx.stroke()}}
+  else{// la masa cruda: brillo, harina y burbujas que nacen y revientan
+    ctx.fillStyle='rgba(255,255,255,.55)';ctx.beginPath();ctx.ellipse(-w*.2,-h*.78,w*.14,h*.07,-.35,0,TAU);ctx.fill();
+    for(let i=0;i<9;i++){const u=(t*.45+i*.31)%1,bx=Math.sin(i*2.3)*w*.36,by=-h*(.15+((i*.37)%1)*.7),r=2+u*5;ctx.strokeStyle=`rgba(140,120,90,${.5*(1-u)})`;ctx.lineWidth=1.2;ctx.beginPath();ctx.arc(bx,by,r,0,TAU);ctx.stroke()}
+    ctx.fillStyle='rgba(255,255,255,.75)';for(let i=0;i<14;i++)ctx.fillRect(Math.sin(i*3.7)*w*.4,-h*(.1+((i*.53)%1)*.8),1.6,1.6)}
+  // la cara: dos agujeritos y la boca
+  const ey=-h*.62,ex=w*.13,bo=b.st==='estira'||b.st==='lanza'||b.st==='engulle';
+  if(dor||b.st==='muere'){ctx.strokeStyle='#3a2a1a';ctx.lineWidth=2;for(const s of[-1,1]){ctx.beginPath();ctx.moveTo(s*ex-5,ey);ctx.quadraticCurveTo(s*ex,ey+3,s*ex+5,ey);ctx.stroke()}}
+  else{ctx.fillStyle='#2a1a10';for(const s of[-1,1]){ctx.beginPath();ctx.ellipse(s*ex+b.face*3,ey,3.5,b.st==='rompe'?2:4.5,0,0,TAU);ctx.fill()}}
+  ctx.fillStyle='#4a2a1a';if(bo){ctx.beginPath();ctx.ellipse(b.face*4,-h*.4,w*.16,h*.14,0,0,TAU);ctx.fill();ctx.fillStyle='#8a3a2a';ctx.beginPath();ctx.ellipse(b.face*4,-h*.36,w*.1,h*.06,0,0,TAU);ctx.fill()}
+  else{ctx.strokeStyle='#4a2a1a';ctx.lineWidth=2;ctx.beginPath();ctx.arc(0,-h*.46,6,.2,Math.PI-.2);ctx.stroke()}
+  // el paño de cocina atado en la cabeza, de cuadritos
+  if(b.st!=='tendida'){ctx.save();ctx.translate(0,-h+4);ctx.rotate(Math.sin(t*1.5)*.06);ctx.fillStyle='#f4f0e8';ctx.beginPath();ctx.moveTo(-w*.26,6);ctx.quadraticCurveTo(0,-12,w*.26,6);ctx.lineTo(w*.2,10);ctx.lineTo(-w*.2,10);ctx.closePath();ctx.fill();
+    ctx.fillStyle='#c83a3a';for(let i=-3;i<=3;i++)for(let j=0;j<2;j++)if((i+j)%2===0)ctx.fillRect(i*w*.06-3,j*6-4,5,5);
+    ctx.fillStyle='#e8e0d0';ctx.beginPath();ctx.moveTo(w*.22,4);ctx.lineTo(w*.34,-4);ctx.lineTo(w*.32,8);ctx.closePath();ctx.fill();ctx.restore()}
+  ctx.restore()}
+function mmdDibujar(b){const fl=MMD.floor*T;ctx.save();
+  for(const o of b.hor)mmdHorno(b,o);
+  // la artesa rota del centro, de piedra
+  {const ax=234*T;ctx.fillStyle='#4a3a30';ctx.fillRect(ax-2.4*T,fl-.7*T,1.6*T,.7*T);ctx.fillRect(ax+.9*T,fl-.55*T,1.4*T,.55*T);ctx.fillStyle='#6a5648';ctx.fillRect(ax-2.4*T,fl-.7*T,1.6*T,3);ctx.fillRect(ax+.9*T,fl-.55*T,1.4*T,3)}
+  for(const c of b.cha){const a=Math.min(1,(c.max-c.t)/.6),bub=b.f2&&c.t>c.max-1;ctx.globalAlpha=a;ctx.fillStyle='#ece2ca';ctx.beginPath();ctx.ellipse(c.x+c.w/2,fl-2,c.w/2,5,0,0,TAU);ctx.fill();
+    ctx.strokeStyle='rgba(120,100,70,.5)';ctx.lineWidth=1;ctx.stroke();if(bub)for(let i=0;i<4;i++){const u=(time*3+i*.25)%1;ctx.beginPath();ctx.arc(c.x+c.w*(.2+i*.2),fl-4-u*6,1.5+u*3,0,TAU);ctx.stroke()}ctx.globalAlpha=1}
+  if(b.tum&&b.st==='leva'){const d=b.tum.d,Lg=5.5*T*b.cr,u=Math.min(1,b.k/b.tl),x0=d>0?b.cx:b.cx-Lg;// la harina que cae donde se va a desplomar
+    ctx.fillStyle=`rgba(250,240,220,${.12+.25*u})`;ctx.fillRect(x0,fl-1.3*T,Lg,1.3*T);ctx.fillStyle='rgba(250,240,220,.6)';for(let i=0;i<10;i++){const xx=x0+((i*37+time*40)%Lg),yy=fl-1.3*T+((time*90+i*23)%(1.3*T));ctx.fillRect(xx,yy,2,2)}}
+  mmdCuerpo(b);
+  if(b.gl){const g=b.gl,u=Math.min(1,g.t/g.dur),x=g.x0+(g.x1-g.x0)*u,y=g.y0+(g.y1-g.y0)*u-Math.sin(u*Math.PI)*3*T;ctx.fillStyle='#efe4cc';ctx.beginPath();ctx.arc(x,y,12,0,TAU);ctx.fill();ctx.strokeStyle='rgba(120,100,70,.6)';ctx.stroke()}
+  for(const s of b.bol){ctx.save();ctx.translate(s.x,s.y);ctx.scale(1+(s.vy>0&&s.y>fl-s.r-4?.25:0),1);ctx.rotate(s.rot);ctx.fillStyle='#f2e8d2';ctx.beginPath();ctx.arc(0,0,s.r,0,TAU);ctx.fill();ctx.strokeStyle='rgba(120,100,70,.6)';ctx.lineWidth=1;ctx.stroke();
+    ctx.fillStyle='#3a2a1a';ctx.beginPath();ctx.arc(-3,-2,1.4,0,TAU);ctx.arc(3,-2,1.4,0,TAU);ctx.fill();ctx.restore()}
+  ctx.restore()}
+// dentro de la masa: se te ve borroso, y cuántas veces te falta aporrear
+enCapa('efectos','comander6 engullido',()=>{const b=boss;if(!cm6Es()||!b||b.kind!=='masamadre'||!b.eng)return;const e=b.eng,q=e.q;ctx.save();
+  ctx.fillStyle='rgba(240,230,205,.62)';ctx.beginPath();ctx.ellipse(q.x+q.w/2,q.y+q.h/2,q.w*.9+Math.sin(time*9)*2,q.h*.75,0,0,TAU);ctx.fill();
+  const k=e.n/e.need,X=q.x+q.w/2,Y=q.y-26;ctx.strokeStyle='rgba(60,40,20,.6)';ctx.lineWidth=4;ctx.beginPath();ctx.arc(X,Y,11,0,TAU);ctx.stroke();ctx.strokeStyle='#ffd070';ctx.beginPath();ctx.arc(X,Y,11,-Math.PI/2,-Math.PI/2+TAU*k);ctx.stroke();
+  ctx.fillStyle='#fff';ctx.font='bold 11px sans-serif';ctx.textAlign='center';ctx.fillText(kn('a'),X,Y+4);ctx.restore()},0);
+// el Horno Mayor en combate: el suelo por encima del nombre y la barra de la jefa
+alaCamara('m_comander_6#3',function(){const b=boss;if(!cm6Es()||!(b&&b.alive&&!b.dormido&&b.kind==='masamadre')){S6.cx=null;return}
+  let tx=p.x+p.w/2-VW/2;tx=Math.max((MMD.x0-1)*T,Math.min((MMD.x1+2)*T-VW,tx));S6.cx=S6.cx==null?cam.x:S6.cx+(tx-S6.cx)*.12;cam.x=S6.cx;cam.y=(MMD.floor+2.6)*T-VH});
+if(typeof F3C!=='undefined'){
+  F3_DICE.masamadre=['«Masa con prisa»','Pellizca una bolita más, el engullido pide más golpes y la costra le dura menos'];
+  F3C.masamadre={
+    entra(b){b.F3=1;snd('toll',22);shake=Math.max(shake,6);say('La Masa Madre','¡Más levadura!',2.2)},
+    paso(b,dt){},
+    limpiar(b){b.F3=0},
+    dibujar(b){}}}
 /* ---------- El Rellano de las Tres: el primer cruce de las tres historias ----------
    Un ensanche del pozo que baja de La Rejilla a la Hullera (cap. XI, x 166–167), justo en la roca que separa la sala del
    Sin Destino (Pavesa) del Semillero (Tea). La misma escena se ve desde las tres historias, cada una a su manera:

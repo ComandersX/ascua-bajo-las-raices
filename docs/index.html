@@ -3450,13 +3450,13 @@ function cmsCuerpo(sw,air,trail,run,showNail,ch,lk){
   if(capaOtra)capaDetalle(lk.capa.id,'ascua',cc,sw,air,trail)}
   // con el yelmo de Comanderszx no se ve la cabeza; con la armadura sin yelmo, la cara va más arriba (sobre la gola)
   if(yelmo){cmsSzxYelmo(sw,trail,cc,lc,r,lk);return}
-  // sin máscara lleva siempre el yelmo cerrado de escudero: la cara no se le ve nunca
-  if(lk.masc.id==='ninguna'&&typeof cmsYelmoLlano==='function'){cmsYelmoLlano(lc,lk);return}
+  // sin el yelmo de Comanderszx lleva siempre el yelmo cerrado de escudero (la cara no se le ve nunca); otra máscara va encima
+  if(typeof cmsYelmoLlano==='function'){cmsYelmoLlano(lc,lk);if(lk.masc.id!=='ninguna'){if(piel)szxCabeza(1);try{maskBody(lk.masc.d,cc,r)}finally{if(piel)szxCabeza(0)}}return}
   if(piel)szxCabeza(1);try{
   cmsNinoCabeza(sw,trail,cc,lc,r);
   maskBody(lk.masc.d,cc,r)}finally{if(piel)szxCabeza(0)}}
 function cmsCara(lk,ch){const lc=llamaCols(lk.llama),r=headR(ch);if(lk.masc.d==='szx_yelmo'&&typeof cmsSzxCara==='function')return cmsSzxCara(lk,lc,r);
-  if(lk.masc.id==='ninguna'&&typeof cmsCaraLlana==='function')return cmsCaraLlana(lk,lc);
+  if(typeof cmsCaraLlana==='function'){cmsCaraLlana(lk,lc);if(lk.masc.id!=='ninguna'){const p=lk.capa.id==='szx_armadura';if(p)szxCabeza(1);try{maskGlow(lk.masc.d,r)}finally{if(p)szxCabeza(0)}}return}
   const piel=lk.capa.id==='szx_armadura'&&typeof szxCabeza==='function';if(piel)szxCabeza(1);try{cmsCaraNino(lk,lc,r)}finally{if(piel)szxCabeza(0)}}
 // ---------- el niño, sin la armadura: lleva lo que va debajo de ella (jubón acolchado, cofia, calzas y botas), negro y oro como Comanderszx ----------
 const cmsFino=()=>{const m=ctx.getTransform();return Math.hypot(m.a,m.b)>=2.2};
@@ -15501,10 +15501,18 @@ LLAMA_F.szx_llama=[.6,1.3,1.3,'triple'];ESTELA_F.szx_est='chispa';
 // de serie para Comandersiño; la primera vez se le pone a quien llevaba aún su ropa de siempre
 const SZX_SET={capa:'szx_armadura',llama:'szx_llama',mascara:'szx_yelmo',estela:'szx_est'};
 PJ_DEF.comander={...SZX_SET};
+// la ropa guardada de Comandersiño se vuelve a leer ahora que existen sus piezas: al cargar, el armario la comprueba antes
+// de que estén y cambiaba la skin por la ropa de serie cada vez que se abría el juego
+{let g=null;try{const w=JSON.parse(localStorage.getItem(WARD_KEY)||'null');g=w&&w.pj&&w.pj.comander}catch(e){motorFallo(e)}
+  if(g){const v=pjValida(g,'comander');if(!ward.pj)ward.pj={};ward.pj.comander=v;if(chId==='comander')ward.eq={...v}}}
+// (se guarda en el momento: si la marca se apuntaba y la ropa no, al volver salía con la ropa de serie para siempre; y si
+// la marca está pero la ropa nunca se guardó, se vuelve a poner)
 {let ya=null;try{ya=localStorage.getItem('ascua-szx-puesta')}catch(e){motorFallo(e)}
-  if(!ya){const vieja={capa:'chaqueta',llama:'travesura',mascara:'ninguna',estela:'confeti'},e=ward.pj&&ward.pj.comander;
-    if(!e||SLOTS.every(s=>e[s]===vieja[s])){if(!ward.pj)ward.pj={};ward.pj.comander={...SZX_SET};if(chId==='comander')ward.eq={...SZX_SET}}
-    try{localStorage.setItem('ascua-szx-puesta','1')}catch(e){motorFallo(e)}}}
+  const vieja={capa:'chaqueta',llama:'travesura',mascara:'ninguna',estela:'confeti'},deSerie=x=>!x||SLOTS.every(s=>x[s]===vieja[s]);
+  const e=ward.pj&&ward.pj.comander,eqC=chId==='comander'?ward.eq:null;
+  if(!ya||(!e&&deSerie(eqC))){
+    if(deSerie(e)&&deSerie(eqC)){if(!ward.pj)ward.pj={};ward.pj.comander={...SZX_SET};if(chId==='comander')ward.eq={...SZX_SET};try{if(typeof saveWard==='function')saveWard()}catch(_){motorFallo(_)}}
+    try{localStorage.setItem('ascua-szx-puesta','1')}catch(_){motorFallo(_)}}}
 
 /* ---- relieve: luz principal arriba y al frente (a la derecha), contraluz azul de la llama por detrás ---- */
 const SZX={negro:'#04050a',acero:'#151a26',medio:'#283044',brillo:'#56627e',oro:'#e0aa4c',oroOsc:'#4a2e08',oroCl:'#fff0b8',azul:'#3a8aff',azulC:'#cfe6ff'};
@@ -17577,7 +17585,7 @@ const VECP={
   pirafondo:{cuerpo:'mono',camisa:'#d89a70',extra:'delantalC',tocado:'pañuelo',tc:'#a82a1a',tc2:'#e86a3a',tcRayas:1,marca:['hollin','arrugas'],cejas:'enfadada',boca:'recta',acc:'palaHorno',ancho:1.1,gesto:'avivar',react:'ignora',habla:'firme'}};
 /* versión del juego: abajo a la derecha en el título y en los menús de pausa.
    La pone construir.py al construir, leyéndola de escritorio/package.json (la misma que se publica) */
-const ASCUA_V="1.25.0";
+const ASCUA_V="1.26.0";
 function drawVersion(){
   if(!(state==='title'||state==='setup'||(paused&&state==='play')||mapOpen))return;
   ctx.save();ctx.font='12px "Alegreya Sans",sans-serif';ctx.textAlign='right';ctx.textBaseline='alphabetic';

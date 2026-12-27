@@ -3400,58 +3400,128 @@ const cmsEs=ch=>ch==='comander';
 {const fuera=/\/(precuela|secuela)\//.test(location.pathname);try{if(localStorage.getItem('ascua-pj')==='comander'&&premiumActivo()&&!fuera)chId='comander'}catch(e){motorFallo(e)}
   if(chId==='comander'&&(!premiumActivo()||fuera))chId='ascua'}
 // la silueta (para escenas, bordes y sombras): chaqueta corta con faldón por detrás
-{const f0=cuerpoPath;cuerpoPath=function(ch,sw,air,trail){if(!cmsEs(ch))return f0.apply(this,arguments);
+function cmsNinoPath(sw,air,trail){
   ctx.beginPath();ctx.moveTo(-7,-23);ctx.lineTo(7,-23);ctx.quadraticCurveTo(10,-16,10,-10);ctx.lineTo(9,-8);ctx.lineTo(-6,-8);
-  ctx.lineTo(-12-sw*.5-trail*.6,-7+(air?-3:0));ctx.lineTo(-10-trail*.3,-11);ctx.quadraticCurveTo(-10,-18,-7,-23);ctx.closePath()}}
+  ctx.lineTo(-12-sw*.5-trail*.6,-7+(air?-3:0));ctx.lineTo(-10-trail*.3,-11);ctx.quadraticCurveTo(-10,-18,-7,-23);ctx.closePath()}
+{const f0=cuerpoPath;cuerpoPath=function(ch,sw,air,trail){if(!cmsEs(ch))return f0.apply(this,arguments);cmsNinoPath(sw,air,trail)}}
 function cmsCuerpo(sw,air,trail,run,showNail,ch,lk){
   const cc=capaCols(lk.capa),lc=llamaCols(lk.llama),r=headR(ch);
   // piernas largas y flacas, con pantalón corto; zapatillas de dos colores (una del color de la llama)
   // armadura y yelmo de la skin legendaria Comanderszx (sus dibujos están en ropa_szx.js)
   const a=run?sw*1.1:0,piel=lk.capa.id==='szx_armadura'&&typeof cmsSzxPiernas==='function',yelmo=lk.masc.d==='szx_yelmo'&&typeof cmsSzxYelmo==='function';
-  if(piel)cmsSzxPiernas(a,cc,lc,sw,air,trail);else{ctx.fillStyle='#06080e';ctx.fillRect(-5+a,-9,3,9);ctx.fillRect(2-a,-9,3,9);
-  ctx.fillStyle='rgba(240,214,180,.5)';ctx.fillRect(-5+a,-6.5,3,2);
-  ctx.fillStyle=cc[2];ctx.fillRect(-6+a,-1.6,5,1.8);ctx.fillStyle=lc[1];ctx.fillRect(1-a,-1.6,5,1.8);
-  ctx.fillStyle='#e8e0d0';ctx.fillRect(-6+a,-.2,5,.8);ctx.fillRect(1-a,-.2,5,.8)}
+  if(piel)cmsSzxPiernas(a,cc,lc,sw,air,trail);
   if(showNail)armaEspalda(ch);
   if(piel){cmsSzxTorso(sw,air,trail,cc,lc,lk)}else{
-  capaDetras(lk.capa.id,'ascua',cc,sw,air,trail);
-  // la chaqueta
-  const cg=ctx.createLinearGradient(0,-24,0,-8);cg.addColorStop(0,cc[0]);cg.addColorStop(.7,cc[1]);cg.addColorStop(1,cc[2]);
-  ctx.fillStyle=cg;cuerpoPath(ch,sw,air,trail);ctx.fill();ctx.strokeStyle='#03050a';ctx.lineWidth=1.3;ctx.stroke();
-  // el pantalón corto, debajo
-  ctx.fillStyle=cc[4];ctx.beginPath();ctx.moveTo(-6,-9);ctx.lineTo(6,-9);ctx.lineTo(6,-6);ctx.lineTo(1,-6);ctx.lineTo(0,-7.5);ctx.lineTo(-1,-6);ctx.lineTo(-6,-6);ctx.closePath();ctx.fill();
-  // remiendo cosido, bolsillo con el petardo y la cremallera
-  ctx.fillStyle=cc[3];ctx.fillRect(-7.5,-19,4.5,4.5);ctx.strokeStyle='rgba(20,12,6,.75)';ctx.lineWidth=.7;ctx.setLineDash([1.2,1.2]);ctx.strokeRect(-7.5,-19,4.5,4.5);ctx.setLineDash([]);
-  ctx.fillStyle='#c8283a';ctx.fillRect(4.6,-16.5,2.2,4.5);ctx.strokeStyle='#e8d8b0';ctx.lineWidth=.8;ctx.beginPath();ctx.moveTo(5.7,-16.5);ctx.quadraticCurveTo(6.8,-18.5,5.4,-19.6);ctx.stroke();
-  ctx.fillStyle=cc[2];ctx.fillRect(3.4,-13,5.2,3.4);ctx.strokeStyle=rgba(h2r(lc[1]),.5);ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(1,-23);ctx.lineTo(1,-9);ctx.stroke();
-  capaDetalle(lk.capa.id,'ascua',cc,sw,air,trail)}
+  // la chaqueta de serie ya es la ropa del niño: no lleva la capa larga de Ascua por detrás ni por delante
+  const capaOtra=lk.capa.id!=='chaqueta';if(capaOtra)capaDetras(lk.capa.id,'ascua',cc,sw,air,trail);
+  cmsNinoPiernas(a,cc,lc);
+  cmsNinoChaqueta(ch,sw,air,trail,cc,lc);
+  if(capaOtra)capaDetalle(lk.capa.id,'ascua',cc,sw,air,trail)}
   // con el yelmo de Comanderszx no se ve la cabeza; con la armadura sin yelmo, la cara va más arriba (sobre la gola)
   if(yelmo){cmsSzxYelmo(sw,trail,cc,lc,r,lk);return}
   if(piel)szxCabeza(1);try{
-  // la cabeza: cara descubierta, morena de cera, con pecas
-  ctx.fillStyle='#ecd2ae';ctx.beginPath();ctx.arc(1,-27,r,0,TAU);ctx.fill();ctx.strokeStyle='#03050a';ctx.lineWidth=1.3;ctx.stroke();
-  ctx.fillStyle='rgba(150,80,40,.55)';for(const[x,y]of[[-2.2,-23.6],[-.6,-22.8],[-3.2,-22.4],[7.8,-23.6],[9.2,-22.6],[6.6,-22.4]]){ctx.beginPath();ctx.arc(x,y,.55,0,TAU);ctx.fill()}
-  // la gorra, al revés: la visera hacia atrás y el botón de arriba abierto (por ahí sale la llama)
-  const gg=ctx.createLinearGradient(0,-38,0,-28);gg.addColorStop(0,cc[3]);gg.addColorStop(1,cc[1]);ctx.fillStyle=gg;
-  ctx.beginPath();ctx.moveTo(-8.8,-29.5);ctx.quadraticCurveTo(-9.4,-37.6,1,-38.2);ctx.quadraticCurveTo(11.2,-37.6,10.8,-29.5);ctx.closePath();ctx.fill();ctx.strokeStyle='#03050a';ctx.lineWidth=1.1;ctx.stroke();
-  ctx.fillStyle=cc[2];ctx.beginPath();ctx.moveTo(-8.4,-31.5);ctx.quadraticCurveTo(-16-sw*.3-trail*.25,-32.2,-17.5-trail*.3,-29.2);ctx.lineTo(-8.6,-29.2);ctx.closePath();ctx.fill();ctx.stroke();
-  ctx.strokeStyle=rgba(h2r(cc[4]),.9);ctx.lineWidth=.8;ctx.beginPath();ctx.moveTo(1,-38);ctx.lineTo(1,-30);ctx.moveTo(-5,-36.4);ctx.quadraticCurveTo(-3,-32,-4,-29.8);ctx.moveTo(7,-36.4);ctx.quadraticCurveTo(5,-32,6,-29.8);ctx.stroke();
-  ctx.fillStyle=lc[0];ctx.fillRect(-8.6,-31.2,19.2,1.6);
+  cmsNinoCabeza(sw,trail,cc,lc,r);
   maskBody(lk.masc.d,cc,r)}finally{if(piel)szxCabeza(0)}}
 function cmsCara(lk,ch){const lc=llamaCols(lk.llama),r=headR(ch);if(lk.masc.d==='szx_yelmo'&&typeof cmsSzxCara==='function')return cmsSzxCara(lk,lc,r);
   const piel=lk.capa.id==='szx_armadura'&&typeof szxCabeza==='function';if(piel)szxCabeza(1);try{cmsCaraNino(lk,lc,r)}finally{if(piel)szxCabeza(0)}}
-function cmsCaraNino(lk,lc,r){
+// ---------- el niño, sin la armadura: piernas, chaqueta, cabeza con la gorra al revés y la cara ----------
+const cmsFino=()=>{const m=ctx.getTransform();return Math.hypot(m.a,m.b)>=2.2};
+// piernas flacas con medias oscuras, calcetín y zapatillas de dos colores (la de delante, del color de la llama)
+function cmsNinoPiernas(a,cc,lc){const fino=cmsFino();
+  for(const[lejos,x]of[[1,-4.8+a],[0,2.2-a]]){
+    ctx.fillStyle=lejos?'#04060b':'#0c1019';ctx.beginPath();ctx.roundRect(x,-9.6,2.8,8.6,1.3);ctx.fill();
+    if(fino){ctx.fillStyle='rgba(150,160,190,.2)';ctx.fillRect(x+1.7,-9,.6,6.2)}
+    ctx.fillStyle=lejos?'#a89c88':'#ece4d4';ctx.fillRect(x-.1,-2.7,3,1.3);
+    const zc=lejos?cc[2]:lc[1];ctx.fillStyle=zc;ctx.beginPath();ctx.moveTo(x-.8,-.3);ctx.lineTo(x-.9,-1.8);ctx.quadraticCurveTo(x+1.2,-2.5,x+3,-2);
+    ctx.quadraticCurveTo(x+5,-1.6,x+5.2,-.3);ctx.closePath();ctx.fill();ctx.strokeStyle='#03050a';ctx.lineWidth=fino?.7:1;ctx.stroke();
+    ctx.fillStyle=lejos?'#c8c0b0':'#f6f0e4';ctx.fillRect(x-.9,-.6,6.2,1);
+    if(fino){ctx.strokeStyle='rgba(255,255,255,.75)';ctx.lineWidth=.35;ctx.beginPath();ctx.moveTo(x+1.2,-2.1);ctx.lineTo(x+2,-1.3);ctx.moveTo(x+2.1,-2.2);ctx.lineTo(x+2.9,-1.4);ctx.stroke()}}}
+// la chaqueta corta con cuello, remiendo cosido, cremallera y el bolsillo del petardo; el pantalón corto debajo
+function cmsNinoChaqueta(ch,sw,air,trail,cc,lc){const fino=cmsFino();
+  ctx.fillStyle=cc[4];ctx.beginPath();ctx.moveTo(-6,-9.4);ctx.lineTo(6.4,-9.4);ctx.lineTo(6.4,-6.2);ctx.lineTo(1.4,-6.2);ctx.lineTo(.4,-7.6);ctx.lineTo(-.6,-6.2);ctx.lineTo(-6,-6.2);ctx.closePath();ctx.fill();
+  ctx.strokeStyle='#03050a';ctx.lineWidth=.8;ctx.stroke();
+  const cg=ctx.createLinearGradient(0,-24,0,-8);cg.addColorStop(0,cc[0]);cg.addColorStop(.7,cc[1]);cg.addColorStop(1,cc[2]);
+  ctx.fillStyle=cg;cmsNinoPath(sw,air,trail);ctx.fill();
+  // volumen: la espalda en sombra, el pecho con luz y el bajo de la chaqueta
+  ctx.save();cmsNinoPath(sw,air,trail);ctx.clip();
+  const sg=ctx.createLinearGradient(-12,0,10,0);sg.addColorStop(0,'rgba(0,0,0,.42)');sg.addColorStop(.45,'rgba(0,0,0,0)');sg.addColorStop(.8,'rgba(255,240,210,.1)');sg.addColorStop(1,'rgba(0,0,0,.18)');
+  ctx.fillStyle=sg;ctx.fillRect(-20,-26,32,20);ctx.fillStyle=cc[2];ctx.fillRect(-20,-10.2,32,2.4);
+  ctx.fillStyle='rgba(0,0,0,.3)';ctx.fillRect(-20,-10.4,32,.5);ctx.restore();
+  cmsNinoPath(sw,air,trail);ctx.strokeStyle='#03050a';ctx.lineWidth=1.3;ctx.stroke();
+  // el cuello vuelto, a los lados de la cabeza
+  ctx.fillStyle=cc[3];ctx.beginPath();ctx.moveTo(-7.4,-22.6);ctx.lineTo(-3.6,-21.6);ctx.lineTo(-5.4,-18.4);ctx.closePath();ctx.moveTo(9.6,-22.4);ctx.lineTo(5.8,-21.4);ctx.lineTo(8.6,-18.2);ctx.closePath();ctx.fill();
+  ctx.lineWidth=.7;ctx.stroke();
+  // remiendo cosido en la espalda
+  ctx.fillStyle=cc[3];ctx.beginPath();ctx.roundRect(-9.4,-16.6,4.2,4,.6);ctx.fill();
+  if(fino){ctx.strokeStyle='rgba(20,12,6,.8)';ctx.lineWidth=.5;ctx.setLineDash([.9,.9]);ctx.beginPath();ctx.roundRect(-8.9,-16.1,3.2,3,.4);ctx.stroke();ctx.setLineDash([]);
+    ctx.beginPath();ctx.moveTo(-8.6,-15.8);ctx.lineTo(-6,-13.2);ctx.moveTo(-6,-15.8);ctx.lineTo(-8.6,-13.2);ctx.stroke()}
+  // cremallera con su tirador del color de la llama
+  ctx.strokeStyle='rgba(0,0,0,.45)';ctx.lineWidth=.9;ctx.beginPath();ctx.moveTo(1.6,-17.4);ctx.lineTo(1.6,-8.2);ctx.stroke();
+  if(fino){ctx.strokeStyle='rgba(230,220,200,.55)';ctx.lineWidth=.35;ctx.setLineDash([.45,.45]);ctx.beginPath();ctx.moveTo(1.6,-17);ctx.lineTo(1.6,-8.4);ctx.stroke();ctx.setLineDash([])}
+  ctx.fillStyle=lc[1];ctx.beginPath();ctx.roundRect(1,-16.6,1.2,2,.4);ctx.fill();ctx.strokeStyle='#03050a';ctx.lineWidth=.4;ctx.stroke();
+  // el petardo asomando del bolsillo, con la mecha rizada
+  ctx.fillStyle='#c8283a';ctx.beginPath();ctx.roundRect(4.4,-16.4,2.4,4.6,.5);ctx.fill();ctx.strokeStyle='#03050a';ctx.lineWidth=.6;ctx.stroke();
+  ctx.fillStyle='#f0e2c0';ctx.fillRect(4.4,-14.9,2.4,.8);
+  ctx.strokeStyle='#e8d8b0';ctx.lineWidth=.7;ctx.beginPath();ctx.moveTo(5.6,-16.4);ctx.quadraticCurveTo(6.9,-18.2,5.6,-19.2);ctx.stroke();
+  ctx.fillStyle=lc[2];ctx.beginPath();ctx.arc(5.6,-19.3,.55,0,TAU);ctx.fill();
+  // el bolsillo, con su solapa
+  ctx.fillStyle=cc[2];ctx.beginPath();ctx.roundRect(3.4,-13.2,5.2,3.6,.6);ctx.fill();ctx.strokeStyle='#03050a';ctx.lineWidth=.6;ctx.stroke();
+  ctx.fillStyle=cc[1];ctx.beginPath();ctx.moveTo(3.2,-13.4);ctx.lineTo(8.8,-13.4);ctx.lineTo(8.4,-11.8);ctx.lineTo(3.6,-11.8);ctx.closePath();ctx.fill();ctx.stroke()}
+// la cabeza, morena de cera, con la oreja, el pelo que asoma y la gorra al revés (la visera atrás y el botón abierto, por donde sale la llama)
+function cmsNinoCabeza(sw,trail,cc,lc,r){const fino=cmsFino();
+  const pg=ctx.createRadialGradient(-1,-31,1,1,-27,r+1);pg.addColorStop(0,'#fbe8cc');pg.addColorStop(.6,'#ecd2ae');pg.addColorStop(1,'#c99c74');
+  ctx.fillStyle=pg;ctx.beginPath();ctx.arc(1,-27,r,0,TAU);ctx.fill();ctx.strokeStyle='#03050a';ctx.lineWidth=1.3;ctx.stroke();
+  // la oreja, del lado de atrás
+  ctx.fillStyle='#e6c49c';ctx.beginPath();ctx.ellipse(-7.2,-25.6,1.9,2.5,-.15,0,TAU);ctx.fill();ctx.lineWidth=.9;ctx.stroke();
+  if(fino){ctx.strokeStyle='rgba(150,90,50,.7)';ctx.lineWidth=.5;ctx.beginPath();ctx.arc(-7,-25.6,1,-1.9,1.5);ctx.stroke()}
+  // el pelo: mechones oscuros bajo la gorra, en la nuca y en la frente
+  ctx.fillStyle='#3a2414';ctx.beginPath();
+  ctx.moveTo(-8.6,-30.4);ctx.lineTo(-9.6,-27.4);ctx.lineTo(-8,-28.8);ctx.lineTo(-8.4,-26.6);ctx.lineTo(-6.4,-29.6);ctx.closePath();
+  ctx.moveTo(5,-31.4);ctx.lineTo(6,-29.2);ctx.lineTo(7,-30.8);ctx.lineTo(8.4,-28.8);ctx.lineTo(9,-31);ctx.lineTo(10.4,-29.6);ctx.lineTo(10.4,-31.8);ctx.closePath();ctx.fill();
+  ctx.strokeStyle='#03050a';ctx.lineWidth=.6;ctx.stroke();
+  // la visera, hacia atrás: arriba con luz, por debajo en sombra
+  const vt=-17.8-sw*.3-trail*.3;
+  const visera=()=>{ctx.beginPath();ctx.moveTo(-8.4,-33.4);ctx.quadraticCurveTo(-13.6,-34.8,vt+.4,-33);ctx.quadraticCurveTo(vt-1,-31.6,vt+.6,-30.6);ctx.quadraticCurveTo(-13,-29.8,-8.6,-30.2);ctx.closePath()};
+  const vg=ctx.createLinearGradient(0,-34.6,0,-30.2);vg.addColorStop(0,cc[1]);vg.addColorStop(1,cc[2]);ctx.fillStyle=vg;visera();ctx.fill();
+  ctx.save();visera();ctx.clip();ctx.fillStyle=cc[4];ctx.beginPath();ctx.moveTo(vt-2,-31.8);ctx.quadraticCurveTo(-13,-31,-8,-31.4);ctx.lineTo(-8,-29);ctx.lineTo(vt-2,-29);ctx.closePath();ctx.fill();ctx.restore();
+  visera();ctx.strokeStyle='#03050a';ctx.lineWidth=1;ctx.stroke();
+  // la copa de la gorra, en gajos
+  const copa=()=>{ctx.beginPath();ctx.moveTo(-9.6,-30.4);ctx.bezierCurveTo(-10.6,-37.6,-2.6,-40.4,1.4,-40);ctx.bezierCurveTo(7.8,-39.6,11.8,-35.8,11.2,-31.8);ctx.quadraticCurveTo(1,-31.4,-9.6,-30.4);ctx.closePath()};
+  const gg=ctx.createLinearGradient(0,-40,0,-30);gg.addColorStop(0,cc[3]);gg.addColorStop(1,cc[1]);ctx.fillStyle=gg;copa();ctx.fill();
+  ctx.save();copa();ctx.clip();
+  const lg=ctx.createRadialGradient(4,-38,.5,4,-37,8);lg.addColorStop(0,'rgba(255,245,225,.38)');lg.addColorStop(1,'rgba(255,245,225,0)');ctx.fillStyle=lg;ctx.fillRect(-12,-42,26,14);
+  const bg=ctx.createLinearGradient(-10,0,4,0);bg.addColorStop(0,'rgba(0,0,0,.35)');bg.addColorStop(1,'rgba(0,0,0,0)');ctx.fillStyle=bg;ctx.fillRect(-12,-42,26,14);
+  // la cinta del color de la llama, por el borde
+  ctx.strokeStyle=lc[0];ctx.lineWidth=2.4;ctx.beginPath();ctx.moveTo(-10.4,-30.2);ctx.quadraticCurveTo(1,-31.2,12,-31.6);ctx.stroke();
+  ctx.strokeStyle='rgba(0,0,0,.35)';ctx.lineWidth=.5;ctx.beginPath();ctx.moveTo(-10.4,-31.6);ctx.quadraticCurveTo(1,-32.6,12,-33);ctx.stroke();
+  ctx.restore();
+  if(fino){ctx.strokeStyle=rgba(h2r(cc[4]),.85);ctx.lineWidth=.6;ctx.beginPath();ctx.moveTo(1.2,-39.6);ctx.lineTo(.8,-32.4);ctx.moveTo(-4.6,-38.2);ctx.quadraticCurveTo(-5.6,-35,-5,-32.2);ctx.moveTo(6.8,-38.4);ctx.quadraticCurveTo(7.6,-35,6.6,-32.4);ctx.stroke()}
+  copa();ctx.strokeStyle='#03050a';ctx.lineWidth=1.1;ctx.stroke();
+  // el botón de arriba, abierto
+  ctx.fillStyle=cc[4];ctx.beginPath();ctx.ellipse(.8,-39.6,1.5,.7,0,0,TAU);ctx.fill();ctx.lineWidth=.6;ctx.stroke()}
+// la cara: ojos grandes que guiñan, cejas traviesas, mofletes con pecas y la sonrisa mellada
+function cmsCaraNino(lk,lc,r){const fino=cmsFino();
   const ci=time%6.4,guino=ci>5.9&&ci<6.3,pa=(time%4.3)<.1?.2:1;
-  // ojos vivos: el izquierdo guiña de vez en cuando
-  ctx.fillStyle='#1e120a';ctx.beginPath();ctx.ellipse(-1.2,-27,1.5,2.2*(guino?.15:pa),0,0,TAU);ctx.ellipse(5.4,-27,1.6,2.3*pa,0,0,TAU);ctx.fill();
-  if(pa>.5){ctx.fillStyle='#fff4e0';ctx.beginPath();if(!guino)ctx.arc(-.7,-27.8,.6,0,TAU);ctx.arc(5.9,-27.9,.65,0,TAU);ctx.fill()}
-  // las cejas: una más alta que la otra
-  ctx.strokeStyle='#4a2a14';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(-3.2,-30.2);ctx.lineTo(.6,-30.6);ctx.moveTo(3.6,-31.6);ctx.lineTo(7.4,-30.4);ctx.stroke();
-  // la sonrisa mellada
-  ctx.fillStyle='#3a1a10';ctx.beginPath();ctx.moveTo(-.6,-23.4);ctx.quadraticCurveTo(2.6,-20.6,6.4,-23.6);ctx.quadraticCurveTo(2.8,-22.4,-.6,-23.4);ctx.fill();
-  ctx.fillStyle='#fff8ec';ctx.fillRect(1.2,-23.2,1.4,1);ctx.fillRect(3.4,-23.2,1.4,1);
+  // mofletes y pecas
+  ctx.fillStyle='rgba(232,112,92,.3)';ctx.beginPath();ctx.ellipse(-2.4,-22.8,1.9,1.1,0,0,TAU);ctx.ellipse(7.8,-23,1.9,1.1,0,0,TAU);ctx.fill();
+  ctx.fillStyle='rgba(140,70,34,.7)';for(const[x,y]of[[-3.4,-23.7],[-2,-23.2],[-3,-22.3],[7,-23.9],[8.4,-23.3],[7.5,-22.4]]){ctx.beginPath();ctx.arc(x,y,fino?.42:.55,0,TAU);ctx.fill()}
+  // los ojos: el de atrás guiña de vez en cuando
+  for(const[x,w,h,g]of[[-1.3,1.65,2.5,guino],[5.3,1.8,2.7,0]]){const k=g?.15:pa;
+    ctx.fillStyle='#24130a';ctx.beginPath();ctx.ellipse(x,-25.8,w,h*k,0,0,TAU);ctx.fill();
+    if(k>.5){ctx.fillStyle='#5a3418';ctx.beginPath();ctx.ellipse(x,-25+h*.25,w*.62,h*.4,0,0,TAU);ctx.fill();
+      ctx.fillStyle='#fff6e4';ctx.beginPath();ctx.arc(x+w*.32,-26.7,w*.4,0,TAU);ctx.fill();
+      if(fino){ctx.beginPath();ctx.arc(x-w*.35,-24.6,w*.17,0,TAU);ctx.fill()}}
+    else{ctx.strokeStyle='#24130a';ctx.lineWidth=.9;ctx.beginPath();ctx.moveTo(x-w,-25.6);ctx.quadraticCurveTo(x,-24.6,x+w,-25.6);ctx.stroke()}}
+  // las cejas, por debajo de la gorra: una más alta que la otra
+  ctx.strokeStyle='#3a2414';ctx.lineWidth=fino?1:1.2;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(-3.1,-28.7);ctx.quadraticCurveTo(-1.4,-29.4,.3,-28.9);ctx.moveTo(3.7,-29.4);ctx.quadraticCurveTo(5.6,-30.3,7.3,-29.2);ctx.stroke();ctx.lineCap='butt';
+  // la sonrisa mellada, abierta, con la lengua y un diente que falta
+  const boca=()=>{ctx.beginPath();ctx.moveTo(-.4,-22.5);ctx.quadraticCurveTo(2.9,-21.9,6.3,-22.8);ctx.quadraticCurveTo(3.4,-18.2,-.4,-22.5);ctx.closePath()};
+  ctx.fillStyle='#4a160e';boca();ctx.fill();
+  ctx.save();boca();ctx.clip();ctx.fillStyle='#d8666a';ctx.beginPath();ctx.ellipse(3.3,-19.4,2.3,1.3,0,0,TAU);ctx.fill();
+  ctx.fillStyle='#fffaf0';ctx.fillRect(.2,-23,2.3,1.6);ctx.fillRect(3.4,-23,2.4,1.6);ctx.restore();
+  boca();ctx.strokeStyle='#2a0c06';ctx.lineWidth=.55;ctx.stroke();
   ctx.globalCompositeOperation='lighter';glow(1,-42,22,lc[3],.5);ctx.globalCompositeOperation='source-over';
-  llamaDibuja(lk.llama,0,-27-r-.5,lc);maskGlow(lk.masc.d,r)}
+  llamaDibuja(lk.llama,.8,-27-r-2.6,lc);maskGlow(lk.masc.d,r)}
 {const f0=avatarBody;avatarBody=function(sw,air,trail,run,showNail,ch,lk){if(cmsEs(ch))return cmsCuerpo.apply(this,arguments);return f0.apply(this,arguments)}}
 {const f0=avatarGlow;avatarGlow=function(lk,ch){if(cmsEs(ch))return cmsCara(lk,ch);return f0.apply(this,arguments)}}
 /* Actualizar: en el PC descarga la versión nueva publicada en GitHub (sólo el juego, o el instalador si cambia la app);
@@ -18258,8 +18328,10 @@ function szxPuno(x,y){szxRelieve(szxP([[x-1.7,y-1.8],[x+2,y-2],[x+2.7,y,x+2,y+1.
   szxOroR(szxL([[x+1.5,y-1.7],[x+1.9,y+1.6]]),.4);szxRemache(x-.6,y,.35)}
 // en reposo: de pie con la alabarda empuñada (sustituye al yoyó colgado)
 const SZX_ASTA=48,SZX_MANO=17.6;
-{const f0=armaEspalda;armaEspalda=function(ch){if(armaLleva(ch)==='yoyo'&&szxSkin(pjLook(ch||chId)))return;return f0.apply(this,arguments)}}
-{const f0=avatarBody;avatarBody=function(sw,air,trail,run,showNail,ch,lk){const r=f0.apply(this,arguments);
+// el yoyó de la espalda se esconde sólo si la figura que se está dibujando lleva la armadura (no la del jugador: en el armario o en escenas puede ser otra)
+let szxLkDib=null;
+{const f0=armaEspalda;armaEspalda=function(ch){if(armaLleva(ch)==='yoyo'&&szxSkin(szxLkDib||pjLook(ch||chId)))return;return f0.apply(this,arguments)}}
+{const f0=avatarBody;avatarBody=function(sw,air,trail,run,showNail,ch,lk){const l0=szxLkDib;szxLkDib=ch==='comander'?lk:null;let r;try{r=f0.apply(this,arguments)}finally{szxLkDib=l0}
   try{if(showNail&&ch==='comander'&&szxSkin(lk)&&armaLleva(ch)==='yoyo'){szxEsc();const lc=llamaCols(lk.llama),on=lk.llama&&lk.llama.id==='szx_llama';
     const bx=12.6+(run?sw*.8:0),by=air?-1.5:.6,rot=air?.2:run?.14+sw*.05:.05+Math.sin(time*1.6)*.015;
     ctx.save();ctx.translate(bx,by);ctx.rotate(rot);if(on)szxLz(()=>glow(8,-SZX_ASTA-2,14,SZX.azul,.28));szxAlabarda(SZX_ASTA,lc,on?.6+.4*Math.sin(time*2.4):0);ctx.restore();

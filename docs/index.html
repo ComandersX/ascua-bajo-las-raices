@@ -158,7 +158,7 @@ footer{color:#5d6a7c;font-size:14px;margin-top:18px}
 <script>
 {
 const cv=document.getElementById('c'),ctx=cv.getContext('2d',{alpha:false});
-const VW=960,VH=540,T=32,W=300,H=3272,OCU_H0=185,MAZ_Y0=3230;
+const VW=960,VH=540,T=32,W=300,H=3362,OCU_H0=185,MAZ_Y0=3320;
 const MOVIL=matchMedia('(pointer:coarse)').matches;
 if(MOVIL)document.body.classList.add('movil');
 let RS=1,hiRes=true;try{if(localStorage.getItem('ascua-nitidez')==='0')hiRes=false}catch(e){motorFallo(e)}
@@ -47333,6 +47333,563 @@ if(typeof F3C!=='undefined'){
   F3_DICE.lechuza=['«Lechuza de noche cerrada»','Avisa menos antes de la pasada y se recupera antes'];
   F3C.lechuza={
     entra(b){b.F3=1;snd('toll',22);shake=Math.max(shake,6);cm8Say('La Lechuza','(Las plumas se le erizan.) Ya es de noche. Mi hora.',2.2)},
+    paso(b,dt){},
+    limpiar(b){b.F3=0},
+    dibujar(b){}}}
+/* ---------- Historia de Comandersiño · Capítulo IX: Por Donde Entra el Cierzo ----------
+   La Lechuza dijo que sus padres salieron por la puerta de las aspas, al tejado. Fuera hace frío de verdad: la cueva
+   es tan grande que tiene viento propio, el cierzo, que entra por arriba y baja por los tejados del Molino. Ahí vive
+   Alero, el tejador, que pasa la vida poniendo tejas que el viento se vuelve a llevar.
+   La mecánica propia: el cierzo, y lo que el cierzo mueve.
+   · El cierzo va a rachas: calma, aviso (las veletas tiemblan y corre la nieve) y racha. Cada racha sopla al revés
+     que la anterior. En la racha empuja (más en el aire) a quien no esté al abrigo: detrás de una chimenea o de una
+     pared no llega.
+   · Las veletas grandes del tejado son puentes: su cola es una plancha de hierro que se pisa. Una veleta mira de
+     dónde viene el viento, así que la cola queda siempre a sotavento: cada racha la gira media vuelta, y quien esté
+     encima cruza con ella. Algunas se giran de un golpe en la cola; las oxidadas sólo las mueve el cierzo.
+   · Las aspas del Molino giran con el viento: despacio en la calma y deprisa en la racha. Los molineros colgaron
+     tablas en las puntas para subir a engrasar: se suben como una noria.
+   · Las tejas sueltas: con cada racha, el viento arranca una teja de cada pila y la lanza a sotavento, a su altura.
+     Se ven temblar en el aviso. Una chimenea las para; un golpe las rompe.
+   Alero perdió tres tejas vidriadas de la cumbrera. Arriba del todo, en la cumbrera, gira el Gallo de la Veleta.
+   Región: x 12–151, filas 3240–3317 (H 3230 → 3320). */
+const cm9Es=()=>hiloCh==='comander';
+const cm9Llamas=()=>typeof jugadores==='function'?jugadores().filter(q=>q&&!q.down):[p];
+const cm9Aqui=q=>q&&q.y/T>3236&&q.y/T<3319&&q.x/T>10&&q.x/T<153;
+const cm9Df=()=>Math.max(0,Math.min(2,typeof diff==='number'?diff:1));
+const cm9Vis=(x,y,w,h)=>x+w>cam.x-80&&x<cam.x+VW+80&&y+h>cam.y-80&&y<cam.y+VH+80;
+// los avisos del capítulo nunca llegan tarde (como en el VII y el VIII)
+const CM9_TIT=new Set();
+function cm9Say(t,s,d){CM9_TIT.add(t);
+  for(let i=msgQ.length-1;i>=0;i--)if(CM9_TIT.has(msgQ[i].title))msgQ.splice(i,1);
+  if(msg&&CM9_TIT.has(msg.title)&&msg.title!==t)msg.t=Math.min(msg.t,.6);
+  else if(msg&&msg.title===t)msg=null;
+  say(t,s,Math.min(d||4.5,5))}
+function cm9Aviso(k,t,s,d){if(dest.f[k])return;dest.f[k]=1;cm9Say(t,s,d)}
+function cm9Caja(l){if(!(l.atk>0))return null;const o=p;p=l;let hb=null;try{hb=atkBox()}catch(e){motorFallo(e)}finally{p=o}return hb}
+function cm9Danar(l,sx,src){if(!l||l.inv>0)return false;golpeJ=l;if(boss&&boss.kind==='gallo')boss.ult=src||'';return hurt(sx)}
+function cm9Golpes(L){const r=[];for(const l of L){const hb=cm9Caja(l);if(!hb){l._c9=null;continue}if(!l._c9)l._c9={};r.push([l,hb])}return r}
+function cm9Da(G,k,R){for(const[l,hb]of G){if(l._c9[k]||!ov(hb,R))continue;l._c9[k]=1;return l}return null}
+// moverse de lado sin meterse en la roca
+function cm9Mueve(q,dx){if(!dx)return;const nx=q.x+dx;if(libreEn(nx,q.y,q.w,q.h))q.x=nx}
+
+/* ---- lo que hay en el tejado (en casillas) ----
+   veletas: x la vara, y la fila de la cara de arriba de la plancha, rc lo que se aparta de la vara el centro de la
+   plancha, w su ancho; her: oxidada (sólo la gira el viento)
+   aspas: cx,cy el cubo; R el largo del aspa hasta la tabla; w el ancho de la tabla; sg el sentido */
+const CM9_VEL=[
+  {id:'V1',x:65,y:3314,rc:7.5,w:3},
+  {id:'V2',x:96.5,y:3297,rc:6,w:3,her:1},
+  {id:'V3',x:70.5,y:3297,rc:6,w:3,her:1},
+  {id:'V4',x:76,y:3262,rc:6.5,w:3},
+  {id:'V5',x:96,y:3262,rc:6.5,w:3,her:1}];
+const CM9_ASP=[
+  {id:'A1',cx:121,cy:3304,R:8,w:2.6,sg:1,n:4},
+  {id:'A2',cx:47,cy:3289,R:6,w:2.6,sg:-1,n:4}];
+// las pilas de tejas sueltas: x, f la fila del suelo donde están (la teja vuela a esa altura, un poco por encima)
+const CM9_TEJ=[{x:91,f:3314},{x:103.5,f:3314},{x:85,f:3310},{x:114,f:3314},{x:128,f:3314},
+  {x:106,f:3297},{x:83,f:3294},{x:88,f:3297},{x:79.5,f:3297},{x:65,f:3259},{x:86,f:3262,dif:2},{x:58,f:3262}];
+// las chimeneas: abrigo del viento (x de la izquierda, fila de arriba, ancho, alto) y su humo
+const CM9_CHI=[[84,3310,2,4],[97,3311,2,3],[108,3310,2,4],[82,3294,2,3],[64,3259,2,3],[118,3259,2,3],[144,3259,2,3]];
+// las tres tejas vidriadas de Alero
+const CM9_VID=[{id:'v1',x:98,y:3310.3},{id:'v2',x:134,y:3293.3},{id:'v3',x:96,y:3259.3}];
+const CM9_LANT=[[18,3313],[140,3313],[58,3296],[105.5,3261]];
+// lo que dura cada parte del cierzo
+const CM9_DUR={calma:[3.4,3,2.6],aviso:[1.15,1,.85],racha:[2.8,3,3.2]};
+let S9={t:0,ph:'calma',k:0,dir:1,n:0,van:{},asp:{},vis:{},tej:[],nieve:[],wv:0,cx:null,man:{}};
+alConstruir('m_comander_9#1',function(){try{S9={t:0,ph:'calma',k:0,dir:1,n:0,van:{},asp:{},vis:{},tej:[],nieve:[],wv:0,cx:null,man:{}}}catch(e){motorFallo(e)}});
+const cm9V=V=>S9.van[V.id]||(S9.van[V.id]={a:S9.dir>0?0:Math.PI,v:0,lado:S9.dir,tb:0});
+const cm9A=A=>S9.asp[A.id]||(S9.asp[A.id]={phi:.125,w:0});
+const cm9Vid=()=>CM9_VID.filter(d=>dest.f['cm9_'+d.id]).length;
+const cm9Lucha=()=>{const b=boss;return!!(b&&b.kind==='gallo'&&b.alive&&!b.dormido)};
+const cm9EnArena=q=>q.x/T>111&&q.y/T<3263&&q.y/T>3238;
+// el hueco del molinete: dentro no entra el viento
+const cm9Hueco=q=>{const x=(q.x+q.w/2)/T,y=(q.y+q.h/2)/T;return x>35&&x<63&&y>3263&&y<3297};
+// ¿está al abrigo? una pared o una chimenea a barlovento, a su altura, a menos de 5 casillas
+function cm9Abrigo(q,d){if(cm9Hueco(q))return true;const cx=(q.x+q.w/2)/T;
+  // junto a un farol no sopla: nadie se cae a las púas mientras descansa
+  for(const[lx,ly]of CM9_LANT)if(Math.abs(cx-lx)<3&&Math.abs((q.y+q.h)/T-(ly+1))<1.5)return true;
+  for(const yy of[q.y+4,q.y+q.h/2,q.y+q.h-4]){const ty=Math.floor(yy/T);for(let k=1;k<=5;k++)if(solid(get(Math.floor(cx-d*k),ty)))return true}
+  return false}
+
+/* ---- las tablas que se pisan: [{id,x,y,w,dx,dy,z}] en píxeles ---- */
+function cm9Tablas(quieta){const r=[];
+  for(const V of CM9_VEL){const s=cm9V(V),c=V.x+V.rc*Math.cos(s.a);r.push({id:V.id,x:(c-V.w/2)*T,y:V.y*T,w:V.w*T,z:Math.sin(s.a)})}
+  for(const A of CM9_ASP){const s=cm9A(A);for(let i=0;i<A.n;i++){const u=s.phi*TAU+i*TAU/A.n;r.push({id:A.id+'_'+i,x:(A.cx+A.R*Math.cos(u)-A.w/2)*T,y:(A.cy+A.R*Math.sin(u))*T,w:A.w*T,z:0})}}
+  if(quieta)return r;
+  for(const B of r){const o=S9.vis[B.id];B.dx=o?B.x-o.x:0;B.dy=o?B.y-o.y:0;if(Math.abs(B.dx)>2*T||Math.abs(B.dy)>2*T){B.dx=0;B.dy=0}S9.vis[B.id]={x:B.x,y:B.y}}
+  return r}
+
+/* ---- el cierzo ---- */
+function cm9Fase(df){return CM9_DUR[S9.ph][df]}
+function cm9Viento(dt,df,L){S9.k+=dt;
+  if(S9.k>=cm9Fase(df)){S9.k=0;
+    if(S9.ph==='calma'){S9.ph='aviso';S9.dir=-S9.dir;if(L.some(q=>!cm9Hueco(q)))sfx(160,1,'sawtooth',.018,90)}
+    else if(S9.ph==='aviso'){S9.ph='racha';S9.n++;S9.man={};
+      // las veletas se dan la vuelta con la racha; y el viento arranca una teja de cada pila
+      for(const V of CM9_VEL)cm9V(V).lado=S9.dir;
+      if(!cm9Lucha())cm9Tejas(df,0);
+      if(L.some(q=>!cm9Hueco(q))){sfx(120,1.4,'sawtooth',.03,70);sfx(900,.9,'triangle',.008,500)}}
+    else{S9.ph='calma'}}
+  // en mitad de la racha, otra teja (menos en la brasa tranquila)
+  if(S9.ph==='racha'&&df>=1&&!S9.t2&&S9.k>=1.4){S9.t2=1;if(!cm9Lucha())cm9Tejas(df,1)}if(S9.ph!=='racha')S9.t2=0;
+  // lo que se ve del viento: suave
+  const tg=S9.ph==='racha'?S9.dir:S9.ph==='aviso'?S9.dir*.25:0;S9.wv+=(tg-S9.wv)*Math.min(1,dt*3)}
+function cm9Tejas(df,seg){const px=(p.x+p.w/2)/T,py=(p.y+p.h)/T;let i=0;
+  for(const S of CM9_TEJ){i++;if(df===0&&i%2)continue;if(seg&&i%2===0)continue;if(S.dif&&df<S.dif)continue;
+    if(Math.abs(S.x-px)>26||Math.abs(S.f-py)>13||(S.x>35&&S.x<63&&S.f>3263&&S.f<=3297))continue;
+    S9.tej.push({x:S.x*T,y:(S.f-.45)*T,y0:(S.f-.45)*T,vx:S9.dir*[8.5,9.5,10.5][df]*T,t:0,d:0,r:0,dead:0})}}
+function cm9TejasPaso(dt,L,G){
+  for(const o of S9.tej){if(o.dead)continue;o.t+=dt;const dx=o.vx*dt;o.x+=dx;o.d+=Math.abs(dx);o.r+=dt*14*Math.sign(o.vx);o.y=o.y0+Math.sin(o.t*9)*3;
+    // contra la roca (una chimenea, una pared): se rompe
+    if(solid(get(Math.floor((o.x+Math.sign(o.vx)*8)/T),Math.floor(o.y/T)))){o.dead=1;burst(o.x,o.y,'#a8584a',10,160);if(cm9Vis(o.x-20,o.y-20,40,40))sfx(320,.08,'square',.03,160);continue}
+    if(o.d>14*T){o.dead=1;burst(o.x,o.y+6,'#a8584a',8,120);continue}
+    const R={x:o.x-11,y:o.y-7,w:22,h:14};
+    const l=G&&G.find(([q,hb])=>ov(hb,R));if(l){o.dead=1;burst(o.x,o.y,'#c87060',12,200);sfx(340,.1,'square',.04,150);cm9Aviso('cm9_rteja','Una teja','De un golpe se rompe. Y detrás de una chimenea no llegan.',3.5);continue}
+    for(const q of L)if(ov(q,R)){const enc=!!q._c9b;if(cm9Danar(q,o.x,'una teja')&&enc){q.kb=0;q.kbv=0;q.vy=0}o.dead=1;burst(o.x,o.y,'#a8584a',10,160);break}}
+  S9.tej=S9.tej.filter(o=>!o.dead);if(S9.tej.length>40)S9.tej.splice(0,S9.tej.length-40)}
+
+/* ---- el paso ---- */
+function cm9Paso(dt){const L=cm9Llamas(),df=cm9Df(),pc=(p.x+p.w/2)/T,py=(p.y+p.h/2)/T;S9.t+=dt;
+  cm9Viento(dt,df,L);
+  // los avisos de cada sitio
+  if(pc>12&&pc<40&&py>3300&&py<3315&&S9.ph==='aviso')cm9Aviso('cm9_a0','El cierzo','Va a rachas. Cuando las veletas tiemblan y corre la nieve, viene una. Detrás de una pared o una chimenea no te alcanza.',6.5);
+  if(pc>48&&pc<57&&py>3300&&py<3315)cm9Aviso('cm9_a1','La veleta','La cola de hierro se pisa. Cada racha la da la vuelta, y la cola se queda a sotavento. Ésta, además, se gira de un golpe en la cola.',7);
+  if(pc>75&&pc<84&&py>3300&&py<3315)cm9Aviso('cm9_a2','Tejas sueltas','Con cada racha, el viento arranca una teja de cada pila y la lanza a su altura. Tiemblan antes. Las chimeneas las paran.',6.5);
+  if(pc>110&&pc<120&&py>3305&&py<3315)cm9Aviso('cm9_a3','Las aspas','Giran con el viento: despacio en la calma, deprisa en la racha. Las tablas de las puntas se suben como una noria.',6);
+  if(pc>100&&pc<109&&py>3288&&py<3297)cm9Aviso('cm9_a4','Herrumbre','Estas veletas están oxidadas: no se giran de un golpe. Súbete a la cola y espera a que la racha te lleve. Y agárrate: en la racha empuja.',7);
+  if(pc>40&&pc<62&&py>3280&&py<3297)cm9Aviso('cm9_a5','El molinete','Dentro del hueco no entra el viento. El molinete de cola gira al revés que las aspas.',5);
+  if(pc>58&&pc<66&&py>3250&&py<3262)cm9Aviso('cm9_a6','La cumbrera','Lo más alto del tejado. Al fondo chirría algo de hierro.',4);
+  const G=cm9Golpes(L);
+  // las veletas: siguen al viento, con su peso; las que no están oxidadas se giran de un golpe en la cola
+  const B0=cm9Tablas(1);
+  for(const V of CM9_VEL){const s=cm9V(V),b=B0.find(x=>x.id===V.id),R={x:b.x-4,y:b.y-.9*T,w:b.w+8,h:1.3*T},l=cm9Da(G,'v'+V.id,R);
+    if(l){const mov=Math.abs(cm9Dif(s))>.02;
+      if(V.her){sfx(150,.1,'square',.04,110);burst(b.x+b.w/2,b.y,'#a86a3a',6,90);cm9Aviso('cm9_her','Oxidada','Ésta no se mueve a golpes: sólo la gira el cierzo.',3.5)}
+      else if(!mov){s.lado=-(Math.cos(s.a)>0?1:-1);S9.man[V.id]=1;sfx(260,.3,'triangle',.04,520);sfx(90,.4,'square',.03,60);burst(b.x+b.w/2,b.y,'#c8c0b0',8,140);
+        cm9Aviso('cm9_gir','Un golpe en la cola','La veleta se da la vuelta. La próxima racha la deja otra vez a sotavento.',4)}}
+    const tg=s.lado>0?0:Math.PI,d=cm9Dif(s),w0=[2.4,2.6,2.8][df];
+    if(d>.002){s.v+=(Math.min(w0,d*3+.4)-s.v)*Math.min(1,dt*5);const st=Math.min(d,s.v*dt);s.a=(s.a+st)%TAU;if(st>=d){s.a=tg;s.v=0}
+      if(!s.tb&&cm9Vis(V.x*T-6*T,V.y*T-3*T,12*T,5*T)){s.tb=1;sfx(220,.5,'sawtooth',.02,140)}}else{s.v=0;s.tb=0}}
+  // las aspas: con el viento
+  for(const A of CM9_ASP){const s=cm9A(A),w=S9.ph==='racha'?[.095,.105,.115][df]:S9.ph==='aviso'?.06:[.035,.04,.045][df];s.w+=(w*S9.dir*A.sg-s.w)*Math.min(1,dt*1.2);s.phi+=s.w*dt}
+  // el empuje de la racha (fuera de la pelea: ahí manda el gallo)
+  if(S9.ph==='racha'&&!cm9Lucha()){const g=[2.4,2.7,3][df],a=[3.8,4.2,4.6][df];
+    for(const q of L){if(q.dead||(q.dash||0)>0||(q.dive||0)>0||!cm9Aqui(q))continue;if(cm9Abrigo(q,S9.dir))continue;cm9Mueve(q,S9.dir*(q.onG?g:a)*T*dt)}}
+  // la nieve que corre: el viento se ve
+  if(L.some(q=>!cm9Hueco(q))){const n=S9.ph==='racha'?.9:S9.ph==='aviso'?.5:0;
+    if(n&&Math.random()<n&&typeof parts!=='undefined')parts.push({x:cam.x+(S9.dir>0?0:VW)+rnd(-40,40),y:cam.y+rnd(0,VH),vx:S9.dir*rnd(600,900),vy:rnd(-20,30),life:1.4,max:1.4,col:'rgba(230,240,255,.75)',s:2,g:0,add:1,streak:1})}
+  // las tablas: llevan a quien está encima
+  const B=cm9Tablas();
+  for(const l of L){const cx=l.x+l.w/2,fy=l.y+l.h,pf=l._c9pf==null||Math.abs(l._c9pf-fy)>2*T?fy:l._c9pf;l._c9pf=fy;
+    if(l.dead)continue;let el=null,ey=0;
+    for(const b of B){const mg=l.w/2+2;if(cx<b.x-mg||cx>b.x+b.w+mg)continue;const ya=l._c9b===b.id;
+      if(ya){if(l.vy<-40||Math.abs(fy-b.y)>18)continue}else{if(l.vy<0||pf>b.y-b.dy+Math.max(4,Math.abs(b.dy))+8||fy<b.y-2)continue}
+      if(!el||b.y<ey){el=b;ey=b.y}}
+    if(el){let nx=l.x+(l._c9b===el.id?el.dx:0);if(!libreEn(nx,ey-l.h,l.w,l.h))nx=l.x;
+      if(!libreEn(nx,ey-l.h,l.w,l.h)){l._c9b=null;continue}
+      l.x=nx;l.y=ey-l.h;l.vy=Math.max(0,l.vy);if(l.vy>0)l.vy=0;l.onG=true;l._c9b=el.id;l._c9pf=ey;if(l.coy!=null)l.coy=Math.max(l.coy||0,.08)}
+    else if(l._c9b)l._c9b=null}
+  cm9TejasPaso(dt,L,G);
+  // las tejas vidriadas
+  for(const D of CM9_VID){if(dest.f['cm9_'+D.id])continue;const R={x:(D.x-.6)*T,y:(D.y-.9)*T,w:1.2*T,h:1.2*T};
+    if(L.some(l=>ov(l,R))){dest.f['cm9_'+D.id]=1;snd('item');burst(D.x*T,D.y*T,'#70d8b8',18,200);const n=cm9Vid();
+      cm9Say('Una teja vidriada',n>=3?'Las tres tejas vidriadas. Alero está en el alero, junto al primer farol.':`Verde y brillante, con un gallo pintado. Llevas ${n} de tres.`,4.5)}}
+  for(const f of S9.nieve){f.t+=dt;f.x+=(f.vx+S9.wv*240)*dt;f.y+=f.vy*dt}S9.nieve=S9.nieve.filter(f=>f.t<f.max);
+  if(S9.nieve.length<70&&Math.random()<dt*30)S9.nieve.push({x:cam.x+rnd(-200,VW+200),y:cam.y-10,vx:rnd(-15,15),vy:rnd(30,60),t:0,max:rnd(6,10),r:rnd(1,2.2)})}
+function cm9Dif(s){const tg=s.lado>0?0:Math.PI,d=((tg-s.a)%TAU+TAU)%TAU;return d>TAU-.002?0:d}
+// las púas de la entrada de la sala salen cuando el gallo despierta (al entrar no hay, para no pincharse en la puerta)
+alPaso('m_comander_9#pua',function(){try{if(!cm9Es())return;const on=!!(boss&&boss.kind==='gallo'&&boss.hp>0),t=get(113,3261);
+  if(on&&t===0&&!cm9Llamas().some(q=>q.x+q.w>113*T&&q.x<115*T)){rect(113,3261,2,1,2);burst(114*T,3261*T+T,'#a8a0b0',14,180);sfx(260,.2,'square',.03,520)}
+  else if(!on&&t===2)rect(113,3261,2,1,0)}catch(e){motorFallo(e)}});
+alPaso('m_comander_9#2',function(dt){try{if(state==='play'&&!paused&&!(typeof redInv==='function'&&redInv())&&cm9Es()&&cm9Llamas().some(cm9Aqui))cm9Paso(dt)}catch(e){if(!window._cm9e){window._cm9e=1;console.error(e)}}});
+{const f0=safeGround;safeGround=function(){const r=f0.apply(this,arguments);if(!r)return r;if(p._c9b)return false;return r}}
+
+/* ---- el dibujo del tejado ---- */
+function cm9Pizarra(x0,x1,y){ctx.fillStyle='#262a36';ctx.fillRect(x0*T,y*T,(x1-x0)*T,5);ctx.fillStyle='rgba(150,160,190,.18)';
+  for(let x=x0;x<x1;x+=.5)ctx.fillRect(x*T+((Math.floor(x*2)%2)?4:0),y*T+1,10,2)}
+function cm9DibVel(V,b){const s=cm9V(V),x=V.x*T,y=V.y*T,z=Math.sin(s.a),cs=Math.cos(s.a),her=!!V.her;ctx.save();
+  // la vara: de abajo (del caballete) hasta la cabeza
+  ctx.fillStyle='#0c0d12';ctx.fillRect(x-5,y-1.75*T,10,5*T);ctx.fillStyle=her?'#7a4a2a':'#5a5e6c';ctx.fillRect(x-3,y-1.7*T,6,5*T);ctx.fillStyle='rgba(230,236,250,.45)';ctx.fillRect(x-3,y-1.7*T,2,5*T);
+  // la cruz de los vientos, quieta
+  ctx.strokeStyle='#4a4c56';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x-1.1*T,y-.9*T);ctx.lineTo(x+1.1*T,y-.9*T);ctx.stroke();
+  ctx.fillStyle='#8a8c96';ctx.font='bold 9px serif';ctx.textAlign='center';ctx.fillText('O',x-1.25*T,y-.75*T);ctx.fillText('E',x+1.25*T,y-.75*T);
+  // la flecha: la cola (la plancha que se pisa) a un lado y la punta al otro, que se acortan al girar
+  const sh=.75+.25*z,col=her?'#8a5030':'#4a4e5c',col2=her?'#c07a40':'#9aa0b0';
+  const bx=b.x+b.w/2,dirT=Math.sign(bx-x)||1;
+  ctx.strokeStyle=col;ctx.lineWidth=4*sh;ctx.beginPath();ctx.moveTo(x,y-.25*T);ctx.lineTo(bx,y-.25*T);ctx.lineTo(x-dirT*V.rc*.55*T*Math.abs(cs),y-.25*T);ctx.stroke();
+  // la punta
+  const hx=x-(bx-x)*.55;ctx.fillStyle=col2;ctx.beginPath();ctx.moveTo(hx-dirT*.7*T*Math.max(.2,Math.abs(cs)),y-.25*T);ctx.lineTo(hx,y-.25*T-6*sh);ctx.lineTo(hx,y-.25*T+6*sh);ctx.closePath();ctx.fill();
+  // la cola: la plancha ancha, con su borde de remaches
+  ctx.globalAlpha=z<-.1?.75:1;const g=ctx.createLinearGradient(0,y-.2*T,0,y+.4*T);g.addColorStop(0,her?'#b8743e':'#9aa0b4');g.addColorStop(1,her?'#6a3a1e':'#4a4e5e');
+  ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(b.x,y);ctx.lineTo(b.x+b.w,y);ctx.lineTo(b.x+b.w-dirT*4,y+.4*T);ctx.lineTo(b.x+dirT*4,y+.4*T);ctx.closePath();ctx.fill();
+  ctx.strokeStyle='#0c0d12';ctx.lineWidth=2;ctx.stroke();ctx.fillStyle=her?'#f0a860':'#e4e8f4';ctx.fillRect(b.x,y,b.w,3);
+  ctx.fillStyle='rgba(20,20,26,.7)';for(let i=0;i<5;i++)ctx.fillRect(b.x+4+i*(b.w-8)/4-1,y+4,2,2);
+  if(her){ctx.fillStyle='rgba(200,110,50,.55)';for(let i=0;i<7;i++){const u=(i*.37+V.x*.1)%1;ctx.fillRect(b.x+u*b.w,y+3+(i%3)*3,3,2)}}
+  ctx.globalAlpha=1;
+  // el gallito de chapa de arriba
+  ctx.fillStyle='#2a2c34';ctx.beginPath();ctx.ellipse(x,y-1.85*T,.3*T*Math.max(.3,Math.abs(cs)),.22*T,0,0,TAU);ctx.fill();
+  // tiembla en el aviso
+  if(S9.ph==='aviso'){ctx.strokeStyle='rgba(220,230,255,.35)';ctx.lineWidth=1;for(let i=0;i<3;i++){ctx.beginPath();ctx.moveTo(bx-b.w/2-6+Math.sin(time*40+i)*2,y-6-i*4);ctx.lineTo(bx-b.w/2-14,y-6-i*4);ctx.stroke()}}
+  ctx.restore()}
+function cm9DibAsp(A,tab){const s=cm9A(A),x=A.cx*T,y=A.cy*T;ctx.save();
+  // las cuatro aspas: bastidores de listones, con su lona recogida
+  for(let i=0;i<A.n;i++){const u=s.phi*TAU+i*TAU/A.n;ctx.save();ctx.translate(x,y);ctx.rotate(u);
+    ctx.fillStyle='#3a2c20';ctx.fillRect(0,-5,(A.R+.3)*T,10);
+    ctx.strokeStyle='#5a4632';ctx.lineWidth=2;ctx.strokeRect(1.2*T,-.55*T,(A.R-1.6)*T,1.1*T);
+    for(let k=1.2;k<A.R-.3;k+=.7){ctx.beginPath();ctx.moveTo(k*T,-.55*T);ctx.lineTo(k*T,.55*T);ctx.stroke()}
+    ctx.fillStyle='rgba(200,190,160,.35)';ctx.fillRect(1.3*T,.3*T,(A.R-1.8)*T,.2*T);ctx.restore()}
+  // el cubo
+  ctx.fillStyle='#2a2018';ctx.beginPath();ctx.arc(x,y,.75*T,0,TAU);ctx.fill();ctx.fillStyle='#5a4a38';ctx.beginPath();ctx.arc(x,y,.4*T,0,TAU);ctx.fill();
+  // las tablas de las puntas, colgadas de su cadena
+  for(const b of tab){const u=Math.atan2(b.y/T-A.cy,(b.x+b.w/2)/T-A.cx);const ex=x+Math.cos(u)*A.R*T,ey=y+Math.sin(u)*A.R*T;
+    ctx.strokeStyle='#6a6a72';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(ex,ey-.2*T);ctx.lineTo(b.x+4,b.y);ctx.moveTo(ex,ey-.2*T);ctx.lineTo(b.x+b.w-4,b.y);ctx.stroke();
+    ctx.fillStyle='#7a5a34';ctx.fillRect(b.x,b.y,b.w,.36*T);ctx.fillStyle='#9a7a4a';ctx.fillRect(b.x,b.y,b.w,3);ctx.fillStyle='#4a3420';ctx.fillRect(b.x,b.y+.36*T-3,b.w,3)}
+  ctx.restore()}
+function cm9DibMolino(){const A=CM9_ASP[0];ctx.save();
+  // el cuerpo del Molino, detrás de las aspas: piedra encalada y la caperuza de madera
+  const x=A.cx*T,y=A.cy*T;ctx.fillStyle='rgba(40,44,58,.85)';ctx.beginPath();ctx.moveTo(x-4*T,3314*T);ctx.lineTo(x-2.6*T,y-2*T);ctx.lineTo(x+2.6*T,y-2*T);ctx.lineTo(x+4*T,3314*T);ctx.closePath();ctx.fill();
+  ctx.fillStyle='rgba(60,48,40,.9)';ctx.beginPath();ctx.moveTo(x-3*T,y-2*T);ctx.quadraticCurveTo(x,y-5.2*T,x+3*T,y-2*T);ctx.closePath();ctx.fill();
+  ctx.fillStyle='rgba(255,220,150,.35)';ctx.fillRect(x-.4*T,y+3*T,.8*T,1.1*T);ctx.fillRect(x+1.4*T,y+6*T,.6*T,.8*T);ctx.restore()}
+function cm9DibChi(c){const[x,y,w,h]=c,X=x*T,Y=y*T;ctx.save();
+  // el humo: se tumba con el viento
+  for(let i=0;i<6;i++){const u=((time*.5+i/6)%1),wx=S9.wv*u*u*5*T,a=.28*(1-u);ctx.fillStyle=`rgba(170,174,190,${a})`;ctx.beginPath();ctx.arc(X+w*T/2+wx+Math.sin(time*2+i)*3,Y-u*2.4*T*(1-Math.abs(S9.wv)*.6),5+u*12,0,TAU);ctx.fill()}
+  ctx.fillStyle='#4a3a34';ctx.fillRect(X-3,Y-5,w*T+6,6);ctx.restore()}
+function cm9DibPila(S){const x=S.x*T,y=S.f*T;ctx.save();const tb=S9.ph==='aviso'?Math.sin(time*50+S.x)*1.6:0;
+  for(let i=0;i<3;i++){ctx.fillStyle=i===2?'#b0604c':'#8a4a3a';ctx.beginPath();ctx.ellipse(x+(i===2?tb:0),y-3-i*4,11,3.5,0,Math.PI,TAU);ctx.fill();ctx.fillRect(x-11+(i===2?tb:0),y-3-i*4,22,2)}ctx.restore()}
+function cm9DibTejas(){ctx.save();for(const o of S9.tej){ctx.save();ctx.translate(o.x,o.y);ctx.rotate(o.r);ctx.fillStyle='#b0604c';ctx.beginPath();ctx.ellipse(0,0,11,4,0,0,TAU);ctx.fill();ctx.strokeStyle='#5a2a20';ctx.lineWidth=1;ctx.stroke();ctx.restore()}ctx.restore()}
+function cm9DibVid(D){const x=D.x*T,y=D.y*T+Math.sin(time*3+D.x)*1.5;ctx.save();ctx.translate(x,y);
+  ctx.fillStyle='#2a8a6a';ctx.beginPath();ctx.ellipse(0,0,9,4.5,0,Math.PI,TAU);ctx.fill();ctx.fillRect(-9,0,18,3);ctx.fillStyle='#70e0b8';ctx.fillRect(-7,-3,5,1.5);
+  ctx.fillStyle='#e8d070';ctx.fillRect(-1,-3,3,2);ctx.globalCompositeOperation='lighter';glow(0,-1,26,'#80f0c8',.22+.1*Math.sin(time*4));ctx.restore()}
+function cm9DibTejado(){
+  cm9DibMolino();
+  // el filo de las pizarras de cada tejado
+  for(const[x0,x1,y]of[[12,56,3314],[74,152,3314],[56,110,3297],[36,56,3297],[40,112,3262],[112,152,3262]])cm9Pizarra(x0,x1,y);
+  for(const c of CM9_CHI)if(cm9Vis(c[0]*T-T,c[1]*T-3*T,(c[2]+2)*T,4*T))cm9DibChi(c);
+  const B=cm9Tablas(1);
+  for(const A of CM9_ASP)if(cm9Vis((A.cx-A.R-2)*T,(A.cy-A.R-2)*T,(2*A.R+4)*T,(2*A.R+4)*T))cm9DibAsp(A,B.filter(b=>b.id.startsWith(A.id+'_')));
+  for(const V of CM9_VEL)if(cm9Vis((V.x-V.rc-2)*T,(V.y-3)*T,(2*V.rc+4)*T,6*T))cm9DibVel(V,B.find(b=>b.id===V.id));
+  for(const S of CM9_TEJ)if(cm9Vis(S.x*T-T,S.f*T-T,2*T,T))cm9DibPila(S);
+  for(const D of CM9_VID)if(!dest.f['cm9_'+D.id]&&cm9Vis(D.x*T-T,D.y*T-T,2*T,2*T))cm9DibVid(D)}
+function cm9DibAire(){ctx.save();
+  // la nieve fina, que el cierzo tumba
+  ctx.fillStyle='rgba(235,240,255,.7)';for(const f of S9.nieve){ctx.beginPath();ctx.arc(f.x,f.y,f.r,0,TAU);ctx.fill()}
+  cm9DibTejas();ctx.restore()}
+enCapa('escenario','comander9 tejado',()=>{if(cm9Es()&&cm9Aqui(p))try{cm9DibTejado()}catch(e){if(!window._cm9d){window._cm9d=1;console.error(e)}}},0);
+enCapa('efectos','comander9 aire',()=>{if(cm9Es()&&cm9Aqui(p))try{cm9DibAire();galDibEfectos()}catch(e){if(!window._cm9n){window._cm9n=1;console.error(e)}}},0);
+
+capitulo({
+  id:'cm9',nivel:1,H0:3320,
+  tallar(){
+    // El Alero: la llegada, el farol y Alero; el hueco de la primera veleta, con púas contra las palomas
+    rect(12,3302,44,12,0);rect(56,3302,18,15,0);rect(56,3317,18,1,2);
+    // Los Humeros y el pie de las aspas
+    rect(74,3298,46,16,0);rect(120,3298,32,16,0);rect(84,3310,2,4,1);rect(97,3311,2,3,1);rect(108,3310,2,4,1);
+    // Las Aspas: el hueco grande y la repisa de la teja vidriada
+    rect(110,3268,42,30,0);rect(132,3294,4,1,1);
+    // La Cumbrera Baja: dos huecos (se cae a las chimeneas) con sus veletas oxidadas; y su chimenea
+    rect(56,3284,54,13,0);rect(89,3297,15,1,0);rect(63,3297,15,5,0);rect(82,3294,2,3,1);
+    // El hueco del molinete, con sus repisas, y la boca a la cumbrera
+    rect(36,3263,27,34,0);rect(52,3282,5,1,1);rect(44,3279,6,1,1);rect(53,3274,6,1,1);rect(43,3269,6,1,1);rect(50,3265,4,1,1);rect(46,3262,8,1,0);
+    // La Cumbrera: dos huecos con púas y sus veletas; la chimenea
+    rect(40,3246,72,16,0);rect(68,3262,16,4,0);rect(68,3266,16,1,2);rect(88,3262,16,4,0);rect(88,3266,16,1,2);rect(64,3259,2,3,1);
+    // la cumbrera del Gallo: sus dos chimeneas y las púas de las puntas
+    rect(112,3240,40,22,0);rect(118,3259,2,3,1);rect(144,3259,2,3,1);rect(149,3261,2,1,2)},
+  zonas:[['El Alero',10,3299,48,20,'cm9ale'],['Los Humeros',58,3297,52,22,'cm9chi'],['Las Aspas',110,3266,43,53,'cm9asp'],
+    ['La Cumbrera Baja',56,3283,54,15,'cm9cba'],['El Molinete',34,3262,22,36,'cm9mol'],['La Cumbrera',38,3244,74,22,'cm9cum'],['La Veleta Mayor',112,3238,41,26,'cm9gal']],
+  temas:{
+    cm9ale:{pal:{skyT:'#141a26',skyB:'#05070c',far:'#283044',mid:'#1e2434',near:'#10131c',fog:'#505869',ray:'#b7becb',dark:'#030406',moss:'#a0aac0',rim:'#4a5268',acc:'#d8e4ff'},
+      musica:{root:47,sc:'dor',bpm:96,ch:[[0,2,4],[3,5,7],[5,7,9],[4,6,8]],mel:'flute',den:.12,bass:'walk',pad:.1},base:'cupula',fam:'piedra'},
+    cm9chi:{pal:{skyT:'#161a24',skyB:'#05060a',far:'#2c3040',mid:'#212532',near:'#11141c',fog:'#535966',ray:'#babfc9',dark:'#030406',moss:'#a4acbe',rim:'#4e5466',acc:'#dce6fa'},
+      musica:{root:45,sc:'aeo',bpm:112,ch:[[0,2,4],[5,7,9],[3,5,7],[4,6,8]],mel:'pluck',den:.16,bass:'pulse',pad:.08},base:'cupula',fam:'piedra'},
+    cm9asp:{pal:{skyT:'#181c28',skyB:'#06070c',far:'#30364a',mid:'#252a3a',near:'#13161f',fog:'#575f6e',ray:'#bec3cb',dark:'#030406',moss:'#a8b2c6',rim:'#525a70',acc:'#e0eaff'},
+      musica:{root:50,sc:'mix',bpm:120,ch:[[0,2,4],[6,8,10],[5,7,9],[4,6,8]],mel:'bell',den:.15,bass:'walk',pad:.08},base:'cupula',fam:'piedra'},
+    cm9cba:{pal:{skyT:'#151924',skyB:'#05060a',far:'#2a2f40',mid:'#1f2331',near:'#10131b',fog:'#4f5565',ray:'#b6bcc8',dark:'#030406',moss:'#9ea8bc',rim:'#4a5064',acc:'#d4e0f8'},
+      musica:{root:44,sc:'phr',bpm:124,ch:[[0,2,4],[1,3,5],[0,2,4],[6,8,10]],mel:'box',den:.2,bass:'ost',pad:.06},base:'cupula',fam:'piedra'},
+    cm9mol:{pal:{skyT:'#14161e',skyB:'#050508',far:'#262a36',mid:'#1c1f2a',near:'#0f1118',fog:'#484d59',ray:'#b1b6be',dark:'#030304',moss:'#9298a8',rim:'#444a5a',acc:'#ccd6ea'},
+      musica:{root:49,sc:'lyd',bpm:104,ch:[[0,2,4],[1,3,5],[4,6,8],[0,2,4]],mel:'pluck',den:.13,bass:'walk',pad:.1},base:'pozo',fam:'piedra'},
+    cm9cum:{pal:{skyT:'#171b28',skyB:'#05060b',far:'#2e3448',mid:'#232838',near:'#12151e',fog:'#555d6e',ray:'#bfc4cd',dark:'#030406',moss:'#aab4c8',rim:'#525a70',acc:'#e4ecff'},
+      musica:{root:52,sc:'dor',bpm:132,ch:[[0,2,4],[5,7,9],[6,8,10],[4,6,8]],mel:'flute',den:.18,bass:'pulse',pad:.07},base:'cupula',fam:'piedra'},
+    cm9gal:{pal:{skyT:'#1a1a22',skyB:'#060508',far:'#34303a',mid:'#28242e',near:'#141218',fog:'#5b545f',ray:'#c4bcb4',dark:'#040304',moss:'#b0a4a8',rim:'#5a4e54',acc:'#ffd8b0'},
+      musica:{root:43,sc:'hm',bpm:150,ch:[[0,2,4],[5,7,9],[3,5,7],[4,6,8]],mel:'saw',den:.22,bass:'ost',pad:.07,choir:.16},base:'cupula',fam:'piedra'}},
+  // ni escondites en los huecos, en el pilar, en las chimeneas, en las repisas del molinete ni donde se espera a las aspas
+  puertas:[[55,3310],[74,3310],[88,3296],[104,3296],[62,3296],[78,3296],[67,3260],[84,3260],[87,3260],[104,3260],[109,3290],[35,3280],[63,3280],[132,3293],[120,3312],[47,3295]].map(([x,y])=>({r:[x,y,0,0],abierta:()=>true})),
+  lant:CM9_LANT,
+  tabs:[[30,3313,'Tallado en un cabrio: «Teja que pongo, teja que se lleva el cierzo. Pero yo pongo más». Firmado: A.'],
+    [76,3313,'Una tablilla clavada a la chimenea: «Cuando suena el silbido, abrigo. Cuando calla, a correr».'],
+    [112,3313,'Rascado en la piedra del Molino: «Los molineros suben por las aspas. Los listos, en la calma».'],
+    [105,3296,'En un trozo de pizarra: «Las veletas viejas no se dejan mandar. Espera a que el viento se canse de soplar de un lado».'],
+    [110,3261,'Grabado en la última chimenea: «Arriba gira el Gallo. Dice de dónde viene el viento, y el viento le hace caso»']],
+  carteles:[['Los Humeros →',72,3313],['Las Aspas ↑',116,3313],['← La Cumbrera Baja',108,3296],['La Veleta Mayor →',103.5,3261]],
+  enem:[['c',93,3313],['f',126,3288],['c',107,3296],['c',39,3296],['c',62,3261]],
+  vecino:{id:'alero',name:'Alero, el tejador',tx:28,ty:3313,voz:{g:'m',e:'mayor'},
+    spec:{e:'cera',cera:'#dcd8e4',ropa:'#5a6272',ropa2:'#2a2e38',acc:'',ojo:'#1e2230',esc:1},
+    bark:['(Clava una teja con tres golpes de martillo, y la mira.) Ésta aguanta. Hasta la próxima.','El cierzo no tiene mala idea. Sólo tiene prisa.','Una teja bien puesta dura un invierno. Una mal puesta, una racha.'],
+    lineas(){
+      if(dest.f.cm9_fin)return['El Gallo dice que el cierzo entra por la Boca, arriba del todo. Por ahí se ve el cielo de fuera, el de verdad.',
+        'Yo no he subido nunca. Un tejador mira para abajo, a las tejas. Tú mira para arriba.','Para volver al Molino, la puerta de las aspas, ahí al lado.'];
+      if(beaten.gallo){dest.f.cm9_fin=1;return['(Se le cae el martillo.) ¿Que has bajado al Gallo de la vara? ¿Al Gallo?',
+        '… Cuarenta años poniéndole tejas alrededor para que no se aburra, y lo bajas tú en una tarde.',
+        '¿Tus padres? Sí. Ella iba agarrada a todo: a las vigas, a las chimeneas, a él. Él soltaba las manos en las rachas, para sentir el viento.',
+        'Les dije que el Gallo sabe por dónde entra el cierzo. Él dijo que entonces el Gallo sabía por dónde se salía. Y subieron.']}
+      if(dest.f.cm9_alero)return['El cierzo va a rachas. Cuando las veletas tiemblan, viene una. Detrás de una chimenea no te alcanza, ni junto a un farol.',
+        'Las veletas miran de dónde viene el viento: la cola se queda siempre a sotavento. Cada racha les da media vuelta.',
+        'Las viejas están oxidadas: no se giran a golpes. Súbete a la cola y espera a la racha, agarrado.',
+        'Las aspas giran con el viento. En la calma van despacio: ése es el momento de subirse.',
+        'Mis tres tejas vidriadas: una encima de una chimenea, aquí cerca; otra en una repisa junto a las aspas; y la otra arriba, encima de la vara de una veleta.'];
+      dest.f.cm9_alero=1;return['(Una vela vieja con la cera agrietada por el frío, un martillo al cinto y la boca llena de clavos.) Mmf. Mmmf. (Escupe los clavos.) Perdona. ¿Quién sube a estas horas?',
+        '… Una llama chica. Aquí fuera. Con este cierzo. Soy Alero, el tejador. Pongo las tejas que el viento se lleva.',
+        'Esto es el tejado del Molino. La cueva es tan grande que tiene viento propio: entra por arriba, por la Boca, y baja por aquí.',
+        'Va a rachas: calma, un silbido, y la racha. Cada una sopla al revés que la anterior. Si no estás al abrigo, te lleva.',
+        'Arriba, en la cumbrera, gira el Gallo de la Veleta. Es de hierro, es viejo y se cree que manda en el viento. A lo mejor manda.',
+        'Te pido una cosa: el cierzo me ha llevado tres tejas vidriadas, de las buenas, las verdes. Si las ves, tráemelas.']}},
+  mision:MB('cm9_te','alero',{t:'Las tejas vidriadas',cond:()=>cm9Es()&&!!dest.f.cm9_alero,
+    res:'El cierzo se llevó tres tejas vidriadas de Alero, el tejador. Verdes, con un gallo pintado.',
+    of:['Una está encima de una chimenea de Los Humeros. Otra, en una repisa junto a las aspas.','La tercera, en la cumbrera, encima de la vara de una veleta oxidada.'],
+    pasos:[{txt:'Recoge las tres tejas vidriadas',ok:()=>cm9Vid()>=3},
+      {txt:'Vuelve con Alero, al alero',ok:()=>zone==='El Alero'}],
+    cie:['(Las mira al trasluz, una por una.) La del gallo con la cresta torcida. La del gallo dormido. Y la del gallo que canta.',
+      '(Se rasca la cabeza con el martillo.) Las pinté yo, de joven. Pensaba que al Gallo de arriba le gustaría tener compañía.','No le gustó. Pero las tejas eran bonitas.'],
+    q:'Alero tiene sus tejas vidriadas. ¿Qué le dices?',
+    fin:[['Que las ponga en la cumbrera, junto al Gallo','cumbre',{ceniza:2},160],
+      ['Que las guarde, que el cierzo no se las lleve otra vez','guarda',{cera:2},160],
+      ['Que pinte una cuarta, con una llama','llama',{faro:2},160,1]]}),
+  etapa:{n:'Comandersiño · Capítulo IX',t:'Por Donde Entra el Cierzo',ep:'«El cierzo no empuja: te lleva o te tumba.»',au:'Alero',
+    r:'Por la puerta de las aspas se sale al tejado del Molino, donde sopla el cierzo a rachas. Las veletas grandes son puentes que da la vuelta el viento, las aspas se suben como una noria y las tejas sueltas vuelan. Arriba, en la cumbrera, gira el Gallo de la Veleta.'},
+  abierto:()=>cm9Es()&&!!dest.f.cm8_fin,
+  hecho:()=>!!dest.f.cm9_fin,
+  objetivo:()=>cm9Obj(),
+  entra:1});
+function cm9Obj(){
+  if(!dest.f.cm8_fin)return null;
+  if(!dest.f.cm9_baja)return['En la Caperuza, sal por la puerta de las aspas, al tejado',116,3153];
+  if(!dest.f.cm9_alero)return['Habla con el tejador',28,3313];
+  if(!beaten.gallo)return['Sube por el tejado hasta la cumbrera',132,3261];
+  if(!dest.f.cm9_fin)return['Vuelve con Alero, al alero',28,3313];
+  return null}
+{const H=HILOS.comander;if(H){const o0=H.objetivo;H.id='comander9';H.etapas=[...(H.etapas||[]),'cap_cm9'];H.vecinos=[...(H.vecinos||[]),'alero'];
+  H.hecho=()=>!!dest.f.cm9_fin;H.objetivo=function(){const r=o0?o0.apply(this,arguments):null;return r||cm9Obj()}}}
+if(typeof VECP!=='undefined')VECP.alero={cuerpo:'abrigo',camisa:'#6a7282',tocado:'gorro',tc:'#3a4252',tc2:'#6a7488',pelo:'#c8c8d0',marca:['arrugas'],cejas:'seria',boca:'apretada',
+  acc:'',extra:'bufanda',edad:'mayor',gesto:'apoyarse',react:'cabezada',habla:'firme'};
+bajada({id:'cm9',x:116,fila:3154,a:[16,3314],abierta:()=>cm9Es()&&!!dest.f.cm8_fin,texto:'salir por la puerta de las aspas, al tejado',dib:BAJ_DIB.escala,son:'door',
+  llegar(){dest.f.cm9_baja=1}});
+bajada({id:'cm9s',x:13,fila:3314,a:[116,3154],abierta:()=>cm9Es()&&!!dest.f.cm9_baja,texto:'volver al Molino por la puerta de las aspas',dib:BAJ_DIB.escala});
+bajada({id:'cm9v',x:147,fila:3262,a:[20,3314],abierta:()=>cm9Es()&&!!beaten.gallo,texto:'bajar por la escala del tejador',dib:BAJ_DIB.escala,son:'door',
+  aviso:['El Alero','Alero querrá saberlo']});
+// el premio: el Espolón de Hierro, sus golpes pegan un poco más
+{const c=CHARS.find(x=>x.id==='comander'),d=c&&Object.getOwnPropertyDescriptor(c,'dmg');
+  if(d&&d.get&&d.configurable)Object.defineProperty(c,'dmg',{get(){const v=d.get.call(c);return v*(dest&&dest.f&&dest.f.cm9_esp?1.12:1)},set(v){d.set.call(c,v)},configurable:true})}
+
+/* ---------- el Gallo de la Veleta: jefe del capítulo IX de Comandersiño ----------
+   Un gallo de hierro, viejo y con herrumbre, en lo alto de una vara, en la cumbrera. Mira siempre de dónde viene el
+   viento, y no se mueve de ahí: no se gira hacia ti. Mecánicas propias:
+   · el hierro: los golpes casi no le hacen nada, salvo con el viento a la espalda, es decir, delante de su pico
+     (el viento viene de donde mira y va hacia su cola). Mareado, le dan de cualquier lado.
+   · el soplo: se hincha y sopla por el pico: echa hacia atrás a quien tenga delante (contra las púas de la punta) y
+     lanza tejas, a ras y a media altura. Detrás de una chimenea no llega.
+   · el giro: chirría la vara y gira sobre ella, con la flecha de la cola barriendo a su altura. Al parar mira al otro
+     lado (el viento cambia), y se marea: baja por la vara hasta la cruz de los vientos, y ahí sí.
+   · el remolino: aletea y suelta un remolino que corre a sotavento (hacia su cola), con tejas dando vueltas. El
+     remolino te levanta y te tira; las tejas hacen daño, y de un golpe se rompen.
+   · las letras (segunda mitad): suelta la O y la E de la cruz, que salen a ras de tejado y vuelven por alto.
+   · el picotazo: si estás delante y cerca, echa la cabeza atrás, apunta y clava el pico en las tejas donde estés
+     (se ve su sombra). El pico se le queda clavado un momento, y entonces le entra el golpe de cualquier lado.
+   Animaciones propias: hincharse y soplar, girar (se ve de canto), el mareo con estrellas, bajar y subir por la vara,
+   el aleteo, la cresta que se eriza, el cuello estirado con el pico clavado. */
+const GAL={x0:115,x1:149,floor:3262,vx:132,top:3240};
+function galCaja(b){const w=2.6*T,h=2.4*T;b.w=w;b.h=h;b.x=b.cx-w/2;b.y=b.cy-h/2}
+const galAlto=()=>GAL.floor*T-3.95*T,galBajo=()=>GAL.floor*T-1.25*T;
+// ¿quién está delante del pico, al descubierto?
+function galDelante(b,q){const s=Math.sign(q.x+q.w/2-b.cx);return s===b.face}
+function galTapado(q,x0){const y=Math.floor((q.y+q.h/2)/T),a=Math.floor(Math.min(x0,q.x+q.w/2)/T),z=Math.floor(Math.max(x0,q.x+q.w/2)/T);for(let x=a+1;x<z;x++)if(solid(get(x,y)))return true;return false}
+capJefe('gallo',{
+  nombre:'el Gallo de la Veleta',alcance:40*T,voz:{g:'m',e:'mayor'},
+  arena:{gx:112,gy:3256,gh:6,x0:112,x1:152,y0:3240,y1:3262,name:'El Gallo de la Veleta'},
+  intro:['(La cumbrera: dos chimeneas, el cierzo silbando y, en lo alto de una vara, un gallo de hierro lleno de herrumbre.)',
+    '(Chirría. Gira despacio, sin mirarte, hasta quedarse de cara al viento.)',
+    '¡Kikirí-ii! (Le sale oxidado.) Yo digo de dónde viene el viento. Y el viento me hace caso. Siempre.',
+    '¿Una llama? En mi cumbrera. Con mi viento. A ver cuánto te dura encendida.'],
+  corto:['(Chirría la vara.)','… La llama otra vez. Mi viento no se cansa.'],
+  crear(A){const b={cx:GAL.vx*T,cy:galAlto(),max:32,st:'posado',k:0,cd:2,face:-1,hpV:null,ult:'',ang:0,te:[],rem:[],le:[],sp:0,inf:0};galCaja(b);return b},
+  ia(b,dt){const dif=cm9Df(),L=cm9Llamas().filter(cm9Aqui),f2=b.hp<=b.max/2,F=b.F3?1:0,fl=GAL.floor*T;
+    if(!b.guia){b.guia=1;if(typeof gtip==='function'&&typeof guideOn==='function'&&guideOn())gtip('boss_gallo','El Gallo es de hierro: sólo le hacen daño los golpes con el viento a la espalda, delante de su pico. Cuando gira y se marea, baja por la vara: entonces, de cualquier lado.')}
+    // el hierro: lo que no sea con el viento a la espalda o mareado, casi no le hace nada
+    if(b.hpV!=null&&b.hp<b.hpV&&b.st!=='mareado'&&b.st!=='clavado'){let q=p,dm=1e9;for(const l of L){const d=Math.abs(l.x+l.w/2-b.cx);if(d<dm){dm=d;q=l}}
+      if(!galDelante(b,q)){const d=b.hpV-b.hp;b.hp+=d*[.8,.84,.88][dif];b.clank=.22;sfx(900,.06,'square',.03,1400);
+        if(!b.avH){b.avH=1;cm9Say('Hierro','Por detrás o de lado, el golpe resbala. Ponte delante de su pico, con el viento a la espalda.',3.5)}}
+      else if(!b.avB){b.avB=1;cm9Say('¡Con el viento a la espalda!','Delante de su pico, el golpe entra. Ojo con el soplo.',3)}}
+    b.hpV=b.hp;b.clank=Math.max(0,(b.clank||0)-dt);
+    if(f2&&!b.f2){b.f2=1;cm9Say('El Gallo','(Se le eriza la cresta de chapa.) ¡Kikirí! ¡Mi viento, mis letras!',2.6)}
+    galTejas(b,dt,L);galRemolinos(b,dt,L);galLetras(b,dt,L);
+    b.cd-=dt;b.k+=dt;const st=b.st;
+    if(st==='posado'){b.cy+=(galAlto()-b.cy)*Math.min(1,dt*6);if(b.cd<=0)galAtaca(b,dif,f2,F)}
+    else if(st==='infla'){b.inf=Math.min(1,b.k/[.95,.85,.72][dif]);if(b.k>=[.95,.85,.72][dif]){b.st='sopla';b.k=0;b.ts=0;sfx(140,1.6,'sawtooth',.035,80);sfx(600,1.2,'triangle',.01,300)}}
+    else if(st==='sopla'){b.inf=Math.max(.3,1-b.k/1.6);const v=[6,6.8,7.5][dif]*(F?1.1:1);
+      for(const q of L){if(!galDelante(b,q)||galTapado(q,b.cx)||(q.dash||0)>0)continue;cm9Mueve(q,b.face*v*T*dt);if(q.onG&&Math.random()<dt*6)burst(q.x+q.w/2,q.y+q.h,'#c8d0e0',2,60)}
+      // las tejas del soplo: a ras y a media altura, por turnos
+      b.ts+=dt;const n=Math.floor(b.ts/[.5,.42,.36][dif]);if(n>(b.tsn||0)&&n<=3){b.tsn=n;const alto=n%2===0;b.te.push({x:b.cx+b.face*.8*T,y:alto?fl-1.75*T:fl-.45*T,vx:b.face*[9,10,11][dif]*T,t:0,r:0})}
+      if(b.k>=1.6){b.st='posado';b.k=0;b.tsn=0;b.inf=0;b.cd=[1.2,1,.8][dif]*(F?.85:1)}}
+    else if(st==='chirria'){b.sp=Math.sin(b.k*40)*.05;if(b.k>=[.75,.62,.5][dif]){b.st='gira';b.k=0;b.ang=0;sfx(300,1.2,'sawtooth',.03,700)}}
+    else if(st==='gira'){const dur=[1.25,1.15,1.05][dif];b.ang=b.k/dur*TAU*2;
+      // la flecha de la cola barre a su altura
+      const c=Math.cos(b.ang),tx=b.cx-b.face*c*4*T,R={x:Math.min(b.cx,tx),y:b.cy-.3*T,w:Math.abs(tx-b.cx)+2,h:.6*T};
+      for(const q of L)if(ov(q,R))cm9Danar(q,b.cx,'la flecha');
+      if(b.k>=dur){b.face=-b.face;b.ang=0;b.st='baja';b.k=0;sfx(200,.3,'square',.03,120);
+        cm9Aviso('cm9_gmar','Mareado','El Gallo baja por la vara. Ahora le entra el golpe de cualquier lado.',3.5);
+        if(!b.avG){b.avG=1;cm9Say('Ha girado','Ahora mira al otro lado: el viento viene de ahí.',3)}}}
+    else if(st==='baja'){b.cy+=(galBajo()-b.cy)*Math.min(1,dt*10);if(b.k>=.35){b.st='mareado';b.k=0;b.md=[1.7,1.4,1.2][dif]*(F?.85:1)}}
+    else if(st==='mareado'){b.cy=galBajo();
+      // en el suelo, sólo aparta
+      for(const q of L){if(!ov(q,b))continue;const sg=Math.sign(q.x+q.w/2-b.cx)||1;cm9Mueve(q,sg*Math.min(5,200*dt))}
+      if(b.k>=b.md){b.st='sube';b.k=0;sfx(500,.3,'triangle',.02,900)}}
+    else if(st==='sube'){b.cy+=(galAlto()-b.cy)*Math.min(1,dt*7);if(b.k>=.5){b.st='posado';b.k=0;b.cd=[1.2,1,.8][dif]}}
+    else if(st==='pico_a'){// echa la cabeza atrás y apunta adonde estás (deja de apuntar al final)
+      const q=L.filter(l=>galDelante(b,l)).sort((a,c)=>Math.abs(a.x-b.cx)-Math.abs(c.x-b.cx))[0];
+      // apunta un rato y luego fija el sitio: desde que se fija hay tiempo de apartarse
+      const ap=[.95,.85,.75][dif]*(F?.92:1),fija=[.5,.45,.4][dif];if(q&&b.k<ap-fija)b.tx=Math.max(.6*T,Math.min(2.8*T,Math.abs(q.x+q.w/2-b.cx)))*b.face+b.cx;
+      if(b.k>=ap-fija&&!b.fijo){b.fijo=1;sfx(1500,.08,'square',.02,900)}
+      if(b.k>=ap){b.st='pico';b.k=0;b.fijo=0;b.hit=new Set();sfx(700,.1,'square',.04,200);shake=Math.max(shake,3)}}
+    else if(st==='pico'){const R={x:b.tx-.6*T,y:fl-1.7*T,w:1.2*T,h:1.7*T};
+      for(const q of L)if(!b.hit.has(q)&&ov(q,R)){b.hit.add(q);cm9Danar(q,b.tx,'el picotazo')}
+      if(b.k>=.16){b.st='clavado';b.k=0;burst(b.tx,fl,'#a89a8a',12,160);sfx(160,.25,'square',.04,90);
+        cm9Aviso('cm9_clav','Pico clavado','Se le ha quedado el pico en las tejas: ahora le entra el golpe de cualquier lado.',3.5)}}
+    else if(st==='clavado'){if(b.k>=[.8,.62,.5][dif]*(F?.85:1)){b.st='posado';b.k=0;b.cd=[.9,.75,.6][dif];sfx(500,.2,'triangle',.02,800)}}
+    else if(st==='aletea'){if(b.k>=[.7,.6,.5][dif]&&!b.alOk){b.alOk=1;const d=-b.face;b.rem.push({x:b.cx+d*1.2*T,dir:d,t:0,v:[3.2,3.6,4][dif]*T,te:[{a:0,ok:1},{a:Math.PI,ok:1}],hit:new Set()});sfx(200,.8,'sawtooth',.025,500)}
+      if(b.k>=1.1){b.st='posado';b.k=0;b.alOk=0;b.cd=[1.3,1.1,.9][dif]}}
+    else if(st==='letras'){b.lth=[.85,.75,.65][dif]*(F?.92:1);if(b.k>=b.lth&&!b.leOk){b.leOk=1;for(const d of[-1,1])b.le.push({x:b.cx,y:fl-.5*T,dir:d,t:0,v:[9,10,11][dif]*T,ida:1,ch:d<0?'O':'E',hit:new Set()});sfx(700,.3,'square',.03,400)}
+      if(b.k>=b.lth+.45){b.st='posado';b.k=0;b.leOk=0;b.cd=[1.3,1.1,.9][dif]}}
+    galCaja(b)},
+  muere(b,dt){b.st='muere';b.te=[];b.rem=[];b.le=[];b.cy=Math.min(galBajo(),b.cy+120*dt);b.ang+=dt*6;galCaja(b)},
+  limpiar(b){b.te=[];b.rem=[];b.le=[]},
+  fin(b){if(typeof ambarSoltar==='function')ambarSoltar(b.x+b.w/2,b.y,60);
+    startTalk('El Gallo de la Veleta',['(Tirado en la cumbrera, con la vara torcida, el Gallo gira la cabeza de chapa hacia arriba. Chirría.) … Kiki. Kikirí.',
+      'El viento me hacía caso. Eso creía. Yo miraba de dónde venía, y él venía. Cuarenta años.',
+      '(El cierzo sigue soplando, igual que antes, sin él.) … Ya. Nunca me hizo caso. Sólo pasaba por aquí.',
+      'Hueles a otras dos. Una se agarraba a mi vara de miedo. El otro me preguntó de dónde venía el viento, y se lo dije: de la Boca del Cierzo, arriba del todo, donde la cueva se abre al cielo.',
+      'Él dijo que por donde entra el viento, se sale. Y que su niño vendría detrás. (Te mira.) No me lo creí.',
+      '(Se arranca el espolón de hierro de la pata y lo empuja hacia ti.) Toma. Un gallo sin viento no lo necesita. Tú pegas flojo: con esto, menos.'],
+      ()=>{flash=.5;dest.f.cm9_esp=1;p.hp=p.maxHp;
+        say('Comandersiño · Capítulo IX','Espolón de Hierro: tus golpes pegan más. Alero querrá saberlo',6);saveGame()})},
+  dibujar(b){galDibujar(b)},
+  encima(b){}
+});
+function galAtaca(b,dif,f2,F){const op=['soplo','soplo','giro','giro','remolino'];if(f2)op.push('letras','letras','giro');
+  let o=op[Math.floor(Math.random()*op.length)];
+  {const L=cm9Llamas().filter(cm9Aqui);if(L.some(l=>galDelante(b,l)&&Math.abs(l.x+l.w/2-b.cx)<3.2*T)&&Math.random()<[.5,.6,.7][dif])o='pico'}if(o===b.ult2&&Math.random()<.65)o=op[Math.floor(Math.random()*op.length)];b.ult2=o;
+  // que no pase mucho sin girar (y marearse): es la ventana buena
+  if(o!=='giro'&&(b.sinG=(b.sinG||0)+1)>=3)o='giro';if(o==='giro')b.sinG=0;
+  if(o==='pico'){b.st='pico_a';b.k=0;b.fijo=0;b.tx=b.cx+b.face*1.4*T;sfx(1100,.25,'sawtooth',.012,1600);return}
+  if(o==='soplo'){b.st='infla';b.k=0;sfx(180,.8,'sine',.02,320)}
+  else if(o==='giro'){b.st='chirria';b.k=0;sfx(1200,.6,'sawtooth',.012,1500)}
+  else if(o==='remolino'){b.st='aletea';b.k=0;b.alOk=0;sfx(260,.5,'triangle',.02,180)}
+  else{b.st='letras';b.k=0;b.leOk=0;sfx(900,.4,'square',.015,1200)}}
+function galTejas(b,dt,L){const G=cm9Golpes(L);for(const o of b.te){o.t+=dt;o.x+=o.vx*dt;o.r+=dt*14*Math.sign(o.vx);
+    if(solid(get(Math.floor((o.x+Math.sign(o.vx)*8)/T),Math.floor(o.y/T)))||o.x<(GAL.x0-1)*T||o.x>(GAL.x1+2)*T){o.t=9;burst(o.x,o.y,'#a8584a',10,160);sfx(320,.08,'square',.03,160);continue}
+    const R={x:o.x-11,y:o.y-7,w:22,h:14};if(G.some(([q,hb])=>ov(hb,R))){o.t=9;burst(o.x,o.y,'#c87060',12,200);sfx(340,.1,'square',.04,150);continue}
+    for(const q of L)if(ov(q,R)){cm9Danar(q,o.x,'una teja');o.t=9;break}}
+  b.te=b.te.filter(o=>o.t<5)}
+function galRemolinos(b,dt,L){const fl=GAL.floor*T,G=cm9Golpes(L);
+  for(const r of b.rem){r.t+=dt;r.x+=r.dir*r.v*dt;
+    if(solid(get(Math.floor((r.x+r.dir*.8*T)/T),GAL.floor-1))||r.t>7){r.t=99;burst(r.x,fl-T,'#c8d0e0',16,200);continue}
+    // el remolino: levanta y tira, sin hacer daño
+    const C={x:r.x-.5*T,y:fl-2.4*T,w:T,h:2.4*T};
+    for(const q of L){if(!ov(q,C)||r.hit.has(q))continue;r.hit.add(q);q.vy=-640;if(typeof q.kb!=='undefined'){q.kb=.25;q.kbv=r.dir*260}else q.vx=r.dir*260;sfx(400,.4,'sawtooth',.02,900);
+      cm9Aviso('cm9_rem','El remolino','Te levanta y te tira. Las tejas que lleva sí hacen daño; de un golpe se rompen.',3.5)}
+    // sus tejas, dando vueltas
+    for(const t of r.te){if(!t.ok)continue;t.a+=dt*4.2;const tx=r.x+Math.cos(t.a)*1.5*T,ty=fl-1.2*T+Math.sin(t.a)*.5*T,R={x:tx-10,y:ty-6,w:20,h:12};
+      if(G.some(([q,hb])=>ov(hb,R))){t.ok=0;burst(tx,ty,'#c87060',10,180);sfx(340,.1,'square',.04,150);continue}
+      if(Math.sin(t.a)>-.2)for(const q of L)if(ov(q,R)){cm9Danar(q,tx,'el remolino');break}}}
+  b.rem=b.rem.filter(r=>r.t<90)}
+function galLetras(b,dt,L){const fl=GAL.floor*T;
+  for(const o of b.le){o.t+=dt;
+    if(o.ida){o.x+=o.dir*o.v*dt;if(Math.abs(o.x-b.cx)>9*T||solid(get(Math.floor((o.x+o.dir*10)/T),Math.floor(o.y/T)))){o.ida=0;o.hit=new Set();sfx(500,.15,'square',.02,700)}}
+    else{o.y+=(fl-2-2.25*T-o.y)*Math.min(1,dt*8);o.x-=o.dir*o.v*.85*dt;if(Math.abs(o.x-b.cx)<.6*T||o.t>5){o.t=99;continue}}
+    const R={x:o.x-10,y:o.y-10,w:20,h:20};for(const q of L)if(!o.hit.has(q)&&ov(q,R)){o.hit.add(q);cm9Danar(q,o.x,'una letra')}}
+  b.le=b.le.filter(o=>o.t<90)}
+function galDibEfectos(){const b=boss;if(!b||b.kind!=='gallo')return;const fl=GAL.floor*T;ctx.save();
+  // las tejas
+  for(const o of b.te){ctx.save();ctx.translate(o.x,o.y);ctx.rotate(o.r);ctx.fillStyle='#b0604c';ctx.beginPath();ctx.ellipse(0,0,11,4,0,0,TAU);ctx.fill();ctx.strokeStyle='#5a2a20';ctx.lineWidth=1;ctx.stroke();ctx.restore()}
+  // los remolinos: espirales de nieve y polvo, con sus tejas
+  for(const r of b.rem){for(let i=0;i<14;i++){const u=i/14,a=time*9+u*TAU*2,rad=(.35+u*.9)*T;ctx.fillStyle=`rgba(220,228,245,${.35*(1-u*.5)})`;ctx.beginPath();ctx.arc(r.x+Math.cos(a)*rad,fl-u*2.4*T,2+u*2,0,TAU);ctx.fill()}
+    for(const t of r.te){if(!t.ok)continue;const tx=r.x+Math.cos(t.a)*1.5*T,ty=fl-1.2*T+Math.sin(t.a)*.5*T;ctx.save();ctx.globalAlpha=Math.sin(t.a)>-.2?1:.45;ctx.translate(tx,ty);ctx.rotate(t.a*2);ctx.fillStyle='#b0604c';ctx.beginPath();ctx.ellipse(0,0,10,4,0,0,TAU);ctx.fill();ctx.restore()}}
+  // las letras de la cruz
+  for(const o of b.le){ctx.save();ctx.translate(o.x,o.y);ctx.rotate(o.t*12*o.dir);ctx.fillStyle='#3a3c46';ctx.strokeStyle='#c8a070';ctx.lineWidth=2;ctx.font='bold 20px serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.strokeText(o.ch,0,0);ctx.fillText(o.ch,0,0);ctx.restore()}
+  ctx.restore()}
+function galDibujar(b){const fl=GAL.floor*T,vx=GAL.vx*T;ctx.save();
+  // la vara y la cruz de los vientos (la O y la E faltan si están volando)
+  ctx.fillStyle='#2a2a32';ctx.fillRect(vx-4,galAlto()+.9*T,8,fl-galAlto()-.9*T);ctx.fillStyle='rgba(220,210,200,.18)';ctx.fillRect(vx-4,galAlto()+.9*T,3,fl-galAlto()-.9*T);
+  const cy=fl-2.3*T,vol=b.le.length>0;ctx.strokeStyle='#4a4650';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(vx-1.6*T,cy);ctx.lineTo(vx+1.6*T,cy);ctx.stroke();
+  ctx.fillStyle='#a08a70';ctx.font='bold 14px serif';ctx.textAlign='center';ctx.textBaseline='middle';
+  if(!vol){const av=b.st==='letras'&&!b.leOk?Math.min(1,b.k/(b.lth||.7)):0,tb=av*3*Math.sin(time*50);
+    if(av){ctx.save();ctx.globalCompositeOperation='lighter';for(const lx of[vx-1.9*T,vx+1.9*T])glow(lx,cy,18+10*av,'#ffc080',.35+.4*av);ctx.restore();ctx.fillStyle='#ffd8a0'}
+    ctx.fillText('O',vx-1.9*T+tb,cy-tb*.5);ctx.fillText('E',vx+1.9*T-tb,cy+tb*.5);ctx.fillStyle='#a08a70'}ctx.fillText('N',vx,cy-.55*T);
+  ctx.fillStyle='#3a3640';ctx.fillRect(vx-.5*T,fl-.3*T,T,.3*T);
+  if(b.st==='pico'||b.st==='clavado'){galDibPico(b);ctx.restore();galDibResto(b);return}
+  // un halo frío detrás: el hierro se recorta contra la niebla
+  {const hg=ctx.createRadialGradient(b.cx,b.cy,.3*T,b.cx,b.cy,3*T);hg.addColorStop(0,'rgba(200,215,240,.22)');hg.addColorStop(1,'rgba(200,215,240,0)');ctx.fillStyle=hg;ctx.fillRect(b.cx-3*T,b.cy-3*T,6*T,6*T)}
+  // el gallo: de canto si gira
+  ctx.translate(b.cx,b.cy);const giro=b.st==='gira'?Math.cos(b.ang):1,f=b.face||1;ctx.scale(f*Math.max(.08,Math.abs(giro))*(giro<0?-1:1),1);
+  if(b.st==='mareado')ctx.rotate(Math.sin(time*5)*.18);
+  if(b.st==='chirria')ctx.rotate(b.sp||0);
+  const W=2.6*T,H=2.4*T,inf=b.inf||0;
+  // la cola: la flecha de chapa, larga
+  ctx.fillStyle='#5a5462';ctx.beginPath();ctx.moveTo(-W*.3,-H*.05);ctx.lineTo(-W*1.05,-H*.35);ctx.lineTo(-W*1.2,H*.05);ctx.lineTo(-W*.95,H*.0);ctx.lineTo(-W*1.15,H*.35);ctx.lineTo(-W*.3,H*.15);ctx.closePath();ctx.fill();
+  ctx.strokeStyle='rgba(225,220,235,.6)';ctx.lineWidth=2;ctx.stroke();
+  ctx.strokeStyle='#8a8494';ctx.lineWidth=1.5;for(let i=0;i<4;i++){ctx.beginPath();ctx.moveTo(-W*.35,H*.05);ctx.lineTo(-W*(.7+i*.12),-H*(.25-i*.15));ctx.stroke()}
+  // el cuerpo, hinchado si va a soplar
+  const g=ctx.createLinearGradient(0,-H*.5,0,H*.5);g.addColorStop(0,'#9a94a4');g.addColorStop(.55,'#5c5866');g.addColorStop(1,'#34303c');ctx.fillStyle=g;ctx.beginPath();ctx.ellipse(0,H*.05,W*(.42+inf*.12),H*(.36+inf*.1),0,0,TAU);ctx.fill();
+  ctx.strokeStyle='rgba(230,225,240,.55)';ctx.lineWidth=2;ctx.stroke();
+  ctx.fillStyle='rgba(180,90,40,.55)';for(let i=0;i<9;i++){const a=(i*.61)%1,c=(i*.37)%1;ctx.fillRect(-W*.35+a*W*.65,-H*.2+c*H*.45,3,2)}
+  ctx.strokeStyle='rgba(200,195,215,.6)';ctx.lineWidth=1.2;for(let i=0;i<3;i++){ctx.beginPath();ctx.arc(-W*.05,H*.05,W*(.18+i*.08),-.6,1.2);ctx.stroke()}
+  // el ala, que aletea
+  const al=b.st==='aletea'?Math.sin(time*22)*.6:0;ctx.save();ctx.translate(-W*.05,-H*.02);ctx.rotate(-.3+al);ctx.fillStyle='#6a6476';ctx.beginPath();ctx.moveTo(0,0);ctx.quadraticCurveTo(-W*.35,-H*.35,-W*.55,-H*.05);ctx.quadraticCurveTo(-W*.3,H*.15,0,H*.1);ctx.closePath();ctx.fill();ctx.strokeStyle='rgba(230,225,240,.5)';ctx.lineWidth=1.5;ctx.stroke();ctx.restore();
+  // las patas y el espolón
+  ctx.strokeStyle='#6a6474';ctx.lineWidth=4;for(const s of[-.1,.1]){ctx.beginPath();ctx.moveTo(W*s,H*.35);ctx.lineTo(W*s,H*.55);ctx.lineTo(W*s+6,H*.6);ctx.stroke()}
+  // la cabeza, la cresta y el pico; el ojo (atrás al apuntar el picotazo)
+  const pa=b.st==='pico_a'?Math.min(1,b.k/.3):0;if(pa)ctx.translate(-W*.18*pa,-H*.06*pa);
+  ctx.fillStyle='#7e7888';ctx.beginPath();ctx.arc(W*.32,-H*.32,W*.18,0,TAU);ctx.fill();ctx.strokeStyle='rgba(235,230,245,.55)';ctx.lineWidth=2;ctx.stroke();
+  const cr=b.f2?1.3:1;ctx.fillStyle='#c4482e';ctx.beginPath();ctx.moveTo(W*.18,-H*.45);for(let i=0;i<4;i++){ctx.lineTo(W*(.2+i*.07),-H*(.6+.12*cr)-(i%2)*4*cr);ctx.lineTo(W*(.24+i*.07),-H*.5)}ctx.closePath();ctx.fill();
+  ctx.fillStyle='#c4482e';ctx.beginPath();ctx.ellipse(W*.42,-H*.16,4,6,0,0,TAU);ctx.fill();
+  const pico=b.st==='sopla'?.5:0;ctx.fillStyle='#e0b060';ctx.beginPath();ctx.moveTo(W*.46,-H*.36);ctx.lineTo(W*.66,-H*.3-pico*3);ctx.lineTo(W*.46,-H*.26);ctx.closePath();ctx.fill();
+  if(pico){ctx.beginPath();ctx.moveTo(W*.46,-H*.28);ctx.lineTo(W*.62,-H*.2);ctx.lineTo(W*.46,-H*.22);ctx.closePath();ctx.fill()}
+  const mar=b.st==='mareado';if(!mar){ctx.fillStyle='#fff0b0';ctx.beginPath();ctx.arc(W*.36,-H*.35,4,0,TAU);ctx.fill();ctx.fillStyle='#1a1418';ctx.beginPath();ctx.arc(W*.37,-H*.35,2,0,TAU);ctx.fill()}
+  else{ctx.strokeStyle='#e8d8a0';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(W*.33,-H*.38);ctx.lineTo(W*.39,-H*.32);ctx.moveTo(W*.39,-H*.38);ctx.lineTo(W*.33,-H*.32);ctx.stroke()}
+  ctx.restore();galDibResto(b)}
+function galDibResto(b){
+  // el soplo: el aire que sale del pico
+  if(b.st==='sopla'){ctx.save();const f0=b.face;for(let i=0;i<10;i++){const u=((time*2.2+i/10)%1);ctx.strokeStyle=`rgba(220,230,250,${.45*(1-u)})`;ctx.lineWidth=2;const x0=b.cx+f0*(.9+u*12)*T,y0=b.cy-.3*T+(i%5-2)*.35*T*(1+u*1.5);ctx.beginPath();ctx.moveTo(x0,y0);ctx.lineTo(x0+f0*1.1*T,y0);ctx.stroke()}ctx.restore()}
+  // el giro: la flecha barriendo, con su brillo
+  if(b.st==='gira'){ctx.save();const c=Math.cos(b.ang),tx=b.cx-b.face*c*4*T;ctx.strokeStyle='rgba(255,230,190,.5)';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(b.cx,b.cy);ctx.lineTo(tx,b.cy);ctx.stroke();ctx.restore()}
+  // mareado: estrellitas
+  if(b.st==='mareado'){for(let i=0;i<3;i++){const a=time*4+i*TAU/3;ctx.save();ctx.fillStyle='#fff0a0';ctx.translate(b.cx+Math.cos(a)*.7*T,b.cy-1.55*T+Math.sin(a)*4);ctx.rotate(a);ctx.fillRect(-3,-1,6,2);ctx.fillRect(-1,-3,2,6);ctx.restore()}}
+  if(b.clank>0){ctx.save();ctx.globalCompositeOperation='lighter';glow(b.cx,b.cy,1.2*T,'#ffe0b0',.25*b.clank/.22);ctx.restore()}
+  // cuando va a soplar: se hincha y se ve venir el aire
+  if(b.st==='infla'){ctx.save();ctx.strokeStyle=`rgba(220,230,250,${.25+.3*b.inf})`;ctx.lineWidth=1.5;for(let i=0;i<3;i++){const x0=b.cx+b.face*(1.2+i*.5)*T;ctx.beginPath();ctx.arc(x0,b.cy-.3*T,(.3+i*.2)*T*b.inf,-.8,.8);ctx.stroke()}ctx.restore()}
+  // el picotazo que viene: una sombra en las tejas donde va a clavar
+  if(b.st==='pico_a'&&b.tx!=null){ctx.save();const fl=GAL.floor*T,a=Math.min(1,b.k/.3);ctx.fillStyle=`rgba(20,10,10,${(b.fijo?.6:.3)*a})`;ctx.beginPath();ctx.ellipse(b.tx,fl-2,.6*T,4,0,0,TAU);ctx.fill();
+    if(b.fijo){ctx.strokeStyle=`rgba(255,200,150,${.5+.4*Math.sin(time*30)})`;ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(b.tx,fl-2,.7*T,6,0,0,TAU);ctx.stroke()}ctx.restore()}}
+// el cuello estirado y el pico clavado en las tejas
+function galDibPico(b){const fl=GAL.floor*T,f=b.face||1,W=2.6*T,H=2.4*T,hx=b.tx,hy=fl-.45*T;
+  // el cuerpo, inclinado hacia delante
+  ctx.save();ctx.translate(b.cx,b.cy);ctx.scale(f,1);ctx.rotate(.35);
+  ctx.fillStyle='#5a5462';ctx.beginPath();ctx.moveTo(-W*.3,-H*.05);ctx.lineTo(-W*1.05,-H*.45);ctx.lineTo(-W*1.15,-H*.05);ctx.lineTo(-W*.3,H*.15);ctx.closePath();ctx.fill();
+  const g=ctx.createLinearGradient(0,-H*.5,0,H*.5);g.addColorStop(0,'#9a94a4');g.addColorStop(.55,'#5c5866');g.addColorStop(1,'#34303c');ctx.fillStyle=g;ctx.beginPath();ctx.ellipse(0,H*.05,W*.42,H*.36,0,0,TAU);ctx.fill();ctx.strokeStyle='rgba(230,225,240,.55)';ctx.lineWidth=2;ctx.stroke();ctx.restore();
+  // el cuello de chapa, a tramos
+  const nx=b.cx+f*W*.3,ny=b.cy-H*.2;ctx.strokeStyle='#6a6476';ctx.lineWidth=11;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(nx,ny);ctx.quadraticCurveTo((nx+hx)/2,ny-H*.3,hx-f*W*.12,hy-H*.15);ctx.stroke();
+  ctx.strokeStyle='rgba(180,170,190,.35)';ctx.lineWidth=2;ctx.stroke();
+  // la cabeza, de cabeza, con la cresta y el pico metido entre las tejas
+  ctx.fillStyle='#7e7888';ctx.beginPath();ctx.arc(hx-f*W*.1,hy-H*.18,W*.17,0,TAU);ctx.fill();ctx.strokeStyle='rgba(235,230,245,.55)';ctx.lineWidth=2;ctx.stroke();
+  ctx.fillStyle='#c4482e';ctx.beginPath();ctx.moveTo(hx-f*W*.25,hy-H*.25);for(let i=0;i<4;i++){ctx.lineTo(hx-f*W*(.3+i*.06),hy-H*(.36+(i%2)*.08));ctx.lineTo(hx-f*W*(.32+i*.06),hy-H*.22)}ctx.closePath();ctx.fill();
+  ctx.fillStyle='#e0b060';ctx.beginPath();ctx.moveTo(hx-5,hy-H*.08);ctx.lineTo(hx+5,hy-H*.08);ctx.lineTo(hx,hy+.4*T);ctx.closePath();ctx.fill();
+  if(b.st==='clavado'){ctx.fillStyle='#e8d8a0';ctx.beginPath();ctx.arc(hx-f*W*.06,hy-H*.22,2.5,0,TAU);ctx.fill();
+    for(let i=0;i<3;i++){const a=time*6+i*2.1;ctx.fillStyle='rgba(200,180,150,.6)';ctx.fillRect(hx+Math.cos(a)*10,fl-3-Math.abs(Math.sin(a))*6,3,2)}}}
+// la cumbrera en combate: la cámara con el suelo por encima del nombre y la barra
+alaCamara('m_comander_9#3',function(){const b=boss;if(!cm9Es()||!(b&&b.alive&&!b.dormido&&b.kind==='gallo')){S9.cx=null;return}
+  let tx=p.x+p.w/2-VW/2;tx=Math.max((GAL.x0-4)*T,Math.min((GAL.x1+3)*T-VW,tx));S9.cx=S9.cx==null?cam.x:S9.cx+(tx-S9.cx)*.12;cam.x=S9.cx;cam.y=(GAL.floor+2.6)*T-VH});
+if(typeof F3C!=='undefined'){
+  F3_DICE.gallo=['«Gallo de cierzo negro»','Sopla más fuerte y se marea menos rato'];
+  F3C.gallo={
+    entra(b){b.F3=1;snd('toll',22);shake=Math.max(shake,6);cm9Say('El Gallo','(Chirría la vara de arriba abajo.) ¡Kikirí! ¡Ahora sopla de verdad!',2.2)},
     paso(b,dt){},
     limpiar(b){b.F3=0},
     dibujar(b){}}}

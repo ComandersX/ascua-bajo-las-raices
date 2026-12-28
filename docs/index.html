@@ -158,7 +158,7 @@ footer{color:#5d6a7c;font-size:14px;margin-top:18px}
 <script>
 {
 const cv=document.getElementById('c'),ctx=cv.getContext('2d',{alpha:false});
-const VW=960,VH=540,T=32,W=300,H=3542,OCU_H0=185,MAZ_Y0=3500;
+const VW=960,VH=540,T=32,W=300,H=3642,OCU_H0=185,MAZ_Y0=3600;
 const MOVIL=matchMedia('(pointer:coarse)').matches;
 if(MOVIL)document.body.classList.add('movil');
 let RS=1,hiRes=true;try{if(localStorage.getItem('ascua-nitidez')==='0')hiRes=false}catch(e){motorFallo(e)}
@@ -49063,6 +49063,507 @@ if(typeof F3C!=='undefined'){
   F3_DICE.hito=['«Hito de la ventisca»','Se tambalea menos y da una voltereta más'];
   F3C.hito={
     entra(b){b.F3=1;snd('toll',22);shake=Math.max(shake,6);cm11Say('El Hito del Collado','(Se le cubre la cabeza de escarcha.) El camino… lo marco… YO.',2.2)},
+    paso(b,dt){},
+    limpiar(b){b.F3=0},
+    dibujar(b){}}}
+// (el archivo se llama m_comander_x2.js: «x2» es el XII, para que se cargue después del XI, m_comander_x1.js)
+/* ---------- Historia de Comandersiño · Capítulo XII: El Caserío de las Candelas ----------
+   Pasado el Collado, la vereda baja al Caserío: casas de piedra con una vela en cada ventana. Allí bajaron las dos
+   llamas de las huellas. Pero el Caserío está callado: el cierzo entra por la calle a rachas y nadie sale de casa.
+   La mecánica propia: las rachas del cierzo.
+   · El viento llega a golpes, con aviso: primero todas las velas de la calle se tumban hacia el este; luego, la racha.
+   · En la racha, quien está al raso sale empujado hacia el este (en el aire, más). Detrás de un muro, un pilar o una
+     casa, a resguardo, no. Y con la racha vuelan tejas.
+   · La guardia firme: quieto en el suelo, ↓ y el escudo por delante. Así el viento no te mueve y lo que llega de
+     frente rebota en el escudo (la guardia del XI paraba sola, a veces; ésta es a propósito). Tres golpes
+     seguidos la rompen.
+   · Con la racha a la espalda se salta lejísimos; contra ella, apenas.
+   · Los estandartes del Caserío cuelgan de sus mástiles; con la racha se estiran del todo y se puede andar por
+     encima, hasta que el viento para.
+   El vecino: Fanal, el sereno, que enciende los candiles de la calle cada noche y el cierzo se los apaga.
+   El guardián: el Gigantón de las Candelas, el gigante de cartón de las fiestas, que baila solo en la plaza.
+   Pista hacia el final (sin decir nada): la guardia que el cuerpo sabe hacer, y un estandarte viejo de sable y oro,
+   el mismo blasón del escudo, que alguien encontró en el camino junto a unas huellas grandes que no eran de vela.
+   Región: x 12–127, filas 3502–3598 (H 3500 → 3600). */
+const cm12Es=()=>hiloCh==='comander';
+const cm12Llamas=()=>typeof jugadores==='function'?jugadores().filter(q=>q&&!q.down):[p];
+const cm12Aqui=q=>q&&q.y/T>3500&&q.y/T<3599&&q.x/T>10&&q.x/T<129;
+const cm12Df=()=>Math.max(0,Math.min(2,typeof diff==='number'?diff:1));
+const cm12Vis=(x,y,w,h)=>x+w>cam.x-80&&x<cam.x+VW+80&&y+h>cam.y-80&&y<cam.y+VH+80;
+const CM12_TIT=new Set();
+function cm12Say(t,s,d){CM12_TIT.add(t);
+  for(let i=msgQ.length-1;i>=0;i--)if(CM12_TIT.has(msgQ[i].title))msgQ.splice(i,1);
+  if(msg&&CM12_TIT.has(msg.title)&&msg.title!==t)msg.t=Math.min(msg.t,.6);
+  else if(msg&&msg.title===t)msg=null;
+  say(t,s,Math.min(d||4.5,5.5))}
+function cm12Aviso(k,t,s,d){if(dest.f[k])return;dest.f[k]=1;cm12Say(t,s,d)}
+function cm12Danar(l,sx,src){if(!l||l.inv>0)return false;golpeJ=l;if(boss&&boss.kind==='gigante')boss.ult=src||'';return hurt(sx)}
+
+/* ---- el terreno (en casillas) ----
+   El Camino baja al Caserío y lo corta la Acequia (18 de ancho: sólo con la racha a la espalda, o por el puente que
+   baja el sereno). La Calle Mayor: casas de siete de alto que no se saltan; por encima, los tejados, y entre casa y
+   casa un mástil con su estandarte. Al final, el Concejo y la bajada al Callejón de los Soportales, que va hacia el
+   oeste, contra el viento, de pilar en pilar; en medio, la Plazuela, sin pilares. Por el Pasadizo, a la Plaza. */
+const CM12_CASAS=[[50,56,5],[64,70,5],[78,84,5],[100,110,8]];   // [x0,x1,alto) de cada casa; la última, el Concejo
+const CM12_POY=[48,62,76];   // los poyos de piedra delante de cada casa (2×2): el escalón al tejado
+const CM12_MOJ=20;           // el mojón del Camino: para el viento antes de la Acequia
+const CM12_PIL=[];for(let x=104;x>=84;x-=10)CM12_PIL.push(x);for(let x=40;x>=24;x-=8)CM12_PIL.push(x); // pilares del Callejón
+// los estandartes: mástil en x, la tela cuelga desde la fila f; con la racha se estira hacia el este L casillas
+const CM12_EST=[{id:'eE',x:57,f:3514,L:4,b:'cheurón'},{id:'eD',x:71,f:3510,L:6,b:'sable'},
+  {id:'eA',x:86,f:3514,L:5,b:'banda'},{id:'eB',x:92,f:3511,L:5,b:'torre'},{id:'eC',x:97.5,f:3508,L:4,b:'luna'}];
+// los candiles del sereno
+const CM12_CAN=[{id:'c1',x:76.5,y:3509.3},{id:'c2',x:107,y:3509.3},{id:'c3',x:61,y:3539.3,mant:1}];
+const CM12_LANT=[[16,3517],[44,3517],[118,3539],[26,3539]];
+let S12={t:0,ra:{f:'calma',k:0,n:0},tej:[],cop:[],cx:null,clk:0};
+
+// las rachas: calma → aviso (las velas se tumban) → racha
+function cm12Ritmo(){const d=cm12Df();return{calma:[4,3.2,2.6][d],aviso:[1.2,1,.75][d],racha:[1.5,1.8,2][d],W:[7,8,9][d]*T}}
+const cm12Racha=()=>S12.ra.f==='racha';
+const cm12Avisa=()=>S12.ra.f==='aviso';
+// tensión del viento (0 en calma, 1 en plena racha) para el dibujo
+function cm12Tension(){const R=S12.ra,r=cm12Ritmo();if(R.f==='aviso')return Math.min(1,R.k/r.aviso)*.35;if(R.f==='racha')return Math.min(1,R.k/.25)*(R.k>r.racha-.3?Math.max(0,(r.racha-R.k)/.3):1)*.65+.35;return 0}
+// dónde sopla: el camino, la calle, el callejón y la plaza (no el pasadizo)
+function cm12Ventoso(x,y){if(y>3502&&y<3519)return true;if(y>3529&&y<3541&&x<112)return true;if(y>3545&&y<3565&&x>22)return true;return false}
+// a resguardo: roca a barlovento (al oeste), a la altura del cuerpo, a menos de 5 casillas
+function cm12Resguardo(q){const tx=Math.floor((q.x+q.w/2)/T),y1=Math.floor((q.y+q.h-4)/T),y0=Math.floor((q.y+6)/T);
+  for(let k=1;k<=5;k++){if(solid(get(tx-k,y1))||solid(get(tx-k,y0)))return true}return false}
+const cm12Guardia=q=>!!q._c12gu;
+
+/* ---- el viento: empujar y la guardia (va con cada llama) ---- */
+function cm12Viento(q,dt){const fx=(q.x+q.w/2)/T,fy=(q.y+q.h)/T;
+  // la guardia: quieto en el suelo, ↓, con el escudo y sin moverse
+  const puede=dest.f.cm11_esc&&(dest.f.cm12_gua||cm12Aqui(q));
+  const rota=(q._c12gr||0)>0;if(rota)q._c12gr-=dt;
+  if(q._c12gs>0)q._c12gs=Math.max(0,q._c12gs-dt/1.2);
+  q._c12gu=puede&&!rota&&q.onG&&down.d&&!down.l&&!down.r&&!(q.atk>0)&&!q._tr&&state==='play'&&!talk;
+  if(q._c12gu){q.vx=0;if(q.kb<=0)q.kbv=0}
+  if(!cm12Aqui(q)||!cm12Racha()||!cm12Ventoso(fx,fy)||cm12Resguardo(q))return;
+  if(q._c12gu){if(Math.random()<dt*10)burst(q.x+q.w/2-q.w*.6,q.y+q.h*.45,'#eef4ff',2,120,0,-90);
+    cm12Aviso('cm12_guard1','Guardia firme','(Un pie adelante, el peso abajo, el escudo arriba. Las piernas se colocan solas, como si lo hubieran hecho mil veces en un patio de armas.)',5.5);return}
+  const W=cm12Ritmo().W*(q.onG?.55:1);let dx=W*dt;
+  // contra la roca no empuja; en pasitos para no colarse
+  const n=Math.ceil(Math.abs(dx)/6);for(let i=0;i<n;i++){const s=dx/n;if(libreEn(q.x+s,q.y,q.w,q.h))q.x+=s;else break}
+  if(Math.random()<dt*14)burst(q.x+q.w/2-q.w,q.y+rnd(4,q.h-4),'#e6eeff',1,200,0,0)}
+{const f0=updatePlayer;updatePlayer=function(dt){const r=f0.apply(this,arguments);
+  try{if(cm12Es()&&state==='play')cm12Viento(p,dt);else p._c12gu=false}catch(e){if(!window._cm12e){window._cm12e=1;console.error(e)}}
+  return r}}
+// la fachada del Concejo es lisa: la garra no se agarra (se sube por los estandartes, o con la racha)
+if(typeof wallAt==='function'){const f0=wallAt;wallAt=function(d){const r=f0.apply(this,arguments);if(!r||!cm12Es()||!cm12Aqui(p))return r;
+  const tx=Math.floor((d>0?p.x+p.w+1:p.x-1)/T),ty=Math.floor((p.y+p.h/2)/T);if(d>0&&tx===100&&ty>=3509&&ty<=3517)return false;return r}}
+// la tienda (↓ junto a un farol) no se abre con la racha encima ni en guardia
+if(typeof tiendaAbrir==='function'){const f0=tiendaAbrir;tiendaAbrir=function(){
+  if(cm12Es())for(const q of cm12Llamas())if(cm12Aqui(q)&&(cm12Racha()||cm12Avisa()||q._c12gu))return;return f0.apply(this,arguments)}}
+// la guardia para los golpes que llegan de frente; tres seguidos la rompen
+{const h0=hurt;hurt=function(sx){try{const q=golpeJ||p;
+    if(hiloCh==='comander'&&q&&q._c12gu&&q.inv<=0&&state==='play'&&!S12.nogu){const cx=q.x+q.w/2,dx=sx-cx;
+      if(Math.abs(dx)>3&&Math.sign(dx)===q.face){q._c12gs=(q._c12gs||0)+1;q.inv=.35;q.kb=.12;q.kbv=-q.face*200;golpeJ=null;
+        snd('wall');sfx(1000,.15,'square',.05,700);sfx(1500,.1,'triangle',.03,1200);burst(cx+q.face*q.w*.7,q.y+q.h*.45,'#ffe8a0',16,260);
+        if(q._c12gs>=3){q._c12gs=0;q._c12gr=1.5;q._c12gu=false;q.kb=.25;q.kbv=-q.face*320;shake=Math.max(shake,5);sfx(180,.3,'sawtooth',.05,90);
+          cm12Say('¡Guardia rota!','Demasiados golpes seguidos: el brazo cede. Un momento sin escudo.',3)}
+        else cm12Aviso('cm12_para1','¡Parado!','Lo que llega de frente da en el escudo. Pero tres golpes seguidos rompen la guardia.',4);
+        return false}}}catch(e){motorFallo(e)}
+  return h0.apply(this,arguments)}}
+
+/* ---- los estandartes: con la racha, se estiran y se pisan ---- */
+const cm12EstOn=E=>(E.t||0)>.7;
+function cm12Estandartes(dt,L){const ten=cm12Racha();
+  for(const E of CM12_EST){E.t=Math.max(0,Math.min(1,(E.t||0)+(ten?dt/.25:-dt/.2)))}
+  for(const l of L){const cx=l.x+l.w/2,fy=l.y+l.h,pf=l._c12pf==null||Math.abs(l._c12pf-fy)>2*T?fy:l._c12pf;l._c12pf=fy;if(l.dead)continue;let el=null,ey=0;
+    for(const E of CM12_EST){if(!cm12EstOn(E))continue;const x0=(E.x+.3)*T,x1=(E.x+E.L)*T,y=E.f*T;if(cx<x0-l.w/2+3||cx>x1+l.w/2-3)continue;const ya=l._c12b===E.id;
+      if(ya){if(l.vy<-40||Math.abs(fy-y)>18)continue}else{if(l.vy<0||pf>y+10||fy<y-2)continue}
+      if(!el||y<ey){el=E;ey=y}}
+    if(el){if(!libreEn(l.x,ey-l.h,l.w,l.h)){l._c12b=null;continue}l.y=ey-l.h;if(l.vy>0)l.vy=0;l.onG=true;l._c12b=el.id;l._c12pf=ey;if(l.coy!=null)l.coy=Math.max(l.coy||0,.08);
+      if(el.b==='sable')cm12Blason();else cm12Aviso('cm12_est1','Sobre la tela','Con la racha, el estandarte aguanta como una tabla. Cuando pare el viento, abajo.',4)}
+    else if(l._c12b)l._c12b=null}}
+function cm12Blason(){if(dest.f.cm12_blason)return;dest.f.cm12_blason=1;
+  startTalk('El estandarte',['(Bajo tus pies, la tela tiesa por el viento: negra, con cuatro estrellas de oro en cruz.)','(Las mismas del escudo. Exactamente las mismas.)',
+    '(Te quedas mirándolas hasta que la racha afloja.) … Sable y oro. Otra vez.'])}
+
+/* ---- las tejas que vuelan con la racha ---- */
+function cm12Tejas(dt,L){const R=S12.ra,d=cm12Df(),pc=(p.x+p.w/2)/T,py=(p.y+p.h)/T;
+  if(R.f==='racha'&&cm12Ventoso(pc,py)&&py<3541&&!(py<3519&&pc<44)){const tasa=[1.1,1.6,2.1][d]*(py>3529?1.3:1);
+    if(Math.random()<dt*tasa){const y=py>3529?rnd(3531,3539.5):rnd(3504,3517.5);const x=cam.x/T-1;if(!solid(get(Math.floor(x),Math.floor(y))))S12.tej.push({x:x*T,y:y*T,vx:rnd(13,16)*T,t:0,ph:rnd(0,6),hit:new Set()})}}
+  for(const o of S12.tej){o.t+=dt;o.x+=o.vx*dt;o.y+=Math.sin(o.t*9+o.ph)*40*dt;
+    const tx=Math.floor(o.x/T),ty=Math.floor(o.y/T);if(solid(get(tx,ty))){o.muere=1;burst(o.x,o.y,'#a8584a',8,160);continue}
+    const Rr={x:o.x-9,y:o.y-4,w:18,h:8};for(const l of L)if(!o.hit.has(l)&&ov(l,Rr)){o.hit.add(l);
+      if(cm12Danar(l,o.x-20,'una teja')===false&&l._c12gu){o.muere=1;burst(o.x,o.y,'#c87a5a',10,200)}else o.muere=1}
+    if(o.x>cam.x+VW+80)o.muere=1}
+  S12.tej=S12.tej.filter(o=>!o.muere)}
+
+/* ---- el paso ---- */
+function cm12Paso(dt){const L=cm12Llamas(),pc=(p.x+p.w/2)/T,py=(p.y+p.h)/T,r=cm12Ritmo(),R=S12.ra;S12.t+=dt;
+  // el ritmo del viento (en la plaza, durante el combate, lo lleva el Gigantón: más corto)
+  R.k+=dt;const lucha=boss&&boss.kind==='gigante'&&boss.alive&&!boss.dormido;const cal=lucha?r.calma*1.35:r.calma;
+  if(R.f==='calma'&&R.k>=cal){R.f='aviso';R.k=0;if(cm12Ventoso(pc,py)){sfx(300,1,'sine',.02,900);cm12Aviso('cm12_aviso1','¡Las velas se tumban!','Todas a la vez, hacia el este: viene una racha. A resguardo, o quieto y ↓: en guardia.',5)}}
+  else if(R.f==='aviso'&&R.k>=r.aviso){R.f='racha';R.k=0;R.n++;if(cm12Ventoso(pc,py)){snd('whoosh');sfx(160,1.4,'sawtooth',.012,420)}}
+  else if(R.f==='racha'&&R.k>=r.racha){R.f='calma';R.k=0}
+  cm12Estandartes(dt,L);cm12Tejas(dt,L);
+  // el puente de la Acequia: lo baja el sereno
+  if(dest.f.cm12_puente)for(let x=24;x<42;x++)if(get(x,3518)!==1&&!L.some(l=>ov(l,{x:x*T,y:3518*T,w:T,h:T})))capCelda(x,3518,1);
+  // los candiles: tocar (y el de la Plazuela, mantener ↑ un momento)
+  for(const C of CM12_CAN){if(dest.f['cm12_'+C.id])continue;const Rr={x:(C.x-.8)*T,y:(C.y-1.2)*T,w:1.6*T,h:1.8*T};const l=L.find(l=>ov(l,Rr));
+    if(!l){C.k=0;continue}if(!dest.f.cm12_fanal){cm12Aviso('cm12_can0','Un candil apagado','Frío. Alguien lo enciende cada noche, y alguien se lo apaga.',4);continue}
+    if(C.mant){if(down.u&&l.onG){C.k=(C.k||0)+dt;if(Math.random()<dt*20)burst(C.x*T,C.y*T,'#ffcf7a',2,80);if(C.k<1.2)continue}
+      else{C.k=0;cm12Aviso('cm12_can3','El candil de la Plazuela','Este cuesta: mantén ↑ junto a él hasta que prenda. Y el viento no espera.',4.5);continue}}
+    dest.f['cm12_'+C.id]=1;snd('item');sfx(660,.4,'triangle',.04,990);burst(C.x*T,C.y*T,'#ffd890',22,220,-30);const n=CM12_CAN.filter(c=>dest.f['cm12_'+c.id]).length;
+    cm12Say('Un candil',n>=3?'Los tres candiles, encendidos. Fanal estará en la Calle Mayor.':`Prende con una llamita. Llevas ${n} de tres.`,4.5)}
+  // los avisos de cada sitio
+  if(pc>14&&pc<23&&py>3510&&py<3519)cm12Aviso('cm12_a1','El Camino de las Candelas','Abajo, el Caserío: una vela en cada ventana. Y un viento que viene a golpes.',5);
+  if(pc>18&&pc<24&&py>3510&&py<3519&&!dest.f.cm12_puente)cm12Aviso('cm12_a2','La Acequia','Demasiado ancha. Pero con la racha a la espalda, un salto llega muy lejos.',5);
+  if(pc>44&&pc<50&&py>3510&&py<3519)cm12Aviso('cm12_a3','La Calle Mayor','Las casas no se saltan. Por encima, los tejados; entre casa y casa, los estandartes.',5);
+  if(pc>100&&pc<112&&py>3529&&py<3541)cm12Aviso('cm12_a4','El Callejón de los Soportales','Hacia el oeste, contra el viento. De pilar en pilar.',4.5);
+  if(pc>44&&pc<80&&py>3529&&py<3541)cm12Aviso('cm12_a5','La Plazuela','Sin un pilar en mucho trecho. Aquí, el que no se planta, vuela.',4.5);
+  // copos que trae el cierzo (más con la racha)
+  const ten=cm12Tension();for(const f of S12.cop){f.t+=dt;f.x+=(f.vx*(1+ten*4)+Math.sin(f.t*1.7+f.ph)*18)*dt;f.y+=f.vy*dt}S12.cop=S12.cop.filter(f=>f.t<f.max&&f.x<cam.x+VW+120);
+  if(S12.cop.length<80&&Math.random()<dt*(26+ten*40))S12.cop.push({x:cam.x+rnd(-200,VW),y:cam.y+rnd(-10,VH*.6),vx:rnd(40,90),vy:rnd(30,60),t:0,max:rnd(4,8),r:rnd(1,2.2),ph:rnd(0,6)})}
+alPaso('m_comander_12#2',function(dt){try{if(state==='play'&&!paused&&!(typeof redInv==='function'&&redInv())&&cm12Es()&&cm12Llamas().some(cm12Aqui))cm12Paso(dt)}catch(e){if(!window._cm12e){window._cm12e=1;console.error(e)}}});
+
+/* ---- el dibujo ---- */
+function cm12Cielo(x0,x1,yTop,yBot){const cx0=Math.max(x0,Math.floor(cam.x/T)),cx1=Math.min(x1,Math.ceil((cam.x+VW)/T)),cy0=Math.max(Math.floor(cam.y/T),yTop),cy1=Math.min(yBot,Math.ceil((cam.y+VH)/T));
+  if(cx0>cx1||cy0>cy1)return;const g=ctx.createLinearGradient(0,(yTop-20)*T,0,yBot*T);g.addColorStop(0,'#060a1c');g.addColorStop(.6,'#141a36');g.addColorStop(1,'#3a2c3c');ctx.fillStyle=g;
+  const pinta=(x,y)=>!solid(get(x,y))&&get(x,y)!==2;
+  for(let x=cx0;x<=cx1;x++){let y=cy0;while(y<=cy1){if(!pinta(x,y)){y++;continue}let e=y;while(e+1<=cy1&&pinta(x,e+1))e++;ctx.fillRect(x*T,y*T,T+.5,(e-y+1)*T+.5);y=e+1}}
+  const ox=cam.x*.85,oy=cam.y*.85;
+  for(let i=0;i<60;i++){const sx=((i*173.3)%1600)+ox-200,sy=((i*97.7)%520)+oy-40,tx=Math.floor(sx/T),ty=Math.floor(sy/T);if(tx<x0||tx>x1||ty>yBot||(ty>=yTop&&(solid(get(tx,ty))||get(tx,ty)===2)))continue;
+    const a=.5+.35*Math.sin(time*1.3+i);ctx.fillStyle=`rgba(230,236,255,${a})`;ctx.fillRect(sx,sy,i%7?1.5:2.5,i%7?1.5:2.5)}}
+function cm12DibCasas(){const ten=cm12Tension();
+  for(const[x,y]of[[CM12_MOJ,3516],...CM12_POY.map(x=>[x,3516])]){const X=x*T,Y=y*T,w=x===CM12_MOJ?T:2*T;if(!cm12Vis(X,Y,w,2*T))continue;ctx.fillStyle='#4a4046';ctx.fillRect(X,Y,w,2*T);
+    ctx.fillStyle='#5e5258';ctx.fillRect(X-2,Y,w+4,5);ctx.strokeStyle='rgba(20,14,18,.5)';ctx.lineWidth=1;ctx.strokeRect(X+.5,Y+5.5,w-1,2*T-6)}
+  for(const[a,b,hh]of CM12_CASAS){const X=a*T,W=(b-a)*T,Y=(3518-hh)*T,H=hh*T;if(!cm12Vis(X,Y-T,W,H+T))continue;
+    ctx.fillStyle=hh>6?'#3e3438':'#3a3036';ctx.fillRect(X,Y,W,H);ctx.strokeStyle='rgba(20,14,18,.55)';ctx.lineWidth=1;
+    for(let j=0;j<hh;j++)for(let i=0;i<(b-a)*2;i++)ctx.strokeRect(X+i*T/2+(j%2?T/4:0),Y+j*T,T/2,T);
+    // el tejado: tejas rojas en lo alto (se pisa)
+    ctx.fillStyle='#7a3428';ctx.fillRect(X-4,Y-4,W+8,10);ctx.fillStyle='#9a4a38';for(let i=0;i<W+8;i+=10){ctx.beginPath();ctx.arc(X-4+i+5,Y+6,5,Math.PI,0);ctx.fill()}
+    // ventanas con su vela y la puerta (hueco a resguardo)
+    for(let r=0;r<(hh>6?2:1);r++)for(let i=0;i<Math.floor((b-a)/3);i++){const wx=X+T*.8+i*3*T,wy=Y+1.2*T+r*3*T;ctx.fillStyle='#ffcf6a';ctx.fillRect(wx,wy,T*1.1,T*1.2);ctx.strokeStyle='#2a1e18';ctx.lineWidth=3;ctx.strokeRect(wx,wy,T*1.1,T*1.2);
+      ctx.beginPath();ctx.moveTo(wx+T*.55,wy);ctx.lineTo(wx+T*.55,wy+T*1.2);ctx.stroke();
+      const vx=wx+T*.55,vy=wy+T*.95;ctx.fillStyle='#f0e4c8';ctx.fillRect(vx-2,vy-6,4,7);const lean=ten*7;
+      ctx.fillStyle='#ffb040';ctx.beginPath();ctx.ellipse(vx+lean*.6,vy-10,2.5,5,lean*.12,0,TAU);ctx.fill();ctx.globalCompositeOperation='lighter';glow(vx,wy+T*.6,30,'#ffb860',.22);ctx.globalCompositeOperation='source-over'}
+    ctx.fillStyle='#21161a';ctx.fillRect(X+W-T*2,Y+H-T*2.6,T*1.3,T*2.6);ctx.fillStyle='#6a4a32';ctx.fillRect(X+W-T*1.95,Y+H-T*2.55,T*1.2,T*2.5)}}
+// las velas de la calle: en su poste, se tumban con el aviso
+function cm12Vela(x,y,esc){const ten=cm12Tension(),lean=ten*.9+Math.sin(time*3+x)*.04;ctx.save();ctx.translate(x,y);ctx.fillStyle='#2a2228';ctx.fillRect(-2,-T*1.6,4,T*1.6);
+  ctx.fillStyle='#4a3a36';ctx.fillRect(-7,-T*1.6-3,14,4);ctx.translate(0,-T*1.6-3);ctx.rotate(lean);ctx.fillStyle='#efe4c8';ctx.fillRect(-3,-12,6,12);
+  const fl=1-ten*.5;ctx.fillStyle='#ffb040';ctx.beginPath();ctx.ellipse(0,-17,3*fl,7*fl,0,0,TAU);ctx.fill();ctx.fillStyle='#fff0c0';ctx.beginPath();ctx.ellipse(0,-16,1.4,3,0,0,TAU);ctx.fill();
+  ctx.globalCompositeOperation='lighter';glow(0,-16,34*esc,'#ffb050',.3*fl);ctx.globalCompositeOperation='source-over';ctx.restore()}
+function cm12DibBlason(b,w,h){ctx.save();const neg=b==='sable';ctx.fillStyle=neg?'#14141a':b==='banda'?'#2a4a8a':b==='torre'?'#7a2a2a':b==='luna'?'#2a5a3a':'#6a4a1a';ctx.fillRect(0,0,w,h);
+  ctx.fillStyle=neg?'#e8c050':'#e8dcc0';
+  if(neg){for(const[dx,dy]of[[.5,.22],[.25,.5],[.75,.5],[.5,.78]]){const sx=dx*w,sy=dy*h,r=Math.min(w,h)*.11;ctx.beginPath();for(let i=0;i<10;i++){const a=i*Math.PI/5-Math.PI/2,rr=i%2?r*.45:r;ctx.lineTo(sx+Math.cos(a)*rr,sy+Math.sin(a)*rr)}ctx.fill()}}
+  else if(b==='banda'){ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(w*.3,0);ctx.lineTo(w,h*.7);ctx.lineTo(w,h);ctx.lineTo(w*.7,h);ctx.lineTo(0,h*.3);ctx.fill()}
+  else if(b==='torre'){ctx.fillRect(w*.35,h*.3,w*.3,h*.5);for(let i=0;i<3;i++)ctx.fillRect(w*.33+i*w*.12,h*.22,w*.08,h*.1)}
+  else if(b==='luna'){ctx.beginPath();ctx.arc(w*.5,h*.5,Math.min(w,h)*.28,0,TAU);ctx.fill();ctx.fillStyle='#2a5a3a';ctx.beginPath();ctx.arc(w*.6,h*.45,Math.min(w,h)*.24,0,TAU);ctx.fill()}
+  else{ctx.beginPath();ctx.moveTo(0,h*.8);ctx.lineTo(w*.5,h*.3);ctx.lineTo(w,h*.8);ctx.lineTo(w,h*.6);ctx.lineTo(w*.5,h*.1);ctx.lineTo(0,h*.6);ctx.fill()}
+  ctx.restore()}
+function cm12DibEstandartes(){for(const E of CM12_EST){const X=E.x*T,Y=E.f*T;if(!cm12Vis(X-T,Y-2*T,(E.L+2)*T,8*T))continue;const t=E.t||0;
+    // el mástil
+    const base=3518;ctx.fillStyle='#4a3a2e';ctx.fillRect(X-2,Y-T*.6,5,(base-E.f+.6)*T);ctx.fillStyle='#c8a050';ctx.beginPath();ctx.arc(X+.5,Y-T*.6,4,0,TAU);ctx.fill();
+    // la tela: colgando (t=0) o estirada (t=1), ondeando
+    const Lp=E.L*T,hh=T*1.1;ctx.save();ctx.translate(X+2,Y);const ang=(1-t)*Math.PI/2;ctx.rotate(ang);
+    const N=8;ctx.beginPath();ctx.moveTo(0,0);for(let i=0;i<=N;i++){const u=i/N,wv=Math.sin(time*(6+t*10)-u*5)*(2+u*5)*(t>.2?1:.5);ctx.lineTo(u*Lp,wv)}
+    for(let i=N;i>=0;i--){const u=i/N,wv=Math.sin(time*(6+t*10)-u*5)*(2+u*5)*(t>.2?1:.5);ctx.lineTo(u*Lp,hh+wv*.6)}ctx.closePath();ctx.save();ctx.clip();cm12DibBlason(E.b,Lp,hh);ctx.restore();
+    ctx.strokeStyle='rgba(0,0,0,.45)';ctx.lineWidth=1.5;ctx.stroke();
+    if(t>.7){ctx.fillStyle='rgba(255,255,255,.35)';ctx.fillRect(0,-2,Lp,2)}ctx.restore()}}
+function cm12DibCandil(C){const X=C.x*T,Y=C.y*T,on=!!dest.f['cm12_'+C.id];ctx.save();ctx.translate(X,Y);ctx.fillStyle='#2a2228';ctx.fillRect(-1.5,-26,3,8);
+  if(C.id==='c1'){ctx.fillRect(-(C.x-71)*T,-28,(C.x-71)*T,3)}else if(C.id==='c2'){ctx.fillRect(-1.5,-26,3,26+.7*T)}else{ctx.fillRect(-1.5,-26,3,26+.7*T)}
+  ctx.fillStyle=on?'#ffd890':'#3a3a44';ctx.strokeStyle='#1a1418';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-8,-18);ctx.lineTo(8,-18);ctx.lineTo(6,2);ctx.lineTo(-6,2);ctx.closePath();ctx.fill();ctx.stroke();
+  if(on){ctx.fillStyle='#ffb040';ctx.beginPath();ctx.ellipse(0,-7,3,6,0,0,TAU);ctx.fill();ctx.globalCompositeOperation='lighter';glow(0,-8,50,'#ffc060',.35);ctx.globalCompositeOperation='source-over'}
+  else if(C.k>0){ctx.strokeStyle='#ffcf7a';ctx.lineWidth=3;ctx.beginPath();ctx.arc(0,-8,16,-Math.PI/2,-Math.PI/2+TAU*Math.min(1,C.k/1.2));ctx.stroke()}
+  ctx.restore()}
+function cm12DibAcequia(){const X=24*T,W=18*T,Y=3519*T;if(!cm12Vis(X,Y-T,W,6*T))return;const g=ctx.createLinearGradient(0,Y,0,Y+4*T);g.addColorStop(0,'rgba(150,190,230,.5)');g.addColorStop(1,'rgba(40,70,110,.75)');
+  ctx.fillStyle=g;ctx.fillRect(X,Y+2*T,W,2.6*T);ctx.strokeStyle='rgba(220,240,255,.6)';ctx.lineWidth=1.5;ctx.beginPath();for(let x=0;x<=W;x+=8)ctx.lineTo(X+x,Y+2*T+Math.sin(time*2+x*.08)*2);ctx.stroke();
+  if(dest.f.cm12_puente){ctx.fillStyle='#5a4030';ctx.fillRect(X,Y-T,W,8);ctx.strokeStyle='#2a1e16';ctx.lineWidth=2;for(let x=0;x<W;x+=T)ctx.strokeRect(X+x,Y-T,T,8);
+    ctx.strokeStyle='#3a2a20';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(X,Y-T);ctx.lineTo(X+3,Y-3*T);ctx.moveTo(X+W,Y-T);ctx.lineTo(X+W-3,Y-3*T);ctx.stroke()}
+  else{// el puente, recogido en la otra orilla: tablas apiladas y la cuerda enrollada
+    const bx=X+W+T*.2,by=Y-T;ctx.fillStyle='#5a4030';ctx.strokeStyle='#2a1e16';ctx.lineWidth=1.5;for(let i=0;i<4;i++){ctx.fillRect(bx+(i%2)*3,by-8-i*7,T*1.4,6);ctx.strokeRect(bx+(i%2)*3,by-8-i*7,T*1.4,6)}
+    ctx.strokeStyle='#b89a6a';ctx.lineWidth=2.5;for(let r=3;r<10;r+=3){ctx.beginPath();ctx.ellipse(bx+T*.7,by-38,r*1.3,r*.7,0,0,TAU);ctx.stroke()}}}
+function cm12DibSoportales(){const Y0=3530*T,Y1=3540*T;if(!cm12Vis(16*T,Y0-T,112*T,12*T))return;
+  ctx.fillStyle='rgba(40,30,34,.55)';for(let x=22;x<112;x+=4){ctx.beginPath();ctx.arc(x*T+2*T,Y0+1.6*T,2*T,Math.PI,0);ctx.lineTo(x*T+4*T,Y0);ctx.lineTo(x*T,Y0);ctx.closePath();ctx.fill()}
+  // las columnas de los soportales: el fuste, al fondo; el basamento (dos de alto) es roca y da resguardo
+  for(const x of CM12_PIL){const X=x*T;ctx.fillStyle='rgba(74,62,66,.55)';ctx.fillRect(X+3,Y0,T-6,8*T);ctx.fillStyle='rgba(90,76,80,.6)';ctx.fillRect(X-4,Y0,T+8,8);
+    ctx.fillStyle='#4a3e42';ctx.fillRect(X,3538*T,T,2*T);ctx.fillStyle='#5a4c50';ctx.fillRect(X-4,3538*T,T+8,7)}}
+function cm12DibSereno(){}
+function cm12DibTodo(){cm12Cielo(12,127,3503,3518);cm12Cielo(23,64,3546,3564);cm12DibAcequia();cm12DibCasas();
+  for(const x of[14,20,34,46,60,74,88,96])cm12Vela(x*T,3518*T,1);for(const x of[26,48,90,108])cm12Vela(x*T,3540*T,.8);for(const x of[26,40,48,56])cm12Vela(x*T,3564*T,1.1);
+  cm12DibSoportales();cm12DibEstandartes();for(const C of CM12_CAN)if(cm12Vis(C.x*T-T,C.y*T-T,2*T,2*T))cm12DibCandil(C)}
+function cm12DibAire(){ctx.save();const ten=cm12Tension();
+  for(const f of S12.cop){ctx.fillStyle=`rgba(236,242,255,${.6*Math.min(1,f.t*2)*Math.min(1,(f.max-f.t))})`;if(ten>.4){ctx.fillRect(f.x,f.y,f.r*(3+ten*8),f.r)}else{ctx.beginPath();ctx.arc(f.x,f.y,f.r,0,TAU);ctx.fill()}}
+  for(const o of S12.tej){ctx.save();ctx.translate(o.x,o.y);ctx.rotate(o.t*14);ctx.fillStyle='#9a4a38';ctx.strokeStyle='#4a1e16';ctx.lineWidth=1.5;ctx.beginPath();ctx.ellipse(0,0,9,4,0,0,TAU);ctx.fill();ctx.stroke();ctx.restore()}
+  ctx.restore()}
+// el escudo por delante, en guardia
+function cm12DibLlamas(){for(const q of cm12Llamas()){if(!q._c12gu&&!((q._c12gr||0)>0))continue;const cx=q.x+q.w/2+q.face*q.w*.55,cy=q.y+q.h*.5;ctx.save();ctx.translate(cx,cy);
+  if(q._c12gu){ctx.fillStyle='#16161c';ctx.strokeStyle='#c8a050';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(0,-13);ctx.lineTo(q.face*7,-9);ctx.lineTo(q.face*6,6);ctx.lineTo(0,14);ctx.lineTo(-q.face*2,6);ctx.lineTo(-q.face*2,-9);ctx.closePath();ctx.fill();ctx.stroke();
+    ctx.fillStyle='#e8c050';for(const[dx,dy]of[[0,-6],[-2,0],[3,0],[0,6]]){ctx.beginPath();ctx.arc(q.face*(2+dx*.5),dy,1.3,0,TAU);ctx.fill()}
+    if(cm12Racha()){ctx.globalCompositeOperation='lighter';glow(q.face*5,0,18,'#cfe0ff',.18);ctx.globalCompositeOperation='source-over'}}
+  else{ctx.globalAlpha=.6;ctx.strokeStyle='#ff9a7a';ctx.lineWidth=2;ctx.beginPath();ctx.arc(0,-q.h*.6,6+Math.sin(time*20)*1.5,0,TAU);ctx.stroke()}
+  ctx.restore()}}
+enCapa('escenario','comander12 caserio',()=>{if(cm12Es()&&cm12Aqui(p))try{cm12DibTodo()}catch(e){if(!window._cm12d){window._cm12d=1;console.error(e)}}},-1);
+enCapa('llamas','comander12 guardia',()=>{if(cm12Es())try{cm12DibLlamas()}catch(e){if(!window._cm12d){window._cm12d=1;console.error(e)}}},0);
+enCapa('efectos','comander12 aire',()=>{if(cm12Es()&&cm12Aqui(p))try{cm12DibAire();gigDibEfectos()}catch(e){if(!window._cm12n){window._cm12n=1;console.error(e)}}},0);
+
+capitulo({
+  id:'cm12',nivel:1,H0:3600,
+  tallar(){
+    // El Camino: al raso, y la Acequia que lo corta (con púas de hielo al fondo)
+    rect(12,3503,32,15,0);rect(24,3518,18,5,0);rect(24,3523,18,1,2);rect(CM12_MOJ,3516,1,2,1);
+    // La Calle Mayor: la calle y, por encima, los tejados; las casas (el Concejo, de ocho), con su poyo delante
+    rect(42,3503,72,15,0);for(const[a,b,hh]of CM12_CASAS)rect(a,3518-hh,b-a,hh,1);for(const x of CM12_POY)rect(x,3516,2,2,1);
+    // el Concejo: la bajada en zigzag al Callejón
+    rect(112,3518,15,22,0);rect(112,3523,10,1,1);rect(117,3528,10,1,1);rect(112,3533,10,1,1);
+    // El Callejón de los Soportales: hacia el oeste; sus pilares (a resguardo) y, en medio, la Plazuela
+    rect(18,3530,94,10,0);for(const x of CM12_PIL)rect(x,3538,1,2,1);rect(124,3537,2,3,1);
+    // El Pasadizo, hasta la puerta de la Plaza
+    rect(14,3530,4,28,0);rect(14,3558,9,6,0);
+    // La Plaza de las Candelas: al raso
+    rect(22,3559,1,5,0);rect(23,3546,42,18,0)},
+  zonas:[['El Camino de las Candelas',10,3501,32,22,'cm12cam'],['La Calle Mayor',42,3501,86,21,'cm12cal'],['El Callejón de los Soportales',12,3522,116,20,'cm12soc'],
+    ['El Pasadizo',10,3542,13,24,'cm12pas'],['La Plaza de las Candelas',22,3542,46,24,'cm12pla']],
+  temas:{
+    cm12cam:{pal:{skyT:'#0a1228',skyB:'#1a1a2e',far:'#2c3456',mid:'#20264a',near:'#10142a',fog:'#5a5e86',ray:'#ffe4b8',dark:'#04050c',moss:'#c8cce0',rim:'#56588a',acc:'#ffd890'},
+      musica:{root:50,sc:'mix',bpm:96,ch:[[0,2,4],[3,5,7],[4,6,8],[0,2,4]],mel:'flute',den:.12,bass:'walk',pad:.12},base:'cupula',fam:'piedra'},
+    cm12cal:{pal:{skyT:'#0c1228',skyB:'#2a1e2c',far:'#3a3050',mid:'#2a2240',near:'#161224',fog:'#6a5a7a',ray:'#ffd8a0',dark:'#05040a',moss:'#d8ccc0',rim:'#6a5a80',acc:'#ffcf7a'},
+      musica:{root:48,sc:'ion',bpm:116,ch:[[0,2,4],[5,7,9],[3,5,7],[4,6,8]],mel:'pluck',den:.18,bass:'ost',pad:.08,drums:1},base:'cupula',fam:'piedra'},
+    cm12soc:{pal:{skyT:'#141018',skyB:'#08060c',far:'#30262e',mid:'#241c24',near:'#120e14',fog:'#5a4a54',ray:'#ffcf9a',dark:'#040306',moss:'#cbbcb4',rim:'#5e4c58',acc:'#ffc070'},
+      musica:{root:45,sc:'dor',bpm:126,ch:[[0,2,4],[3,5,7],[6,8,10],[4,6,8]],mel:'box',den:.2,bass:'pulse',pad:.07},base:'pozo',fam:'piedra'},
+    cm12pas:{pal:{skyT:'#100c14',skyB:'#060408',far:'#2a2028',mid:'#1e161e',near:'#0e0a10',fog:'#504048',ray:'#f0c8a0',dark:'#030204',moss:'#bcaeaa',rim:'#54444e',acc:'#f0b870'},
+      musica:{root:43,sc:'phr',bpm:70,ch:[[0,2,4],[1,3,5],[0,2,4],[6,8,10]],mel:'bell',den:.07,bass:'drone',pad:.15},base:'pozo',fam:'piedra'},
+    cm12pla:{pal:{skyT:'#0a0e24',skyB:'#2a1a26',far:'#3a2a44',mid:'#2a1e36',near:'#140e1e',fog:'#6a5070',ray:'#ffd090',dark:'#050308',moss:'#e0d0c0',rim:'#70587e',acc:'#ffc860'},
+      musica:{root:46,sc:'hm',bpm:152,ch:[[0,2,4],[4,6,8],[5,7,9],[4,6,8]],mel:'saw',den:.26,bass:'ost',pad:.08,drums:1,choir:.18},base:'cupula',fam:'piedra'}},
+  // ni escondites en la calle, los tejados, la Acequia, los soportales ni en la Plaza
+  puertas:[[16,3517],[23,3517],[30,3517],[45,3517],[52,3512],[60,3517],[66,3512],[73,3517],[80,3512],[90,3517],[96,3517],[104,3509],[111,3517],[115,3522],[120,3527],[115,3532],[120,3539],
+    [100,3539],[80,3539],[61,3539],[45,3539],[30,3539],[20,3539],[16,3550],[18,3563],[30,3563],[44,3563],[58,3563],[76,3509],[107,3508]].map(([x,y])=>({r:[x,y,0,0],abierta:()=>true})),
+  lant:CM12_LANT,
+  tabs:[[18,3517,'Clavado en un poste: «Caserío de las Candelas. Una vela en cada ventana, y que no se apague ninguna».'],
+    [47,3517,'Un bando del concejo, medio arrancado: «Por orden del sereno: con aviso de racha, todo el mundo a cubierto».'],
+    [114,3539,'Pintado en un pilar: «Soportales. De basa en basa se llega. Corriendo, no».'],
+    [20,3563,'Una losa con letras gastadas: «Plaza de las Candelas. Aquí se baila la noche de la fiesta».']],
+  carteles:[['La Acequia →',22,3517],['Calle Mayor →',43,3517],['↓ Callejón',111,3517],['← Soportales',110,3539],['↓ Plaza',20,3539]],
+  enem:[['c',59,3517],['f',60,3507],['c',90,3517],['c',100,3539],['f',70,3535],['c',50,3539],['f',30,3535]],
+  vecino:{id:'fanal',name:'Fanal, el sereno',tx:45.5,ty:3517,voz:{g:'m',e:'mayor'},
+    spec:{e:'cera',cera:'#ece0c4',ropa:'#2a3a5a',ropa2:'#141c2c',acc:'',ojo:'#141018',esc:1},
+    bark:['(Sopla el pabilo de su farol para avivarlo.) Una noche más. Una racha más.','Las once y sereno… No. Las once y cierzo.','En este Caserío se apagan las velas solas. Antes no pasaba.'],
+    lineas(){
+      if(dest.f.cm12_fin){return['Las dos llamas de tus huellas durmieron en la posada y se fueron por la mañana, hacia el sur: al Pinar de las Mechas.',
+        'La de delante preguntaba por todo. La de detrás pagó con una canción. La posadera aún la tararea.','(Mira hacia el estandarte negro.) Y tú pareces de los que van detrás de algo. Ve. Aquí, gracias a ti, ya no sopla igual.']}
+      if(beaten.gigante){dest.f.cm12_fin=1;return['(Se quita la gorra.) ¿El Gigantón? ¿Lo has parado? ¿Tú, con ese tamaño?',
+        'Es el gigante de las fiestas. Lo sacábamos a bailar la noche de las candelas, y una noche el cierzo se le metió dentro y ya no paró.',
+        '(Señala el estandarte negro de la calle.) ¿Ves ese? Negro, con cuatro estrellas de oro. Lo colgó mi abuelo. Lo encontró en el camino, una mañana de nieve.',
+        'Junto a unas huellas grandes, decía. Huellas de bota. No de vela. Nunca supo de quién.','(Te mira el escudo, y otra vez el estandarte.) … Qué cosas. Las mismas estrellas. Bah: estrellas hay muchas.']}
+      if(dest.f.cm12_fanal)return['La racha avisa: cuando se tumban las velas, a cubierto o en guardia. Con ella a la espalda se salta lejísimos.',
+        'Mis candiles: uno al final del estandarte negro del medio de la calle. Se sube desde el tejado de al lado, con la racha.',
+        'Otro en el tejado del Concejo, al final de la calle. Ese no se trepa: por los estandartes de la torre, o de un salto con la racha a la espalda.',
+        'y el de la Plazuela, en los Soportales, al raso. Ese tarda en prender: mantén ↑ y que no te pille la racha.'];
+      dest.f.cm12_fanal=1;dest.f.cm12_puente=1;return['(Un viejo con capa, gorra y un farol en la mano.) ¡Alto! ¿Quién anda? … Una llama. Con escudo. Vaya noche.',
+        'Soy Fanal, el sereno. Enciendo los candiles de la calle cada noche, y cada noche el cierzo me los apaga.',
+        '(Tira de una cuerda: allá atrás, el puente de la Acequia baja crujiendo.) Por si quieres volver. Nadie debería saltar esa acequia.',
+        'Desde que el Gigantón baila solo en la plaza, las rachas no paran. Y con la calle a oscuras, nadie sale de casa.',
+        'Si me enciendes los tres candiles que me quedan apagados, la calle tendrá luz. Y quizá alguien se atreva a abrir una ventana.']}},
+  mision:MB('cm12_ca','fanal',{t:'Los candiles del sereno',cond:()=>cm12Es()&&!!dest.f.cm12_fanal,
+    res:'Fanal, el sereno del Caserío, enciende los candiles de la calle cada noche, y el cierzo se los apaga.',
+    of:['Uno al final del estandarte negro del medio de la calle (con la racha). Otro en el tejado del Concejo (por los estandartes de la torre).','El tercero, en la Plazuela de los Soportales: mantén ↑ hasta que prenda.'],
+    pasos:[{txt:'Enciende los tres candiles',ok:()=>CM12_CAN.every(c=>dest.f['cm12_'+c.id])},
+      {txt:'Vuelve con Fanal, a la Calle Mayor',ok:()=>zone==='La Calle Mayor'}],
+    cie:['(Mira la calle de punta a punta: los tres candiles, encendidos.) Ya está. Así se ve el Caserío.',
+      '(En una ventana se mueve una cortina. En otra, alguien se asoma.) ¿Lo ves? Con luz, la gente sale.','Un candil no calienta. Pero dice: aquí hay alguien.'],
+    q:'Fanal tiene sus candiles. ¿Qué le dices?',
+    fin:[['Que te cuente la fiesta de las candelas','fiesta',{cera:2},180],
+      ['Que te deje su farol un rato','farol',{faro:2},180],
+      ['Que te enseñe a dar las horas','horas',{ceniza:2},180,1]]}),
+  etapa:{n:'Comandersiño · Capítulo XII',t:'El Caserío de las Candelas',ep:'«Las once y cierzo.»',au:'Fanal, el sereno',
+    r:'Al pie de la ladera, el Caserío de las Candelas: una vela en cada ventana y un cierzo que entra por la calle a rachas. Cuando las velas se tumban, viene el golpe: a resguardo, o quieto y en guardia, con el escudo por delante. Con la racha, los estandartes se estiran y se pisan, y a favor del viento se salta lejísimos. En la plaza, el gigante de las fiestas baila solo.'},
+  abierto:()=>cm12Es()&&!!dest.f.cm11_fin,
+  hecho:()=>!!dest.f.cm12_fin,
+  objetivo:()=>cm12Obj(),
+  entra:1});
+function cm12Obj(){
+  if(!dest.f.cm11_fin)return null;
+  if(!dest.f.cm12_baja)return['Desde el Collado, baja por la vereda al Caserío',52,3495];
+  if(!dest.f.cm12_fanal)return['Cruza la Acequia y busca a quien vela la calle',48,3517];
+  if(!beaten.gigante)return['Por los Soportales, a la Plaza de las Candelas',40,3563];
+  if(!dest.f.cm12_fin)return['Vuelve con Fanal, a la Calle Mayor',48,3517];
+  return null}
+{const H=HILOS.comander;if(H){const o0=H.objetivo;H.id='comander12';H.etapas=[...(H.etapas||[]),'cap_cm12'];H.vecinos=[...(H.vecinos||[]),'fanal'];
+  H.hecho=()=>!!dest.f.cm12_fin;H.objetivo=function(){const r=o0?o0.apply(this,arguments):null;return r||cm12Obj()}}}
+if(typeof VECP!=='undefined')VECP.fanal={cuerpo:'capa',camisa:'#2a3a5a',tocado:'gorra',tc:'#1a2238',tc2:'#c8a050',pelo:'#bcb4a8',marca:['arrugas'],cejas:'gruesa',boca:'recta',
+  acc:'farol',extra:'bigote',edad:'mayor',gesto:'otear',react:'saluda',habla:'firme'};
+bajada({id:'cm12',x:52,fila:3496,a:[17,3518],abierta:()=>cm12Es()&&!!dest.f.cm11_fin,texto:'bajar por la vereda al Caserío',dib:BAJ_DIB.escala,son:'door',
+  llegar(){if(!dest.f.cm12_baja){dest.f.cm12_baja=1;setTimeout(()=>{try{if(state==='play')cm12Say('El Caserío de las Candelas','Casas de piedra, una vela en cada ventana… y ni un alma en la calle.',5)}catch(e){motorFallo(e)}},600)}}});
+bajada({id:'cm12s',x:13,fila:3518,a:[52,3497],abierta:()=>cm12Es()&&!!dest.f.cm12_baja,texto:'subir por la vereda, al Collado',dib:BAJ_DIB.escala});
+bajada({id:'cm12v',x:62,fila:3564,a:[47,3518],abierta:()=>cm12Es()&&!!beaten.gigante,texto:'subir por la escalera de la plaza, a la Calle Mayor',dib:BAJ_DIB.escala,son:'door',
+  aviso:['La Calle Mayor','Fanal querrá saberlo']});
+
+/* ---- El Gigantón de las Candelas ----
+   El gigante de cartón de las fiestas: falda larga de rayas, mangas que le arrastran, una cabeza enorme pintada con
+   sombrero de tres picos. Lo llevan dos portadores escondidos bajo la falda. El cierzo se le metió dentro y baila solo.
+   · El cartón no se rompe: los golpes rebotan. Lo que duele son los portadores, y sólo se les ve cuando la racha le
+     levanta la falda (y un instante cada vez que cae de un salto).
+   · La vuelta: gira con las mangas abiertas, que suben con el giro: primero a ras de suelo (salta), luego por alto.
+     En la segunda mitad, dos vueltas, la segunda al revés: de alto a bajo.
+   · La jota: tres saltos hacia ti; donde cae, aplasta (y la falda se levanta).
+   · El sombrero: lo lanza de canto por alto y vuelve rodando por el suelo, como un aro.
+   · El tropiezo: a cuatro golpes seguidos a los portadores, se le dobla una rodilla y se le cae la cabeza, que rueda
+     por la plaza; en el hueco del cuello asoma un portador: ahí también duele. Hasta que van a por la cabeza.
+   · Segunda mitad: dos cabezudos pequeños salen a bailar y dan cabezazos (dos golpes y se van rodando).
+   · La guardia para las mangas, el sombrero y la cabeza si llegan de frente; los saltos de la jota, no.
+   Animaciones propias: el balanceo del cartón, la falda que se levanta con el viento, las mangas en vuelo, la cabeza
+   que se cae y rueda, el portador que sale corriendo a por ella y se la vuelve a poner. */
+const GIG={x0:23,x1:65,floor:3564,cx:50,W:3.4,H:7.4};
+function gigTope(b){return(GIG.floor-(b.sent?4.6:GIG.H)-(b.salto||0))*T}
+// la caja que se golpea: los portadores (bajo la falda) si se les ve, o el hueco del cuello en el tropiezo
+function gigCaja(b){const fl=GIG.floor*T-(b.salto||0)*T;
+  if(b.st==='tropiezo'&&b.k>.4&&!b.cabeza){const w=1.4*T,h=1.2*T;b.x=b.cx-w/2;b.y=fl-4.4*T;b.w=w;b.h=h;b.exp='cuello';return}
+  if(b.abre>.55){const w=2.8*T,h=1.6*T;b.x=b.cx-w/2;b.y=fl-h;b.w=w;b.h=h;b.exp='pies';return}
+  // si no: todo el cuerpo (para dormirlo, despertarlo y que el golpe dé en algo), pero el cartón no recibe daño
+  const tp=gigTope(b);b.x=b.cx-GIG.W*T/2;b.y=tp;b.w=GIG.W*T;b.h=fl-tp;b.exp=''}
+// el cartón no se rompe: sólo duelen los portadores (los pies, el cuello, o el que va a por la cabeza)
+{const f0=hurtBoss;hurtBoss=function(n){const b=boss;if(b&&b.kind==='gigante'&&b.alive&&!b.exp&&!b._porGol)return;return f0.apply(this,arguments)}}
+capJefe('gigante',{
+  nombre:'el Gigantón de las Candelas',alcance:44*T,voz:{g:'m',e:'mayor'},
+  arena:{gx:22,gy:3559,gh:5,x0:22,x1:65,y0:3546,y1:3564,name:'El Gigantón de las Candelas'},
+  intro:['(En medio de la plaza, un gigante de cartón más alto que una casa: falda de rayas, mangas largas y una cabeza enorme pintada, con sombrero.)',
+    '(Gira despacio sobre sí mismo. Nadie lo empuja. El viento le hincha la falda.)','(Por debajo del bajo, dos pares de pies diminutos se cambian de paso.) … ¡Uy! ¡Uy, uy! ¡Que no podemos pararlo!',
+    '(La cabeza pintada te mira con su sonrisa de fiesta. Y empieza a bailar.)'],
+  corto:['(El Gigantón vuelve a girar en la plaza.)','(Desde debajo de la falda:) ¡Otra vez tú! ¡Cuidado con las mangas!'],
+  crear(A){const b={cx:GIG.cx*T,max:30,st:'quieto',k:0,cd:2.4,vd:-1,ult:'',abre:0,ang:0,salto:0,sent:0,cabeza:1,hd:null,hat:null,cab:[],gol:0,vu:0,saltos:0,cabT:6,sw:0};gigCaja(b);return b},
+  ia(b,dt){const dif=cm12Df(),L=cm12Llamas().filter(cm12Aqui),f2=b.hp<=b.max/2,F=b.F3?1:0,fl=GIG.floor*T;
+    if(!b.guia){b.guia=1;if(typeof gtip==='function'&&typeof guideOn==='function'&&guideOn())gtip('boss_gigante','El cartón no se rompe. Duelen los portadores de debajo: cuando la racha le levanta la falda, a los pies. Y las mangas, en guardia.')}
+    if(f2&&!b.f2){b.f2=1;cm12Say('El Gigantón de las Candelas','(Desde debajo:) ¡Ay, que se nos va! ¡Que vienen los cabezudos!',2.6)}
+    let q=p,dm=1e9;for(const l of L){const d=Math.abs(l.x+l.w/2-b.cx);if(d<dm){dm=d;q=l}}const qx=q.x+q.w/2;
+    b.k+=dt;b.cd-=dt;b.sw+=dt;
+    // la falda: la racha la levanta (y un instante al caer de cada salto)
+    const quiere=(cm12Racha()&&b.st!=='tropiezo'?1:0)||(b.caeT>0?1:0);if(b.caeT>0)b.caeT-=dt;b.abre+=(quiere-b.abre)*Math.min(1,dt*(quiere?9:5));
+    // la falda aparta (sin daño)
+    if(b.st!=='jota'||!b.salto)for(const l of L){const lx=l.x+l.w/2,hw=GIG.W*T/2+l.w/2-6;if(Math.abs(lx-b.cx)<hw&&l.y+l.h>fl-GIG.H*T*.6&&l.y<fl){const s=Math.sign(lx-b.cx)||1;l.x=b.cx+s*hw-l.w/2;if(!libreEn(l.x,l.y,l.w,l.h))l.x=b.cx-s*hw-l.w/2}}
+    gigCosas(b,dt,L,dif,f2);
+    const st=b.st;
+    if(st==='quieto'){b.ang=Math.sin(b.k*1.6)*.05;b.vd=Math.sign(qx-b.cx)||b.vd;
+      // camina despacio hacia ti
+      const obj=qx-b.vd*7*T;if(Math.abs(obj-b.cx)>T)b.cx+=Math.sign(obj-b.cx)*[1.6,2,2.4][dif]*T*dt;
+      if(b.cd<=0)gigAtaca(b,dif,f2,F,qx)}
+    else if(st==='vuelta'){// gira: las mangas suben (o bajan, en la segunda de la segunda mitad)
+      const tA=[.8,.65,.5][dif]*(F?.85:1),tG=[1.5,1.35,1.2][dif];b.ang=b.k<tA?-Math.sin(b.k*30)*.04:0;
+      if(b.k>=tA){const u=Math.min(1,(b.k-tA)/tG);b.giro=(b.giro||0)+dt*(8+u*6)*b.sent2;
+        const h=(b.baja?1-u:u),hy=fl-(.5+h*3.4)*T,R=6.3*T;
+        for(const l of L){const lx=l.x+l.w/2;if(Math.abs(lx-b.cx)<R&&Math.abs(lx-b.cx)>GIG.W*T/2-4&&hy>l.y-6&&hy<l.y+l.h+6&&!(b.hitV&&b.hitV.has(l))){(b.hitV=b.hitV||new Set()).add(l);cm12Danar(l,b.cx,'las mangas')}}
+        b.hy=hy;
+        if(u>=1){b.hitV=null;if(b.otra){b.otra=0;b.baja=1;b.sent2=-b.sent2;b.k=tA*.5;sfx(240,.3,'triangle',.03,120)}else{b.st='quieto';b.k=0;b.hy=null;b.cd=[1.6,1.3,1.05][dif]*(F?.85:1)}}}}
+    else if(st==='jota'){// tres saltos hacia ti
+      const tA=[.5,.42,.35][dif],tS=.62;
+      if(b.k<tA){b.salto=0;b.ang=Math.sin(b.k*25)*.03}
+      else{const u=(b.k-tA)/tS;if(u<1){b.salto=Math.sin(u*Math.PI)*3.2;b.cx+=b.jv*dt}
+        else{b.salto=0;b.saltos++;b.caeT=.45;shake=Math.max(shake,8);snd('land');sfx(110,.4,'square',.05,50);burst(b.cx,fl-6,'#e6dccb',24,280);
+          const R={x:b.cx-GIG.W*T/2,y:fl-1.6*T,w:GIG.W*T,h:1.6*T};S12.nogu=1;try{for(const l of L)if(ov(l,R))cm12Danar(l,b.cx+(l.x+l.w/2<b.cx?4:-4),'la jota')}finally{S12.nogu=0}
+          if(b.saltos>=3){b.st='quieto';b.k=0;b.cd=[1.5,1.2,1][dif]*(F?.85:1)}else{b.k=tA*.4;b.vd=Math.sign(qx-b.cx)||b.vd;b.jv=Math.max(-8*T,Math.min(8*T,(qx-b.cx)/tS))}}}}
+    else if(st==='sombrero'){const tA=[.7,.55,.45][dif]*(F?.85:1);
+      if(b.k>=tA&&!b.hat){b.hat={x:b.cx+b.vd*1.5*T,y:fl-3.6*T,vx:b.vd*[13,14.5,16][dif]*T,st:'ida',t:0,hit:new Set(),n:f2?2:1};snd('whoosh');sfx(520,.3,'triangle',.03,300)}
+      if(b.hat&&b.hat.st==='fin'){b.hat=null;b.st='quieto';b.k=0;b.cd=[1.4,1.15,.95][dif]*(F?.85:1)}}
+    else if(st==='tropiezo'){// se sienta de golpe, se le cae la cabeza; un portador va a por ella
+      b.sent=Math.min(1,b.k/.3);
+      if(b.k>=.3&&b.cabeza){b.cabeza=0;const d=Math.sign(b.cx-qx)||1;b.hd={x:b.cx,y:fl-5.2*T,vx:d*[8,9,10][dif]*T,vy:-420,t:0,hit:new Set(),bote:0};snd('break');sfx(150,.5,'square',.04,60);
+        cm12Aviso('cm12_cabeza','¡Se le cae la cabeza!','Rueda por la plaza: sáltala. Y en el hueco del cuello asoma un portador.',4)}
+      const tN=[3.4,2.9,2.4][dif];
+      if(b.k>=tN&&!b.port&&b.hd){b.port={x:b.cx,st:'va',t:0}}
+      if(b.port&&b.port.st==='puesta'){b.port=null;b.cabeza=1;b.hd=null;b.st='alza';b.k=0}}
+    else if(st==='alza'){b.sent=Math.max(0,1-b.k/.5);if(b.k>=.6){b.sent=0;b.st='quieto';b.k=0;b.cd=[1.2,1,.85][dif];b.gol=0}}
+    b.cx=Math.max((GIG.x0+2.2)*T,Math.min((GIG.x1-2.2)*T,b.cx));
+    gigCaja(b)},
+  muere(b,dt){b.st='muere';b.k+=dt;b.abre=Math.min(1,b.abre+dt*2);b.sent=Math.min(1,b.k/.6);gigCaja(b)},
+  limpiar(b){b.hat=null;b.hd=null;b.cab=[]},
+  fin(b){if(typeof ambarSoltar==='function')ambarSoltar(b.cx,(GIG.floor-3)*T,60);
+    startTalk('El Gigantón de las Candelas',['(El gigante se queda quieto, por fin, con la falda caída. De debajo salen dos velas pequeñas, sudando cera.) ¡Uf! ¡Uf!',
+      '¡Gracias, gracias! Llevábamos tres noches bailando sin poder parar. El cierzo se le metió por las mangas y tiraba de nosotros.',
+      '(La otra, mirándote:) Te has plantado delante de las mangas como… como los de la guardia del gigante en las fiestas. Pero de verdad. Con ese escudo.',
+      '¿Quién te enseñó a parar así? (Te encoges de hombros. No lo sabes.)','Pues no lo pierdas. Por donde vayas, quieto y ↓, y que te den en el escudo.'],
+      ()=>{flash=.5;dest.f.cm12_gua=1;p.hp=p.maxHp;
+        say('Comandersiño · Capítulo XII','Guardia firme: ahora en todas partes. Quieto en el suelo, ↓, y el escudo para todo lo que llega de frente. Fanal querrá saberlo',6.5);saveGame()})},
+  dibujar(b){gigDibujar(b)},
+  encima(b){}
+});
+function gigAtaca(b,dif,f2,F,qx){b.vd=Math.sign(qx-b.cx)||b.vd;b.k=0;const d=Math.abs(qx-b.cx)/T;
+  let op=['vuelta','jota','sombrero'];if(d<7)op.push('vuelta');if(d>9)op.push('sombrero','jota');
+  let o=op[Math.floor(Math.random()*op.length)];if(o===b.ult2&&Math.random()<.65)o=op[Math.floor(Math.random()*op.length)];b.ult2=o;
+  if(f2&&b.cab.length<2&&b.sw>(b.cabT||0)){b.cabT=b.sw+[14,12,10][dif];gigCabezudos(b,dif)}
+  if(o==='vuelta'){b.st='vuelta';b.giro=b.giro||0;b.sent2=b.vd;b.baja=0;b.otra=f2?1:0;b.hitV=null;sfx(300,.5,'triangle',.03,180);cm12Aviso('cm12_vuelta','La vuelta','Abre las mangas para girar. Empiezan a ras de suelo y suben con el giro. O lejos, o en guardia.',4)}
+  else if(o==='jota'){b.st='jota';b.saltos=0;b.salto=0;b.jv=Math.max(-8*T,Math.min(8*T,(qx-b.cx)/.62));sfx(200,.3,'square',.03,140);cm12Aviso('cm12_jota','La jota','Tres saltos hacia ti. Donde cae, aplasta. Al caer, la falda se levanta.',4)}
+  else{b.st='sombrero';sfx(260,.4,'triangle',.03,200);cm12Aviso('cm12_sombrero','El sombrero','Lo lanza por alto y vuelve rodando por el suelo, como un aro.',4)}}
+function gigCabezudos(b,dif){for(const s of[-1,1]){const x=Math.max((GIG.x0+1.5)*T,Math.min((GIG.x1-1.5)*T,b.cx+s*4*T));b.cab.push({x,y:GIG.floor*T,vy:0,vx:0,hp:2,t:rnd(0,1),fl:0,hit:new Set(),sale:0,vida:[16,13,11][dif]})}
+  sfx(400,.3,'square',.03,600);cm12Aviso('cm12_cabez','Los cabezudos','Dan cabezazos dando saltitos. Dos golpes y se van rodando.',3.5)}
+// el sombrero, la cabeza que rueda, el portador y los cabezudos
+function gigCosas(b,dt,L,dif,f2){const fl=GIG.floor*T,X0=GIG.x0*T,X1=GIG.x1*T;
+  const H=b.hat;if(H){H.t+=dt;H.x+=H.vx*dt;
+    if(H.st==='ida'&&(H.x<X0+T||H.x>X1-T||H.t>1.3)){H.st='vuelta';H.y=fl-.7*T;H.vx=-H.vx*.85;H.hit=new Set();snd('land')}
+    else if(H.st==='vuelta'&&Math.abs(H.x-b.cx)<GIG.W*T*.4){if(H.n>1){H.n--;H.st='ida';H.y=fl-3.6*T;H.vx=-H.vx/.85;H.t=0;H.hit=new Set();sfx(520,.3,'triangle',.03,300)}else H.st='fin'}
+    const R={x:H.x-1.1*T,y:H.y-.55*T,w:2.2*T,h:1.1*T};for(const l of L)if(!H.hit.has(l)&&ov(l,R)){H.hit.add(l);cm12Danar(l,H.x,'el sombrero')}}
+  const C=b.hd;if(C){C.t+=dt;C.vy+=1800*dt;C.x+=C.vx*dt;C.y+=C.vy*dt;if(C.y>fl-1*T){C.y=fl-1*T;C.vy=-Math.abs(C.vy)*.35;if(Math.abs(C.vy)<60)C.vy=0}
+    if(C.x<X0+T||C.x>X1-T){C.x=Math.max(X0+T,Math.min(X1-T,C.x));C.vx=-C.vx*.6;C.bote++;shake=Math.max(shake,4);snd('land')}C.vx*=Math.pow(.55,dt);
+    const R={x:C.x-T,y:C.y-T,w:2*T,h:2*T};if(Math.abs(C.vx)>2*T)for(const l of L)if(!C.hit.has(l)&&ov(l,R)){C.hit.add(l);cm12Danar(l,C.x,'la cabeza')}}
+  const P=b.port;if(P&&C){P.t+=dt;if(P.st==='va'){P.x+=Math.sign(C.x-P.x)*[5,6,7][dif]*T*dt;if(Math.abs(P.x-C.x)<.6*T){P.st='trae';C.vx=0}}
+    else if(P.st==='trae'){C.x=P.x;C.y=fl-1.6*T;P.x+=Math.sign(b.cx-P.x)*[4,5,6][dif]*T*dt;if(Math.abs(P.x-b.cx)<.5*T)P.st='puesta'}
+    // al portador que corre se le puede dar
+    for(const l of L)if(l.atk>0&&typeof atkBox==='function'&&l===p){const A=atkBox();if(ov(A,{x:P.x-.5*T,y:fl-1.2*T,w:T,h:1.2*T})&&!P.gol){P.gol=1;b._porGol=1;try{hurtBoss(1)}finally{b._porGol=0}burst(P.x,fl-T,'#ffe0a0',10,200);sfx(700,.2,'triangle',.04,400)}}
+    if(!(p.atk>0))P.gol=0}
+  for(const c of b.cab){c.t+=dt;c.fl=Math.max(0,c.fl-dt);
+    if(!c.sale&&(c.vida-=dt)<=0){c.sale=Math.sign(c.x-b.cx)||1;c.vy=-300}
+    if(c.sale){c.x+=c.sale*9*T*dt;c.y+=c.vy*dt;c.vy+=1800*dt;continue}
+    const q=L[0]||p,d=Math.sign(q.x+q.w/2-c.x);if(c.y>=fl){c.y=fl;c.vy=0;if(c.t>[.75,.6,.5][dif]){c.t=0;c.vy=-[520,560,600][dif];c.vx=d*[3,3.6,4.2][dif]*T}else c.vx=0}
+    else{c.vy+=1800*dt}c.y+=c.vy*dt;c.x=Math.max(X0+.6*T,Math.min(X1-.6*T,c.x+c.vx*dt));
+    const R={x:c.x-.55*T,y:c.y-1.4*T,w:1.1*T,h:1.4*T};for(const l of L)if(!c.hit.has(l)&&ov(l,R)){c.hit.add(l);cm12Danar(l,c.x,'un cabezudo');const dd=Math.sign(c.x-(l.x+l.w/2))||1;c.vx=dd*5*T;c.vy=-380;c.y=Math.min(c.y,fl-1);c.t=-.7;setTimeout(()=>c.hit.delete(l),1300)}
+    if(p.atk>0&&typeof atkBox==='function'&&ov(atkBox(),R)&&!c.gol){c.gol=1;c.hp--;c.fl=.15;snd('hit');burst(c.x,c.y-T,'#f0d8c0',8,180);if(c.hp<=0){c.sale=Math.sign(c.x-(p.x+p.w/2))||1;c.vy=-400;snd('kill')}}
+    if(!(p.atk>0))c.gol=0}
+  b.cab=b.cab.filter(c=>!(c.sale&&(c.y>fl+3*T||c.x<X0-2*T||c.x>X1+2*T)))
+  // golpe al cartón sin portadores a la vista: rebota
+  if(p.atk>0&&b.exp===''&&typeof atkBox==='function'&&!S12.clk&&b.st!=='muere'){const A=atkBox(),R={x:b.cx-GIG.W*T/2,y:gigTope(b),w:GIG.W*T,h:fl-gigTope(b)};if(ov(A,R)){S12.clk=1;snd('wall');sfx(260,.12,'square',.04,200);burst(A.x+A.w/2,A.y+A.h/2,'#e8dcc0',6,160);
+    cm12Aviso('cm12_carton','Cartón duro','El golpe rebota. Lo que duele son los pies de debajo de la falda: espera a la racha.',3.5)}}
+  if(!(p.atk>0))S12.clk=0;
+  // cuenta los golpes seguidos a los portadores: a cuatro, el tropiezo
+  if(b.hpV==null)b.hpV=b.hp;if(b.hp<b.hpV-.01){if(b.exp==='pies'){b.gol++;if(b.gol>=4&&b.st!=='tropiezo'&&b.st!=='jota'){b.gol=0;b.st='tropiezo';b.k=0;b.hat=null;b.vu=0;sfx(160,.6,'sawtooth',.04,60)}}}b.hpV=b.hp}
+function gigDibPersona(x,y,s,col){ctx.save();ctx.translate(x,y);ctx.scale(s,s);ctx.fillStyle=col||'#efe4c8';ctx.fillRect(-5,-16,10,14);ctx.fillStyle='#ffb040';ctx.beginPath();ctx.ellipse(0,-21,3,6,0,0,TAU);ctx.fill();
+  ctx.fillStyle='#2a2228';ctx.fillRect(-4,-2,3,4);ctx.fillRect(1,-2,3,4);ctx.fillStyle='#1a1418';ctx.fillRect(-3,-12,2,2);ctx.fillRect(1,-12,2,2);ctx.restore()}
+function gigDibCabeza(x,y,r,rot,ojos){ctx.save();ctx.translate(x,y);ctx.rotate(rot||0);
+  ctx.fillStyle='#f0c8a0';ctx.strokeStyle='#5a3a28';ctx.lineWidth=2.5;ctx.beginPath();ctx.ellipse(0,0,r,r*1.08,0,0,TAU);ctx.fill();ctx.stroke();
+  ctx.fillStyle='#e88070';for(const s of[-1,1]){ctx.beginPath();ctx.arc(s*r*.45,r*.25,r*.16,0,TAU);ctx.fill()}
+  ctx.fillStyle='#1a1418';for(const s of[-1,1]){ctx.beginPath();ctx.ellipse(s*r*.32,-r*.12,r*.08,ojos?r*.12:r*.03,0,0,TAU);ctx.fill()}
+  ctx.strokeStyle='#5a2a20';ctx.lineWidth=3;ctx.beginPath();ctx.arc(0,r*.28,r*.32,.2,Math.PI-.2);ctx.stroke();
+  ctx.fillStyle='#3a2418';ctx.beginPath();ctx.moveTo(-r*.5,r*.1);ctx.quadraticCurveTo(0,-r*.02,r*.5,r*.1);ctx.quadraticCurveTo(0,r*.16,-r*.5,r*.1);ctx.fill();
+  ctx.restore()}
+function gigDibSombrero(x,y,s,rot){ctx.save();ctx.translate(x,y);ctx.rotate(rot||0);ctx.fillStyle='#1a1a24';ctx.strokeStyle='#c8a050';ctx.lineWidth=2;
+  ctx.beginPath();ctx.moveTo(-s,0);ctx.quadraticCurveTo(0,-s*.9,s,0);ctx.quadraticCurveTo(0,-s*.25,-s,0);ctx.fill();ctx.stroke();ctx.fillStyle='#b83a3a';ctx.beginPath();ctx.arc(0,-s*.35,s*.14,0,TAU);ctx.fill();ctx.restore()}
+function gigDibujar(b){const fl=GIG.floor*T-(b.salto||0)*T,cx=b.cx,W=GIG.W*T,sent=b.sent||0,Hs=(GIG.H-sent*2.8)*T;ctx.save();
+  // sombra
+  ctx.fillStyle='rgba(8,6,16,.4)';ctx.beginPath();ctx.ellipse(cx,GIG.floor*T-2,W*.65*(1-(b.salto||0)*.08),6,0,0,TAU);ctx.fill();
+  ctx.translate(cx,fl);ctx.rotate(b.ang||0);
+  // los portadores (se ven si la falda se levanta)
+  const ab=b.abre||0,hem=-ab*1.4*T;
+  if(ab>.1){gigDibPersona(-W*.22,0,1.1,'#e8dcc0');gigDibPersona(W*.22,0,1.1,'#efe0c0')}
+  // la falda: rayas, el bajo se levanta hacia el este con el viento
+  const sh=Hs*.56;ctx.beginPath();ctx.moveTo(-W*.32,-sh);ctx.lineTo(W*.32,-sh);ctx.lineTo(W*.55+ab*W*.35,hem*(1+ab*.4));ctx.quadraticCurveTo(0,hem+8+Math.sin(time*5)*3,-W*.55+ab*W*.15,hem*.6);ctx.closePath();
+  ctx.save();ctx.clip();for(let i=-6;i<8;i++){ctx.fillStyle=i%2?'#b83a3a':'#e8d8b0';ctx.fillRect(i*W*.14,-sh-4,W*.14,sh+T*2)}ctx.restore();
+  ctx.strokeStyle='#3a1e18';ctx.lineWidth=2.5;ctx.stroke();
+  // el cuerpo de cartón y las mangas
+  const ty=-sh,tH=Hs*.2;ctx.fillStyle='#2a4a7a';ctx.strokeStyle='#14202e';ctx.lineWidth=2.5;ctx.beginPath();ctx.moveTo(-W*.32,ty);ctx.lineTo(-W*.26,ty-tH);ctx.lineTo(W*.26,ty-tH);ctx.lineTo(W*.32,ty);ctx.closePath();ctx.fill();ctx.stroke();
+  ctx.fillStyle='#c8a050';ctx.fillRect(-W*.04,ty-tH,W*.08,tH);
+  const gi=b.giro||0;
+  if(b.st==='vuelta'&&b.hy!=null){const hy=b.hy-fl;for(const s of[-1,1]){const len=6.3*T,ph=Math.cos(gi)*s;ctx.save();ctx.strokeStyle='#2a4a7a';ctx.lineWidth=14;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(s*W*.28,ty-tH*.8);
+      ctx.quadraticCurveTo(ph*len*.5,(ty-tH*.8+hy)/2,ph*len,hy);ctx.stroke();ctx.strokeStyle='#e8d8b0';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(ph*len*.92,hy);ctx.lineTo(ph*len,hy);ctx.stroke();ctx.restore()}
+    ctx.strokeStyle=`rgba(255,220,180,${.25})`;ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(0,hy,6.3*T,10,0,0,TAU);ctx.stroke()}
+  else{const lift=b.st==='vuelta'?Math.min(1,b.k/.6):b.st==='sombrero'?.6:0;for(const s of[-1,1]){ctx.save();ctx.strokeStyle='#2a4a7a';ctx.lineWidth=12;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(s*W*.28,ty-tH*.8);
+      const sx=s*(W*.42+lift*W*.5)+Math.sin(time*2+s)*4,sy=ty+tH*(1.6-lift*2.4);ctx.quadraticCurveTo(s*W*.5,ty,sx,sy);ctx.stroke();ctx.restore()}}
+  // la cabeza (si la tiene) con su sombrero
+  const hy=ty-tH-1.0*T;if(b.cabeza){gigDibCabeza(0,hy,1.05*T,Math.sin(time*1.6)*.05,1);if(!b.hat&&!(b.st==='sombrero'&&b.k>.3))gigDibSombrero(0,hy-1.0*T,1.2*T,Math.sin(time*1.6)*.05)}
+  else{ctx.fillStyle='#1a1418';ctx.beginPath();ctx.ellipse(0,ty-tH-2,W*.16,6,0,0,TAU);ctx.fill();gigDibPersona(0,ty-tH+4,1,'#efe0c0')}
+  ctx.restore();
+  if(b.st==='jota'&&!b.salto){ctx.save();ctx.strokeStyle='rgba(255,150,110,.6)';ctx.lineWidth=2;ctx.setLineDash([6,5]);const tx=b.cx+(b.jv||0)*.62;ctx.strokeRect(tx-W/2,GIG.floor*T-6,W,6);ctx.restore()}}
+function gigDibEfectos(){const b=boss;if(!b||b.kind!=='gigante')return;const fl=GIG.floor*T;ctx.save();
+  if(b.hat){const H=b.hat;gigDibSombrero(H.x,H.y+.3*T,1.2*T,H.st==='ida'?H.t*18:H.t*-14)}
+  if(b.hd)gigDibCabeza(b.hd.x,b.hd.y,1.05*T,b.hd.x/(1.05*T),0);
+  if(b.port)gigDibPersona(b.port.x,fl,1.1,'#efe0c0');
+  for(const c of b.cab){ctx.save();if(c.fl>0)ctx.globalAlpha=.6;gigDibPersona(c.x,c.y,1,'#e8d0b0');gigDibCabeza(c.x,c.y-1.2*T,.55*T,c.sale?c.t*10:Math.sin(c.t*8)*.15,1);ctx.restore()}
+  ctx.restore()}
+// la Plaza en combate: la cámara con el suelo por encima del nombre y la barra
+alaCamara('m_comander_12#3',function(){const b=boss;if(!cm12Es()||!(b&&b.alive&&!b.dormido&&b.kind==='gigante')){S12.cx=null;return}
+  let tx=p.x+p.w/2-VW/2;tx=Math.max((GIG.x0-4)*T,Math.min((GIG.x1+3)*T-VW,tx));S12.cx=S12.cx==null?cam.x:S12.cx+(tx-S12.cx)*.12;cam.x=S12.cx;cam.y=(GIG.floor+2.6)*T-VH});
+if(typeof F3C!=='undefined'){
+  F3_DICE.gigante=['«Gigantón de la traca»','Avisa menos y lanza el sombrero dos veces'];
+  F3C.gigante={
+    entra(b){b.F3=1;snd('toll',22);shake=Math.max(shake,6);cm12Say('El Gigantón de las Candelas','(Desde debajo:) ¡Ay, que ahora va más deprisa!',2.2)},
     paso(b,dt){},
     limpiar(b){b.F3=0},
     dibujar(b){}}}

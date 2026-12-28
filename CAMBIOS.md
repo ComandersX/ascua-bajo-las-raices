@@ -29,6 +29,7 @@ Cambios que ya se pueden probar en la web y que entrarán en la próxima versió
 - Revisión del resto del juego (tercera tanda): al morir contra un jefe se recoge su mecánica (el viento de la Sopladora ya no te sigue empujando en el farol, ni quedan vagonetas, rejas o controles del revés); Ascua XIII ya tiene vuelta desde el Apeadero; a la Carcelera ya no se le hace daño de frente.
 - Tea: en el IV los puentes de injerto se pueden hacer desde las dos orillas; el sarcófago del VIII no vuelve al cargar; las rejas de la Redera y la Melera cierran toda la sala; la Diapasona se despierta desde el suelo; faroles que ya no comparten sitio con una escala; aire lleno al reaparecer contra la Sorbedora; las misiones de las vecinas salen aunque venzas antes a la jefa.
 - Víspera y secuela: la Marcha deja volver a despedirse; la carrera de Yesca ya no se gana sola; los cascarones grises no ofrecen misiones; la pluma de escarcha protege del frío; Pavesa ya sale de la Cámara del Reloj y Tea no se atasca al cargar; la Carambanera se puede vencer tras morir; el agua de la Anegadora y sus llaves funcionan como dicen.
+- Comandersiño: la reja del Gallo de la Veleta cierra ya toda la sala (se podía saltar por encima con el jefe vivo); junto al farol del capítulo VII, ↑ descansa en vez de subir por la escala; en las partidas de las otras llamas, Comandersiño se marcha del Embarcadero tras la segunda charla; los jefes de los capítulos I–III parpadean al golpearlos lo que deben.
 
 ## 1.26.0 · La historia de Comandersiño — 27-12-2026
 

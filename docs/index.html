@@ -158,7 +158,7 @@ footer{color:#5d6a7c;font-size:14px;margin-top:18px}
 <script>
 {
 const cv=document.getElementById('c'),ctx=cv.getContext('2d',{alpha:false});
-const VW=960,VH=540,T=32,W=300,H=3362,OCU_H0=185,MAZ_Y0=3320;
+const VW=960,VH=540,T=32,W=300,H=3452,OCU_H0=185,MAZ_Y0=3410;
 const MOVIL=matchMedia('(pointer:coarse)').matches;
 if(MOVIL)document.body.classList.add('movil');
 let RS=1,hiRes=true;try{if(localStorage.getItem('ascua-nitidez')==='0')hiRes=false}catch(e){motorFallo(e)}
@@ -47890,6 +47890,501 @@ if(typeof F3C!=='undefined'){
   F3_DICE.gallo=['«Gallo de cierzo negro»','Sopla más fuerte y se marea menos rato'];
   F3C.gallo={
     entra(b){b.F3=1;snd('toll',22);shake=Math.max(shake,6);cm9Say('El Gallo','(Chirría la vara de arriba abajo.) ¡Kikirí! ¡Ahora sopla de verdad!',2.2)},
+    paso(b,dt){},
+    limpiar(b){b.F3=0},
+    dibujar(b){}}}
+// (el archivo se llama m_comander_x.js: la «x» es el X, para que se cargue después del IX)
+/* ---------- Historia de Comandersiño · Capítulo X: La Boca del Cierzo ----------
+   El Gallo dijo que sus padres subieron a la Boca del Cierzo, arriba del todo, donde la cueva se abre al cielo. Por la
+   escala de hielo de la cumbrera se llega al Ventisquero: todo lo que el cierzo mete por la Boca se queda aquí, hecho
+   nieve. Ahí vive Atisba, la vigía, que lleva toda la vida mirando el cielo de fuera con su catalejo.
+   La mecánica propia: las bolas de nieve. Comandersiño es un niño: con nieve, hace bolas.
+   · Un golpe a un montón de nieve saca una bola chica (si ya había una suya, la vieja se deshace).
+   · Un golpe a la bola la echa a rodar: rodando por la nieve crece; por el hielo resbala sin frenar y sin crecer; por la
+     roca frena. Cuanto más grande, más despacio sale del golpe. De un golpe hacia arriba salta; hacia abajo, rebotas.
+   · Una bola grande y rápida rompe las costras de hielo que tapan el paso; una chica sólo rebota.
+   · Una bola grande llena un hoyo de púas y queda de puente (si es chica, se deshace en las púas).
+   · Encima de una bola se puede subir: quieta es un escalón; rodando, te lleva. Todo está helado: la garra resbala en las
+     paredes, así que lo alto se alcanza subiéndose a una bola.
+   · Rodando, aplasta a las criaturas.
+   Atisba perdió las tres lentes de su catalejo. Arriba, en la Boca, duerme la Osa Ventisquera.
+   Región: x 12–127, filas 3322–3408 (H 3320 → 3410). */
+const cm10Es=()=>hiloCh==='comander';
+const cm10Llamas=()=>typeof jugadores==='function'?jugadores().filter(q=>q&&!q.down):[p];
+const cm10Aqui=q=>q&&q.y/T>3320&&q.y/T<3409&&q.x/T>10&&q.x/T<129;
+const cm10Df=()=>Math.max(0,Math.min(2,typeof diff==='number'?diff:1));
+const cm10Vis=(x,y,w,h)=>x+w>cam.x-80&&x<cam.x+VW+80&&y+h>cam.y-80&&y<cam.y+VH+80;
+// los avisos del capítulo nunca llegan tarde
+const CM10_TIT=new Set();
+function cm10Say(t,s,d){CM10_TIT.add(t);
+  for(let i=msgQ.length-1;i>=0;i--)if(CM10_TIT.has(msgQ[i].title))msgQ.splice(i,1);
+  if(msg&&CM10_TIT.has(msg.title)&&msg.title!==t)msg.t=Math.min(msg.t,.6);
+  else if(msg&&msg.title===t)msg=null;
+  say(t,s,Math.min(d||4.5,5))}
+function cm10Aviso(k,t,s,d){if(dest.f[k])return;dest.f[k]=1;cm10Say(t,s,d)}
+function cm10Caja(l){if(!(l.atk>0))return null;const o=p;p=l;let hb=null;try{hb=atkBox()}catch(e){motorFallo(e)}finally{p=o}return hb}
+function cm10Danar(l,sx,src){if(!l||l.inv>0)return false;golpeJ=l;if(boss&&boss.kind==='ventisquera')boss.ult=src||'';return hurt(sx)}
+function cm10Golpes(L){const r=[];for(const l of L){const hb=cm10Caja(l);if(!hb){l._c10=null;continue}if(!l._c10)l._c10={};r.push([l,hb])}return r}
+
+/* ---- lo que hay en el Ventisquero (en casillas) ----
+   montones: x, f la fila del suelo; nieve/hielo: [x0, x1, fila del suelo]; costras: rectángulos de hielo que tapan el paso;
+   hoyos: x, y (la fila de las púas), w; lentes: dónde están (la del hoyo sale arriba al llenarlo) */
+const CM10_MON=[{id:'m1',x:38,f:3405},{id:'m2',x:56,f:3400},{id:'m3',x:90,f:3380},{id:'m4',x:50,f:3380},{id:'m5',x:93,f:3357},{id:'m6',x:122,f:3357}];
+const CM10_NEV=[[12,50,3405],[54,78,3400],[58,98,3380],[24,56,3380],[89,127,3357]];
+const CM10_HIE=[[60,96,3405],[56,88,3357]];
+const CM10_COS=[{id:'c1',x:50,y:3399,w:2,h:6},{id:'c2',x:96,y:3399,w:2,h:6},{id:'c3',x:56,y:3374,w:2,h:6},{id:'c4',x:22,y:3378,w:2,h:2}];
+const CM10_HOY=[{id:'h1',x:74,y:3381,w:3},{id:'h2',x:64,y:3381,w:3,len:'l2'}];
+const CM10_LEN=[{id:'l1',x:13.5,y:3396.3},{id:'l2',x:65.5,y:3379.3},{id:'l3',x:16,y:3379.3}];
+const CM10_LANT=[[26,3404],[104,3404],[96,3379],[44,3379],[60,3356]];
+const CM10_RMAX=1.5;
+let S10={t:0,bol:[],mon:[],vis:{},cop:[],cx:null,n:0};
+alConstruir('m_comander_10#1',function(){try{S10={t:0,bol:[],mon:[],vis:{},cop:[],cx:null,n:0}}catch(e){motorFallo(e)}});
+const cm10Rota=C=>!!dest.f['cm10_'+C.id];
+const cm10Lleno=H=>!!dest.f['cm10_'+H.id];
+const cm10Len=()=>CM10_LEN.filter(d=>dest.f['cm10_'+d.id]).length;
+const cm10Lucha=()=>{const b=boss;return!!(b&&b.kind==='ventisquera'&&b.alive&&!b.dormido)};
+const cm10En=(L,x,f)=>L.some(([a,b,r])=>r===f&&x>=a&&x<b);
+// los montones: los fijos y los que deja el alud en la Boca (se derriten al rato)
+const cm10Mons=()=>CM10_MON.concat(S10.mon);
+function cm10Costra(tx,ty){for(const C of CM10_COS)if(!cm10Rota(C)&&tx>=C.x&&tx<C.x+C.w&&ty>=C.y&&ty<C.y+C.h)return C;return null}
+function cm10Hoyo(tx){for(const H of CM10_HOY)if(!cm10Lleno(H)&&tx>=H.x&&tx<H.x+H.w)return H;return null}
+
+/* ---- las bolas ---- */
+function cm10Nueva(M,dir){
+  // una bola por montón: la vieja se deshace
+  for(const o of S10.bol)if(o.m===M.id&&!o.dead){o.dead=1;cm10Polvo(o.x,o.y,o.r,10)}
+  const r=.45*T,o={id:'b'+(++S10.n),m:M.id,x:M.x*T+dir*.75*T,y:M.f*T-r,r,vx:dir*3*T,vy:0,onG:1,rot:0,dead:0,t:0};
+  if(!libreEn(o.x-r,o.y-r,2*r,2*r-2))o.x=M.x*T;
+  S10.bol.push(o);snd('item');sfx(500,.12,'triangle',.03,260);cm10Polvo(M.x*T,M.f*T-8,14,8);
+  cm10Aviso('cm10_bola','Una bola de nieve','Pégale para que ruede. Por la nieve crece; por el hielo resbala sin frenar.',5);return o}
+function cm10Polvo(x,y,r,n){burst(x,y,'#eef4ff',n||10,140+r*2)}
+function cm10Vel(o){const r=o.r/T;return(r<.8?12:r<1.2?9:7)*T}
+function cm10Pega(o,l,hb){const d=l.adir;
+  if(d==='d'){if(l===p&&typeof pogo==='function')pogo();o.vy=Math.min(o.vy,0);sfx(420,.08,'triangle',.03,300);return}
+  if(d==='u'){o.vy=-[560,480,400][o.r<.8*T?0:o.r<1.2*T?1:2];o.onG=0;o.vx=o.vx*.5;sfx(600,.08,'triangle',.03,400);return}
+  const f=l.face||1;o.vx=f*Math.max(cm10Vel(o),Math.abs(o.vx)*(Math.sign(o.vx)===f?1:0));sfx(260,.1,'triangle',.04,180);cm10Polvo(o.x-f*o.r*.6,o.y,o.r,6)}
+function cm10Paso1(o,dt,df){o.t+=dt;const r=o.r;
+  // caer
+  o.vy=Math.min(o.vy+2000*dt,1000);const ny=o.y+o.vy*dt,tx=Math.floor(o.x/T),ty=Math.floor((ny+r)/T),tl=get(tx,ty);
+  if(tl===2){// púas: un hoyo se llena si la bola es grande; si no, se deshace
+    const H=cm10Hoyo(tx);
+    if(H&&r>=1.15*T){dest.f['cm10_'+H.id]=1;o.dead=1;cm10Polvo((H.x+H.w/2)*T,H.y*T,40,26);sfx(180,.4,'triangle',.05,90);snd('item');shake=Math.max(shake,4);
+      if(H.len&&!dest.f['cm10_'+H.len+'v']){dest.f['cm10_'+H.len+'v']=1}
+      cm10Say('El hoyo, lleno','La bola ha tapado las púas: ahora se pasa por encima, y las bolas también.',4);return}
+    o.dead=1;cm10Polvo(o.x,o.y,r,16);sfx(700,.15,'square',.02,300);
+    cm10Say(H?'Demasiado chica':'Púas',H?'Se ha deshecho en las púas. Una bola grande llenaría el hoyo.':'Se ha deshecho en las púas.',4);return}
+  if(o.vy>=0&&solidish(tl)){if(o.vy>520&&cm10Vis(o.x-r,o.y-r,2*r,2*r)){cm10Polvo(o.x,ty*T,r,8);sfx(160,.15,'triangle',.04,90)}o.y=ty*T-r;o.vy=0;o.onG=1}
+  else{o.y=ny;o.onG=0;if(o.vy<0&&solid(get(tx,Math.floor((o.y-r)/T)))){o.vy=0}}
+  // de lado: las paredes y las costras
+  if(o.vx){const sg=Math.sign(o.vx),nx=o.x+o.vx*dt,sx=Math.floor((nx+sg*r*.92)/T);let pared=false,C=null;
+    for(const yy of[o.y-r*.6,o.y,o.y+r*.5]){const sy=Math.floor(yy/T),t=get(sx,sy);if(solid(t)){pared=true;C=C||cm10Costra(sx,sy)}}
+    if(pared){const v0=Math.abs(o.vx);
+      if(C&&r>=1.15*T&&v0>=4*T){dest.f['cm10_'+C.id]=1;o.r=Math.max(.45*T,r-.25*T);o.vx*=.55;shake=Math.max(shake,7);
+        for(let i=0;i<C.h;i++)burst((C.x+C.w/2)*T,(C.y+i+.5)*T,'#bfe4ff',10,260);sfx(900,.35,'square',.04,200);sfx(140,.5,'sawtooth',.04,60);
+        cm10Say('¡Crac!','La costra de hielo se ha roto.',3)}
+      else{o.vx=-o.vx*.2;if(v0>2.5*T&&cm10Vis(o.x-r,o.y-r,2*r,2*r)){sfx(C?820:200,.1,C?'square':'triangle',.03,C?500:120);cm10Polvo(o.x+sg*r,o.y,r,6)}
+        if(C&&v0>2*T)cm10Aviso('cm10_chica','Hielo duro',r<1.15*T?'Esta bola es chica: para romper una costra hace falta una grande, que llegue rodando.':'Grande ya es: tiene que llegar más deprisa.',4.5)}}
+    else{const dx=nx-o.x;o.x=nx;o.rot+=dx/Math.max(4,r);
+      if(o.onG){const fy=Math.floor((o.y+r+2)/T),cx=o.x/T;
+        if(cm10En(CM10_NEV,cx,fy)&&o.r<CM10_RMAX*T){o.r=Math.min(CM10_RMAX*T,o.r+Math.abs(dx)*.07);o.y-=o.r-r}}}}
+  // frenar: la nieve poco, el hielo nada, la roca mucho
+  if(o.onG&&o.vx){const fy=Math.floor((o.y+o.r+2)/T),cx=o.x/T,a=cm10En(CM10_HIE,cx,fy)?0:cm10En(CM10_NEV,cx,fy)?2.5*T:6*T,v=Math.abs(o.vx)-a*dt;o.vx=v<=4?0:Math.sign(o.vx)*v}
+  // rodando, aplasta criaturas
+  if(Math.abs(o.vx)>2.5*T&&o.r>=.75*T){const R={x:o.x-o.r,y:o.y-o.r,w:2*o.r,h:2*o.r};
+    for(const e of enemies){if(e.dead||e.sum||!ov(e,R))continue;e.dead=true;burst(e.x+e.w/2,e.y+e.h/2,'#9a88b8',22,300);snd('kill');if(typeof enemyDrop==='function')enemyDrop(e);
+      cm10Aviso('cm10_apl','¡Aplastada!','Una bola rodando se lleva por delante a las criaturas.',3.5)}}
+  if(o.y>3412*T||o.x<8*T||o.x>132*T)o.dead=1}
+
+/* ---- las tablas que se pisan: lo de arriba de cada bola ---- */
+function cm10Tablas(){const r=[];
+  for(const o of S10.bol){if(o.dead||o.r<.7*T)continue;const w=o.r*1.4;r.push({id:o.id,x:o.x-w/2,y:o.y-o.r,w,o})}
+  for(const B of r){const v=S10.vis[B.id];B.dx=v?B.x-v.x:0;B.dy=v?B.y-v.y:0;if(Math.abs(B.dx)>2*T||Math.abs(B.dy)>2*T){B.dx=0;B.dy=0}S10.vis[B.id]={x:B.x,y:B.y}}
+  return r}
+
+/* ---- el paso ---- */
+function cm10Paso(dt){const L=cm10Llamas(),df=cm10Df(),pc=(p.x+p.w/2)/T,py=(p.y+p.h/2)/T;S10.t+=dt;
+  // las costras y los hoyos: roca hasta que se rompen; púas hasta que se llenan
+  for(const C of CM10_COS){const v=cm10Rota(C)?0:1;for(let x=C.x;x<C.x+C.w;x++)for(let y=C.y;y<C.y+C.h;y++){if(get(x,y)===v)continue;
+    if(v===1&&L.some(l=>ov(l,{x:x*T,y:y*T,w:T,h:T})))continue;set(x,y,v)}}
+  for(const H of CM10_HOY)if(cm10Lleno(H))for(let x=H.x;x<H.x+H.w;x++)for(const y of[H.y-1,H.y])if(get(x,y)!==1)set(x,y,1);
+  // los avisos de cada sitio
+  if(pc>30&&pc<44&&py>3395&&py<3406)cm10Aviso('cm10_a0','Nieve','Esto es un montón de nieve. Un golpe y sale una bola.',4.5);
+  if(pc>40&&pc<49&&py>3395&&py<3406&&!cm10Rota(CM10_COS[0]))cm10Aviso('cm10_a1','Una costra de hielo','Los golpes no le hacen nada. Una bola grande, que llegue rodando, sí.',5.5);
+  if(pc>53&&pc<62&&py>3392&&py<3406)cm10Aviso('cm10_a2','El hielo','Por el hielo las bolas resbalan sin frenar, pero no crecen. Arriba, en la repisa, hay nieve.',5.5);
+  if(pc>80&&pc<99&&py>3370&&py<3381)cm10Aviso('cm10_a3','Los hoyos','Una bola chica se deshace en las púas. Una grande llena el hoyo y deja paso a las demás.',6);
+  if(pc>24&&pc<56&&py>3368&&py<3381&&cm10Rota(CM10_COS[2]))cm10Aviso('cm10_a4','Hielo vidriado','Aquí no hay pared que agarre. Para llegar arriba, súbete a una bola grande: quieta, es un escalón.',6);
+  if(pc>56&&pc<88&&py>3350&&py<3358)cm10Aviso('cm10_a5','La Cornisa Helada','Al fondo se oye respirar algo grande. Y huele a cielo.',4);
+  const G=cm10Golpes(L);
+  // los golpes a los montones y a las bolas
+  for(const[l,hb]of G){let dio=false;
+    for(const o of S10.bol){if(o.dead)continue;const R={x:o.x-o.r,y:o.y-o.r,w:2*o.r,h:2*o.r};if(!ov(hb,R))continue;dio=true;if(l._c10[o.id])continue;l._c10[o.id]=1;cm10Pega(o,l,hb)}
+    for(const M of cm10Mons()){if(l._c10['m'+M.id])continue;const R={x:(M.x-.8)*T,y:(M.f-.75)*T,w:1.6*T,h:.75*T};if(!ov(hb,R))continue;l._c10['m'+M.id]=1;
+      if(l.adir==='d'||dio)continue;const o=cm10Nueva(M,l.face||1);if(o)l._c10[o.id]=1}}
+  for(const o of S10.bol)if(!o.dead)cm10Paso1(o,dt,df);
+  S10.bol=S10.bol.filter(o=>!o.dead);
+  // los montones del alud se derriten
+  for(const M of S10.mon)M.ttl-=dt;S10.mon=S10.mon.filter(M=>M.ttl>0);
+  // las bolas: llevan a quien está encima
+  const B=cm10Tablas();
+  for(const l of L){const cx=l.x+l.w/2,fy=l.y+l.h,pf=l._c10pf==null||Math.abs(l._c10pf-fy)>2*T?fy:l._c10pf;l._c10pf=fy;
+    if(l.dead)continue;let el=null,ey=0;
+    for(const b of B){const mg=l.w/2-2;if(cx<b.x-mg||cx>b.x+b.w+mg)continue;const ya=l._c10b===b.id;
+      if(ya){if(l.vy<-40||Math.abs(fy-b.y)>18)continue}else{if(l.vy<0||pf>b.y-b.dy+Math.max(4,Math.abs(b.dy))+8||fy<b.y-2)continue}
+      if(!el||b.y<ey){el=b;ey=b.y}}
+    if(el){let nx=l.x+(l._c10b===el.id?el.dx:0);if(!libreEn(nx,ey-l.h,l.w,l.h))nx=l.x;
+      if(!libreEn(nx,ey-l.h,l.w,l.h)){l._c10b=null;continue}
+      l.x=nx;l.y=ey-l.h;l.vy=Math.max(0,l.vy);if(l.vy>0)l.vy=0;l.onG=true;l._c10b=el.id;l._c10pf=ey;if(l.coy!=null)l.coy=Math.max(l.coy||0,.08);
+      if(Math.abs(el.o.vx)>T)cm10Aviso('cm10_mont','A lomos de una bola','Rodando, te lleva. Ojo con dónde para.',3.5);else cm10Aviso('cm10_esc','Un escalón de nieve','Encima de una bola grande se llega más alto.',3.5)}
+    else if(l._c10b)l._c10b=null}
+  // las lentes del catalejo
+  for(const D of CM10_LEN){if(dest.f['cm10_'+D.id])continue;if(D.id==='l2'&&!dest.f.cm10_l2v)continue;const R={x:(D.x-.6)*T,y:(D.y-.9)*T,w:1.2*T,h:1.2*T};
+    if(L.some(l=>ov(l,R))){dest.f['cm10_'+D.id]=1;snd('item');burst(D.x*T,D.y*T,'#bfe8ff',18,200);const n=cm10Len();
+      cm10Say('Una lente del catalejo',n>=3?'Las tres lentes. Atisba está en el Ventisquero, junto al primer farol.':`Redonda, fría y sin un rasguño. Llevas ${n} de tres.`,4.5)}}
+  // copos
+  for(const f of S10.cop){f.t+=dt;f.x+=(f.vx+Math.sin(f.t*1.3+f.ph)*14)*dt;f.y+=f.vy*dt}S10.cop=S10.cop.filter(f=>f.t<f.max);
+  if(S10.cop.length<60&&Math.random()<dt*24)S10.cop.push({x:cam.x+rnd(-100,VW+100),y:cam.y-10,vx:rnd(-12,12),vy:rnd(26,52),t:0,max:rnd(7,12),r:rnd(1,2.4),ph:rnd(0,6)})}
+alPaso('m_comander_10#2',function(dt){try{if(state==='play'&&!paused&&!(typeof redInv==='function'&&redInv())&&cm10Es()&&cm10Llamas().some(cm10Aqui))cm10Paso(dt)}catch(e){if(!window._cm10e){window._cm10e=1;console.error(e)}}});
+{const f0=safeGround;safeGround=function(){const r=f0.apply(this,arguments);if(!r)return r;if(p._c10b)return false;return r}}
+// todo está helado: la garra resbala
+if(typeof wallAt==='function'){const f0=wallAt;wallAt=function(d){const r=f0.apply(this,arguments);if(!r||!cm10Es()||!cm10Aqui(p))return r;
+  cm10Aviso('cm10_vid','Hielo vidriado','Las paredes del Ventisquero están heladas: la garra resbala.',4.5);return false}}
+// el premio: la Pelliza de la Osa, tras un golpe tardas más en poder recibir otro
+{const h0=hurt;hurt=function(){const q=golpeJ||p,r=h0.apply(this,arguments);try{if(r&&dest&&dest.f&&dest.f.cm10_pel&&hiloCh==='comander'&&q&&q.inv>0)q.inv+=.3}catch(e){motorFallo(e)}return r}}
+
+/* ---- el dibujo del Ventisquero ---- */
+function cm10DibNieve(x0,x1,y){ctx.fillStyle='#dfe8f4';ctx.fillRect(x0*T,y*T-3,(x1-x0)*T,7);ctx.fillStyle='rgba(255,255,255,.9)';ctx.fillRect(x0*T,y*T-3,(x1-x0)*T,2);
+  ctx.fillStyle='#e8eff8';for(let x=x0;x<x1;x+=.7){const h=2+((x*13.7)%1)*3;ctx.beginPath();ctx.ellipse(x*T+11,y*T-2,9,h,0,Math.PI,TAU);ctx.fill()}}
+function cm10DibHielo(x0,x1,y){const g=ctx.createLinearGradient(0,y*T-2,0,y*T+8);g.addColorStop(0,'rgba(200,235,255,.95)');g.addColorStop(1,'rgba(90,150,200,.5)');ctx.fillStyle=g;ctx.fillRect(x0*T,y*T-2,(x1-x0)*T,10);
+  ctx.fillStyle='rgba(255,255,255,.55)';for(let x=x0+.5;x<x1;x+=2.3)ctx.fillRect(x*T,y*T,14,1.5)}
+function cm10DibCostra(C){const X=C.x*T,Y=C.y*T,W=C.w*T,H=C.h*T;ctx.save();
+  const g=ctx.createLinearGradient(X,0,X+W,0);g.addColorStop(0,'#7ab4dc');g.addColorStop(.5,'#cfeaff');g.addColorStop(1,'#6aa2cc');ctx.fillStyle=g;ctx.fillRect(X,Y,W,H);
+  ctx.strokeStyle='rgba(20,40,70,.7)';ctx.lineWidth=2;ctx.strokeRect(X+1,Y+1,W-2,H-2);
+  ctx.strokeStyle='rgba(255,255,255,.7)';ctx.lineWidth=1.5;ctx.beginPath();for(let i=0;i<C.h;i++){const yy=Y+i*T+((i*7)%11);ctx.moveTo(X+4,yy+6);ctx.lineTo(X+W*.5,yy+12);ctx.lineTo(X+W-5,yy+4)}ctx.stroke();
+  ctx.fillStyle='rgba(255,255,255,.35)';ctx.fillRect(X+5,Y+4,4,H-8);
+  // dentro, burbujas de aire atrapadas
+  ctx.fillStyle='rgba(255,255,255,.5)';for(let i=0;i<C.h*2;i++){ctx.beginPath();ctx.arc(X+8+((i*17)%(W-14)),Y+10+i*(H-20)/(C.h*2),1.6,0,TAU);ctx.fill()}ctx.restore()}
+function cm10DibMon(M){const x=M.x*T,y=M.f*T,a=M.ttl!=null?Math.min(1,M.ttl/2):1;ctx.save();ctx.globalAlpha=a;
+  const g=ctx.createLinearGradient(0,y-.8*T,0,y);g.addColorStop(0,'#ffffff');g.addColorStop(1,'#b8c8dc');ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(x-.95*T,y);ctx.quadraticCurveTo(x-.6*T,y-.55*T,x-.15*T,y-.72*T);ctx.quadraticCurveTo(x+.35*T,y-.85*T,x+.55*T,y-.45*T);ctx.quadraticCurveTo(x+.8*T,y-.25*T,x+.95*T,y);ctx.closePath();ctx.fill();
+  ctx.strokeStyle='rgba(90,110,140,.6)';ctx.lineWidth=1.5;ctx.stroke();
+  ctx.fillStyle='rgba(255,255,255,.95)';for(let i=0;i<3;i++){const s=(time*1.3+i*.37+M.x*.1)%1;if(s<.15){ctx.fillRect(x-.4*T+i*.4*T,y-.5*T-(i%2)*6,2,2)}}ctx.restore()}
+function cm10DibBola(o){ctx.save();ctx.translate(o.x,o.y);const r=o.r;
+  ctx.fillStyle='rgba(20,30,50,.25)';ctx.beginPath();ctx.ellipse(0,r-1,r*.9,3,0,0,TAU);ctx.fill();
+  const g=ctx.createRadialGradient(-r*.35,-r*.35,r*.1,0,0,r);g.addColorStop(0,'#ffffff');g.addColorStop(.7,'#dfe8f4');g.addColorStop(1,'#9fb2cc');ctx.fillStyle=g;ctx.beginPath();ctx.arc(0,0,r,0,TAU);ctx.fill();
+  // lo que gira, recortado a la bola: las capas de nieve enrollada, grumos, dos chinas y una ramita que se le pegó
+  ctx.save();ctx.clip();ctx.rotate(o.rot);
+  ctx.strokeStyle='rgba(120,145,185,.5)';ctx.lineWidth=Math.max(1.2,r*.07);
+  for(let i=0;i<3;i++){const rr=r*(.38+i*.22);ctx.beginPath();ctx.arc(r*.06*i,0,rr,-.9+i*.7,1.3+i*.7);ctx.stroke()}
+  ctx.fillStyle='rgba(150,172,205,.6)';for(let i=0;i<5;i++){const a=i*TAU/5+.4,d=r*(.3+(i%3)*.2);ctx.beginPath();ctx.arc(Math.cos(a)*d,Math.sin(a)*d,Math.max(1.4,r*.08),0,TAU);ctx.fill()}
+  ctx.fillStyle='#3d3a40';ctx.beginPath();ctx.arc(r*.55,-r*.2,Math.max(1.3,r*.06),0,TAU);ctx.arc(-r*.25,r*.6,Math.max(1.1,r*.05),0,TAU);ctx.fill();
+  ctx.strokeStyle='#5a4230';ctx.lineWidth=Math.max(1.2,r*.05);ctx.beginPath();ctx.moveTo(-r*.7,-r*.35);ctx.lineTo(-r*.35,-r*.5);ctx.lineTo(-r*.2,-r*.72);ctx.moveTo(-r*.35,-r*.5);ctx.lineTo(-r*.3,-r*.3);ctx.stroke();
+  ctx.restore();
+  // la luz no gira: sombra abajo a la derecha, brillo arriba a la izquierda, y el borde
+  const h=ctx.createRadialGradient(r*.25,r*.3,r*.3,0,0,r*1.02);h.addColorStop(0,'rgba(90,110,150,0)');h.addColorStop(1,'rgba(70,90,130,.35)');ctx.fillStyle=h;ctx.beginPath();ctx.arc(0,0,r,0,TAU);ctx.fill();
+  ctx.fillStyle='rgba(255,255,255,.75)';ctx.beginPath();ctx.ellipse(-r*.38,-r*.42,r*.22,r*.12,-.6,0,TAU);ctx.fill();
+  ctx.strokeStyle='rgba(60,80,110,.75)';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(0,0,r,0,TAU);ctx.stroke();
+  ctx.restore()}
+function cm10DibLente(D){const x=D.x*T,y=D.y*T+Math.sin(time*3+D.x)*1.5;ctx.save();ctx.translate(x,y);
+  ctx.strokeStyle='#b08a4a';ctx.lineWidth=2.5;ctx.beginPath();ctx.arc(0,0,7,0,TAU);ctx.stroke();ctx.fillStyle='rgba(190,230,255,.55)';ctx.beginPath();ctx.arc(0,0,6,0,TAU);ctx.fill();
+  ctx.fillStyle='rgba(255,255,255,.9)';ctx.fillRect(-3,-4,3,2);ctx.globalCompositeOperation='lighter';glow(0,0,24,'#bfe8ff',.25+.12*Math.sin(time*4));ctx.restore()}
+function cm10DibCielo(){// la Boca: por fin el cielo de fuera
+  const X=101*T,Y=3322*T,W=13*T,H=11*T;if(!cm10Vis(X,Y,W,H))return;ctx.save();ctx.beginPath();ctx.rect(X,Y,W,H);ctx.clip();
+  const g=ctx.createLinearGradient(0,Y,0,Y+H);g.addColorStop(0,'#0a1430');g.addColorStop(.7,'#1c2c58');g.addColorStop(1,'#33467a');ctx.fillStyle=g;ctx.fillRect(X,Y,W,H);
+  for(let i=0;i<40;i++){const sx=X+((i*97.3)%W),sy=Y+((i*53.7)%(H*.8)),tw=.5+.5*Math.sin(time*2+i);ctx.fillStyle=`rgba(255,255,240,${.4+.5*tw})`;ctx.fillRect(sx,sy,i%7?1.5:2.5,i%7?1.5:2.5)}
+  ctx.fillStyle='#f4f0dc';ctx.beginPath();ctx.arc(X+W*.72,Y+H*.28,15,0,TAU);ctx.fill();ctx.fillStyle='#0a1430';ctx.beginPath();ctx.arc(X+W*.72+6,Y+H*.28-3,13,0,TAU);ctx.fill();
+  ctx.globalCompositeOperation='lighter';glow(X+W*.72,Y+H*.28,60,'#c8d8ff',.18);ctx.restore()}
+function cm10DibTodo(){
+  cm10DibCielo();
+  for(const[a,b,f]of CM10_NEV)if(cm10Vis(a*T,f*T-T,(b-a)*T,2*T))cm10DibNieve(a,b,f);
+  for(const[a,b,f]of CM10_HIE)if(cm10Vis(a*T,f*T-T,(b-a)*T,2*T))cm10DibHielo(a,b,f);
+  for(const H of CM10_HOY)if(cm10Lleno(H)&&cm10Vis(H.x*T,H.y*T-T,H.w*T,2*T))cm10DibNieve(H.x,H.x+H.w,H.y-1);
+  for(const C of CM10_COS)if(!cm10Rota(C)&&cm10Vis(C.x*T,C.y*T,C.w*T,C.h*T))cm10DibCostra(C);
+  for(const M of cm10Mons())if(cm10Vis(M.x*T-T,M.f*T-T,2*T,T))cm10DibMon(M);
+  for(const D of CM10_LEN){if(dest.f['cm10_'+D.id])continue;if(D.id==='l2'&&!dest.f.cm10_l2v){// en el fondo del hoyo, entre las púas
+      if(cm10Vis(D.x*T-T,3380*T,2*T,2*T)){ctx.save();ctx.globalAlpha=.7;cm10DibLente({x:D.x,y:3381.2});ctx.restore()}continue}
+    if(cm10Vis(D.x*T-T,D.y*T-T,2*T,2*T))cm10DibLente(D)}}
+function cm10DibAire(){ctx.save();for(const o of S10.bol)if(cm10Vis(o.x-o.r,o.y-o.r,2*o.r,2*o.r))cm10DibBola(o);
+  ctx.fillStyle='rgba(240,245,255,.75)';for(const f of S10.cop){ctx.beginPath();ctx.arc(f.x,f.y,f.r,0,TAU);ctx.fill()}ctx.restore()}
+enCapa('escenario','comander10 ventisquero',()=>{if(cm10Es()&&cm10Aqui(p))try{cm10DibTodo()}catch(e){if(!window._cm10d){window._cm10d=1;console.error(e)}}},0);
+enCapa('efectos','comander10 aire',()=>{if(cm10Es()&&cm10Aqui(p))try{cm10DibAire();osaDibEfectos()}catch(e){if(!window._cm10n){window._cm10n=1;console.error(e)}}},0);
+
+capitulo({
+  id:'cm10',nivel:1,H0:3410,
+  tallar(){
+    // El Ventisquero: la llegada, el farol, Atisba y el montón; el pilar de hielo de la primera lente; la costra al este
+    rect(12,3390,38,15,0);rect(13,3397,2,8,1);rect(50,3399,2,6,0);rect(50,3399,2,6,1);
+    // Las Costras: la repisa de nieve, el hielo y la costra del fondo
+    rect(52,3392,44,13,0);rect(54,3400,24,1,1);rect(96,3399,4,6,0);rect(96,3399,2,6,1);
+    // El Helero: el pozo con sus repisas, hasta Los Hoyos
+    rect(100,3368,12,37,0);rect(107,3400,4,1,1);rect(101,3396,4,1,1);rect(107,3392,4,1,1);rect(101,3388,4,1,1);rect(106,3384,5,1,1);
+    // Los Hoyos: los dos hoyos de púas y la costra del oeste
+    rect(58,3366,42,14,0);rect(74,3380,3,1,0);rect(74,3381,3,1,2);rect(64,3380,3,1,0);rect(64,3381,3,1,2);rect(56,3374,2,6,1);
+    // La Cornisa Helada (abajo): el bloque vidriado, con su hueco y su costra; las repisas hasta la cornisa
+    rect(14,3352,42,28,0);rect(14,3372,10,8,1);rect(14,3378,8,2,0);rect(22,3378,2,2,1);rect(27,3367,5,1,1);rect(17,3362,5,1,1);rect(24,3357,32,1,1);
+    // la cornisa hasta la Boca, con su hoyo de púas
+    rect(56,3352,33,5,0);rect(74,3357,3,1,0);rect(74,3358,3,1,2);
+    // la Boca del Cierzo: la sala grande y el agujero al cielo
+    rect(89,3333,38,24,0);rect(101,3322,13,11,0)},
+  zonas:[['El Ventisquero',10,3388,42,20,'cm10ven'],['Las Costras',52,3390,48,18,'cm10cos'],['El Helero',100,3366,13,42,'cm10hel'],
+    ['Los Hoyos',56,3364,44,18,'cm10hoy'],['La Cornisa Helada',12,3350,44,32,'cm10cor'],['La Garganta Blanca',56,3350,33,10,'cm10gar'],['La Boca del Cierzo',88,3320,40,40,'cm10boc']],
+  temas:{
+    cm10ven:{pal:{skyT:'#18202e',skyB:'#070a10',far:'#34405a',mid:'#283246',near:'#141a26',fog:'#6a7890',ray:'#d8e4f4',dark:'#04060a',moss:'#d0dcec',rim:'#5a6a86',acc:'#eaf4ff'},
+      musica:{root:48,sc:'lyd',bpm:84,ch:[[0,2,4],[1,3,5],[4,6,8],[3,5,7]],mel:'bell',den:.1,bass:'walk',pad:.12},base:'cupula',fam:'piedra'},
+    cm10cos:{pal:{skyT:'#16202e',skyB:'#060a10',far:'#304260',mid:'#24344c',near:'#121a28',fog:'#647894',ray:'#d4e4f8',dark:'#03060a',moss:'#c8d8ee',rim:'#54688a',acc:'#e4f2ff'},
+      musica:{root:46,sc:'dor',bpm:100,ch:[[0,2,4],[3,5,7],[4,6,8],[0,2,4]],mel:'pluck',den:.14,bass:'pulse',pad:.09},base:'cupula',fam:'piedra'},
+    cm10hel:{pal:{skyT:'#141c2a',skyB:'#05080e',far:'#2c3a54',mid:'#202c42',near:'#101724',fog:'#5c6e8a',ray:'#ccdcf0',dark:'#03050a',moss:'#bccce4',rim:'#4c5e7e',acc:'#dcecff'},
+      musica:{root:51,sc:'aeo',bpm:92,ch:[[0,2,4],[5,7,9],[6,8,10],[4,6,8]],mel:'flute',den:.12,bass:'walk',pad:.1},base:'pozo',fam:'piedra'},
+    cm10hoy:{pal:{skyT:'#18202c',skyB:'#070a0f',far:'#36445c',mid:'#2a3648',near:'#151c27',fog:'#6c7a90',ray:'#dae4f2',dark:'#04060a',moss:'#d2dcea',rim:'#5c6a84',acc:'#eef6ff'},
+      musica:{root:45,sc:'mix',bpm:108,ch:[[0,2,4],[6,8,10],[3,5,7],[4,6,8]],mel:'box',den:.17,bass:'ost',pad:.07},base:'cupula',fam:'piedra'},
+    cm10cor:{pal:{skyT:'#151d2b',skyB:'#06090e',far:'#2e3e5a',mid:'#223046',near:'#111826',fog:'#607290',ray:'#d0e0f4',dark:'#03050a',moss:'#c4d4ea',rim:'#506484',acc:'#e0eeff'},
+      musica:{root:50,sc:'phr',bpm:96,ch:[[0,2,4],[1,3,5],[6,8,10],[0,2,4]],mel:'bell',den:.13,bass:'walk',pad:.1},base:'cupula',fam:'piedra'},
+    cm10gar:{pal:{skyT:'#171e2c',skyB:'#06080e',far:'#323e58',mid:'#263046',near:'#131926',fog:'#66748e',ray:'#d6e0f2',dark:'#04050a',moss:'#cad6ea',rim:'#566484',acc:'#e8f0ff'},
+      musica:{root:47,sc:'hm',bpm:76,ch:[[0,2,4],[5,7,9],[4,6,8],[0,2,4]],mel:'flute',den:.09,bass:'pulse',pad:.13},base:'cupula',fam:'piedra'},
+    cm10boc:{pal:{skyT:'#0e1630',skyB:'#04060e',far:'#2a3660',mid:'#1e2848',near:'#0f1424',fog:'#5a6a96',ray:'#e0e8ff',dark:'#030409',moss:'#d8e2f6',rim:'#4e5e8e',acc:'#f4f8ff'},
+      musica:{root:42,sc:'aeo',bpm:144,ch:[[0,2,4],[5,7,9],[6,8,10],[4,6,8]],mel:'saw',den:.22,bass:'ost',pad:.08,choir:.18},base:'cupula',fam:'piedra'}},
+  // ni escondites bajo los montones, las costras, los hoyos, el pilar, el bloque, las repisas ni donde se para una bola
+  puertas:[[38,3404],[14,3400],[50,3402],[56,3398],[66,3398],[96,3402],[105,3392],[90,3379],[75,3380],[65,3380],[57,3377],[50,3379],[20,3376],[29,3367],[19,3362],[40,3357],[75,3357],[107,3356],[16,3404],[25,3379],[70,3404],[80,3404],[89,3404],[61,3404],[110,3356],[118,3356]].map(([x,y])=>({r:[x,y,0,0],abierta:()=>true})),
+  lant:CM10_LANT,
+  tabs:[[42,3404,'Rascado en el hielo con una uña: «Bola que rueda, bola que engorda». Y debajo, más pequeño: «Y la mía más».'],
+    [60,3404,'Una tablilla clavada en el hielo: «El hielo no frena. La nieve sí, pero engorda».'],
+    [82,3379,'Tallado en la pared, con letra de niña: «Los hoyos se tapan con bolas gordas. Las flacas se pinchan».'],
+    [36,3379,'En la piedra, a la altura de un adulto: «Aquí no hay pared que agarre. Subid como se pueda». Y otra mano: «Como se pueda, no: en bola».'],
+    [66,3356,'Grabado a cuchillo: «La Osa no muerde a quien la deja dormir. A quien le tira bolas, sí»']],
+  carteles:[['Las Costras →',47,3404],['El Helero ↑',98,3404],['← Los Hoyos',98,3379],['La Boca del Cierzo →',86,3356]],
+  enem:[['c',70,3404],['c',84,3379],['f',36,3364],['c',80,3356]],
+  vecino:{id:'atisba',name:'Atisba, la vigía',tx:31,ty:3404,voz:{g:'f',e:'mayor'},
+    spec:{e:'cera',cera:'#e8e2d0',ropa:'#4a5a7a',ropa2:'#222a3a',acc:'',ojo:'#1a2030',esc:1},
+    bark:['(Mira hacia arriba con un catalejo sin lentes.) … Nada. Como siempre que le faltan los ojos.','La nieve que cae aquí ha visto el cielo. Eso dicen.','Arriba duerme la Osa. Ronca como un alud pequeño.'],
+    lineas(){
+      if(dest.f.cm10_fin){const ver=cm10Len()>=3;return ver?['(Con el catalejo entero.) … Dos rastros en la nieve de fuera. Bajan por la ladera, juntos, hacia unas luces.',
+        'No sé qué luces son. Desde aquí no se ve más: el catalejo llega hasta ahí, y yo también.','Salir por la Boca es otra cosa. Fuera el cierzo es de verdad. Eso, otro día, niño.']
+        :['Por la Boca se ve el cielo de fuera. Con el catalejo entero se vería hasta dónde bajan los rastros.','Si encuentras las lentes que me faltan, sube y mira conmigo.','Salir por la Boca es otra cosa. Eso, otro día, niño.'];}
+      if(beaten.ventisquera){dest.f.cm10_fin=1;return['(Se le escapa el catalejo de las manos.) ¿La Osa? ¿La has despertado y has vuelto?',
+        '… Y traes la cinta. Es de ella. De tu madre, digo. La llevaba en la trenza, con este frío.',
+        'Pasaron por aquí. Ella se paraba en cada bola de nieve, como una niña. Él le tiraba bolas y ella se las devolvía.',
+        'La Osa les dejó salir. Nunca deja salir a nadie. A ellos, sí.','Se fueron por la Boca, al cielo de fuera. Hacia abajo, por la ladera. Desde aquí ya no los vi más.']}
+      if(dest.f.cm10_atisba)return['Un golpe al montón y sale una bola. Pégale y rueda: por la nieve engorda, por el hielo resbala sin frenar.',
+        'Las costras de hielo sólo las rompe una bola grande que llegue rodando. Los hoyos de púas, una grande los tapa.',
+        'Aquí todo está helado: no hay pared que agarre. Lo alto se alcanza subido en una bola.',
+        'Mis tres lentes: una encima del pilar de hielo, aquí al lado; otra en el fondo de un hoyo de púas; y la otra dentro del bloque vidriado de la Cornisa.'];
+      dest.f.cm10_atisba=1;return['(Una vela alta y flaca, envuelta en mantas, con un catalejo de latón colgado del cuello.) ¡Uy! Una llama que sube. Hacía mucho.',
+        '… Una llama chica. Soy Atisba, la vigía. Miro el cielo de fuera por la Boca del Cierzo, ahí arriba. O miraba.',
+        'Esto es el Ventisquero: toda la nieve que el cierzo mete por la Boca se queda aquí. Montones, costras de hielo y hoyos.',
+        'Y aquí nada se agarra: las paredes están heladas. Lo único que sirve es la nieve. ¿Sabes hacer bolas?',
+        '(Te mira de arriba abajo.) Claro que sabes. Tienes cara de saber.',
+        'Te pido una cosa: se me cayeron las tres lentes del catalejo, y sin ellas no veo más allá de la Boca. Si las encuentras, tráemelas.']}},
+  mision:MB('cm10_le','atisba',{t:'Las lentes del catalejo',cond:()=>cm10Es()&&!!dest.f.cm10_atisba,
+    res:'Atisba, la vigía, perdió las tres lentes de su catalejo. Sin ellas no ve más allá de la Boca del Cierzo.',
+    of:['Una está encima del pilar de hielo del Ventisquero. Otra, en el fondo de un hoyo de púas de Los Hoyos.','La tercera, dentro del bloque vidriado de la Cornisa Helada, detrás de una costra.'],
+    pasos:[{txt:'Recoge las tres lentes del catalejo',ok:()=>cm10Len()>=3},
+      {txt:'Vuelve con Atisba, al Ventisquero',ok:()=>zone==='El Ventisquero'}],
+    cie:['(Encaja las lentes una a una, soplando cada una antes.) La grande, la mediana y la chica. Como los osos del cuento.',
+      '(Mira por el catalejo hacia la Boca, aunque desde aquí sólo se ve el techo.) … Bueno. El techo, muy bien visto.','Cuando subas, mira tú por él. Yo ya tengo las piernas para pocas escalas.'],
+    q:'Atisba tiene su catalejo entero. ¿Qué le dices?',
+    fin:[['Que suba contigo a mirar el cielo','sube',{faro:2},170],
+      ['Que te enseñe las estrellas que conoce','estrellas',{cera:2},170],
+      ['Que mire si se ven tus padres','padres',{ceniza:2},170,1]]}),
+  etapa:{n:'Comandersiño · Capítulo X',t:'La Boca del Cierzo',ep:'«Bola que rueda, bola que engorda.»',au:'Atisba',
+    r:'Por la escala de hielo de la cumbrera se sube al Ventisquero, donde se queda la nieve que mete el cierzo. Con nieve se hacen bolas, y las bolas grandes rompen costras, tapan hoyos y sirven de escalón. Arriba, en la Boca, por donde se ve el cielo de fuera, duerme la Osa Ventisquera.'},
+  abierto:()=>cm10Es()&&!!dest.f.cm9_fin,
+  hecho:()=>!!dest.f.cm10_fin,
+  objetivo:()=>cm10Obj(),
+  entra:1});
+function cm10Obj(){
+  if(!dest.f.cm9_fin)return null;
+  if(!dest.f.cm10_baja)return['En la cumbrera del Gallo, sube por la escala de hielo hacia la Boca',138,3261];
+  if(!dest.f.cm10_atisba)return['Habla con la vigía',31,3404];
+  if(!beaten.ventisquera)return['Sube por el Ventisquero hasta la Boca del Cierzo',100,3356];
+  if(!dest.f.cm10_fin)return['Vuelve con Atisba, al Ventisquero',31,3404];
+  return null}
+{const H=HILOS.comander;if(H){const o0=H.objetivo;H.id='comander10';H.etapas=[...(H.etapas||[]),'cap_cm10'];H.vecinos=[...(H.vecinos||[]),'atisba'];
+  H.hecho=()=>!!dest.f.cm10_fin;H.objetivo=function(){const r=o0?o0.apply(this,arguments):null;return r||cm10Obj()}}}
+if(typeof VECP!=='undefined')VECP.atisba={cuerpo:'abrigo',camisa:'#4a5a7a',tocado:'capucha',tc:'#2a3448',tc2:'#5a6a8a',pelo:'#d8d8e0',marca:['arrugas'],cejas:'alta',boca:'sonrisa',
+  acc:'',extra:'chal',edad:'mayor',gesto:'otear',react:'salta',habla:'manos'};
+bajada({id:'cm10',x:138,fila:3262,a:[22,3405],abierta:()=>cm10Es()&&!!dest.f.cm9_fin,texto:'subir por la escala de hielo, hacia la Boca',dib:BAJ_DIB.escala,son:'door',
+  llegar(){dest.f.cm10_baja=1}});
+bajada({id:'cm10s',x:18,fila:3405,a:[138,3262],abierta:()=>cm10Es()&&!!dest.f.cm10_baja,texto:'bajar a la cumbrera del Gallo',dib:BAJ_DIB.escala});
+bajada({id:'cm10v',x:124,fila:3357,a:[22,3405],abierta:()=>cm10Es()&&!!beaten.ventisquera,texto:'bajar por la escala de la vigía',dib:BAJ_DIB.escala,son:'door',
+  aviso:['El Ventisquero','Atisba querrá saberlo']});
+
+/* ---------- la Osa Ventisquera: jefa del capítulo X de Comandersiño ----------
+   Una osa enorme, blanca de nieve apelmazada, que duerme en la Boca del Cierzo y no deja salir a nadie. El pelaje de
+   nieve se traga los golpes (le hacen poco), salvo cuando está aturdida. Mecánicas propias (ninguno de I–IX las usa):
+   · la bola: se hace un ovillo y rueda hacia ti, rebotando en las paredes. Se salta. Si choca con una bola de nieve
+     grande, se estampa y queda aturdida.
+   · el bolazo: coge nieve y te tira una bola por alto. Si le das un golpe a la bola, se la devuelves derecha a la cara:
+     aturdida. En la segunda mitad tira dos.
+   · el alud: se pone de pie y ruge hacia la Boca. Caen masas de nieve (cae un hilo antes) y dejan montones en el suelo
+     con los que hacer bolas.
+   · la madriguera: se mete bajo la nieve. Se ve el bulto que te sigue; cuando para y tiembla, sale de golpe hacia
+     arriba. Al salir se queda un momento con la cabeza fuera.
+   Animaciones propias: el ovillo rodando, coger nieve y lanzarla por encima de la cabeza, erguirse y rugir, hundirse
+   y asomar, las orejas que asoman de la nieve, el aturdimiento con copos dando vueltas. */
+const OSA={x0:89,x1:126,floor:3357};
+function osaCaja(b){if(b.st==='rueda'||b.st==='enrosca'){const r=1.25*T;b.w=2*r;b.h=2*r;b.x=b.cx-r;b.y=OSA.floor*T-2*r;return}
+  const w=3.2*T,h=(b.st==='ruge'?3.4:2.5)*T;b.w=w;b.h=h;b.x=b.cx-w/2;b.y=OSA.floor*T-h}
+const osaVuln=b=>b.st==='aturdida';
+capJefe('ventisquera',{
+  nombre:'la Osa Ventisquera',alcance:40*T,voz:{g:'f',e:'mayor'},
+  arena:{gx:88,gy:3352,gh:5,x0:88,x1:127,y0:3333,y1:3357,name:'La Osa Ventisquera'},
+  intro:['(La Boca del Cierzo: una sala enorme y, arriba, un agujero al cielo. Estrellas. Y debajo, un montón de nieve que respira.)',
+    '(El montón se levanta. Es una osa, blanca de nieve apelmazada, más grande que la puerta del Molino.)',
+    '¡Grrrmmf! Otra llama. Por aquí no se sale, chiquitín. Lo de dentro, dentro. Lo de fuera, fuera.',
+    '(Se sacude la nieve.) Vuelve abajo. O te hago una bola y te bajo yo.'],
+  corto:['(La Osa se sacude la nieve.)','… Otra vez el chiquitín. Por aquí no se sale.'],
+  crear(A){const b={cx:118*T,max:34,st:'anda',k:0,cd:2,face:-1,hpV:null,ult:'',vx:0,bol:[],col:[],bot:0,rot:0,inf:0,bx:0,mo:0};osaCaja(b);return b},
+  ia(b,dt){const dif=cm10Df(),L=cm10Llamas().filter(cm10Aqui),f2=b.hp<=b.max/2,F=b.F3?1:0,fl=OSA.floor*T;
+    if(!b.guia){b.guia=1;if(typeof gtip==='function'&&typeof guideOn==='function'&&guideOn())gtip('boss_ventisquera','El pelaje de nieve se traga los golpes. Aturdida, no: devuélvele un bolazo de un golpe, o que se estampe rodando contra una bola de nieve grande.')}
+    // el pelaje: lo que no sea aturdida le hace poco; metida en la nieve, nada
+    if(b.hpV!=null&&b.hp<b.hpV){if(b.hidden)b.hp=b.hpV;else if(!osaVuln(b)){b.hp+=(b.hpV-b.hp)*[.45,.5,.55][dif];
+      if(!b.avP){b.avP=1;cm10Say('Pelaje de nieve','El golpe se hunde en la nieve. Aturdida le duele de verdad: devuélvele un bolazo, o que se estampe contra una bola grande.',5)}}}
+    b.hpV=b.hp;
+    if(f2&&!b.f2){b.f2=1;cm10Say('La Osa Ventisquera','(Se sacude y le salen carámbanos del lomo.) ¡GRRRAAAH! ¡Que no se sale!',2.6)}
+    let q=p,dm=1e9;for(const l of L){const d=Math.abs(l.x+l.w/2-b.cx);if(d<dm){dm=d;q=l}}const qx=q.x+q.w/2;
+    osaBolazos(b,dt,L);osaColumnas(b,dt,L,dif);
+    b.cd-=dt;b.k+=dt;const st=b.st;
+    if(st==='anda'){b.face=Math.sign(qx-b.cx)||b.face;if(Math.abs(qx-b.cx)>3*T){const nx=b.cx+b.face*[1.4,1.6,1.8][dif]*T*dt;if(nx>(OSA.x0+2)*T&&nx<(OSA.x1-1.5)*T)b.cx=nx}
+      b.bx+=dt*5;if(b.cd<=0)osaAtaca(b,dif,f2,F,qx)}
+    else if(st==='enrosca'){const tt=[.85,.75,.62][dif]*(F?.9:1);b.inf=Math.min(1,b.k/tt);if(b.k>=tt){b.st='rueda';b.k=0;b.vx=b.face*[8,9,10][dif]*T*(F?1.08:1);b.reb=[2,2,3][dif]+(f2?1:0);sfx(120,.6,'sawtooth',.03,60)}}
+    else if(st==='rueda'){const r=1.25*T,nx=b.cx+b.vx*dt;b.rot+=b.vx*dt/r;
+      if(Math.random()<dt*20)burst(b.cx-Math.sign(b.vx)*r,fl-4,'#eef4ff',2,90);
+      // contra una bola de nieve grande: se estampa
+      const gb=S10.bol.find(o=>!o.dead&&o.r>=1*T&&Math.abs(o.x-nx)<o.r+r*.9&&Math.abs(o.y-(fl-r))<o.r+r);
+      if(gb){gb.dead=1;cm10Polvo(gb.x,gb.y,gb.r,30);osaAturde(b,[2.6,2.3,2][dif],'¡Se ha estampado contra la bola!');shake=Math.max(shake,9);sfx(110,.6,'square',.05,50);return osaFin(b)}
+      if(nx<(OSA.x0+1)*T+r||nx>(OSA.x1)*T-r){b.vx=-b.vx;b.reb--;shake=Math.max(shake,6);sfx(140,.3,'square',.04,70);burst(b.cx+Math.sign(-b.vx)*r,fl-r,'#eef4ff',16,240);
+        if(b.reb<0){b.st='desenrosca';b.k=0;b.face=Math.sign(b.vx)||1;b.vx=0;return osaFin(b)}}
+      else b.cx=nx;
+      const R={x:b.cx-r*.85,y:fl-2*r*.92,w:2*r*.85,h:2*r*.92};for(const l of L)if(ov(l,R))cm10Danar(l,b.cx,'la bola');
+      cm10Aviso('cm10_brueda','La bola','Sáltala. Si rueda contra una bola de nieve grande, se estampa.',3.5)}
+    else if(st==='desenrosca'){if(b.k>=[.9,.8,.7][dif]){b.st='anda';b.k=0;b.cd=[1.1,.9,.75][dif]*(F?.85:1)}}
+    else if(st==='coge'){b.face=Math.sign(qx-b.cx)||b.face;const tt=[.8,.7,.6][dif]*(F?.9:1);
+      if(b.k>=tt&&!b.lz){b.lz=1;osaLanza(b,q,dif)}
+      if(f2&&b.k>=tt+.45&&!b.lz2){b.lz2=1;osaLanza(b,q,dif)}
+      if(b.k>=tt+(f2?.8:.4)){b.st='anda';b.k=0;b.lz=b.lz2=0;b.cd=[1.2,1,.85][dif]*(F?.85:1)}}
+    else if(st==='ruge'){if(b.k>=[1,.9,.8][dif]&&!b.rOk){b.rOk=1;sfx(90,1.2,'sawtooth',.05,40);sfx(200,1,'square',.02,70);shake=Math.max(shake,10);
+        const n=[3,4,4][dif]+(f2?1:0),xs=[qx];for(let i=1;i<n;i++){let x,t=0;do{x=rnd((OSA.x0+2)*T,(OSA.x1-2)*T);t++}while(t<20&&xs.some(z=>Math.abs(z-x)<2.6*T));xs.push(x)}
+        for(let i=0;i<xs.length;i++)b.col.push({x:xs[i],t:-i*.12,av:[.95,.85,.75][dif],y:3333*T,cae:0,hit:new Set()});
+        cm10Aviso('cm10_alud','El alud','Donde cae un hilo de nieve, cae una masa. Lo que deja en el suelo sirve para hacer bolas.',4)}
+      if(b.k>=1.7){b.st='anda';b.k=0;b.rOk=0;b.cd=[1.2,1,.85][dif]}}
+    else if(st==='hunde'){if(b.k>=.5){b.st='topo';b.k=0;b.hidden=true;b.mo=b.cx;sfx(150,.4,'triangle',.03,90)}}
+    else if(st==='topo'){const v=[4.5,5,5.6][dif]*T,d=qx-b.mo;b.mo+=Math.sign(d)*Math.min(Math.abs(d),v*dt);b.mo=Math.max((OSA.x0+2)*T,Math.min((OSA.x1-2)*T,b.mo));
+      if(Math.random()<dt*14)burst(b.mo,fl-2,'#eef4ff',2,80);
+      if((Math.abs(d)<.3*T&&b.k>.6)||b.k>=2.4){b.st='tiembla';b.k=0;sfx(80,.5,'square',.02,50)}}
+    else if(st==='tiembla'){if(b.k>=[.65,.58,.5][dif]*(F?.92:1)){b.st='sale';b.k=0;b.cx=b.mo;b.hidden=false;sfx(130,.5,'sawtooth',.05,60);shake=Math.max(shake,8);
+        burst(b.cx,fl,'#eef4ff',30,320);const R={x:b.cx-1.1*T,y:fl-2.8*T,w:2.2*T,h:2.8*T};for(const l of L)if(ov(l,R))cm10Danar(l,b.cx,'la madriguera')}}
+    else if(st==='sale'){if(b.k>=.3){b.st='asoma';b.k=0}}
+    else if(st==='asoma'){if(b.k>=[1,.85,.7][dif]){b.st='anda';b.k=0;b.cd=[1,.85,.7][dif]}}
+    else if(st==='aturdida'){if(b.k>=b.at){b.st='anda';b.k=0;b.cd=[.9,.75,.6][dif];sfx(400,.3,'triangle',.02,700)}}
+    osaFin(b)},
+  muere(b,dt){b.st='muere';b.bol=[];b.col=[];b.hidden=false;b.k+=dt;osaCaja(b)},
+  limpiar(b){b.bol=[];b.col=[];b.hidden=false},
+  fin(b){if(typeof ambarSoltar==='function')ambarSoltar(b.x+b.w/2,b.y,60);
+    startTalk('La Osa Ventisquera',['(La Osa se sienta en la nieve, resoplando. Le cae la nieve del lomo a puñados y debajo es parda, y vieja.) … Grrmf. Pegas flojo, chiquitín. Pero no paras.',
+      'Yo guardo la Boca. Lo de dentro, dentro: aquí abajo hay calor y velas. Fuera, el cierzo es de verdad. Se apaga uno en dos soplos.',
+      '(Te huele.) … Hueles a dos llamas que dejé salir. La única vez. Ella me tiró una bola de nieve a la nariz. Él se rió tanto que se le iba la llama.',
+      'Les dije que fuera se apagarían. Ella dijo que no iban solos: que se llevaban la una al otro. Y que su niño vendría detrás, más fuerte. (Te mira.) Más fuerte, dijo.',
+      '(Se arranca algo del pelaje: una cinta, roja y deshilachada.) Se le quedó enganchada en mi zarpa al pasar. La guardé. No sé por qué. Tómala.',
+      '(Y se quita la pelliza de nieve apelmazada del lomo, como quien se quita un abrigo.) Y esto, para el frío. Aún no te dejo salir, chiquitín. Pero ya sé que volverás.'],
+      ()=>{flash=.5;dest.f.cm10_pel=1;dest.f.cm10_cinta=1;p.hp=p.maxHp;
+        say('Comandersiño · Capítulo X','Pelliza de la Osa: tras un golpe tardas más en poder recibir otro. Y la cinta de tu madre. Atisba querrá saberlo',6.5);saveGame()})},
+  dibujar(b){osaDibujar(b)},
+  encima(b){}
+});
+function osaFin(b){osaCaja(b)}
+function osaAturde(b,t,txt){b.st='aturdida';b.k=0;b.at=t*(b.F3?.85:1);b.vx=0;b.hidden=false;b.bol=b.bol.filter(o=>!o.vuelve);cm10Say('Aturdida',txt+' Ahora el golpe le duele.',3)}
+function osaAtaca(b,dif,f2,F,qx){const lejos=Math.abs(qx-b.cx)>6*T,op=lejos?['bola','bola','coge','coge','ruge']:['coge','bola','ruge','topo','topo'];if(f2)op.push('coge','bola');
+  let o=op[Math.floor(Math.random()*op.length)];if(o===b.ult2&&Math.random()<.7)o=op[Math.floor(Math.random()*op.length)];b.ult2=o;
+  // que no pase mucho sin un bolazo: es la ventana buena
+  if(o!=='coge'&&(b.sinC=(b.sinC||0)+1)>=3)o='coge';if(o==='coge')b.sinC=0;
+  b.face=Math.sign(qx-b.cx)||b.face;b.k=0;
+  if(o==='bola'){b.st='enrosca';b.inf=0;sfx(200,.6,'triangle',.02,120)}
+  else if(o==='coge'){b.st='coge';b.lz=b.lz2=0;sfx(300,.4,'triangle',.02,180)}
+  else if(o==='ruge'){b.st='ruge';b.rOk=0;sfx(160,.5,'sawtooth',.02,110)}
+  else{b.st='hunde';sfx(240,.4,'triangle',.02,90)}}
+function osaLanza(b,q,dif){const fl=OSA.floor*T,x0=b.cx+b.face*.9*T,y0=fl-3.1*T,tx=q.x+q.w/2,ty=q.y+q.h*.5,tt=[1.05,.95,.85][dif],g=1400;
+  b.bol.push({x:x0,y:y0,vx:(tx-x0)/tt,vy:(ty-y0-.5*g*tt*tt)/tt,g,t:0,vuelve:0,hit:new Set()});sfx(400,.2,'triangle',.03,200);
+  cm10Aviso('cm10_bolazo','El bolazo','Dale un golpe a la bola y se la devuelves a la cara.',3.5)}
+function osaBolazos(b,dt,L){const fl=OSA.floor*T,G=cm10Golpes(L);
+  for(const o of b.bol){o.t+=dt;
+    if(!o.vuelve){o.vy+=o.g*dt;o.x+=o.vx*dt;o.y+=o.vy*dt;const R={x:o.x-12,y:o.y-12,w:24,h:24};
+      // un golpe la devuelve, derecha a la cara
+      const h=G.find(([l,hb])=>ov(hb,R));if(h){o.vuelve=1;o.t=0;const hx=b.cx,hy=OSA.floor*T-1.9*T;const d=Math.hypot(hx-o.x,hy-o.y)||1;o.vx=(hx-o.x)/d*16*T;o.vy=(hy-o.y)/d*16*T;
+        sfx(700,.12,'square',.04,300);burst(o.x,o.y,'#ffffff',10,200);cm10Aviso('cm10_dev','¡Devuelta!','Derecha a la cara de la Osa.',2.5);continue}
+      for(const l of L)if(!o.hit.has(l)&&ov(l,R)){o.hit.add(l);cm10Danar(l,o.x,'un bolazo');o.t=99}
+      if(o.y>fl-6||solid(get(Math.floor(o.x/T),Math.floor(o.y/T)))){o.t=99;cm10Polvo(o.x,Math.min(o.y,fl-4),14,10);sfx(300,.1,'triangle',.03,140)}}
+    else{o.x+=o.vx*dt;o.y+=o.vy*dt;
+      if(!b.hidden&&ov({x:o.x-12,y:o.y-12,w:24,h:24},b)){o.t=99;cm10Polvo(o.x,o.y,20,20);b.hp-=3;b.hpV=b.hp;b.fl=.15;snd('hit',true);if(b.hp<=0){if(typeof killBoss==='function')killBoss();continue}
+        if(b.st!=='aturdida')osaAturde(b,[1.8,1.55,1.3][cm10Df()],'¡Bolazo en la cara!');continue}
+      if(o.t>1.5||solid(get(Math.floor(o.x/T),Math.floor(o.y/T)))){o.t=99;cm10Polvo(o.x,o.y,14,10)}}}
+  b.bol=b.bol.filter(o=>o.t<5)}
+function osaColumnas(b,dt,L,dif){const fl=OSA.floor*T;
+  for(const c of b.col){c.t+=dt;
+    if(c.t>=c.av&&!c.cae){c.cae=1;c.y=3333*T}
+    if(c.cae){c.y+=1300*dt;const R={x:c.x-.8*T,y:c.y-1.4*T,w:1.6*T,h:1.4*T};for(const l of L)if(!c.hit.has(l)&&ov(l,R)){c.hit.add(l);cm10Danar(l,c.x,'el alud')}
+      if(c.y>=fl){c.t=99;cm10Polvo(c.x,fl-6,30,22);sfx(120,.3,'triangle',.04,60);
+        // deja un montón (como mucho cuatro a la vez)
+        if(S10.mon.length<4&&!CM10_MON.some(M=>M.f===OSA.floor&&Math.abs(M.x*T-c.x)<2*T))S10.mon.push({id:'a'+(++S10.n),x:c.x/T,f:OSA.floor,ttl:14})}}}
+  b.col=b.col.filter(c=>c.t<50)}
+function osaDibEfectos(){const b=boss;if(!b||b.kind!=='ventisquera')return;const fl=OSA.floor*T;ctx.save();
+  // los hilos de nieve que avisan y las masas que caen
+  for(const c of b.col){if(!c.cae&&c.t>0){const a=Math.min(1,c.t/c.av);ctx.fillStyle=`rgba(240,246,255,${.25+.45*a})`;for(let i=0;i<8;i++){const yy=3333*T+((time*400+i*60)%((OSA.floor-3333)*T));ctx.fillRect(c.x-1.5+Math.sin(i+time*9)*3,yy,3,10)}
+      ctx.fillStyle=`rgba(20,30,50,${.35*a})`;ctx.beginPath();ctx.ellipse(c.x,fl-2,.8*T*a,4,0,0,TAU);ctx.fill()}
+    if(c.cae){ctx.fillStyle='#e8eff8';ctx.beginPath();ctx.ellipse(c.x,c.y-.7*T,.85*T,.75*T,0,0,TAU);ctx.fill();ctx.strokeStyle='rgba(90,110,140,.7)';ctx.lineWidth=2;ctx.stroke()}}
+  // los bolazos
+  for(const o of b.bol){ctx.save();ctx.translate(o.x,o.y);const g=ctx.createRadialGradient(-4,-4,2,0,0,12);g.addColorStop(0,'#fff');g.addColorStop(1,o.vuelve?'#9fd0ff':'#b8c8dc');ctx.fillStyle=g;ctx.beginPath();ctx.arc(0,0,11,0,TAU);ctx.fill();
+    ctx.strokeStyle=o.vuelve?'rgba(255,240,200,.9)':'rgba(60,80,110,.8)';ctx.lineWidth=2;ctx.stroke();ctx.restore()}
+  ctx.restore()}
+function osaDibujar(b){const fl=OSA.floor*T;ctx.save();
+  if(b.hidden){// bajo la nieve: el bulto y las orejas
+    const x=b.mo,tb=b.st==='tiembla'?Math.sin(time*60)*3:0;ctx.fillStyle='#e6edf7';ctx.beginPath();ctx.ellipse(x+tb,fl,1.2*T,.45*T,0,Math.PI,TAU);ctx.fill();ctx.strokeStyle='rgba(80,100,130,.6)';ctx.lineWidth=2;ctx.stroke();
+    if(b.st==='tiembla'){ctx.strokeStyle='rgba(40,50,70,.7)';ctx.lineWidth=1.5;for(let i=0;i<4;i++){ctx.beginPath();ctx.moveTo(x-.8*T+i*.5*T,fl-.2*T);ctx.lineTo(x-.6*T+i*.5*T,fl-.42*T);ctx.stroke()}}
+    ctx.fillStyle='#c8d2e2';for(const s of[-1,1]){ctx.beginPath();ctx.arc(x+s*.35*T+tb,fl-.42*T,5,0,TAU);ctx.fill()}ctx.restore();return}
+  const r=1.25*T;
+  if(b.st==='rueda'||b.st==='enrosca'&&b.inf>.7){// el ovillo
+    ctx.translate(b.cx,fl-r);ctx.rotate(b.rot);const g=ctx.createRadialGradient(-r*.3,-r*.3,r*.2,0,0,r);g.addColorStop(0,'#ffffff');g.addColorStop(.75,'#dce6f2');g.addColorStop(1,'#8fa4c0');ctx.fillStyle=g;ctx.beginPath();ctx.arc(0,0,r,0,TAU);ctx.fill();
+    ctx.strokeStyle='rgba(50,70,100,.8)';ctx.lineWidth=2.5;ctx.stroke();ctx.strokeStyle='rgba(120,140,170,.7)';ctx.lineWidth=2;for(let i=0;i<4;i++){ctx.beginPath();ctx.arc(0,0,r*(.35+i*.15),i,i+2.2);ctx.stroke()}
+    // las garras y la nariz que asoman del ovillo
+    ctx.fillStyle='#2a2a34';ctx.beginPath();ctx.arc(r*.55,-r*.1,4,0,TAU);ctx.fill();ctx.fillStyle='#4a4a56';for(let i=0;i<3;i++)ctx.fillRect(-r*.2+i*6,r*.6,3,6);ctx.restore();return}
+  const W=3.2*T,H=2.5*T,f=b.face||1,cx=b.cx;
+  ctx.translate(cx,fl);ctx.scale(f,1);
+  if(b.st==='aturdida')ctx.rotate(Math.sin(time*5)*.06);
+  // la sombra
+  ctx.fillStyle='rgba(10,16,30,.35)';ctx.beginPath();ctx.ellipse(0,-2,W*.55,6,0,0,TAU);ctx.fill();
+  const er=b.st==='ruge'?Math.min(1,b.k/.5):0,asoma=b.st==='asoma'||b.st==='sale',hund=b.st==='hunde'?Math.min(1,b.k/.5):0;
+  ctx.translate(0,hund*H*.8+(asoma?H*.45:0));
+  ctx.rotate(-er*.55);
+  // el cuerpo: nieve apelmazada sobre pelo pardo
+  const g=ctx.createLinearGradient(0,-H,0,0);g.addColorStop(0,'#ffffff');g.addColorStop(.6,'#d8e2ee');g.addColorStop(1,'#9aaac2');ctx.fillStyle=g;
+  ctx.beginPath();ctx.ellipse(-W*.05,-H*.48,W*.48,H*.42,0,0,TAU);ctx.fill();ctx.strokeStyle='rgba(50,66,96,.75)';ctx.lineWidth=2.5;ctx.stroke();
+  // los grumos de nieve y, debajo, el pelo pardo que asoma
+  ctx.fillStyle='rgba(120,96,70,.55)';for(let i=0;i<7;i++){const a=(i*.53)%1,c=(i*.31)%1;ctx.beginPath();ctx.ellipse(-W*.4+a*W*.7,-H*.75+c*H*.5,5,3,0,0,TAU);ctx.fill()}
+  ctx.fillStyle='rgba(255,255,255,.8)';for(let i=0;i<6;i++){const a=(i*.41)%1;ctx.beginPath();ctx.arc(-W*.35+a*W*.6,-H*.86+(i%2)*6,6,0,TAU);ctx.fill()}
+  if(b.f2){ctx.fillStyle='#bfe4ff';for(let i=0;i<4;i++){const x=-W*.3+i*W*.16;ctx.beginPath();ctx.moveTo(x-5,-H*.85);ctx.lineTo(x,-H*1.08);ctx.lineTo(x+5,-H*.85);ctx.closePath();ctx.fill()}}
+  // las patas (de atrás; si ruge, de pie)
+  ctx.fillStyle='#c8d4e4';for(const s of[-.32,.2]){ctx.beginPath();ctx.ellipse(W*s,-H*.1,W*.1,H*.14,0,0,TAU);ctx.fill();ctx.strokeStyle='rgba(50,66,96,.6)';ctx.lineWidth=1.5;ctx.stroke()}
+  // los brazos: con la bola por encima de la cabeza, al coger nieve
+  const coge=b.st==='coge'&&!b.lz;const ab=coge?Math.min(1,b.k/.4):er;
+  ctx.save();ctx.translate(W*.28,-H*.55);ctx.rotate(-1.6*ab+.3);ctx.fillStyle='#d4deec';ctx.beginPath();ctx.ellipse(W*.12,0,W*.17,H*.11,0,0,TAU);ctx.fill();ctx.strokeStyle='rgba(50,66,96,.65)';ctx.lineWidth=1.5;ctx.stroke();
+  ctx.fillStyle='#3a3a44';for(let i=0;i<3;i++){ctx.beginPath();ctx.moveTo(W*.27,-5+i*5);ctx.lineTo(W*.34,-3+i*5);ctx.lineTo(W*.27,-1+i*5);ctx.fill()}
+  if(coge){ctx.fillStyle='#f4f8ff';ctx.beginPath();ctx.arc(W*.3,0,11,0,TAU);ctx.fill();ctx.strokeStyle='rgba(60,80,110,.8)';ctx.stroke()}ctx.restore();
+  // la cabeza, las orejas, el hocico
+  const hx=W*.36,hy=-H*.72;ctx.fillStyle='#e8eef8';ctx.beginPath();ctx.ellipse(hx,hy,W*.17,H*.2,0,0,TAU);ctx.fill();ctx.strokeStyle='rgba(50,66,96,.75)';ctx.lineWidth=2;ctx.stroke();
+  ctx.fillStyle='#d0dae8';for(const s of[-1,1]){ctx.beginPath();ctx.arc(hx+s*W*.1-W*.04,hy-H*.18,7,0,TAU);ctx.fill();ctx.stroke()}
+  ctx.fillStyle='#dfe7f2';ctx.beginPath();ctx.ellipse(hx+W*.14,hy+H*.06,W*.08,H*.08,0,0,TAU);ctx.fill();ctx.fillStyle='#22222c';ctx.beginPath();ctx.arc(hx+W*.21,hy+H*.03,4.5,0,TAU);ctx.fill();
+  if(b.st==='ruge'){ctx.fillStyle='#5a2a34';ctx.beginPath();ctx.ellipse(hx+W*.15,hy+H*.14,7,5*er+1,0,0,TAU);ctx.fill()}
+  if(b.st==='aturdida'){ctx.strokeStyle='#22222c';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(hx+W*.03,hy-H*.06);ctx.lineTo(hx+W*.09,hy);ctx.moveTo(hx+W*.09,hy-H*.06);ctx.lineTo(hx+W*.03,hy);ctx.stroke()}
+  else{ctx.fillStyle='#14141c';ctx.beginPath();ctx.arc(hx+W*.06,hy-H*.04,3,0,TAU);ctx.fill();ctx.fillStyle='#fff';ctx.fillRect(hx+W*.06,hy-H*.06,1.5,1.5)}
+  ctx.restore();
+  // aturdida: copos dando vueltas
+  if(b.st==='aturdida'){for(let i=0;i<4;i++){const a=time*4+i*TAU/4;ctx.save();ctx.fillStyle='#ffffff';ctx.translate(b.cx+f*.9*T+Math.cos(a)*.7*T,fl-3.1*T+Math.sin(a)*5);ctx.rotate(a);for(let k=0;k<3;k++){ctx.rotate(Math.PI/3);ctx.fillRect(-4,-.8,8,1.6)}ctx.restore()}}
+  // el ovillo que se cierra: la nieve que salta
+  if(b.st==='enrosca'){ctx.save();ctx.fillStyle=`rgba(240,246,255,${.6*b.inf})`;for(let i=0;i<6;i++){const a=time*8+i;ctx.beginPath();ctx.arc(b.cx+Math.cos(a)*1.4*T,fl-1.2*T+Math.sin(a)*1.2*T,3,0,TAU);ctx.fill()}ctx.restore()}}
+// la Boca en combate: la cámara con el suelo por encima del nombre y la barra
+alaCamara('m_comander_10#3',function(){const b=boss;if(!cm10Es()||!(b&&b.alive&&!b.dormido&&b.kind==='ventisquera')){S10.cx=null;return}
+  let tx=p.x+p.w/2-VW/2;tx=Math.max((OSA.x0-4)*T,Math.min((OSA.x1+3)*T-VW,tx));S10.cx=S10.cx==null?cam.x:S10.cx+(tx-S10.cx)*.12;cam.x=S10.cx;cam.y=(OSA.floor+2.6)*T-VH});
+if(typeof F3C!=='undefined'){
+  F3_DICE.ventisquera=['«Osa del cierzo negro»','Rueda más deprisa y se aturde menos'];
+  F3C.ventisquera={
+    entra(b){b.F3=1;snd('toll',22);shake=Math.max(shake,6);cm10Say('La Osa Ventisquera','(Se le hiela el lomo entero.) ¡GRRRAAAH! ¡Ahora sí que no se sale!',2.2)},
     paso(b,dt){},
     limpiar(b){b.F3=0},
     dibujar(b){}}}

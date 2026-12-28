@@ -158,7 +158,7 @@ footer{color:#5d6a7c;font-size:14px;margin-top:18px}
 <script>
 {
 const cv=document.getElementById('c'),ctx=cv.getContext('2d',{alpha:false});
-const VW=960,VH=540,T=32,W=300,H=3642,OCU_H0=185,MAZ_Y0=3600;
+const VW=960,VH=540,T=32,W=300,H=3742,OCU_H0=185,MAZ_Y0=3700;
 const MOVIL=matchMedia('(pointer:coarse)').matches;
 if(MOVIL)document.body.classList.add('movil');
 let RS=1,hiRes=true;try{if(localStorage.getItem('ascua-nitidez')==='0')hiRes=false}catch(e){motorFallo(e)}
@@ -49564,6 +49564,507 @@ if(typeof F3C!=='undefined'){
   F3_DICE.gigante=['«Gigantón de la traca»','Avisa menos y lanza el sombrero dos veces'];
   F3C.gigante={
     entra(b){b.F3=1;snd('toll',22);shake=Math.max(shake,6);cm12Say('El Gigantón de las Candelas','(Desde debajo:) ¡Ay, que ahora va más deprisa!',2.2)},
+    paso(b,dt){},
+    limpiar(b){b.F3=0},
+    dibujar(b){}}}
+// (el archivo se llama m_comander_x3.js: «x3» es el XIII, para que se cargue después del XII, m_comander_x2.js)
+/* ---------- Historia de Comandersiño · Capítulo XIII: El Pinar de las Mechas ----------
+   Las dos llamas de las huellas se fueron del Caserío hacia el sur, al Pinar de las Mechas: el pinar de los
+   resineros, que sangran los pinos para sacar la resina de la que se trenzan las mechas de todas las velas.
+   Pero el pinar se muere: algo lo barrena por dentro, y los pinos marcados de serrín caen solos.
+   La mecánica propia: la tala.
+   · Un pino se tala a golpes en el tronco (tres; en Rescoldo, cuatro). Se inclina con cada golpe y cae hacia el
+     lado contrario al que se le pega: hacia donde no estás. Caído, es un tronco: un puente sobre un hoyo, una
+     pasarela que aplasta un zarzal, o un buen golpe para la criatura que estuviera debajo.
+   · El Arrastradero: la rampa por la que los resineros echan los troncos al Río de Resina. Se suelta uno con la
+     palanca y el tronco baja rodando y se queda flotando, río abajo, despacio. Encima de él se cruza el río.
+   · La resina pega: quien cae en ella se hunde despacio y casi no se mueve. Del techo de la garganta gotea.
+   El vecino: Astilla, la resinera, que sangra los pinos con su gancho.
+   El guardián: el Barrenillo, un escarabajo de la corteza tan grande como un carro, que vive dentro de los troncos.
+   Pista hacia el final (sin decir nada): las manos que se cierran solas, una encima de otra, sobre un mango que
+   pesa el doble; y en un pino viejo, un tajo cerrado a la altura de un hombre: el peso de una espada que no lleva.
+   Región: x 12–127, filas 3602–3698 (H 3600 → 3700). */
+const cm13Es=()=>hiloCh==='comander';
+const cm13Llamas=()=>typeof jugadores==='function'?jugadores().filter(q=>q&&!q.down):[p];
+const cm13Aqui=q=>q&&q.y/T>3600&&q.y/T<3699&&q.x/T>10&&q.x/T<129;
+const cm13Df=()=>Math.max(0,Math.min(2,typeof diff==='number'?diff:1));
+const cm13Vis=(x,y,w,h)=>x+w>cam.x-80&&x<cam.x+VW+80&&y+h>cam.y-80&&y<cam.y+VH+80;
+const CM13_TIT=new Set();
+function cm13Say(t,s,d){CM13_TIT.add(t);
+  for(let i=msgQ.length-1;i>=0;i--)if(CM13_TIT.has(msgQ[i].title))msgQ.splice(i,1);
+  if(msg&&CM13_TIT.has(msg.title)&&msg.title!==t)msg.t=Math.min(msg.t,.6);
+  else if(msg&&msg.title===t)msg=null;
+  say(t,s,Math.min(d||4.5,5.5))}
+function cm13Aviso(k,t,s,d){if(dest.f[k])return;dest.f[k]=1;cm13Say(t,s,d)}
+function cm13Danar(l,sx,src){if(!l||l.inv>0)return false;golpeJ=l;if(boss&&boss.kind==='barrenillo')boss.ult=src||'';return hurt(sx)}
+
+/* ---- el terreno (en casillas) ----
+   Abajo, el pinar (suelo en la fila 3650): la Linde, el hoyo del primer pino, la Tala Vieja, el zarzal y el
+   Arrastradero; luego la garganta del Río de Resina, que pasa por debajo de la peña; al otro lado, el Aserradero, y
+   por las repisas, arriba, a la peña: el Claro de las Mechas, al raso, donde vive el Barrenillo (suelo en la 3624). */
+const CM13_FL=3650,CM13_RIO={x0:62,x1:99,sup:3651};   // el río: columnas 62–98; la resina empieza en la fila 3651
+const CM13_PINOS=[{id:'p1',x:27,h:10,m:1},{id:'p3',x:39,h:6},{id:'p4',x:46,h:10,m:1},{id:'p5',x:121,h:12,m:1}];
+const CM13_TAJO=18;           // el pino viejo del tajo cerrado, en la Linde
+const CM13_PAL={x:56.7,y:3646}; // la palanca del Arrastradero, en lo alto del montículo
+const CM13_LANT=[[15,3649],[101,3649],[100,3623]];
+let S13={t:0,golpes:{},cae:{},tiem:{},tr:[],gotas:[],pal:0,palT:0,sw:0,swHit:0,ag:[],tj:{n:0,t:0},cx:null};
+const cm13Hits=()=>[3,3,4][cm13Df()];
+
+/* ---- los pinos: golpes, la caída y el tronco ---- */
+// dónde queda el tronco: hasta la primera roca del terreno de siempre (el borde de la región o el montículo)
+const cm13Roca=x=>x<12||x>126||(x>=56&&x<=61);
+function cm13Celdas(P,dir){const r=[];for(let i=1;i<P.h;i++){const x=P.x+dir*i;if(cm13Roca(x))break;r.push(x)}return r}
+function cm13Talado(P){return dest.f['cm13_'+P.id]||0}
+function cm13Golpe(P,dir){const n=(S13.golpes[P.id]||0)+1;S13.golpes[P.id]=n;S13.tiem[P.id]=.25;const X=(P.x+.5)*T,Y=(CM13_FL-1.5)*T;
+  snd('hit');sfx(180,.12,'square',.05,120);sfx(90,.2,'triangle',.04,60);burst(X-dir*10,Y,'#d8b884',10,240);burst(X-dir*10,Y,'#8a6a42',5,160);shake=Math.max(shake,2);
+  S13.dir=S13.dir||{};S13.dir[P.id]=dir;
+  cm13Aviso('cm13_dos','A dos manos','(Sin pensarlo, cierras las dos manos sobre el mango, una encima de otra, y cargas el peso en la pierna de atrás. Como si el arma pesara el doble.)',6);
+  if(n>=cm13Hits()){S13.cae[P.id]={t:0,dir};S13.golpes[P.id]=0;snd('break');sfx(120,.9,'sawtooth',.03,70);cm13Say('¡Árbol va!','Cae hacia donde no estás. Que no te pille debajo.',2.4)}}
+function cm13Cae(P,dir){dest.f['cm13_'+P.id]=dir;const cel=cm13Celdas(P,dir),y=CM13_FL-1;shake=Math.max(shake,9);snd('land');sfx(70,.6,'square',.06,40);
+  for(const x of cel)burst((x+.5)*T,(y+.6)*T,'#b89a6a',6,220,-60);
+  if(cel.length){const x0=Math.min(...cel)*T,x1=(Math.max(...cel)+1)*T,R={x:x0,y:(y-.6)*T,w:x1-x0,h:1.6*T};
+    for(const l of cm13Llamas())if(ov(l,R))cm13Danar(l,(P.x+.5)*T,'un pino');
+    for(const e of enemies)if(!e.dead&&ov(e,R))hurtEnemy(e,99,dir)}
+  const nm=CM13_PINOS.filter(q=>q.m&&cm13Talado(q)).length;
+  if(P.m)cm13Say('Un pino marcado',nm>=3?'Los tres pinos marcados, en el suelo. Astilla, en la Linde, querrá saberlo.':`Tenía el serrín por dentro: se habría caído solo. Llevas ${nm} de tres.`,4.5)}
+// el tronco caído son casillas de verdad (puente, pasarela sobre el zarzal); se ponen cuando no hay nadie encima
+function cm13Troncos(L){for(const P of CM13_PINOS){const d=cm13Talado(P);if(!d)continue;
+  for(const x of cm13Celdas(P,d))if(get(x,CM13_FL-1)!==1&&!L.some(l=>ov(l,{x:x*T,y:(CM13_FL-1)*T,w:T,h:T})))capCelda(x,CM13_FL-1,1)}}
+function cm13Tala(dt,L){const sw=p.atk>0;if(sw&&!S13.sw)S13.swHit=0;S13.sw=sw;
+  for(const id in S13.tiem)S13.tiem[id]=Math.max(0,S13.tiem[id]-dt);
+  for(const P of CM13_PINOS){const c=S13.cae[P.id];
+    if(c){c.t+=dt;if(c.t>=.95){delete S13.cae[P.id];cm13Cae(P,c.dir)}continue}
+    if(cm13Talado(P))continue;
+    if(sw&&!S13.swHit&&typeof atkBox==='function'){const A=atkBox(),R={x:P.x*T+4,y:(CM13_FL-3)*T,w:T-8,h:3*T};
+      if(ov(A,R)){S13.swHit=1;const dir=Math.sign((P.x+.5)*T-(p.x+p.w/2))||1;cm13Golpe(P,dir)}}}}
+
+/* ---- el Arrastradero y el río ---- */
+function cm13Suelo(x,yb){let ty=Math.floor(yb/T);const tx=Math.floor(x/T);let n=0;while(n<40&&!solid(get(tx,ty))){ty++;n++}return ty*T}
+function cm13Palanca(dt,L){S13.palT=Math.max(0,S13.palT-dt);
+  const R={x:(CM13_PAL.x-.6)*T,y:(CM13_PAL.y-1.6)*T,w:1.2*T,h:1.6*T};let tira=false;
+  if(p.atk>0&&!S13.swHit&&typeof atkBox==='function'&&ov(atkBox(),R)){S13.swHit=1;tira=true}
+  for(const l of L)if(ov(l,R)&&down.u&&l.onG)tira=true;
+  if(tira&&S13.palT<=0){if(S13.tr.some(o=>!o.fuera)){cm13Say('El Arrastradero','Ya hay un tronco en el río. Uno cada vez.',2.5);S13.palT=1;return}
+    S13.palT=3;S13.pal=1;snd('door');sfx(300,.3,'square',.04,150);
+    S13.tr.push({x:59.6*T,yb:3646*T,vx:0,vy:0,w:3.2*T,h:.9*T,st:'rueda',t:0,rot:0,hit:new Set()});
+    cm13Aviso('cm13_arr','El Arrastradero','El tronco baja rodando y se queda flotando en la resina, río abajo, despacio. Encima de él se cruza.',5)}
+  S13.pal=Math.max(0,S13.pal-dt*1.5)}
+function cm13RioTroncos(dt,L){const d=cm13Df(),sup=CM13_RIO.sup*T,X1=CM13_RIO.x1*T;
+  for(const o of S13.tr){o.t+=dt;const cx=o.x;
+    if(o.st==='rueda'){o.vx=Math.min([6,7,8][d]*T,o.vx+dt*14*T);o.x+=o.vx*dt;o.rot+=o.vx*dt/(o.h/2);
+      const fl=cm13Suelo(cx,o.yb-4);if(o.yb<fl){o.vy+=2200*dt;o.yb=Math.min(fl,o.yb+o.vy*dt)}else{o.yb=fl;o.vy=0}
+      if(cx/T>CM13_RIO.x0+1.4){o.st='flota';o.vy=0;snd('land');sfx(140,.5,'sine',.05,60);burst(cx,sup,'#d89a3a',24,260,-80)}
+      // rodando, arrolla
+      const R={x:o.x-o.w/2,y:o.yb-o.h,w:o.w,h:o.h};for(const l of L)if(!o.hit.has(l)&&ov(l,R)&&l.y+l.h>o.yb-o.h+8){o.hit.add(l);cm13Danar(l,o.x-o.w,'un tronco')}}
+    else if(o.st==='flota'){o.yb+=((sup+o.h*.45)-o.yb)*Math.min(1,dt*5);const v=[2.2,2.6,3][d]*T;
+      if(o.x+o.w/2<X1-4)o.x=Math.min(X1-4-o.w/2,o.x+v*dt);else{o.st='orilla';o.t=0}o.rot+=v*dt/(o.h/2)*.3}
+    else if(o.st==='orilla'){o.yb+=((sup+o.h*.45)-o.yb)*Math.min(1,dt*5);if(o.t>9){o.st='hunde';o.t=0}}
+    else if(o.st==='hunde'){o.yb+=T*.6*dt;if(o.t>1.6)o.fuera=1}
+    o.top=o.yb-o.h}
+  S13.tr=S13.tr.filter(o=>!o.fuera);
+  // encima del tronco se puede estar (y te lleva)
+  for(const l of L){const cx=l.x+l.w/2,fy=l.y+l.h,pf=l._c13pf==null||Math.abs(l._c13pf-fy)>2*T?fy:l._c13pf;l._c13pf=fy;let el=null;
+    for(const o of S13.tr){if(o.st==='rueda'||o.st==='hunde')continue;if(cx<o.x-o.w/2+3||cx>o.x+o.w/2-3)continue;const ya=l._c13t===o;
+      if(ya){if(l.vy<-40||Math.abs(fy-o.top)>18)continue}else{if(l.vy<0||pf>o.top+10||fy<o.top-2)continue}el=o}
+    if(el){if(!libreEn(l.x,el.top-l.h,l.w,l.h)){l._c13t=null;continue}const dx=el.st==='flota'?[2.2,2.6,3][d]*T*dt:0;
+      if(dx&&libreEn(l.x+dx,el.top-l.h,l.w,l.h))l.x+=dx;l.y=el.top-l.h;if(l.vy>0)l.vy=0;l.onG=true;l._c13t=el;l._c13pf=el.top;if(l.coy!=null)l.coy=Math.max(l.coy||0,.08)}
+    else if(l._c13t)l._c13t=null}}
+// la resina pega: hundirse despacio, casi sin moverse; al rato, fuera (con un golpe) al montículo
+function cm13Resina(q,dt){const cx=(q.x+q.w/2)/T,fy=(q.y+q.h)/T;
+  const en=!dest.f.cm13_rio&&cx>CM13_RIO.x0&&cx<CM13_RIO.x1&&fy>CM13_RIO.sup+.12&&!q._c13t;
+  if(!en){q._c13r=0;q._c13x=null;return}
+  if(q._c13x!=null)q.x=q._c13x+(q.x-q._c13x)*.3;
+  if(q.vy>45)q.vy=45;if(q.vy<-300)q.vy=-300;q._c13r=(q._c13r||0)+dt;q._c13x=q.x;
+  if(Math.random()<dt*10)burst(q.x+q.w/2,(CM13_RIO.sup+.1)*T,'#e0a040',2,80,-60);
+  cm13Aviso('cm13_pega','¡La resina pega!','Te hundes despacio y casi no te mueves. A la orilla, o sobre un tronco.',4);
+  if(q._c13r>[3,2.6,2.2][cm13Df()]){q._c13r=0;q._c13x=null;const ok=cm13Danar(q,q.x+q.w/2+10,'la resina');
+    if(q.hp>0&&state==='play'){q.x=57.6*T-q.w/2;q.y=3646*T-q.h;q.vx=0;q.vy=0;burst(q.x+q.w/2,q.y+q.h/2,'#e0a040',14,200)}}}
+{const f0=updatePlayer;updatePlayer=function(dt){const r=f0.apply(this,arguments);
+  try{if(cm13Es()&&state==='play'&&cm13Aqui(p))cm13Resina(p,dt)}catch(e){if(!window._cm13e){window._cm13e=1;console.error(e)}}
+  return r}}
+// las gotas que caen del techo de la garganta
+function cm13Gotas(dt,L){const d=cm13Df(),pc=(p.x+p.w/2)/T,py=(p.y+p.h)/T;
+  if(pc>CM13_RIO.x0-2&&pc<CM13_RIO.x1+1&&py>3638&&py<3656&&Math.random()<dt*[.45,.6,.8][d]){const x=Math.max(CM13_RIO.x0+1,Math.min(CM13_RIO.x1-1,pc+rnd(-4,10)));
+    S13.gotas.push({x:x*T,y:3637*T,vy:0,st:'cuaja',t:0})}
+  for(const g of S13.gotas){g.t+=dt;if(g.st==='cuaja'){if(g.t>[.95,.8,.65][d]){g.st='cae'}continue}
+    g.vy=Math.min(16*T,g.vy+2400*dt);g.y+=g.vy*dt;const R={x:g.x-7,y:g.y-10,w:14,h:14};
+    for(const l of L)if(ov(l,R)){cm13Danar(l,g.x,'una gota de resina');g.fin=1}
+    for(const o of S13.tr)if(Math.abs(g.x-o.x)<o.w/2&&g.y>o.top){g.fin=1;burst(g.x,o.top,'#e0a040',6,120,-40)}
+    if(g.y>CM13_RIO.sup*T){g.fin=1;burst(g.x,CM13_RIO.sup*T,'#e0a040',5,100,-50)}}
+  S13.gotas=S13.gotas.filter(g=>!g.fin)}
+
+/* ---- el Tajo a dos manos (premio): el tercer golpe seguido pesa el doble ---- */
+function cm13Tajo(){if(!dest.f.cm13_taj||!(p.atk>0)||hiloCh!=='comander')return 0;const now=time;
+  if(now-S13.tj.t>1.3)S13.tj.n=0;if(now-S13.tj.t>.12){S13.tj.n++;S13.tj.t=now;if(S13.tj.n%3===0){shake=Math.max(shake,4);sfx(110,.25,'sawtooth',.05,60);sfx(820,.08,'square',.03,500);return 1}}return 0}
+{const f0=hurtEnemy;hurtEnemy=function(e,n,dir){try{if(e&&!e.dead&&n<50){const x=cm13Tajo();if(x){n+=x;burst(e.x+e.w/2,e.y+e.h/2,'#fff0c0',14,300)}}}catch(er){}return f0.call(this,e,n,dir)}}
+// y a los guardianes de otros sitios también (al Barrenillo se lo suma su propio envoltorio)
+{const f0=hurtBoss;hurtBoss=function(n){try{const b=boss;if(b&&b.alive&&b.kind!=='barrenillo'&&typeof n==='number'&&n<50){const x=cm13Tajo();if(x){n+=x;burst(b.x+b.w/2,b.y+b.h/2,'#fff0c0',14,300)}}}catch(er){}return f0.call(this,n)}}
+
+/* ---- el paso ---- */
+function cm13Paso(dt){const L=cm13Llamas(),pc=(p.x+p.w/2)/T,py=(p.y+p.h)/T;S13.t+=dt;
+  cm13Tala(dt,L);cm13Troncos(L);cm13Palanca(dt,L);cm13RioTroncos(dt,L);cm13Gotas(dt,L);
+  // el puente de balsas: los resineros lo atan cuando alguien llega a la otra orilla
+  if(!dest.f.cm13_rio&&L.some(l=>(l.x+l.w/2)/T>CM13_RIO.x1+.5&&(l.y+l.h)/T>3640&&l.onG)){dest.f.cm13_rio=1;
+    cm13Say('El puente de balsas','En el Aserradero atan tu tronco y unos cuantos más de orilla a orilla: ya hay paso para volver.',5)}
+  if(dest.f.cm13_rio)for(let x=CM13_RIO.x0;x<CM13_RIO.x1;x++)if(get(x,CM13_FL)!==1&&!L.some(l=>ov(l,{x:x*T,y:CM13_FL*T,w:T,h:T})))capCelda(x,CM13_FL,1);
+  // el pino del tajo viejo
+  if(!dest.f.cm13_tajo&&down.u&&p.onG&&Math.abs(pc-(CM13_TAJO+.5))<1.4&&py>3645&&py<3651&&state==='play'&&!talk){dest.f.cm13_tajo=1;
+    startTalk('Un pino viejo',['(Un tajo viejo en la corteza, ya cerrado, a la altura de un hombre alto. No es de hacha: es fino, recto, de un solo golpe.)',
+      '(Tu mano busca algo en el aire. Una empuñadura larga, para dos manos. La encuentra exacta… y no hay nada.)',
+      '(Pesaba. El brazo se acuerda de cuánto pesaba.)'])}
+  // los avisos de cada sitio
+  if(pc>12&&pc<20&&py>3640&&py<3651)cm13Aviso('cm13_a1','El Pinar de las Mechas','Pinos altísimos, con un cuenco atado al tronco. Huele a resina. Y a serrín.',5);
+  if(pc>22&&pc<28&&py>3640&&py<3651&&!cm13Talado(CM13_PINOS[0]))cm13Aviso('cm13_a2','Un hoyo','Demasiado ancho. Pero el pino del borde está marcado: se caería solo. A golpes, cae hacia donde no estás.',5.5);
+  if(pc>41&&pc<46&&py>3640&&py<3651&&!cm13Talado(CM13_PINOS[2]))cm13Aviso('cm13_a3','El zarzal','Espinas hasta donde se ve. Un tronco encima las aplastaría.',4.5);
+  if(pc>CM13_RIO.x0-1&&pc<CM13_RIO.x0+6&&py>3640&&py<3651)cm13Aviso('cm13_a4','El Río de Resina','No es agua: es resina, espesa y dorada. Pega. Y del techo de la garganta gotea.',5);
+  if(pc>100&&pc<112&&py>3640&&py<3651)cm13Aviso('cm13_a5','El Aserradero','Sierras quietas y troncos apilados. Por las repisas se sube a la peña.',4.5);
+  // serrín que flota en el aire
+  for(const f of S13.ag){f.t+=dt;f.x+=(Math.sin(f.t*.8+f.ph)*12)*dt;f.y+=f.vy*dt}S13.ag=S13.ag.filter(f=>f.t<f.max);
+  if(S13.ag.length<50&&Math.random()<dt*18)S13.ag.push({x:cam.x+rnd(0,VW),y:cam.y+rnd(-10,VH*.7),vy:rnd(8,22),t:0,max:rnd(5,9),r:rnd(.8,1.8),ph:rnd(0,6)})}
+alPaso('m_comander_13#2',function(dt){try{if(state==='play'&&!paused&&!(typeof redInv==='function'&&redInv())&&cm13Es()&&cm13Llamas().some(cm13Aqui))cm13Paso(dt)}catch(e){if(!window._cm13e){window._cm13e=1;console.error(e)}}});
+
+/* ---- el dibujo ---- */
+// los pinos de fondo, recortados al cielo (no pintan sobre la roca)
+function cm13Fondo(x0,x1,yTop,yBot){const cx0=Math.max(x0,Math.floor(cam.x/T)),cx1=Math.min(x1,Math.ceil((cam.x+VW)/T)),cy0=Math.max(Math.floor(cam.y/T),yTop),cy1=Math.min(yBot,Math.ceil((cam.y+VH)/T));
+  if(cx0>cx1||cy0>cy1)return;ctx.save();ctx.beginPath();
+  for(let x=cx0;x<=cx1;x++){let y=cy0;while(y<=cy1){if(solid(get(x,y))){y++;continue}let e=y;while(e+1<=cy1&&!solid(get(x,e+1)))e++;ctx.rect(x*T,y*T,T+.5,(e-y+1)*T+.5);y=e+1}}
+  ctx.clip();
+  for(const[par,col,sep,alt]of[[.55,'#0e1a1e',150,7],[.75,'#0a1416',110,9]]){const ox=cam.x*(1-par);
+    for(let i=-2;i<VW/sep+3;i++){const k=Math.floor((cam.x*par)/sep)+i,x=k*sep+ox+((k*53)%37),hh=alt*T*(.8+((k*31)%7)/14),base=yBot*T+T;
+      ctx.fillStyle=col;ctx.fillRect(x-4,base-hh,8,hh);ctx.beginPath();for(let j=0;j<5;j++){const y=base-hh+j*hh*.16,w=10+j*9;ctx.moveTo(x-w,y+hh*.2);ctx.lineTo(x,y);ctx.lineTo(x+w,y+hh*.2)}ctx.fill()}}
+  ctx.restore()}
+function cm13DibPino(P,ang,lean){const X=(P.x+.5)*T,Y=CM13_FL*T,H=P.h*T;ctx.save();ctx.translate(X,Y);ctx.rotate(ang+(lean||0));
+  // el tronco: corteza en placas, rojiza
+  ctx.fillStyle='#5a3424';ctx.fillRect(-T*.42,-H,T*.84,H);ctx.strokeStyle='rgba(20,10,6,.5)';ctx.lineWidth=1.5;
+  for(let y=-H+8;y<-6;y+=14){ctx.beginPath();ctx.moveTo(-T*.42,y);ctx.lineTo(-T*.1,y+5);ctx.moveTo(T*.42,y+7);ctx.lineTo(T*.05,y+11);ctx.stroke()}
+  ctx.fillStyle='rgba(150,90,60,.35)';ctx.fillRect(-T*.42,-H,T*.16,H);
+  // la copa: pisos de agujas, arriba
+  ctx.fillStyle='#16302a';for(let j=0;j<4;j++){const y=-H+j*T*.9,w=T*(1.1+j*.55);ctx.beginPath();ctx.moveTo(-w,y+T*1.1);ctx.quadraticCurveTo(0,y-T*.5,w,y+T*1.1);ctx.quadraticCurveTo(0,y+T*.7,-w,y+T*1.1);ctx.fill()}
+  ctx.fillStyle='rgba(90,140,110,.22)';for(let j=0;j<4;j++){const y=-H+j*T*.9,w=T*(.8+j*.45);ctx.beginPath();ctx.ellipse(-w*.3,y+T*.5,w*.5,T*.25,0,0,TAU);ctx.fill()}
+  // el cuenco de la resina (atado) y, si está marcado, el serrín
+  ctx.fillStyle='#8a6a42';ctx.fillRect(T*.38,-T*1.9,T*.34,T*.3);ctx.fillStyle='#e0a040';ctx.fillRect(T*.4,-T*1.88,T*.3,T*.08);
+  if(P.m){ctx.fillStyle='#d8c094';for(let i=0;i<9;i++){ctx.beginPath();ctx.arc(-T*.2+((i*37)%11)/11*T*.4,-T*(1.2+((i*13)%7)/3),1.8,0,TAU);ctx.fill()}
+    ctx.fillStyle='#1a0e08';for(const[dx,dy]of[[-.15,2.4],[.12,3.1],[-.05,3.9]]){ctx.beginPath();ctx.arc(dx*T,-dy*T,2.6,0,TAU);ctx.fill()}}
+  // la muesca de los golpes
+  const g=S13.golpes[P.id]||0;if(g&&!ang){const d=(S13.dir&&S13.dir[P.id])||1;ctx.fillStyle='#e8cfa0';ctx.beginPath();ctx.moveTo(-d*T*.42,-T*.9);ctx.lineTo(-d*T*(.42-.12*g),-T*.7);ctx.lineTo(-d*T*.42,-T*.5);ctx.fill()}
+  ctx.restore()}
+function cm13DibTronco(x0,x1,y){ctx.save();const X=x0*T,W=(x1-x0)*T,Y=y*T;ctx.fillStyle='#5a3424';ctx.fillRect(X,Y+3,W,T-5);ctx.fillStyle='rgba(150,90,60,.35)';ctx.fillRect(X,Y+3,W,6);
+  ctx.strokeStyle='rgba(20,10,6,.55)';ctx.lineWidth=1.5;for(let x=X+10;x<X+W-6;x+=17){ctx.beginPath();ctx.moveTo(x,Y+6);ctx.lineTo(x+6,Y+T-4);ctx.stroke()}
+  ctx.fillStyle='#c8a070';ctx.beginPath();ctx.ellipse(X+W,Y+T/2+1,5,T/2-3,0,0,TAU);ctx.fill();ctx.strokeStyle='#8a6a42';ctx.beginPath();ctx.ellipse(X+W,Y+T/2+1,2.5,T/4,0,0,TAU);ctx.stroke();ctx.restore()}
+function cm13DibTocon(x){const X=(x+.5)*T,Y=CM13_FL*T;ctx.fillStyle='#5a3424';ctx.fillRect(X-T*.45,Y-T*.6,T*.9,T*.6);ctx.fillStyle='#d8b884';ctx.beginPath();ctx.ellipse(X,Y-T*.6,T*.45,5,0,0,TAU);ctx.fill();
+  ctx.strokeStyle='#a07a4a';ctx.lineWidth=1;ctx.beginPath();ctx.ellipse(X,Y-T*.6,T*.25,2.5,0,0,TAU);ctx.stroke()}
+function cm13DibPinos(){for(const P of CM13_PINOS){if(!cm13Vis((P.x-P.h)*T,(CM13_FL-P.h-2)*T,P.h*2*T,(P.h+3)*T))continue;const d=cm13Talado(P),c=S13.cae[P.id];
+    if(d){cm13DibTocon(P.x);const cel=cm13Celdas(P,d);if(cel.length)cm13DibTronco(Math.min(...cel),Math.max(...cel)+1,CM13_FL-1);continue}
+    if(c){const u=Math.min(1,c.t/.95);cm13DibPino(P,c.dir*u*u*Math.PI/2);continue}
+    const g=S13.golpes[P.id]||0,dd=(S13.dir&&S13.dir[P.id])||1,tm=S13.tiem[P.id]||0;cm13DibPino(P,0,dd*g/cm13Hits()*.06+Math.sin(time*40)*tm*.05)}
+  // el pino viejo del tajo
+  const P={id:'tajo',x:CM13_TAJO,h:13};if(cm13Vis((P.x-3)*T,(CM13_FL-15)*T,7*T,16*T)){cm13DibPino(P,0,0);const X=(P.x+.5)*T,Y=(CM13_FL-3.2)*T;ctx.strokeStyle='#a07a4a';ctx.lineWidth=3;
+    ctx.beginPath();ctx.moveTo(X-T*.42,Y-6);ctx.lineTo(X+T*.42,Y+4);ctx.stroke();ctx.strokeStyle='#3a2014';ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(X-T*.4,Y-6);ctx.lineTo(X+T*.4,Y+3);ctx.stroke();
+    if(!dest.f.cm13_tajo&&Math.abs(p.x+p.w/2-X)<1.5*T){ctx.fillStyle=`rgba(255,230,180,${.5+.3*Math.sin(time*4)})`;ctx.font='bold 14px serif';ctx.textAlign='center';ctx.fillText('↑',X,Y-T*.8)}}}
+function cm13DibRio(){const X0=CM13_RIO.x0*T,X1=CM13_RIO.x1*T,Y=CM13_RIO.sup*T;if(!cm13Vis(X0,Y-2*T,X1-X0,6*T))return;
+  const g=ctx.createLinearGradient(0,Y,0,Y+4*T);g.addColorStop(0,'rgba(236,170,60,.92)');g.addColorStop(1,'rgba(120,60,20,.96)');ctx.fillStyle=g;ctx.fillRect(X0,Y,X1-X0,4*T);
+  ctx.strokeStyle='rgba(255,230,160,.7)';ctx.lineWidth=2;ctx.beginPath();for(let x=X0;x<=X1;x+=10)ctx.lineTo(x,Y+Math.sin(time*1.2+x*.03)*1.5);ctx.stroke();
+  ctx.fillStyle='rgba(255,220,140,.35)';for(let i=0;i<14;i++){const x=X0+((i*97+time*30)%(X1-X0));ctx.beginPath();ctx.ellipse(x,Y+T*.4+(i%3)*T*.6,8,2,0,0,TAU);ctx.fill()}
+  if(dest.f.cm13_rio){ctx.fillStyle='#6a4a30';ctx.fillRect(X0,CM13_FL*T,X1-X0,10);ctx.strokeStyle='#2a1a10';ctx.lineWidth=2;for(let x=X0;x<X1;x+=T*1.5){ctx.strokeRect(x,CM13_FL*T,T*1.5,10)}
+    ctx.strokeStyle='#c8a870';ctx.lineWidth=2;for(let x=X0+T*.75;x<X1;x+=T*3){ctx.beginPath();ctx.moveTo(x,CM13_FL*T);ctx.lineTo(x,CM13_FL*T+10);ctx.stroke()}}}
+function cm13DibArrastradero(){const X=CM13_PAL.x*T,Y=CM13_PAL.y*T;if(!cm13Vis(X-3*T,Y-4*T,9*T,8*T))return;
+  // la pila de troncos y la rampa de tablas
+  ctx.fillStyle='#4a2c1e';ctx.strokeStyle='#1e120a';ctx.lineWidth=2;for(const[dx,dy]of[[2.4,-.45],[3.4,-.45],[2.9,-1.3]]){ctx.beginPath();ctx.arc(X+dx*T,Y+dy*T,T*.45,0,TAU);ctx.fill();ctx.stroke();
+    ctx.fillStyle='#c8a070';ctx.beginPath();ctx.arc(X+dx*T,Y+dy*T,T*.3,0,TAU);ctx.fill();ctx.fillStyle='#4a2c1e'}
+  ctx.strokeStyle='#6a4a30';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(X+3.8*T,Y);ctx.lineTo(X+5.3*T,Y+4.9*T);ctx.stroke();
+  // la palanca
+  const a=-.6+S13.pal*1.2;ctx.save();ctx.translate(X,Y);ctx.fillStyle='#2a1a10';ctx.fillRect(-6,-6,12,6);ctx.rotate(a);ctx.strokeStyle='#8a6a42';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(0,-3);ctx.lineTo(0,-T*1.3);ctx.stroke();
+  ctx.fillStyle='#b83a2a';ctx.beginPath();ctx.arc(0,-T*1.3,4,0,TAU);ctx.fill();ctx.restore()}
+function cm13DibTroncosRio(){for(const o of S13.tr){if(!cm13Vis(o.x-o.w,o.yb-2*T,o.w*2,3*T))continue;ctx.save();ctx.translate(o.x,o.yb-o.h/2);
+  ctx.fillStyle='#5a3424';ctx.fillRect(-o.w/2,-o.h/2,o.w,o.h);ctx.fillStyle='rgba(150,90,60,.4)';ctx.fillRect(-o.w/2,-o.h/2,o.w,5);
+  ctx.strokeStyle='rgba(20,10,6,.55)';ctx.lineWidth=1.5;for(let i=0;i<6;i++){const x=-o.w/2+((i*o.w/6+o.rot*8)%o.w+o.w)%o.w;ctx.beginPath();ctx.moveTo(x,-o.h/2+3);ctx.lineTo(x+4,o.h/2-3);ctx.stroke()}
+  for(const s of[-1,1]){ctx.fillStyle='#c8a070';ctx.beginPath();ctx.ellipse(s*o.w/2,0,5,o.h/2,0,0,TAU);ctx.fill();ctx.strokeStyle='#8a6a42';ctx.save();ctx.translate(s*o.w/2,0);ctx.rotate(o.rot);ctx.beginPath();ctx.ellipse(0,0,2.5,o.h/4,0,0,TAU);ctx.stroke();ctx.restore()}
+  ctx.restore()}}
+function cm13DibGotas(){ctx.save();for(const g of S13.gotas){if(g.st==='cuaja'){const u=Math.min(1,g.t/.9);ctx.fillStyle='rgba(236,170,60,.9)';ctx.beginPath();ctx.ellipse(g.x,g.y+u*5,3+u*2,3+u*6,0,0,TAU);ctx.fill()}
+  else{ctx.fillStyle='rgba(240,180,70,.95)';ctx.beginPath();ctx.ellipse(g.x,g.y,4,8,0,0,TAU);ctx.fill();ctx.fillStyle='rgba(255,240,200,.8)';ctx.fillRect(g.x-1,g.y-5,2,4)}}ctx.restore()}
+function cm13DibAserradero(){const X=97*T,Y=CM13_FL*T;if(!cm13Vis(X,Y-5*T,9*T,6*T))return;ctx.save();
+  ctx.fillStyle='#3a2a20';ctx.fillRect(X+T*.4,Y-4*T,7*T,4*T);ctx.fillStyle='#5a3e2a';ctx.beginPath();ctx.moveTo(X,Y-4*T);ctx.lineTo(X+3.9*T,Y-5.4*T);ctx.lineTo(X+7.8*T,Y-4*T);ctx.closePath();ctx.fill();
+  ctx.strokeStyle='#1a120c';ctx.lineWidth=2;for(let i=0;i<7;i++)ctx.strokeRect(X+T*.4+i*T,Y-4*T,T,4*T);
+  // la sierra grande, quieta
+  ctx.save();ctx.translate(X+5.6*T,Y-2.2*T);ctx.rotate(time*.05);ctx.fillStyle='#8a8e96';ctx.beginPath();ctx.arc(0,0,T*1.1,0,TAU);ctx.fill();ctx.fillStyle='#3a2a20';ctx.beginPath();ctx.arc(0,0,T*.25,0,TAU);ctx.fill();
+  ctx.fillStyle='#8a8e96';for(let i=0;i<16;i++){ctx.save();ctx.rotate(i*TAU/16);ctx.beginPath();ctx.moveTo(T*1.05,-4);ctx.lineTo(T*1.3,0);ctx.lineTo(T*1.05,4);ctx.fill();ctx.restore()}ctx.restore();ctx.restore()}
+function cm13DibTodo(){cm12Cielo(12,57,3603,3649);cm12Cielo(105,127,3603,3649);cm12Cielo(58,104,3603,3623);
+  cm13Fondo(12,57,3603,3649);cm13Fondo(105,127,3603,3649);cm13Fondo(58,94,3603,3623);
+  cm13DibAserradero();cm13DibRio();cm13DibArrastradero();cm13DibPinos();cm13DibTroncosRio()}
+function cm13DibAire(){ctx.save();for(const f of S13.ag){ctx.fillStyle=`rgba(230,210,170,${.45*Math.min(1,f.t)*Math.min(1,f.max-f.t)})`;ctx.fillRect(f.x,f.y,f.r,f.r)}ctx.restore();cm13DibGotas()}
+enCapa('escenario','comander13 pinar',()=>{if(cm13Es()&&cm13Aqui(p))try{cm13DibTodo();brnDibArena()}catch(e){if(!window._cm13d){window._cm13d=1;console.error(e)}}},-1);
+enCapa('efectos','comander13 aire',()=>{if(cm13Es()&&cm13Aqui(p))try{cm13DibAire();brnDibEfectos()}catch(e){if(!window._cm13n){window._cm13n=1;console.error(e)}}},0);
+
+capitulo({
+  id:'cm13',nivel:1,H0:3700,
+  tallar(){
+    // abajo, el pinar al raso hasta la peña; el hoyo del primer pino (púas al fondo) y el zarzal
+    rect(12,3604,46,46,0);rect(28,3650,9,4,0);rect(28,3654,9,1,2);rect(47,3649,9,1,2);
+    // sobre la peña, por encima del borde; la garganta y el Río de Resina por debajo
+    rect(58,3604,2,8,0);rect(58,3637,47,13,0);rect(62,3650,37,4,0);
+    // el montículo del Arrastradero, con su escalón hacia el río
+    rect(56,3646,5,4,1);rect(61,3648,1,2,1);
+    // el Claro de las Mechas (arriba, al raso) y la entrada por la peña, desde el Aserradero
+    rect(60,3604,35,20,0);rect(95,3618,10,6,0);
+    // el Aserradero y las repisas que suben a la peña
+    rect(105,3604,22,46,0);rect(106,3645,5,1,1);rect(113,3640,5,1,1);rect(106,3635,5,1,1);rect(113,3630,5,1,1);rect(106,3626,5,1,1)},
+  zonas:[['La Linde del Pinar',10,3602,26,50,'cm13lin'],['La Tala Vieja',36,3602,20,50,'cm13tal'],['El Río de Resina',56,3636,43,20,'cm13rio'],
+    ['El Aserradero',99,3602,30,54,'cm13ase'],['El Claro de las Mechas',56,3600,43,26,'cm13cla']],
+  temas:{
+    cm13lin:{pal:{skyT:'#08141a',skyB:'#12201e',far:'#1e3430',mid:'#162a26',near:'#0c1814',fog:'#4a6a5e',ray:'#ffe0a8',dark:'#030807',moss:'#b8d0b0',rim:'#4a7060',acc:'#e0a040'},
+      musica:{root:50,sc:'dor',bpm:88,ch:[[0,2,4],[3,5,7],[5,7,9],[4,6,8]],mel:'flute',den:.12,bass:'walk',pad:.14},base:'corteza',fam:'madera'},
+    cm13tal:{pal:{skyT:'#0a1418',skyB:'#1a1e18',far:'#2a3428',mid:'#1e2a20',near:'#101a12',fog:'#5a6a50',ray:'#ffd890',dark:'#040705',moss:'#c8d0a8',rim:'#5a704a',acc:'#e8b050'},
+      musica:{root:45,sc:'aeo',bpm:108,ch:[[0,2,4],[5,7,9],[3,5,7],[4,6,8]],mel:'pluck',den:.16,bass:'ost',pad:.09,drums:1},base:'corteza',fam:'madera'},
+    cm13rio:{pal:{skyT:'#140e08',skyB:'#0a0604',far:'#3a2814',mid:'#2a1c0e',near:'#140c06',fog:'#7a5a2a',ray:'#ffc860',dark:'#050302',moss:'#e0b870',rim:'#7a5428',acc:'#f0b040'},
+      musica:{root:43,sc:'phr',bpm:76,ch:[[0,2,4],[1,3,5],[6,8,10],[0,2,4]],mel:'bell',den:.08,bass:'drone',pad:.16},base:'xilema',fam:'raiz'},
+    cm13ase:{pal:{skyT:'#0a1218',skyB:'#1e1a16',far:'#30302a',mid:'#24241e',near:'#121410',fog:'#605a48',ray:'#ffd8a0',dark:'#050504',moss:'#d0c8a8',rim:'#605a40',acc:'#e0a858'},
+      musica:{root:48,sc:'mix',bpm:118,ch:[[0,2,4],[4,6,8],[5,7,9],[0,2,4]],mel:'box',den:.18,bass:'pulse',pad:.08},base:'corteza',fam:'madera'},
+    cm13cla:{pal:{skyT:'#060e16',skyB:'#1a1410',far:'#2a2418',mid:'#201a12',near:'#100c08',fog:'#6a5a3a',ray:'#ffcf80',dark:'#040302',moss:'#e0c890',rim:'#7a6030',acc:'#f0a838'},
+      musica:{root:41,sc:'hm',bpm:148,ch:[[0,2,4],[5,7,9],[4,6,8],[1,3,5]],mel:'saw',den:.24,bass:'ost',pad:.08,drums:1,choir:.16},base:'corteza',fam:'madera'}},
+  // ni escondites en el camino, el hoyo, el zarzal, el río, las repisas ni el Claro
+  puertas:[[14,3649],[20,3649],[25,3649],[30,3649],[36,3649],[42,3649],[50,3646],[57,3645],[64,3649],[70,3649],[76,3649],[82,3649],[88,3649],[94,3649],
+    [100,3649],[106,3649],[112,3649],[118,3649],[124,3649],[108,3644],[115,3639],[108,3634],[115,3629],[108,3625],[100,3623],[96,3623],
+    [62,3623],[68,3623],[74,3623],[80,3623],[86,3623],[92,3623],[59,3610]].map(([x,y])=>({r:[x,y,0,0],abierta:()=>true})),
+  lant:CM13_LANT,
+  tabs:[[13,3649,'Tallado en una tabla: «Pinar de las Mechas. Se sangra el pino, no se mata. Firmado: los resineros».'],
+    [54,3649,'En una tablilla junto a la palanca: «Arrastradero. Un tronco cada vez, y nadie en la rampa».'],
+    [103,3649,'Sobre la puerta del Aserradero: «Aquí se corta lo que el río trae». La puerta, atrancada.']],
+  carteles:[['Arrastradero →',53,3649],['↑ La peña',110,3649]],
+  enem:[['c',33,3649],['c',43,3649],['f',70,3642],['f',88,3641],['c',110,3649],['c',118,3649],['f',114,3633]],
+  vecino:{id:'astilla',name:'Astilla, la resinera',tx:22.5,ty:3649,voz:{g:'f',e:'adulta'},
+    spec:{e:'cera',cera:'#e8d2a4',ropa:'#5a4a2a',ropa2:'#2a2216',acc:'',ojo:'#141008',esc:1},
+    bark:['(Rasca la corteza con su gancho.) Se sangra el pino, no se mata. Eso dicen. Ahora se nos mueren solos.','Huele a serrín. Mal olor, el serrín, en un pinar.','De esta resina sale la mecha de tu vela, ¿sabes? Y la de todas.'],
+    lineas(){
+      if(dest.f.cm13_fin){return['Tus dos llamas pasaron por aquí, sí. La de delante me compró mecha larga, «para que dure», dijo. La de detrás no dijo nada.',
+        'Se fueron río abajo, por el camino de los carros, hacia la Dehesa de los Cardos.','(Te mira las manos.) Y tú corta lo que tengas que cortar. Pero a los pinos, si puedes, sángralos; no los tales.']}
+      if(beaten.barrenillo){dest.f.cm13_fin=1;return['(Se le cae el gancho.) ¿El Barrenillo? ¿Muerto? ¿Por ti?',
+        'Llevaba dos inviernos dentro de los pinos del Claro, haciendo galerías. Cada pino que vaciaba, caía. Ya pensábamos dejar el pinar.',
+        '(Te mira.) Talas como los leñadores viejos, a dos manos, con el peso atrás. Eso no se aprende con un hacha pequeña.',
+        '… Tú no eres leñador, ¿verdad? (Niegas. No sabes qué eres.) Ya. Pues tienes brazo de algo.']}
+      if(dest.f.cm13_ast)return['Un pino a golpes cae hacia donde no estás. Ponte del lado contrario al que quieras que caiga.',
+        'Los marcados tienen serrín por dentro: el del hoyo, el del zarzal y uno junto al Aserradero, al otro lado del río.',
+        'Para el río, el Arrastradero: la palanca suelta un tronco. Súbete encima. La resina pega; no caigas.',
+        'El Barrenillo vive en el Claro, arriba en la peña. Roe los pinos por detrás. Si cae un pino encima de él…'];
+      dest.f.cm13_ast=1;return['(Una vela con delantal y un gancho largo, rascando un pino.) ¿Una llama con escudo, aquí? ¿Vienes de parte del Caserío?',
+        'Soy Astilla. Resinera. Sangro los pinos: un corte, un cuenco, y la resina cae. De ella se trenzan las mechas de todas las velas.',
+        'Pero algo barrena los pinos por dentro. Los deja huecos, llenos de serrín, y se caen solos. Es el Barrenillo, del Claro.',
+        'Los tres pinos marcados ya están perdidos. Si se talan antes de que caigan solos, no se lleva a nadie por delante. ¿Me echas una mano?']}},
+  mision:MB('cm13_pm','astilla',{t:'Los pinos del barrenillo',cond:()=>cm13Es()&&!!dest.f.cm13_ast,
+    res:'Astilla, la resinera del Pinar de las Mechas, quiere talar los pinos marcados antes de que caigan solos.',
+    of:['El del borde del hoyo, el del zarzal y uno junto al Aserradero, al otro lado del río.','A golpes, un pino cae hacia el lado contrario al que estás.'],
+    pasos:[{txt:'Tala los tres pinos marcados',ok:()=>CM13_PINOS.filter(q=>q.m).every(q=>cm13Talado(q))},
+      {txt:'Vuelve con Astilla, a la Linde',ok:()=>zone==='La Linde del Pinar'}],
+    cie:['(Mira los tres tocones con la cabeza ladeada.) Bien cortados. Limpios. Nadie debajo.','Con eso, el serrín no se va a otros pinos. Algo es algo.','Toma: para tu mecha. Que dure.'],
+    q:'Astilla te debe una. ¿Qué le pides?',
+    fin:[['Que te enseñe a trenzar una mecha','mecha',{cera:2},180],
+      ['Un pan de resina para el camino','resina',{faro:2},180],
+      ['Que te cuente cómo se sangra un pino','sangrar',{ceniza:2},180,1]]}),
+  etapa:{n:'Comandersiño · Capítulo XIII',t:'El Pinar de las Mechas',ep:'«Se sangra el pino, no se mata.»',au:'Astilla, la resinera',
+    r:'Al sur del Caserío, el Pinar de las Mechas, donde los resineros sacan la resina de las mechas. Algo barrena los pinos por dentro. A golpes, un pino cae hacia donde no estás: un puente, una pasarela sobre el zarzal. Por el Arrastradero, un tronco al Río de Resina, y encima de él, a la otra orilla. Arriba, en el Claro, el Barrenillo.'},
+  abierto:()=>cm13Es()&&!!dest.f.cm12_fin,
+  hecho:()=>!!dest.f.cm13_fin,
+  objetivo:()=>cm13Obj(),
+  entra:1});
+function cm13Obj(){
+  if(!dest.f.cm12_fin)return null;
+  if(!dest.f.cm13_baja)return['Desde la Calle Mayor, baja por el camino del sur al Pinar',95,3517];
+  if(!dest.f.cm13_ast)return['Busca a quien sangra los pinos, en la Linde',22,3649];
+  if(!cm13Talado(CM13_PINOS[0]))return['Tala el pino del borde del hoyo',27,3649];
+  if(!dest.f.cm13_rio&&(p.x+p.w/2)/T<CM13_RIO.x1)return['Por el Arrastradero, cruza el Río de Resina sobre un tronco',57,3645];
+  if(!beaten.barrenillo)return['Sube por el Aserradero a la peña: el Claro de las Mechas',100,3623];
+  if(!dest.f.cm13_fin)return['Vuelve con Astilla, a la Linde',22,3649];
+  return null}
+{const H=HILOS.comander;if(H){const o0=H.objetivo;H.id='comander13';H.etapas=[...(H.etapas||[]),'cap_cm13'];H.vecinos=[...(H.vecinos||[]),'astilla'];
+  H.hecho=()=>!!dest.f.cm13_fin;H.objetivo=function(){const r=o0?o0.apply(this,arguments):null;return r||cm13Obj()}}}
+if(typeof VECP!=='undefined')VECP.astilla={cuerpo:'mono',camisa:'#6a5634',tocado:'moño',pelo:'#4a3220',marca:['pecas','hollin'],cejas:'gruesa',boca:'recta',
+  acc:'gancho',extra:'delantal',gesto:'remover',react:'cabezada',habla:'quieto'};
+bajada({id:'cm13',x:95,fila:3518,a:[16,3650],abierta:()=>cm13Es()&&!!dest.f.cm12_fin,texto:'bajar por el camino del sur, al Pinar',dib:BAJ_DIB.escala,son:'door',
+  llegar(){if(!dest.f.cm13_baja){dest.f.cm13_baja=1;setTimeout(()=>{try{if(state==='play')cm13Say('El Pinar de las Mechas','Pinos altísimos con un cuenco atado al tronco. Huele a resina… y a serrín.',5)}catch(e){motorFallo(e)}},600)}}});
+bajada({id:'cm13s',x:13,fila:3650,a:[95,3518],abierta:()=>cm13Es()&&!!dest.f.cm13_baja,texto:'subir por el camino, al Caserío',dib:BAJ_DIB.escala});
+bajada({id:'cm13v',x:63,fila:3624,a:[24,3650],abierta:()=>cm13Es()&&!!beaten.barrenillo,texto:'bajar por la senda de la peña, a la Linde',dib:BAJ_DIB.escala,son:'door',
+  aviso:['La Linde del Pinar','Astilla querrá saberlo']});
+
+/* ---- El Barrenillo ----
+   Un escarabajo de la corteza del tamaño de un carro: caparazón negro y estriado, mandíbulas como tenazas. Vive
+   dentro de los cuatro pinos del Claro, de galería en galería.
+   · El caparazón no se rompe. Duele cuando se clava (después de embestir), cuando se queda aturdido (si su
+     embestida da en el escudo, en guardia) y, sobre todo, panza arriba: si le cae un pino encima.
+   · La galería: se mete en un pino o en la roca del borde y sale por otro, de golpe, embistiendo de lado a la
+     altura a la que estés. Avisa el serrín que cae del agujero por donde va a salir. Al final, se clava.
+   · El serrín: escupe un chorro de serrín por delante que empuja y hace daño.
+   · El roído: se pone detrás de un pino y lo roe; si no se le estorba, el pino cae hacia ti. Pero un pino que
+     talas cae hacia donde no estás: si el Barrenillo está detrás, le cae encima y lo deja panza arriba.
+   · Segunda mitad: sale dos veces seguidas de las galerías, y se mete en los troncos del suelo y los hace rodar.
+   Animaciones propias: las patas, las mandíbulas, las antenas; meterse en la madera; clavarse; patalear panza
+   arriba; el tronco rodando con él dentro. */
+const BRN={x0:60,x1:95,floor:3624,W:3.1,Hh:1.7,TR:[66,73,81,88]};
+function brnCaja(b){if(b.st==='dentro'||b.st==='rueda'){b.x=-9999;b.y=-9999;b.w=BRN.W*T;b.h=BRN.Hh*T;return}
+  const w=BRN.W*T,h=BRN.Hh*T;b.w=w;b.h=h;b.x=b.cx-w/2;b.y=(b.yc!=null?b.yc:BRN.floor*T-h/2)-h/2}
+const brnVulnerable=b=>b&&(b.st==='clavado'||b.st==='volteado'||b.st==='aturdido'||b.st==='mareo');
+{const f0=hurtBoss;hurtBoss=function(n){const b=boss;if(b&&b.kind==='barrenillo'&&b.alive){if(!brnVulnerable(b)&&!b._ok){brnClank(b);return}
+    let k=n;try{k+=cm13Tajo()}catch(e){motorFallo(e)}if(b.st==='volteado')k+=1;return f0.call(this,k)}return f0.apply(this,arguments)}}
+function brnClank(b){if(S13.clk)return;S13.clk=1;setTimeout(()=>{S13.clk=0},250);snd('wall');sfx(900,.08,'square',.04,600);burst(b.cx,b.y+b.h*.3,'#c8c0b0',6,180);
+  cm13Aviso('cm13_capa','Caparazón duro','El golpe resbala. Duele clavado, aturdido… y panza arriba, si le cae un pino.',4)}
+function brnPuntos(b){const r=[];for(const t of b.pinos)if(t.vivo)r.push({x:(t.x+.5)*T,pino:t});r.push({x:(BRN.x0+.6)*T,pared:-1},{x:(BRN.x1-.6)*T,pared:1});return r}
+function brnTope(b,x0,dir){// dónde se clava: el siguiente pino de pie en esa dirección, o la roca
+  let best=dir>0?(BRN.x1-.2)*T:(BRN.x0+.2)*T;for(const t of b.pinos){if(!t.vivo)continue;const tx=(t.x+.5)*T;if(dir>0?(tx>x0+T*1.2&&tx<best):(tx<x0-T*1.2&&tx>best))best=tx}return best}
+capJefe('barrenillo',{
+  nombre:'el Barrenillo',alcance:34*T,voz:{g:'m',e:'mayor'},
+  arena:{gx:95,gy:3618,gh:6,x0:60,x1:96,y0:3604,y1:3624,name:'El Barrenillo'},
+  intro:['(En el Claro, cuatro pinos enormes, agujereados como un queso. Del pie de cada uno sale un reguero de serrín.)',
+    '(Algo cruje dentro de la madera. Se mueve de un pino a otro, por debajo del suelo.)',
+    '(De un agujero asoman dos antenas, y luego unas mandíbulas como tenazas. Un escarabajo del tamaño de un carro sale entero, sacudiéndose el serrín.)'],
+  corto:['(Cruje la madera del Claro. El Barrenillo vuelve a asomar.)'],
+  crear(A){const pinos=BRN.TR.map(x=>({x,vivo:1,g:0,roe:0,cae:null}));const b={cx:77*T,yc:null,max:26,st:'anda',k:0,cd:2.2,vd:-1,ult:'',pinos,troncos:[],sal:null,dentro:null,pata:0,mand:0,ult2:'',chorro:null};brnCaja(b);return b},
+  ia(b,dt){const dif=cm13Df(),L=cm13Llamas().filter(cm13Aqui),f2=b.hp<=b.max/2,F=b.F3?1:0,fl=BRN.floor*T;
+    if(!b.guia){b.guia=1;if(typeof gtip==='function'&&typeof guideOn==='function'&&guideOn())gtip('boss_barrenillo','El caparazón no se rompe. Duele clavado tras embestir, aturdido si da en tu escudo, y panza arriba si le talas un pino encima.')}
+    if(f2&&!b.f2){b.f2=1;cm13Say('El Barrenillo','(Cruje toda la madera del Claro a la vez.)',2.2)}
+    let q=p,dm=1e9;for(const l of L){const d=Math.abs(l.x+l.w/2-b.cx);if(d<dm){dm=d;q=l}}const qx=q.x+q.w/2,qy=q.y+q.h/2;
+    b.k+=dt;b.cd-=dt;b.pata+=dt*(b.st==='anda'?9:b.st==='volteado'?16:3);b.mand+=dt;
+    brnPinos(b,dt,L,dif);brnTroncos(b,dt,L,dif);
+    const st=b.st,tg=F?.85:1;
+    if(st==='anda'){b.yc=null;b.vd=Math.sign(qx-b.cx)||b.vd;const obj=qx-b.vd*4*T;if(Math.abs(obj-b.cx)>T*.5)b.cx+=Math.sign(obj-b.cx)*[2.6,3.2,3.8][dif]*T*dt;
+      if(b.cd<=0)brnAtaca(b,dif,f2,qx)}
+    else if(st==='va'){// camina hasta un pino (para meterse o para roerlo)
+      const tx=Math.max((BRN.x0+BRN.W/2)*T,Math.min((BRN.x1-BRN.W/2)*T,b.meta));b.vd=Math.sign(tx-b.cx)||b.vd;b.cx+=Math.sign(tx-b.cx)*Math.min(Math.abs(tx-b.cx),[5,6,7][dif]*T*dt);
+      if(Math.abs(tx-b.cx)<4){if(b.luego==='roe'){b.st='roe';b.k=0}else{b.st='entra';b.k=0;sfx(200,.3,'sawtooth',.03,90)}}}
+    else if(st==='entra'){if(b.k>.35){b.st='dentro';b.k=0;brnElige(b,dif,qx,qy)}}
+    else if(st==='dentro'){const P=b.sal;if(P&&Math.random()<dt*40)burst(P.x+(P.dir>0?T*.4:-T*.4),P.y-T*.4,'#d8c094',2,60,0,60);
+      if(b.k>=[1.05,.85,.7][dif]*tg){b.st='embiste';b.k=0;b.cx=P.x;b.yc=P.y;b.vd=P.dir;b.hit=new Set();snd('break');sfx(160,.3,'sawtooth',.05,70);burst(P.x,P.y,'#d8c094',20,260);b.tope=brnTope(b,P.x,P.dir)}}
+    else if(st==='embiste'){const v=[13,15,17][dif]*T*(F?1.1:1);b.cx+=b.vd*v*dt;
+      const R={x:b.cx-BRN.W*T/2,y:b.yc-BRN.Hh*T/2,w:BRN.W*T,h:BRN.Hh*T};
+      for(const l of L)if(!b.hit.has(l)&&ov(l,R)){b.hit.add(l);const r=cm13Danar(l,b.cx-b.vd*20,'la embestida');
+        if(r===false&&l._c12gu){b.st='aturdido';b.k=0;b.vy=-200;burst(b.cx+b.vd*BRN.W*T/2,b.yc,'#ffe8a0',18,260);shake=Math.max(shake,6);cm13Aviso('cm13_atu','¡Aturdido!','La embestida ha dado en el escudo. Ahora, a por él.',3.5);break}}
+      if(b.st==='embiste'&&(b.vd>0?b.cx+BRN.W*T/2>=b.tope:b.cx-BRN.W*T/2<=b.tope)){b.cx=b.tope-b.vd*BRN.W*T/2;shake=Math.max(shake,7);snd('land');sfx(90,.4,'square',.05,50);burst(b.tope,b.yc,'#b89a6a',16,240);
+        if(f2&&!b.otra){b.otra=1;const pt=b.pinos.find(t=>t.vivo&&Math.abs((t.x+.5)*T-b.tope)<T);if(pt){b.st='dentro';b.k=0;brnElige(b,dif,qx,qy,pt);return}}
+        b.otra=0;b.st='clavado';b.k=0;cm13Aviso('cm13_clav','¡Clavado!','Se ha clavado con las mandíbulas. Ahora le duele.',3)}}
+    else if(st==='clavado'){if(b.k>=[1.7,1.4,1.15][dif]*tg){b.st='cae';b.k=0;b.vy=0}}
+    else if(st==='aturdido'||st==='cae'){b.vy=(b.vy||0)+2000*dt;b.yc=(b.yc!=null?b.yc:fl-BRN.Hh*T/2)+b.vy*dt;if(b.yc>=fl-BRN.Hh*T/2){b.yc=null;b.vy=0;if(st==='cae'){b.st='anda';b.k=0;b.cd=[1.3,1.05,.85][dif]*tg}else if(b.k>1.3){b.st='anda';b.k=0;b.cd=.8}}}
+    else if(st==='serrin'){const tA=[.6,.5,.42][dif]*tg;b.vd=b.k<tA?(Math.sign(qx-b.cx)||b.vd):b.vd;
+      if(b.k>=tA&&b.k<tA+1.1){if(!b.chorro){b.chorro={hit:new Set()};snd('whoosh');sfx(260,1.1,'sawtooth',.02,160)}
+        const x0=b.cx+b.vd*BRN.W*T*.45,R={x:b.vd>0?x0:x0-5*T,y:fl-2.2*T,w:5*T,h:2.2*T};
+        for(const l of L)if(ov(l,R)){const dx=b.vd*7*T*dt;if(libreEn(l.x+dx,l.y,l.w,l.h))l.x+=dx;if(!b.chorro.hit.has(l)){b.chorro.hit.add(l);cm13Danar(l,b.cx,'el serrín')}}
+        for(let i=0;i<3;i++)burst(x0,fl-T*.9,'#d8c094',1,420,b.vd>0?0:180,0)}
+      if(b.k>=tA+1.2){b.chorro=null;b.st='anda';b.k=0;b.cd=[1.4,1.15,.95][dif]*tg}}
+    else if(st==='roe'){const t=b.pinoRoe;if(!t||!t.vivo){b.st='anda';b.k=0;b.cd=.6;return}t.roe=b.k;if(Math.random()<dt*25)burst((t.x+.5)*T-b.lado*T*.4,fl-T*.6,'#d8c094',2,140,0,-40);
+      if(Math.random()<dt*6)sfx(420+Math.random()*120,.05,'square',.015,300);
+      if(b.k>=[2.6,2.2,1.9][dif]*tg){t.roe=0;brnTalaPino(b,t,-b.lado,'roido');b.st='anda';b.k=0;b.cd=1}}
+    else if(st==='volteado'){if(b.k>=[3,2.6,2.2][dif]*tg){b.st='alza';b.k=0}}
+    else if(st==='alza'){if(b.k>=.5){b.st='anda';b.k=0;b.cd=.7}}
+    else if(st==='mareo'){if(b.k>=[1.3,1.1,.9][dif]){b.st='anda';b.k=0;b.cd=.6}}
+    else if(st==='rueda'){// dentro de un tronco que rueda (lo lleva brnTroncos)
+      if(!b.tron||b.tron.parado){const o=b.tron;b.st='mareo';b.k=0;b.cx=o?o.x:b.cx;b.yc=null;b.tron=null;cm13Aviso('cm13_mareo','¡Mareado!','Sale del tronco dando tumbos. Ahora le duele.',3)}}
+    b.cx=Math.max((BRN.x0+BRN.W/2)*T,Math.min((BRN.x1-BRN.W/2)*T,b.cx));
+    brnCaja(b)},
+  muere(b,dt){b.st='muerto';b.k+=dt;b.yc=null;b.pata+=dt*4;brnCaja(b)},
+  limpiar(b){b.chorro=null;b.sal=null},
+  fin(b){if(typeof ambarSoltar==='function')ambarSoltar(b.cx,(BRN.floor-2)*T,60);
+    startTalk('El Barrenillo',['(El escarabajo queda quieto, panza arriba, con las patas recogidas. Del caparazón cae un último hilillo de serrín.)',
+      '(El Claro se queda en silencio. Por primera vez en mucho tiempo, ningún pino cruje.)',
+      '(Te miras las manos, cerradas todavía una encima de otra sobre el mango. Las abres despacio.)',
+      '(A dos manos. Con el peso atrás. Así se da el golpe que pesa. Lo sabías antes de saberlo.)'],
+      ()=>{flash=.5;dest.f.cm13_taj=1;p.hp=p.maxHp;
+        say('Comandersiño · Capítulo XIII','Tajo a dos manos: el tercer golpe seguido pesa el doble. Astilla querrá saberlo',6.5);saveGame()})},
+  dibujar(b){brnDibujar(b)},
+  encima(b){}
+});
+function brnAtaca(b,dif,f2,qx){b.k=0;const d=Math.abs(qx-b.cx)/T,vivos=b.pinos.filter(t=>t.vivo);
+  let op=['entra','entra'];if(d<6)op.push('serrin','serrin');if(vivos.length>=2)op.push('roe');if(f2&&b.troncos.some(o=>!o.rodando))op.push('rueda','rueda');
+  let o=op[Math.floor(Math.random()*op.length)];if(o===b.ult2&&Math.random()<.6)o=op[Math.floor(Math.random()*op.length)];b.ult2=o;
+  if(o==='entra'){const P=brnPuntos(b);let m=P[0],dm=1e9;for(const c of P){const dd=Math.abs(c.x-b.cx);if(dd<dm){dm=dd;m=c}}b.meta=m.x;b.luego='entra';b.entrada=m;b.st='va';
+    cm13Aviso('cm13_gal','La galería','Se mete en la madera y sale por otro sitio, embistiendo de lado. Mira dónde cae serrín.',4.5)}
+  else if(o==='serrin'){b.st='serrin';b.chorro=null;sfx(300,.4,'sawtooth',.03,200);cm13Aviso('cm13_ser','El serrín','Un chorro por delante que empuja. Por detrás o lejos.',3.5)}
+  else if(o==='roe'){// el pino más cercano, por el lado contrario al tuyo
+    let t=vivos[0],dm=1e9;for(const c of vivos){const dd=Math.abs((c.x+.5)*T-b.cx);if(dd<dm){dm=dd;t=c}}b.lado=Math.sign((t.x+.5)*T-qx)||1;b.pinoRoe=t;b.meta=(t.x+.5)*T+b.lado*(BRN.W/2+.3)*T;b.luego='roe';b.st='va';
+    cm13Aviso('cm13_roe','¡Roe un pino!','Por detrás, para que caiga hacia ti. Pero si lo talas tú, cae hacia donde no estás… encima de él.',5)}
+  else{let m=null,dm=1e9;for(const c of b.troncos){if(c.rodando)continue;const dd=Math.abs(c.x-b.cx);if(dd<dm){dm=dd;m=c}}if(!m){b.st='anda';b.cd=.5;return}
+    b.st='rueda';b.tron=m;m.rodando=1;m.t=0;m.vx=0;m.dir=Math.sign(qx-m.x)||1;m.reb=0;m.parado=0;m.hit=new Set();sfx(200,.5,'sawtooth',.03,100);
+    cm13Aviso('cm13_rueda','¡El tronco rueda!','Se ha metido dentro y lo hace rodar. Sáltalo.',3.5)}}
+function brnElige(b,dif,qx,qy,desde){const P=brnPuntos(b).filter(c=>!(desde&&c.pino===desde)&&!(b.entrada&&c===b.entrada)&&!(b.entrada&&b.entrada.pino&&c.pino===b.entrada.pino));
+  let best=null,bs=-1e9;for(const c of P){const d=Math.abs(qx-c.x)/T;let s=(d>4&&d<16?10:0)-Math.abs(d-9)*.4+Math.random()*3;if(Math.sign(qx-c.x)===0)s-=20;if(c.pared&&Math.sign(qx-c.x)!==-c.pared)s-=30;if(s>bs){bs=s;best=c}}
+  if(!best)best={x:(BRN.x0+.6)*T,pared:-1};const fl=BRN.floor*T,y=Math.max(fl-5.4*T,Math.min(fl-BRN.Hh*T/2,qy));
+  b.sal={x:best.x,y,dir:best.pared?-best.pared:(Math.sign(qx-best.x)||1),pino:best.pino||null};b.entrada=null}
+// los pinos del Claro: golpes tuyos, el roído, la caída
+function brnPinos(b,dt,L,dif){const fl=BRN.floor*T;
+  for(const t of b.pinos){if(!t.vivo){continue}
+    if(t.cae){t.cae.t+=dt;if(t.cae.t>=.85){const dir=t.cae.dir;t.vivo=0;brnCaePino(b,t,dir,t.cae.por);t.cae=null}continue}
+    t.tiem=Math.max(0,(t.tiem||0)-dt);
+    if(p.atk>0&&!S13.swHit&&typeof atkBox==='function'){const A=atkBox(),R={x:t.x*T+4,y:fl-3*T,w:T-8,h:3*T};if(ov(A,R)){S13.swHit=1;t.g=(t.g||0)+1;t.tiem=.25;const dir=Math.sign((t.x+.5)*T-(p.x+p.w/2))||1;t.dir=dir;
+      snd('hit');sfx(180,.12,'square',.05,120);burst((t.x+.5)*T-dir*10,fl-1.5*T,'#d8b884',10,240);
+      if(t.g>=cm13Hits()){brnTalaPino(b,t,dir,'tu')}}}}
+  if(!(p.atk>0))S13.swHit=0}
+function brnTalaPino(b,t,dir,por){t.cae={t:0,dir,por};snd('break');sfx(120,.8,'sawtooth',.03,70);if(por==='roido')cm13Say('¡Cae hacia ti!','El pino roído se viene encima. ¡Fuera de debajo!',2)}
+function brnCaePino(b,t,dir,por){const fl=BRN.floor*T,x0=(t.x+.5)*T,len=10*T,a=Math.max(BRN.x0*T,Math.min(BRN.x1*T,dir>0?x0+.4*T:x0-len)),c=Math.max(BRN.x0*T,Math.min(BRN.x1*T,dir>0?x0+len:x0-.4*T));
+  shake=Math.max(shake,10);snd('land');sfx(70,.6,'square',.06,40);for(let x=a;x<c;x+=T)burst(x,fl-T*.4,'#b89a6a',4,200,-60);
+  const R={x:a,y:fl-1.3*T,w:c-a,h:1.3*T};for(const l of cm13Llamas())if(ov(l,R))cm13Danar(l,x0,'un pino');
+  // ¿encima del Barrenillo?
+  const B={x:b.cx-BRN.W*T/2,y:fl-BRN.Hh*T,w:BRN.W*T,h:BRN.Hh*T};
+  if(b.alive&&(b.st==='anda'||b.st==='roe'||b.st==='va'||b.st==='serrin'||b.st==='mareo')&&ov(B,R)){b.st='volteado';b.k=0;b.yc=null;shake=Math.max(shake,12);sfx(140,.5,'square',.06,60);
+    cm13Say('¡Panza arriba!','El pino le ha caído encima. Ahora, la panza: duele el doble.',3.5)}
+  b.troncos.push({x:(a+c)/2,w:c-a,t:0,rodando:0})}
+// los troncos del suelo del Claro: se pisan; en la segunda mitad, ruedan con él dentro
+function brnTroncos(b,dt,L,dif){const fl=BRN.floor*T,h=.9*T;
+  for(const o of b.troncos){const w=Math.min(o.w,5*T);o.wv=w;
+    if(o.rodando&&!o.parado){o.t+=dt;o.vx=o.dir*Math.min([7,8,9][dif]*T,Math.abs(o.vx)+dt*16*T);o.x+=o.vx*dt;o.rot=(o.rot||0)+o.vx*dt/(h/2);
+      if(o.x-w/2<BRN.x0*T||o.x+w/2>BRN.x1*T){o.x=Math.max(BRN.x0*T+w/2,Math.min(BRN.x1*T-w/2,o.x));if(o.reb>=1||o.t>4){o.parado=1;o.rodando=0}else{o.reb++;o.dir=-o.dir;o.vx=-o.vx*.6;shake=Math.max(shake,5);snd('land');o.hit=new Set()}}
+      if(o.t>4.5){o.parado=1;o.rodando=0}
+      const R={x:o.x-w/2,y:fl-h,w,h};for(const l of L)if(!o.hit.has(l)&&ov(l,R)&&l.y+l.h>fl-h+8){o.hit.add(l);cm13Danar(l,o.x-o.dir*w,'el tronco')}
+      if(b.tron===o)b.cx=o.x}
+    else if(o.parado&&b.tron!==o){o.parado=0}}
+  // se puede estar encima de los troncos quietos
+  for(const l of L){const cx=l.x+l.w/2,fy=l.y+l.h,top=fl-h;let el=null;for(const o of b.troncos){if(o.rodando)continue;const w=o.wv||o.w;if(cx<o.x-w/2+3||cx>o.x+w/2-3)continue;if(l.vy<0||fy>top+10||fy<top-2)continue;el=o}
+    if(el&&libreEn(l.x,top-l.h,l.w,l.h)){l.y=top-l.h;if(l.vy>0)l.vy=0;l.onG=true;if(l.coy!=null)l.coy=Math.max(l.coy||0,.08)}}}
+// dibujo: los pinos del Claro y los troncos (en el escenario), el escarabajo (en el jefe)
+function brnDibArena(){if(!cm13Vis(BRN.x0*T,(BRN.floor-14)*T,(BRN.x1-BRN.x0)*T,15*T))return;const b=boss&&boss.kind==='barrenillo'?boss:null,fl=BRN.floor*T;
+  const pinos=b?b.pinos:(beaten.barrenillo?[]:BRN.TR.map(x=>({x,vivo:1})));
+  for(const t of pinos){const P={id:'brn'+t.x,x:t.x,h:13};if(!t.vivo){cm13DibTocon(t.x);continue}
+    const ang=t.cae?t.cae.dir*Math.pow(Math.min(1,t.cae.t/.85),2)*Math.PI/2:0;ctx.save();ctx.translate(0,(BRN.floor-CM13_FL)*T);cm13DibPino(P,ang,(t.dir||0)*(t.g||0)/cm13Hits()*.06+Math.sin(time*40)*(t.tiem||0)*.05);ctx.restore();
+    if(!ang){const X=(t.x+.5)*T;ctx.fillStyle='#1a0e08';for(const[dx,dy]of[[-.15,2.2],[.12,3.4],[-.1,4.6],[.1,6]]){ctx.beginPath();ctx.arc(X+dx*T,fl-dy*T,3,0,TAU);ctx.fill()}
+      ctx.fillStyle='#d8c094';ctx.beginPath();ctx.ellipse(X,fl-2,T*.7,4,0,0,TAU);ctx.fill();
+      if(t.roe>0){ctx.fillStyle='#e8cfa0';ctx.fillRect(X-T*.42,fl-T*.9,T*.84*Math.min(1,t.roe/2.4),T*.3)}}}
+  if(b)for(const o of b.troncos){const w=o.wv||Math.min(o.w,5*T),h=.9*T;ctx.save();ctx.translate(o.x,fl-h/2);ctx.fillStyle='#5a3424';ctx.fillRect(-w/2,-h/2,w,h);ctx.fillStyle='rgba(150,90,60,.4)';ctx.fillRect(-w/2,-h/2,w,5);
+    ctx.strokeStyle='rgba(20,10,6,.55)';ctx.lineWidth=1.5;for(let i=0;i<5;i++){const x=-w/2+(((i*w/5)+(o.rot||0)*8)%w+w)%w;ctx.beginPath();ctx.moveTo(x,-h/2+3);ctx.lineTo(x+4,h/2-3);ctx.stroke()}
+    for(const s of[-1,1]){ctx.fillStyle='#c8a070';ctx.beginPath();ctx.ellipse(s*w/2,0,5,h/2,0,0,TAU);ctx.fill()}
+    if(o.rodando&&b.tron===o){ctx.fillStyle='#1a1418';ctx.beginPath();ctx.arc(o.dir*w/2,0,h*.28,0,TAU);ctx.fill()}ctx.restore()}}
+function brnDibujar(b){if(b.st==='dentro'||b.st==='rueda')return;const fl=BRN.floor*T,W=BRN.W*T,Hh=BRN.Hh*T,cy=b.yc!=null?b.yc:fl-Hh/2;ctx.save();
+  if(b.yc==null){ctx.fillStyle='rgba(8,6,4,.4)';ctx.beginPath();ctx.ellipse(b.cx,fl-2,W*.55,6,0,0,TAU);ctx.fill()}
+  ctx.translate(b.cx,cy);const vol=b.st==='volteado'||b.st==='alza'&&b.k<.25||b.st==='muerto';const d=b.vd||1;ctx.scale(d,vol?-1:1);
+  if(b.st==='clavado')ctx.rotate(Math.sin(time*30)*.03);if(b.st==='mareo'||b.st==='aturdido')ctx.rotate(Math.sin(time*9)*.12);
+  if(b.fl>0)ctx.globalAlpha=.7;
+  // patas (tres por lado)
+  ctx.strokeStyle='#1a120c';ctx.lineWidth=4;ctx.lineCap='round';for(let i=0;i<3;i++){const x=-W*.25+i*W*.25,ph=Math.sin(b.pata+i*2.1)*(vol?10:5);
+    ctx.beginPath();ctx.moveTo(x,Hh*.2);ctx.lineTo(x+ph-6,Hh*.5);ctx.lineTo(x+ph-2,Hh*.62);ctx.stroke()}
+  // el caparazón: dos élitros estriados
+  const g=ctx.createLinearGradient(0,-Hh/2,0,Hh/2);g.addColorStop(0,'#3a2a1e');g.addColorStop(1,'#140e0a');ctx.fillStyle=g;ctx.beginPath();ctx.ellipse(-W*.05,0,W*.42,Hh*.48,0,0,TAU);ctx.fill();
+  ctx.strokeStyle='#5a4432';ctx.lineWidth=1.4;for(let i=-2;i<=2;i++){ctx.beginPath();ctx.ellipse(-W*.05,0,W*.42*(1-Math.abs(i)*.18),Hh*.48,0,Math.PI*1.12,Math.PI*1.88);ctx.stroke()}
+  ctx.strokeStyle='#0a0604';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-W*.45,-Hh*.05);ctx.lineTo(W*.36,-Hh*.05);ctx.stroke();
+  ctx.fillStyle='rgba(255,230,190,.12)';ctx.beginPath();ctx.ellipse(-W*.12,-Hh*.25,W*.2,Hh*.08,0,0,TAU);ctx.fill();
+  if(vol){ctx.fillStyle='#8a6a4a';ctx.beginPath();ctx.ellipse(-W*.05,Hh*.12,W*.32,Hh*.26,0,0,TAU);ctx.fill();ctx.strokeStyle='#5a4030';for(let i=0;i<4;i++){ctx.beginPath();ctx.moveTo(-W*.3+i*W*.16,0);ctx.lineTo(-W*.3+i*W*.16,Hh*.3);ctx.stroke()}}
+  // la cabeza, las mandíbulas y las antenas
+  ctx.fillStyle='#1e140e';ctx.beginPath();ctx.ellipse(W*.38,Hh*.05,W*.13,Hh*.3,0,0,TAU);ctx.fill();
+  const ab=b.st==='serrin'||b.st==='roe'?.35+Math.sin(time*18)*.25:b.st==='embiste'?.5:.15+Math.sin(b.mand*3)*.08;ctx.fillStyle='#4a3020';ctx.strokeStyle='#0a0604';ctx.lineWidth=1.5;
+  for(const s of[-1,1]){ctx.save();ctx.translate(W*.48,Hh*.08);ctx.rotate(s*ab);ctx.beginPath();ctx.moveTo(0,s*3);ctx.quadraticCurveTo(W*.14,s*8,W*.2,s*1);ctx.lineTo(W*.12,s*2);ctx.closePath();ctx.fill();ctx.stroke();ctx.restore()}
+  ctx.strokeStyle='#2a1c12';ctx.lineWidth=2;for(const s of[-1,1]){ctx.beginPath();ctx.moveTo(W*.42,-Hh*.18);ctx.quadraticCurveTo(W*.55,-Hh*(.55+s*.08)+Math.sin(time*5+s)*3,W*.62,-Hh*(.5+s*.12));ctx.stroke();
+    ctx.fillStyle='#3a2818';ctx.beginPath();ctx.ellipse(W*.63,-Hh*(.5+s*.12),4,3,0,0,TAU);ctx.fill()}
+  ctx.fillStyle=b.st==='clavado'||b.st==='mareo'||b.st==='aturdido'?'#ffe0a0':'#c86a3a';ctx.beginPath();ctx.arc(W*.43,-Hh*.06,2.6,0,TAU);ctx.fill();
+  ctx.restore();
+  if(b.st==='mareo'||b.st==='aturdido'){for(let i=0;i<3;i++){const a=time*5+i*TAU/3;ctx.fillStyle='#ffe8a0';ctx.beginPath();ctx.arc(b.cx+Math.cos(a)*W*.3,cy-Hh*.75+Math.sin(a)*4,3,0,TAU);ctx.fill()}}}
+function brnDibEfectos(){const b=boss;if(!b||b.kind!=='barrenillo')return;const fl=BRN.floor*T;ctx.save();
+  // por dónde va a salir: el agujero y la línea de la altura
+  if(b.st==='dentro'&&b.sal){const P=b.sal,u=Math.min(1,b.k/.6);ctx.strokeStyle=`rgba(255,200,140,${.25+.35*u})`;ctx.lineWidth=2;ctx.setLineDash([7,6]);ctx.beginPath();ctx.moveTo(P.x,P.y);ctx.lineTo(P.x+P.dir*6*T,P.y);ctx.stroke();ctx.setLineDash([]);
+    ctx.fillStyle='#0a0604';ctx.beginPath();ctx.arc(P.x+P.dir*T*.35,P.y,6+u*6,0,TAU);ctx.fill();ctx.strokeStyle='#d8c094';ctx.lineWidth=2;ctx.stroke()}
+  // el chorro de serrín
+  if(b.st==='serrin'&&b.chorro){const x0=b.cx+b.vd*BRN.W*T*.45;ctx.fillStyle='rgba(216,192,148,.35)';ctx.beginPath();ctx.moveTo(x0,fl-T*.9);ctx.lineTo(x0+b.vd*5*T,fl-2.2*T);ctx.lineTo(x0+b.vd*5*T,fl);ctx.closePath();ctx.fill()}
+  // la sombra de un pino que cae
+  for(const t of b.pinos)if(t.cae){const x0=(t.x+.5)*T,a=t.cae.dir>0?x0:x0-10*T;ctx.fillStyle=`rgba(255,120,80,${.18+.2*Math.sin(time*20)})`;ctx.fillRect(Math.max(BRN.x0*T,a),fl-6,Math.min(10*T,BRN.x1*T-Math.max(BRN.x0*T,a)),6)}
+  ctx.restore()}
+// el Claro en combate: la cámara con el suelo por encima del nombre y la barra
+alaCamara('m_comander_13#3',function(){const b=boss;if(!cm13Es()||!(b&&b.alive&&!b.dormido&&b.kind==='barrenillo')){S13.cx=null;return}
+  let tx=p.x+p.w/2-VW/2;tx=Math.max((BRN.x0-3)*T,Math.min((BRN.x1+3)*T-VW,tx));S13.cx=S13.cx==null?cam.x:S13.cx+(tx-S13.cx)*.12;cam.x=S13.cx;cam.y=(BRN.floor+2.6)*T-VH});
+if(typeof F3C!=='undefined'){
+  F3_DICE.barrenillo=['«Barrenillo de la carcoma»','Avisa menos y embiste más deprisa'];
+  F3C.barrenillo={
+    entra(b){b.F3=1;snd('toll',22);shake=Math.max(shake,6);cm13Say('El Barrenillo','(Cruje la madera del Claro, más deprisa.)',2.2)},
     paso(b,dt){},
     limpiar(b){b.F3=0},
     dibujar(b){}}}

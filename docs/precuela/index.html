@@ -1129,6 +1129,7 @@ function interact(dt){
       pregunta(dest.f.herido?'Tu llama ha quedado muy pequeña después de la Ventisca. Tizón niega con la cabeza.':'Hay un hueco al principio de la fila y otro al final.',
         {t:'Ponerte el primero',c:()=>!dest.f.herido,id:'puesto',v:'primero',f:()=>{talk.end=()=>terminar('primero')}},
         {t:dest.f.herido?'Colarte el último, con la capucha calada':'Ponerte el último',id:'puesto',v:'ultimo',f:()=>{talk.end=()=>terminar('ultimo')}},
+        {t:'Todavía no: despedirte antes de que suene la campana',l:['Tizón asiente. «Corre. La campana no espera.»'],f:()=>{p.x=118*T;p.vx=0}},
         {t:'Darte la vuelta y volver a casa',id:'puesto',v:'casa',f:()=>{talk.end=()=>terminar('casa')}})]);return}
   if(state==='play'&&p.onG&&hit.u){
     for(const n of NPCS)if(n.near){const l=[...(npcLines(n.id)||[]),...(misionLineas(n.id)||[])];talked[n.id]=true;startTalk(n.name,l,n.id==='brasero'?braseroEnd:null);return}
@@ -5220,6 +5221,7 @@ function capJefe(k,J){CAPJ[k]=J;ARENA[k]=J.arena;if(typeof BOSSN!=='undefined')B
   const k=b.kind,A=ARENA[k];if(J.limpiar)J.limpiar(b);
   if(b.rematch){boss=null;rect(A.gx,A.gy,1,A.gh,0);proj=[];dropLoot(k,b,false);say('Revancha ganada',`El eco ${('de '+J.nombre).replace(/^de el /,'del ')} vuelve a dormirse… hasta la próxima`,3.5);saveGame();return}
   dropLoot(k,b,true);boss=null;beaten[k]=true;rect(A.gx,A.gy,1,A.gh,0);proj=[];if(typeof merito==='function')merito(k);J.fin(b)}}
+{const f0=respawn;respawn=function(){const b=boss,J=b&&CAPJ[b.kind];if(J&&J.limpiar)try{J.limpiar(b)}catch(e){motorFallo(e)}return f0.apply(this,arguments)}}
 {const f0=arenaTrig;arenaTrig=function(k){const J=CAPJ[k];if(!J)return f0.apply(this,arguments);
   const A=ARENA[k],tx=p.x/T,ty=p.y/T;return tx>A.x0+1&&tx<A.x1-2&&ty>A.y0-1&&ty<A.y1}}
 // lo que un jefe quiera pintar por encima del mundo (en la pantalla, antes del marcador)
@@ -5250,7 +5252,7 @@ function climaTick(dt){
   if(!CLI.F||CLI.W!==W){CLI.F=climaFuentes();CLI.W=W}
   const c=climaZona(),bk=boss&&boss.alive?boss.kind:null,mov=Math.abs(p.vx)>10;
   let d=0;
-  if(c==='frio')d-=7*(mov?.7:1);
+  if(c==='frio')d-=7*(mov?.7:1)*(has.pluma?.6:1);
   if(c==='calor')d+=6*(mov?1:.6);
   if(bk&&JEFE_FRIO(bk))d-=c==='frio'?3:8;
   if(bk&&JEFE_CALOR(bk))d+=c==='calor'?3:7;
@@ -19071,7 +19073,7 @@ const MISIONES=[
     {t:'El Faro: que suban en orden y nadie se pierda',v:'faro',fac:{faro:2},ambar:40},
     {t:'La Ceniza: que nadie está obligado a quedarse',v:'ceniza',fac:{ceniza:2},ambar:40},
     {t:'Las tres, y también a los hijos de dos facciones',v:'tres',fac:{cera:1,faro:1,ceniza:1},mez:1,ambar:40}]},
-{id:'v_torcida',quien:'vela',t:'La V torcida',
+{id:'v_torcida',quien:'vela',t:'La V torcida',cond:()=>!hueca('vela'),
   resumen:'Vela, la pequeña, quiere que su madre le haga un cirio con su inicial antes de la Marcha.',
   oferta:['¿Tú también te vas? Todos os vais.','Mi madre hace cirios para los que suben. A mí no me hace ninguno, porque dice que me tiene delante.','¿Le pides que me haga uno? Con una V. Aunque le salga torcida.'],
   pasos:[{txt:'Ve a las Cererías',zona:'cera'},{txt:'Habla con la Madre Cirio',hablar:'cirio',l:['¿Un cirio para Vela? Si la tengo aquí mismo. Si no se va a ninguna parte.','…Bueno. La V me sale torcida. Siempre. Desde que era pequeña.']}],
@@ -19108,10 +19110,10 @@ const MISIONES=[
     {t:'A nadie: que las cuide quien pase',v:'nadie',fac:{ceniza:2},ambar:60},
     {t:'A los viejos, que no van a subir',v:'viejos',fac:{cera:2},ambar:60}],
   fallo:['La Ventisca llegó antes. Las brasas se apagaron por el camino.'],falloFac:{ceniza:1}},
-{id:'carrera',quien:'yesca',t:'Carrera hasta el Pozo',plazo:150,
-  resumen:'Yesca, la mensajera, te reta: llegar al Paso de los Mensajeros antes de que se le acabe la paciencia.',
-  oferta:['¿Corres? Seguro que no. Nadie corre como yo.','Hasta el Paso de los Mensajeros. Si llegas antes de que me aburra, te cuento un secreto.','¡Ya!'],
-  pasos:[{txt:'Llega al Paso de los Mensajeros',zona:'pozo'}],
+{id:'carrera',quien:'yesca',t:'Carrera hasta el Pozo',cond:()=>!hueca('yesca'),plazo:150,
+  resumen:'Yesca, la mensajera, te reta: llegar a los Pozos de Savia antes de que se le acabe la paciencia.',
+  oferta:['¿Corres? Seguro que no. Nadie corre como yo.','Hasta los Pozos de Savia, abajo del todo. Si llegas antes de que me aburra, te cuento un secreto.','¡Ya!'],
+  pasos:[{txt:'Baja por el pozo hasta los Pozos de Savia',zona:'raiz'}],
   cierre:['¡Has llegado! Bueno. Casi tan rápido como yo.','El secreto: los mensajeros de antes eran Errantes. Llevaban cartas de una facción a otra. Por eso los odiaban todos.'],
   finQ:'Yesca te mira, sin aliento. ¿Qué le dices?',
   fin:[{t:'«Pues yo llevaría cartas a todos»',v:'cartas',fac:{ceniza:1,cera:1},ambar:40},
@@ -19553,7 +19555,7 @@ function pqRuedas(dt){
       if(u>=1){R.anim=0;pqPonRepisas(R);
         for(const[q,k]of R.jin){const[x,y]=pqCasilla(R,(R.i+4*k)%8);q.x=(x+.5)*T-q.w/2;q.y=y*T-q.h;q.vy=0;q.onG=true}R.jin=[]}}
     // un golpe en el eje la gira un diente
-    const caja={x:(R.cx-.5)*T,y:(R.cy-.5)*T,w:2*T,h:2*T};
+    const caja={x:(R.cx-.75)*T,y:(R.cy-.5)*T,w:2.5*T,h:2*T};
     for(const q of pqLlamas())if(q.atk>.04&&!q.hitSet.has(R)&&pqGolpea(q,caja)){q.hitSet.add(R);R.fl=.25;pqGira(R,R.dir,'golpe');burst((R.cx+.5)*T,(R.cy+.5)*T,'#ffe0a0',8,120)}}}
 
 /* ---------- los engranillos ----------
@@ -19940,6 +19942,7 @@ function plDibujar(b){const fl=plSuelo(),T0=PLA.techo*T;ctx.save();
     const cal=!e.suelo||e.vida>.6;if(cal){ctx.globalCompositeOperation='lighter';glow(e.x,e.y,14,'#ff9040',.5);ctx.globalCompositeOperation='source-over'}
     ctx.fillStyle=cal?'#ffb070':'#7a7a80';ctx.beginPath();ctx.arc(e.x,e.y,6,0,TAU);ctx.fill()}
   ctx.restore()}
+alPaso('p_pavesa_pre#5',function(){const v=boss&&boss.kind==='plomada'&&boss.alive?0:3;if(get(47,97)!==v){pqCelda(47,97,v);pqCelda(48,97,v)}});
 alaCamara('p_pavesa_pre#4',function(){if(boss&&boss.alive&&boss.kind==='plomada'){cam.y=Math.min(H*T-VH,(PLA.suelo+1)*T-VH+70)}});
 /* ---------- La víspera de Tea: La noche del registro ----------
    La precuela de Tea, con su mapa propio (sólo se llega jugando con Tea; Ascua sigue con la víspera de Pábilo).
@@ -20018,7 +20021,7 @@ function tqPodridas(dt){
     const pisada=tqLlamas().some(q=>q.onG&&sobre(q.x+q.w/2,q.y+q.h));
     if(pisada&&!peso&&!dest.f.tq_tabla){dest.f.tq_tabla=1;say('Tablas podridas','Crujen, pero aguantan. Con algo pesado encima no aguantarían',4)}
     if(peso){G.k=(G.k||0)+dt;if(G.k>.08&&Math.random()<.3)sfx(90+Math.random()*40,.05,'square',.03,60);
-      if(G.k>.45){G.rota=1;for(const[cx,cy]of G.c){tqCelda(cx,cy,0);burst((cx+.5)*T,(cy+.5)*T,'#7a5a34',10,160,60)}shake=Math.max(shake,5);snd('boom')}}
+      if(G.k>.45){G.rota=1;dest.f['tq_rota'+TQ_PODRIDAS.indexOf(G)]=1;for(const[cx,cy]of G.c){tqCelda(cx,cy,0);burst((cx+.5)*T,(cy+.5)*T,'#7a5a34',10,160,60)}shake=Math.max(shake,5);snd('boom')}}
     else G.k=Math.max(0,(G.k||0)-dt)}}
 function tqDibPodridas(){for(const G of TQ_PODRIDAS){if(G.rota)continue;const tb=(G.k||0)>.08?Math.sin(time*60)*1.5:0;
   for(const[cx,cy]of G.c){const X=cx*T+tb,Y=cy*T;ctx.fillStyle='#5a4028';ctx.fillRect(X,Y,T,T*.55);ctx.fillStyle='#3a2816';ctx.fillRect(X,Y+T*.55,T,3);
@@ -20179,6 +20182,7 @@ capitulo({
 ECHO.espantalistas=[112,132];
 // las cosas de la región se reponen con el mapa (este envoltorio va por fuera del del capítulo)
 {const f0=buildMap;buildMap=function(){tqLimpiar();const r=f0.apply(this,arguments);tqLosaPon(TQL.arriba);return r}}
+{const f0=loadGame;loadGame=function(){const r=f0.apply(this,arguments);try{if(r&&tqEs()){TQ_PODRIDAS.forEach((G,i)=>{if(dest.f['tq_rota'+i]&&!G.rota){G.rota=1;for(const[cx,cy]of G.c)tqCelda(cx,cy,0)}});if(curL!==TQ_L0)tqSacoVuelve(null)}}catch(e){motorFallo(e)}return r}}
 function tqObjetivo(){
   if(!dest.f.tq_saco)return['Coge el saco de simiente (↑)',97,93];
   if(!dest.f.tq_tur)return['Lleva el saco al Vivero, al este: Turba te espera',112,93];

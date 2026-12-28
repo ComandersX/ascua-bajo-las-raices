@@ -341,7 +341,7 @@ const TABS=[
   [70,100,'Un mojón de piedra. «Raízhonda: mil doscientos peldaños hacia abajo. El Fresno: todo lo demás».'],
   [78,100,'Marcas de garras en la corteza, en fila, de abajo arriba. Trescientas doce. Alguien las ha contado y ha dejado una raya al lado de cada una.'],
   [121,72,'«Aquí se duerme por turnos y se ronca por turnos». Firmado: la dirección. La dirección es Ceniza.'],
-  [145,67,'Una cinta de mensajero atada a una rama. Huele a carrera y a trampa.'],
+  [140,67,'Una cinta de mensajero atada a una rama. Huele a carrera y a trampa.'],
   [166,67,'Pista de Yesca. «Récord: Yesca. Segunda: nadie. Tercero: Hollín». Lo de «tercero» está escrito con otra letra, muy enfadada.'],
   [99,30,'Aquí cayó un rayo hace cien inviernos. El árbol lo guardó dentro, como quien guarda un susto, y se le quedó esta grieta.'],
   [44,31,'Nidos vacíos, forrados de plumón y de cartas. Las polillas mensajeras dormían aquí antes de bajar a Raízhonda.'],
@@ -5177,6 +5177,7 @@ function capJefe(k,J){CAPJ[k]=J;ARENA[k]=J.arena;if(typeof BOSSN!=='undefined')B
   const k=b.kind,A=ARENA[k];if(J.limpiar)J.limpiar(b);
   if(b.rematch){boss=null;rect(A.gx,A.gy,1,A.gh,0);proj=[];dropLoot(k,b,false);say('Revancha ganada',`El eco ${('de '+J.nombre).replace(/^de el /,'del ')} vuelve a dormirse… hasta la próxima`,3.5);saveGame();return}
   dropLoot(k,b,true);boss=null;beaten[k]=true;rect(A.gx,A.gy,1,A.gh,0);proj=[];if(typeof merito==='function')merito(k);J.fin(b)}}
+{const f0=respawn;respawn=function(){const b=boss,J=b&&CAPJ[b.kind];if(J&&J.limpiar)try{J.limpiar(b)}catch(e){motorFallo(e)}return f0.apply(this,arguments)}}
 {const f0=arenaTrig;arenaTrig=function(k){const J=CAPJ[k];if(!J)return f0.apply(this,arguments);
   const A=ARENA[k],tx=p.x/T,ty=p.y/T;return tx>A.x0+1&&tx<A.x1-2&&ty>A.y0-1&&ty<A.y1}}
 // lo que un jefe quiera pintar por encima del mundo (en la pantalla, antes del marcador)
@@ -5207,7 +5208,7 @@ function climaTick(dt){
   if(!CLI.F||CLI.W!==W){CLI.F=climaFuentes();CLI.W=W}
   const c=climaZona(),bk=boss&&boss.alive?boss.kind:null,mov=Math.abs(p.vx)>10;
   let d=0;
-  if(c==='frio')d-=7*(mov?.7:1);
+  if(c==='frio')d-=7*(mov?.7:1)*(has.pluma?.6:1);
   if(c==='calor')d+=6*(mov?1:.6);
   if(bk&&JEFE_FRIO(bk))d-=c==='frio'?3:8;
   if(bk&&JEFE_CALOR(bk))d+=c==='calor'?3:7;
@@ -18995,7 +18996,7 @@ function drawGlide(){
 /* ---------- misiones de los vecinos del Fresno (segunda parte) ---------- */
 const nGuard=()=>Object.keys(beaten).length;
 const MISIONES=[
-{id:'lista',quien:'ceniza',t:'Los que bajan',
+{id:'lista',quien:'ceniza',t:'Los que bajan',cond:()=>!huecaS('ceniza'),
   resumen:'La Marcha baja del Fresno y nadie sabe cuántos son. Ceniza quiere que alguien cuente a los que se quedaron en la Corteza Baja.',
   oferta:['Eh, tú. La de la llama pequeña.','La Marcha baja, pero nadie sabe cuántos somos. Unos dicen doscientos, otros trescientos doce.','Ve a la Corteza Baja, que allí se quedan los rezagados. Y pregúntale a Hollín, que ese cuenta hasta las hojas.'],
   pasos:[{txt:'Ve a la Corteza Baja',zona:'corteza'},{txt:'Pregunta a Hollín cuántos son',hablar:'hollin',l:['¿Cuántos? Trescientos doce subieron. Bajan… depende de quién cuente.','Los Faroleros contaban en fila. Los Cereros, por nombre. Los Errantes no contaban: decían que contar es de quien se queda.']}],
@@ -19024,7 +19025,7 @@ const MISIONES=[
   fin:[{t:'Para guiar a la Marcha, todos por el mismo camino',v:'guiar',fac:{faro:2},ambar:70},
     {t:'Para que se vea desde las ruinas del horizonte',v:'ruinas',fac:{cera:2},ambar:70},
     {t:'Para nada: que se apague y que cada uno encuentre su camino',v:'apagar',fac:{ceniza:2},ambar:70}]},
-{id:'agua',quien:'hollin',t:'El agua que se mueve',cond:()=>dest.f.carambano==='agua',oculta:true,
+{id:'agua',quien:'hollin',t:'El agua que se mueve',cond:()=>dest.f.carambano==='agua'&&!huecaS('hollin'),oculta:true,
   resumen:'Le enseñaste al picamaderos dónde estaba el agua. Ahora pica en el Xilema y el agua se mueve. Hollín quiere saber si eso es bueno.',
   oferta:['El picamaderos está picando el Xilema. Toc, toc, toc, todo el día.','Y el agua se mueve. Por primera vez en no sé cuánto.','Baja a ver qué pasa. Si la Savia Quieta despierta, igual hay que hablar con ella.'],
   pasos:[{txt:'Baja al Xilema',zona:'xilema'},{txt:'Vence a la Savia Quieta',jefe:'savia'}],
@@ -19042,7 +19043,7 @@ const MISIONES=[
   fin:[{t:'Invitarle a bajar con la Marcha',v:'marcha',fac:{cera:1,ceniza:1},ambar:40},
     {t:'Dejarle allí: lo decidiste y basta',v:'firme',fac:{faro:2},ambar:20},
     {t:'Enseñarle el camino de salida del árbol',v:'salida',fac:{ceniza:2},ambar:30}]},
-{id:'brasas',quien:'ceniza',t:'Brasas para la Copa',cond:()=>!!beaten.yesca,plazo:700,
+{id:'brasas',quien:'ceniza',t:'Brasas para la Copa',cond:()=>!!beaten.yesca&&!huecaS('ceniza'),plazo:700,
   resumen:'La Copa Dormida está helada. Ceniza quiere que alguien lleve el calor de la Marcha hasta arriba sin que se le apague.',
   oferta:()=>['La Copa se está helando. Si no llega calor, no despierta.',...(dest.f.yesca==='contigo'?['Yesca dice que ella sube corriendo. Yesca dice muchas cosas.']:[]),'Atraviesa la nieve, aguanta el frío, y llega a la Copa. Rápido.'],
   pasos:[{txt:'Ve a la Puerta de la Atalaya',zona:'nieve'},{txt:'Aguanta 15 segundos helada',frio:15},{txt:'Llega a la Copa',zona:'copa'}],
@@ -19052,7 +19053,7 @@ const MISIONES=[
     {t:'Para las que están en fila, por orden',v:'orden',fac:{faro:2},ambar:70},
     {t:'Para las que están en el borde, las que se van a soltar',v:'borde',fac:{ceniza:2},ambar:70}],
   fallo:['…No llegó. La Copa sigue helada. Ya subirá otro.'],falloFac:{ceniza:1}},
-{id:'dosbandos',quien:'hollin',t:'El hijo de dos bandos',cond:()=>nGuard()>=2,
+{id:'dosbandos',quien:'hollin',t:'El hijo de dos bandos',cond:()=>nGuard()>=2&&!huecaS('hollin'),
   resumen:'En el Campamento de la Marcha hay un chico hijo de un Farolero y una Cerera. Los demás le han quitado el sitio junto al fuego.',
   oferta:['En el campamento hay lío. Hay un chico de dos bandos: su padre era Farolero y su madre, Cerera. Como los de las ruinas.','Le han echado del fuego. Dicen que su llama no es de nadie. Y los bichos de fuera huelen que está solo.','¿Vas? Yo es que soy muy de mirar.'],
   pasos:[{txt:'Ve al Campamento de la Marcha',zona:'marcha'},{txt:'Protégele: 6 criaturas',matar:{n:6}}],
@@ -19614,7 +19615,7 @@ capJefe('carambanera',{
     'Lo quieto dura. Lo que gira, se gasta.','Esta luz lleva demasiado tiempo moviéndose. Enseñaba caminos que nadie había mandado abrir.','Quédate quieta tú también, chispa. Sólo un momento. Para siempre.'],
   corto:['(Los carámbanos tintinean sin viento.)','Quieta.'],
   crear(A){const b={x:0,y:0,w:40,h:40,max:46,face:-1,st:'colgada',k:2,cx:38*T,cy:120*T,f2:0,f3:0,lado:0,ang:0,vang:0,ven:0,col:null,patas:null,alien:null,camp:0,tx:38*T};
-    for(const G of PS_COLS)if(G.st!=='hielo')psHiela(G);cbCar=[];cbEsq=[];cbCaja(b);return b},
+    for(const G of PS_COLS){G.tr=G.tr0;G.usada=0;if(G.st!=='hielo')psHiela(G)}cbCar=[];cbEsq=[];cbCaja(b);return b},
   ia(b,dt){const sp=D().spd||1,ds=dt*sp;b.ventanas=1;b.k-=ds;
     if(b.hp<=b.max*.55&&!b.f2){b.f2=1;say('La Carambanera','Venid, mis polillas. Que no se derrita nada.',2.5)}
     if(b.hp<=b.max*.3&&!b.f3&&b.st!=='ladeada'){cbCae(b)}
@@ -19802,7 +19803,7 @@ function tsGira(E,quien){if(E.dir){E.dir=-E.dir;E.ult=E.dir}else{let d=-E.ult;co
 function tsEnAgua(q){const fx=(q.x+q.w/2)/T,fy=(q.y+q.h)/T;
   for(const P of tsPozasTodas())if(fx>P.x0&&fx<P.x1+1&&fy>P.lvl+.3&&fy<=P.yb+1.05&&P.lvl<P.yb+1-.05)return true;return false}
 function tsAgua(){for(const q of tsLlamas()){if(!tsAqui(q)||q.down)continue;
-  if(tsEnAgua(q)){const s=q.safe;if(tsDanar(q,q.x+q.w/2)||q.inv>0){if(q.hp>0&&s){q.x=s.x;q.y=s.y;q.vx=q.vy=0;q.kb=0;if(q===p)fade=.8}
+  if(tsEnAgua(q)){const s=boss&&boss.alive&&boss.kind==='anegadora'?{x:(q.x+q.w/2<ANA.cx*T?117:144)*T+T/2-q.w/2,y:152*T-q.h}:q.safe;if(tsDanar(q,q.x+q.w/2)||q.inv>0){if(q.hp>0&&s){q.x=s.x;q.y=s.y;q.vx=q.vy=0;q.kb=0;if(q===p)fade=.8}
       burst(q.x+q.w/2,q.y+q.h,'#a0c8e8',14,200,80);sfx(200,.25,'noise',.05,80);
       if(!dest.f.ts_agua){dest.f.ts_agua=1;say('El agua apaga','Ni se te ocurra meterte. Para pasar, muévela',4)}}}}}
 /* las balsas: tres casillas que flotan en su poza (se pueden atravesar de abajo arriba). Van fila a fila: al subir,
@@ -19819,7 +19820,7 @@ function tsBalsas(){for(const R of TS_BALSAS){const f=tsFilaBalsa(R);if(f===R.fi
 const tsSitioMalo=q=>{const fx=(q.x+q.w/2)/T,fy=(q.y+q.h)/T;return tsPozasTodas().some(P=>fx>P.x0-.6&&fx<P.x1+1.6&&fy>P.y0-.5&&fy<=P.yb+1.1&&!(P===TS_SALA&&fy<=152.05))};
 
 /* ---------- las llaves y los tapones ---------- */
-const tsLlaves=()=>TS_ESC.flatMap(E=>E.llaves.map(l=>({E,x:l[0],y:l[1]}))).concat(anLlaves());
+const TS_LLV=TS_ESC.flatMap(E=>E.llaves.map(l=>({E,x:l[0],y:l[1]})));const tsLlaves=()=>TS_LLV.concat(anLlaves());
 const tsCajaLlave=L=>({x:L.x*T+4,y:L.y*T+4,w:T-8,h:T-8});
 let tsTap=[],tsTapT=4;
 const TS_GRIETAS=[[121,139],[161,121],[134,121],[106,139]];
@@ -19842,8 +19843,8 @@ function tsTapones(dt){const L=tsLlamas();
 {const f0=step;step=function(dt){const S=tsLlamas().map(q=>[q,q.safe]);const r=f0.apply(this,arguments);
   try{if(state==='play'&&!paused&&tsEs()&&tsLlamas().some(tsAqui)){
     for(const[q,s]of S)if(q.safe!==s&&tsSitioMalo(q))q.safe=s;
-    for(const Lv of tsLlaves()){const tapada=tsTap.some(t=>t.llave===Lv);Lv.E.cd=Math.max(0,(Lv.E.cd||0)-dt);
-      for(const q of tsLlamas())if(!tapada&&!(Lv.E.cd>0)&&!q._tsTajo&&tsGolpea(q,tsCajaLlave(Lv))){Lv.E.cd=.4;q._tsTajo=1;(Lv.E.gira||tsGira)(Lv.E,q);break}}
+    for(const Lv of tsLlaves()){const tapada=tsTap.some(t=>t.llave===Lv);if(Lv.E._cdT!==time){Lv.E._cdT=time;Lv.E.cd=Math.max(0,(Lv.E.cd||0)-dt)}
+      for(const q of tsLlamas())if(!(Lv.E.cd>0)&&!q._tsTajo&&tsGolpea(q,tsCajaLlave(Lv))){q._tsTajo=1;if(tapada)break;Lv.E.cd=.4;(Lv.E.gira||tsGira)(Lv.E,q);break}}
     for(const q of tsLlamas())if(!(q.atk>.04))q._tsTajo=0;   // un tajo, un giro
     tsEsclusas(dt);tsBalsas();tsAgua();tsTapones(dt)}
     if(tsFinPend&&state==='play'&&!talk){tsFinPend=0;tsFinal()}}catch(e){console.error(e)}
@@ -19886,7 +19887,7 @@ capitulo({
     // La Boca del Pozo (donde llega Tea) y El Pozo de las Vetas, con repisas para bajar (y volver a subir)
     rect(94,117,17,7,0);rect(111,117,4,23,0);for(const[x,y]of[[111,127],[114,130],[111,133],[114,136]])plat(x,y,1);   // por el medio se baja de un salto; por los lados se sube
     // La Galería Anegada, con su hondonada (la poza A, con una piedra en medio para salir) y El Aljibe (la poza B)
-    rect(104,133,43,7,0);rect(117,140,11,5,0);for(let y=142;y<=144;y++)set(122,y,1);for(const x of[117,127])for(let y=143;y<=144;y++)set(x,y,1);rect(147,116,3,25,0);
+    rect(104,133,43,7,0);plat(111,137,1);plat(114,134,1);plat(111,131,1);rect(117,140,11,5,0);for(let y=142;y<=144;y++)set(122,y,1);for(const x of[117,127])for(let y=143;y<=144;y++)set(x,y,1);rect(147,116,3,25,0);
     // El Lavadero (encima de la galería) y el paso a Las Balsas
     rect(120,115,27,7,0);rect(150,115,2,7,0);
     // Las Balsas: dos pozas hondas con un pilar en medio, abiertas por arriba
@@ -20019,10 +20020,10 @@ hilo('tea',{id:'tea2',inicio:{farol:TS_L0},etapas:['cap_ts1'],vecinos:['galga','
 const ANA={x0:116,x1:145,suelo:156,techo:146,cx:131};
 const anSuelo=()=>ANA.suelo*T;
 const TS_SALA=tsPoza(116,145,151,155,false);
-const tsPozasTodas=()=>TS_POZAS.concat([TS_SALA]);
+const tsPozasTodas=()=>{if(!(boss&&boss.kind==='anegadora'))TS_SALA.lvl=TS_SALA.yb+1;return TS_POZAS.concat([TS_SALA])};
 // las llaves de desagüe de la sala (no mueven el agua a otra poza: la sacan)
 const AN_DES={A:TS_SALA,dir:0,t:0,llaves:[[117,151],[144,151]],gira(E){E.t=f3M([3.4,3,2.6]);snd('chime');sfx(120,.6,'noise',.04,60);if(!dest.f.ts_des){dest.f.ts_des=1;say('El desagüe se abre','Por un rato el agua se va por los lados. Luego se cierra solo',3)}}};
-const anLlaves=()=>boss&&boss.alive&&boss.kind==='anegadora'?AN_DES.llaves.map(l=>({E:AN_DES,x:l[0],y:l[1]})):[];
+const AN_LLV=AN_DES.llaves.map(l=>({E:AN_DES,x:l[0],y:l[1]}));const anLlaves=()=>boss&&boss.alive&&boss.kind==='anegadora'?AN_LLV:[];
 function anLimpia(){TS_SALA.lvl=TS_SALA.lvl0;AN_DES.t=0;anPeg=[];anOlas=[]}
 let anPeg=[],anOlas=[];
 {const f0=strike;strike=function(e,isBoss){const b=boss,es=isBoss&&b&&b===e&&b.kind==='anegadora',h0=es?b.hp:0,r=f0.apply(this,arguments);

@@ -5151,7 +5151,8 @@ function avisoIconoEn(m,yT,ySub){
        el vapor la quema) y embiste ella, aunque si la pillas yendo lanzado hacia ella, la que se escora es ella. Al
        final, «Toda máquina»: más rápida, carbonilla de cinco en cinco y escoras más cortas. */
 const CAPS=[];
-const capEn=(C,z)=>C.zonas.some(q=>q[0]===z);
+let capZq=null;const capMismo=(q,z)=>!capZq||z!==zone||capZq[0]!==z||q[1]===capZq[1]&&q[2]===capZq[2];
+const capEn=(C,z)=>C.zonas.some(q=>q[0]===z&&capMismo(q,z));
 const capZona=id=>{const C=CAPS.find(c=>c.id===id);return!!(C&&capEn(C,zone))};
 function capitulo(C){
   CAPS.push(C);C.puertas=C.puertas||[];C.claves=Object.keys(C.temas||{});
@@ -5198,14 +5199,14 @@ function capitulo(C){
 }
 // puertas: se abren cuando toca (también al cargar una partida), con su aviso la primera vez
 function capTick(){
-  for(const C of CAPS){for(const P of C.puertas){const[x,y,w,h]=P.r;if(!P.abierta())continue;
+  for(const C of CAPS){for(const P of C.puertas){const[x,y,w,h]=P.r;if(!w||!h||!P.abierta())continue;
       if(solid(get(x,y))){rect(x,y,w,h,0);chunks.clear();chunkLights.clear();mapDirty=true}
       // el aviso sale en cuanto se puede jugar (también en una partida vieja que ya lo tenía abierto)
       if(state==='play'&&!talk&&P.aviso&&!dest.f['cpa_'+x+'_'+y]){dest.f['cpa_'+x+'_'+y]=1;say(P.aviso[0],P.aviso[1],6)}}
     if(C.entra&&capEn(C,zone)&&!dest.f['cap_'+C.id]){dest.f['cap_'+C.id]='dentro'}}}
-{const f0=step;step=function(dt){f0.apply(this,arguments);try{capTick()}catch(e){motorFallo(e)}}}
+{const f0=step;step=function(dt){f0.apply(this,arguments);try{if(p){const z=zoneAt((p.x+p.w/2)/T,(p.y+p.h/2)/T);if(z)capZq=z}}catch(e){motorFallo(e)}try{capTick()}catch(e){motorFallo(e)}}}
 function capPuertasDibujar(){
-  for(const C of CAPS)for(const P of C.puertas){const[x,y,w,h]=P.r;if(!solid(get(x,y)))continue;const X=x*T,Y=y*T,Wp=w*T,Hp=h*T;
+  for(const C of CAPS)for(const P of C.puertas){const[x,y,w,h]=P.r;if(!w||!h||!solid(get(x,y)))continue;const X=x*T,Y=y*T,Wp=w*T,Hp=h*T;
     if(X+Wp<cam.x-40||X>cam.x+VW+40||Y+Hp<cam.y-40||Y>cam.y+VH+40)continue;
     ctx.save();ctx.fillStyle='#0e0a0c';ctx.fillRect(X+2,Y+2,Wp-4,Hp-4);ctx.strokeStyle=P.col||'#6a4a3a';ctx.lineWidth=2;
     if(P.dib==='losa'){
@@ -8576,7 +8577,7 @@ function hilosInstalar(){if(hilosListo)return;hilosListo=true;
 // ¿es este vecino de la historia de otra llama? (los de un hilo, en la partida de otra; los de siempre, en la de una llama con hilo propio)
 const jefeDe={};
 function jefeAjeno(k){const A=ARENA[k];if(!A)return false;
-  if(!(k in jefeDe)){let de=null;try{const z=zoneAt((A.x0+A.x1)/2,(A.y0+A.y1)/2),C=z&&typeof CAPS!=='undefined'&&CAPS.find(C=>capEn(C,z[0]));
+  if(!(k in jefeDe)){let de=null;try{const z=zoneAt((A.x0+A.x1)/2,(A.y0+A.y1)/2),C=z&&typeof CAPS!=='undefined'&&(CAPS.find(C=>C.zonas.some(q=>q[0]===z[0]&&q[1]===z[1]&&q[2]===z[2]))||CAPS.find(C=>capEn(C,z[0])));
     if(C)de=Object.keys(HILOS).find(c=>(HILOS[c].etapas||[]).includes('cap_'+C.id))||null}catch(e){motorFallo(e)}jefeDe[k]=de}
   const de=jefeDe[k];if(de)return de!==hiloCh||hiloViejo;return!!hiloDe()}
 function hiloNpcAjeno(id){const de=Object.keys(HILOS).find(c=>(HILOS[c].vecinos||[]).includes(id));if(de)return de!==hiloCh||hiloViejo;return!!hiloDe()}
@@ -18889,10 +18890,12 @@ setTimeout(()=>{
       try{sobAlfa(.85,()=>sobTextos(t=>t==='COMBO'?0:1,()=>f0.apply(this,arguments)))}catch(e){motorFallo(e,'sobrio combo')}
       finally{ctx.restore();cbFx.push(...fx);cbSube=s1;cbLado=s2;cbVelaEtapa=s3}}}
   // la barra de materiales del crisol: debajo del minimapa (antes salía detrás y el minimapa la tapaba)
-  {let f0;try{f0=crsHud}catch(e){motorFallo(e)}if(typeof f0==='function')crsHud=function(){let dy=0;try{dy=crsVis>0&&sobMiniVisible()?sobMiniAbajo()+8-52:0}catch(e){motorFallo(e)}
-      if(!dy)return f0.apply(this,arguments);const v=crsVis,q=redInv()?(red.yo||P2):p,fr=q&&q._crsFrioV;
-      crsVis=0;try{f0.apply(this,arguments)}finally{crsVis=v}
-      if(q)q._crsFrioV=0;ctx.save();ctx.translate(0,dy);try{f0.apply(this,arguments)}finally{ctx.restore();if(q)q._crsFrioV=fr}}}
+  //   y el aviso del frío («Calor 0/5», arriba en el centro, y 104) baja mientras sale el rótulo de una etapa: le pisaba el lema
+  {let f0;try{f0=crsHud}catch(e){motorFallo(e)}if(typeof f0==='function')crsHud=function(){let dy=0,et=false;try{dy=crsVis>0&&sobMiniVisible()?sobMiniAbajo()+8-52:0;
+        et=!!(chapter&&chapter.ov&&state==='play'&&chapter.t<6.5)}catch(e){motorFallo(e)}
+      if(!dy&&!et)return f0.apply(this,arguments);const v=crsVis,q=redInv()?(red.yo||P2):p,fr=q&&q._crsFrioV;
+      crsVis=0;ctx.save();if(et)ctx.translate(0,MOVIL?60:76);try{f0.apply(this,arguments)}finally{ctx.restore();crsVis=v}
+      if(v>0){if(q)q._crsFrioV=0;ctx.save();ctx.translate(0,dy);try{f0.apply(this,arguments)}finally{ctx.restore();if(q)q._crsFrioV=fr}}}}
   // la cinta de los hallazgos, algo más pequeña (sigue siendo un momento: medallón, rayos, gotas de cera)
   {let f0;try{f0=hlCinta}catch(e){motorFallo(e)}if(typeof f0==='function')hlCinta=function(){const cy=typeof zpTactil==='function'&&zpTactil()?176:VH-118,k=.82;
       ctx.save();ctx.translate(VW/2,cy);ctx.scale(k,k);ctx.translate(-VW/2,-cy);try{return f0.apply(this,arguments)}finally{ctx.restore()}}}
@@ -25811,7 +25814,7 @@ const C15_MIS=capitulo({
   zonas:[['El Pozo del Banco',249,789,3,c15y(1)-789,'piquera'],['La Piquera',226,c15y(0),44,11,'piquera'],['La Caja de Tipos',270,c15y(2),26,9,'caja'],
     ['La Colada',186,c15y(3),40,8,'colada'],['El Escorial',112,c15y(4),74,7,'escorial'],['La Torre de Perdigones',96,c15y(11),24,29,'torre'],
     ['El Temple',106,c15y(39),90,9,'temple'],['La Antesala del Horno',196,c15y(39),14,9,'antesala'],['La Boca del Horno',210,c15y(29),36,20,'horno'],
-    ['El Pozo del Atajo',247,c15y(11),18,37,'piquera']],
+    ['El Pozo de la Piquera',247,c15y(11),18,37,'piquera']],
   temas:{
     piquera:{pal:{skyT:'#24160e',skyB:'#080402',far:'#34201a',mid:'#24150e',near:'#160c07',fog:'#d09060',ray:'#ffe0b8',dark:'#040201',moss:'#a07050',rim:'#5a3a24',acc:'#ffa050'},
       musica:{root:40,sc:'dor',bpm:66,ch:[[0,2,4],[3,5,7],[5,7,9],[4,6,8]],mel:'bell',den:.07,bass:'drone',pad:.18,choir:.12},base:'cera',fam:'piedra'},
@@ -26222,7 +26225,7 @@ const C16_MIS=capitulo({
   zonas:[['El Tubo de los Pedidos',213,929,3,c16y(1)-929,'tubo'],['El Foso',198,c16y(0),38,11,'foso'],['El Camerino',236,c16y(3),26,8,'camerino'],
     ['Los Biombos',156,c16y(1),42,13,'biombos'],['La Galería de Siluetas',98,c16y(0),58,13,'galeria'],['La Chimenea',98,c16y(13),6,31,'chimenea'],
     ['El Peine',104,c16y(24),14,8,'chimenea'],['El Patio de Butacas',98,c16y(43),112,13,'patio'],['El Palco',178,c16y(39),18,5,'patio'],
-    ['El Escenario',210,c16y(35),44,21,'escenario'],['El Pozo del Atajo',255,c16y(11),3,c16y(53)-c16y(11),'camerino']],
+    ['El Escenario',210,c16y(35),44,21,'escenario'],['El Pozo del Telón',255,c16y(11),3,c16y(53)-c16y(11),'camerino']],
   temas:{
     tubo:{pal:{skyT:'#1a1410',skyB:'#050403',far:'#28201a',mid:'#1a1410',near:'#100c08',fog:'#a89070',ray:'#f0e0c0',dark:'#030202',moss:'#7a6448',rim:'#3e3226',acc:'#e0b070'},base:'cera',fam:'piedra'},
     foso:{pal:{skyT:'#1c1218',skyB:'#060306',far:'#2a1c24',mid:'#1c1218',near:'#120a10',fog:'#a88090',ray:'#f4dce4',dark:'#040203',moss:'#7a5868',rim:'#3e2834',acc:'#f0c070'},
@@ -26974,8 +26977,8 @@ enCapa('enemigos','c17_capitulo#5',function(){try{if(!(boss&&boss.kind==='ceropl
    Región nueva: x 96–298, filas 1130–1213 (H 1144→1218). Se entra por una trampilla en el suelo de La Antesala del
    Vaciado, que se abre al vencer a la Ceroplasta. La Rampa de Fieltro baja a La Cochera Muda; al este, El Pasillo de
    las Literas y La Garita del Sereno, donde vive Duermevela. Por la escalera de la garita se baja a El Ropero de
-   Mantas; al oeste, Los Relojes Parados y El Sueño Común; abajo, La Antealcoba y La Alcoba de la Adormidera.
-   Atajo: al vencerla se abren dos trampillas, del techo de la alcoba a Los Relojes Parados.
+   Mantas; al oeste, Los Relojes del Dormidero y El Sueño Común; abajo, La Antealcoba y La Alcoba de la Adormidera.
+   Atajo: al vencerla se abren dos trampillas, del techo de la alcoba a Los Relojes del Dormidero.
    Mecánica propia: la vigilia y el sueño. Las nubes de adormidera te duermen unos segundos (y a todas las llamas
    de la partida: aquí los sueños se comparten). Dormida, se pisan los suelos de sueño (almohadas de nube) y se
    atraviesan los barrotes de cuna; despierta, al revés: los barrotes cierran el paso y se pisan las tablas de
@@ -27059,7 +27062,7 @@ suS(282,1177,3);suS(277,1177,3);suNube(275.5,1174.3,.9);suDesp(271.5,1176.2,0);s
 suNube(260,1174.4,1.4);suS(256,1177,3);suS(251,1177,3);suS(246,1177,3);suNube(244.2,1174.3,.8);suDesp(239.5,1176.2,4.8,{alc:[6,8]});
 suV(236,1177,3);
 suSueno(1,252.5,1172.4,'Candelilla','barco');
-// Los Relojes Parados: almohadas que suben a la repisa alta, y relojes que suenan solos
+// Los Relojes del Dormidero: almohadas que suben a la repisa alta, y relojes que suenan solos
 suNube(224,1177.6,1.25);
 suS(219,1177,2);suS(215,1174,2);suS(211,1171,2);
 suDesp(216.5,1168.6,5.2,{alc:[16,10]});suDesp(226.5,1171.8,7.3,{desfase:2.6,alc:[12,9]});
@@ -27214,7 +27217,7 @@ const C18_MIS=capitulo({
     rect(294,1160,4,8,0);
     // El Ropero de Mantas: el suelo es un foso de alfileres de punta a punta
     rect(232,1168,66,12,0);rect(236,1180,51,3,0);for(let x=236;x<=286;x++)set(x,1182,2);
-    // Los Relojes Parados (y la repisa alta del reloj grande)
+    // Los Relojes del Dormidero (y la repisa alta del reloj grande)
     rect(176,1166,56,14,0);
     // El Sueño Común: un foso hondo de alfileres, con una repisa a cada lado
     rect(100,1160,76,30,0);for(let x=100;x<=175;x++)set(x,1189,2);rect(170,1180,6,10,1);rect(100,1186,12,4,1);
@@ -27222,7 +27225,7 @@ const C18_MIS=capitulo({
     rect(103,1186,4,7,0);
     // La Antealcoba y La Alcoba de la Adormidera (con el dosel en medio)
     rect(100,1193,40,19,0);rect(141,1196,61,16,0);rect(140,1200,1,12,0);rect(167,1200,9,2,1);
-    // el atajo: del techo de la alcoba a Los Relojes Parados (cerrado hasta vencerla)
+    // el atajo: del techo de la alcoba a Los Relojes del Dormidero (cerrado hasta vencerla)
     rect(196,1181,4,14,0);
     for(const[x,y,w]of[
       // la rampa, para volver a subir
@@ -27231,7 +27234,7 @@ const C18_MIS=capitulo({
       [256,1162,2],[279,1162,2],
       // la escalera del sereno
       [294,1177,2],[296,1174,2],[294,1171,2],[296,1168,2],[294,1165,2],[294,1162,2],
-      // la repisa alta de Los Relojes Parados
+      // la repisa alta de Los Relojes del Dormidero
       [203,1168,5],
       // los percheros del Ropero y del Sueño Común, donde despertarse antes de los baúles
       [273,1177,2],[241,1177,2],[154,1182,2],[127,1185,2],
@@ -27239,7 +27242,7 @@ const C18_MIS=capitulo({
       [103,1209,2],[105,1206,2],[103,1203,2],[105,1200,2],[103,1197,2],[105,1194,2],[103,1191,2],[105,1188,2]])plat(x,y,w)},
   zonas:[['La Rampa de Fieltro',197,1130,4,20,'fieltro'],['La Cochera Muda',176,1150,56,11,'cochera'],['El Pasillo de las Literas',232,1150,52,16,'literas'],
     ['La Garita del Sereno',284,1150,14,11,'garita'],['La Escalera del Sereno',294,1161,4,7,'garita'],['El Ropero de Mantas',232,1168,66,15,'ropero'],
-    ['Los Relojes Parados',176,1166,56,15,'relojes'],['El Sueño Común',100,1160,76,26,'comun'],['La Bajada de la Antealcoba',100,1186,12,7,'comun'],
+    ['Los Relojes del Dormidero',176,1166,56,15,'relojes'],['El Sueño Común',100,1160,76,26,'comun'],['La Bajada de la Antealcoba',100,1186,12,7,'comun'],
     ['La Antealcoba',100,1193,40,19,'antealcoba'],['La Alcoba de la Adormidera',140,1196,62,16,'alcoba'],['La Escalera de las Carretillas',196,1181,4,14,'relojes']],
   temas:{
     fieltro:{pal:{skyT:'#1c1824',skyB:'#060509',far:'#2a2434',mid:'#1c1824',near:'#110e16',fog:'#a89cc0',ray:'#efe8ff',dark:'#030204',moss:'#6e6480',rim:'#3a3248',acc:'#d8c8f0'},
@@ -27273,7 +27276,7 @@ const C18_MIS=capitulo({
       aviso:['El Dormidero','En La Antesala del Vaciado se abre una trampilla. Por la rampa suben huellas de ruedas forradas de fieltro.']},
     {r:[196,1180,4,1],abierta:()=>!!beaten.adormidera,col:'#2a2420',dib:'losa'},
     {r:[196,1195,4,1],abierta:()=>!!beaten.adormidera,col:'#2a2420',dib:'losa',
-      aviso:['El atajo','Se abren dos trampillas: del techo de la alcoba sube una escalera a Los Relojes Parados.']}],
+      aviso:['El atajo','Se abren dos trampillas: del techo de la alcoba sube una escalera a Los Relojes del Dormidero.']}],
   vecino:{id:'duermevela',name:'Duermevela, el sereno que no se duerme',tx:291,ty:1159,voz:{g:'m',e:'mayor'},
     spec:{e:'cera',cera:'#ece2d0',ropa:'#2e3a5a',ropa2:'#161c30',acc:'farol',ojo:'#7a86b8',esc:.98},
     bark:['(Bosteza, se da un pellizco y vuelve a abrir mucho los ojos.)','Yo no duermo. Tengo la nariz tapada desde que nací: la adormidera no me entra.','Las tres. Y sereno. (Mira alrededor.) Bueno: dormido, todo.'],
@@ -27284,7 +27287,7 @@ const C18_MIS=capitulo({
         sereno:['(Sujeta los tres sueños contra el pecho, con mucho cuidado.)','Nunca había soñado. Esta noche voy a probar. Si ronco, me despiertas.']}[misSt('c18_suenos').v]||['…'];
       if(beaten.adormidera&&c18Suenos()>=3)return['¿Se ha dormido la Adormidera? (Se ríe sin ruido.) La primera vez en la vida.','Y traes los tres sueños. Siéntate en la garita, anda.'];
       if(dest.f.dv_hablo)return['Tres sueños se escaparon cuando bajaban a Candelilla, al señor Cabo y a Lumbrera. Se quedaron flotando.',
-        'Uno en el Ropero de Mantas, encima de los alfileres. Otro en lo alto de Los Relojes Parados, en la repisa del reloj grande. El otro, en el Sueño Común, muy arriba.',
+        'Uno en el Ropero de Mantas, encima de los alfileres. Otro en lo alto de Los Relojes del Dormidero, en la repisa del reloj grande. El otro, en el Sueño Común, muy arriba.',
         'Sólo se cogen dormida. Despierta, ni se ven: un brillo y gracias.',
         'Las nubes rosas te duermen; los despertadores te despiertan. Los que llevan un aro rojo suenan solos, y no esperan a nadie.',
         'La Adormidera vive al fondo, en la alcoba, detrás de los barrotes de su dosel. Despierta no llegas: duérmete, y sube.'];
@@ -27319,7 +27322,7 @@ const C18_MIS=capitulo({
       return['Al este de La Cochera Muda, por El Pasillo de las Literas, alguien hace la ronda',291,1159]}
     if(!beaten.adormidera&&['La Antealcoba','La Alcoba de la Adormidera'].includes(zone))return['En la alcoba, duérmete en el humo de su incensario y sube por las almohadas al dosel',150,1211];
     if(zone==='El Sueño Común'||zone==='La Bajada de la Antealcoba')return['Cruza el Sueño Común hacia el oeste y baja por la repisa a La Antealcoba',105,1185];
-    if(zone==='Los Relojes Parados')return['Duérmete junto a los barrotes del oeste y pasa al Sueño Común',181,1179];
+    if(zone==='Los Relojes del Dormidero')return['Duérmete junto a los barrotes del oeste y pasa al Sueño Común',181,1179];
     if(zone==='El Ropero de Mantas')return['Cruza el Ropero hacia el oeste: almohadas dormida, baúles despierta',234,1179];
     return['Baja por la escalera de la garita a El Ropero de Mantas',295,1167]},
   entra:1
@@ -27446,7 +27449,7 @@ capJefe('adormidera',{
       '… Yo sólo las dormía. Me dijeron que dormidas no sufren, y es verdad: no sufren.','Pero tampoco viven. Eso no me lo dijeron.',
       'De vez en cuando bajan otras carretillas, más largas, y se llevan a las que ya no sueñan. Más abajo. No sé adónde.',
       'Chsss. Ahora… ahora me toca a mí.'],
-      ()=>{flash=.5;say('Capítulo XVIII','Se abre el atajo a Los Relojes Parados. Duermevela querrá saberlo',5);saveGame()})},
+      ()=>{flash=.5;say('Capítulo XVIII','Se abre el atajo a Los Relojes del Dormidero. Duermevela querrá saberlo',5);saveGame()})},
   dibujar(b){adDibujar(b)},
   encima(b){}
 });
@@ -27795,7 +27798,7 @@ const C19_MIS=capitulo({
   etapa:{n:'Capítulo XIX',t:'El Trastero de las Ausentes',ep:'«Todo lo que entra lleva su resguardo.»',au:'Resguardo',
     r:'Las de la lista bajaban dormidas; sus cosas bajaban en baúles, con un resguardo y un sello de tres colores. Las apilaban bajo la alcoba, y el Ropavejero las tasaba, las subastaba y las subía otra vez, para vestir a los dobles que ocupaban sus ventanas.'},
   abierto:()=>!!beaten.adormidera,
-  hecho:()=>!!beaten.ropavejero,
+  hecho:()=>!!beaten.ropavejero&&hecha('c19_bultos'),
   antes:()=>!beaten.nevisca,
   objetivo(){
     if(!dest.f.cap_c19)return['En el suelo de la alcoba de la Adormidera se ha abierto una trampilla: baja',186.5,1211];
@@ -28081,7 +28084,7 @@ capitulo({
 ECHO.sindestino=[149,Y(37)];
 NPC_BARK.hollinfaro=NPC_BARK.hollinfaro||[];
 function pvObjetivo(){
-  if(!dest.f.pv_hollin)return['Sigue la luz hasta la Estafeta del Faro',77,Y(29)];
+  if(!dest.f.pv_hollin)return[zone==='La Estafeta del Faro'?'Habla con el mensajero de la Estafeta':'Sigue la luz hasta la Estafeta del Faro',77,Y(29)];
   if(!beaten.sindestino)return['Baja al Muelle de Cera y entra en el Palomar Hundido',146,Y(37)];
   if(!dest.f.pv_fin)return['Lleva la carta sellada a Hollín, en la Estafeta del Faro',77,Y(29)];
   return null}
@@ -28568,7 +28571,7 @@ capitulo({
 ECHO.glotona=[281,TEr(37)];
 NPC_BARK.liquenraiz=NPC_BARK.liquenraiz||[];
 function teObjetivo(){
-  if(!dest.f.te_liquen)return['Sigue el pasillo de raíces hasta el Vivero de la Raíz',219,TEr(29)];
+  if(!dest.f.te_liquen)return[zone==='El Vivero de la Raíz'?'Habla con quien cuida el Vivero':'Sigue el pasillo de raíces hasta el Vivero de la Raíz',219,TEr(29)];
   if(!beaten.glotona)return['Baja por la Acequia Seca y entra en el Invernadero Roto',279,TEr(37)];
   if(!dest.f.te_fin)return['Cuéntale a Liquen que los brotes prenden, en el Vivero de la Raíz',219,TEr(29)];
   return null}
@@ -29962,7 +29965,7 @@ capitulo({
   etapa:{n:'Capítulo XX',t:'El Desmechadero',ep:'«Una mecha se acuerda de la llama que tuvo.»',au:'Trenza',
     r:'Las que ya no soñaban no subían en baúles: bajaban en las carretillas largas hasta el Desmechadero. Allí les sacaban la mecha de un tirón y la colgaban del techo, a miles, antes de fundir la cera en la Cuba. Las mechas secas prenden con nada: colgada de una, el fuego sube hasta el nudo de sebo que la sujeta.'},
   abierto:()=>!!beaten.ropavejero,
-  hecho:()=>!!beaten.desmechador,
+  hecho:()=>!!beaten.desmechador&&!!dest.f.c20_fin,
   antes:()=>!beaten.nevisca,
   objetivo(){
     if(!dest.f.cap_c20)return['En el Pasillo de los Lotes, junto a la Sala de Subastas, se ha abierto una trampilla: baja por el Tiro',250.5,1296];
@@ -30367,7 +30370,7 @@ function brElegir(b,l){const dif=brDf(),sp=pz10Spd(),enT=pz10Llamas().some(q=>q.
   b.st='tiza_av';b.k=[.7,.6,.5][dif]/sp}
 capJefe('borradora',{
   nombre:'la Borradora',voz:{g:'f',e:'mayor'},
-  arena:{gx:9,gy:1696,gh:6,x0:9,x1:83,y0:1682,y1:1702,name:'La Borradora del Estrado'},
+  arena:{gx:9,gy:1682,gh:20,x0:9,x1:83,y0:1682,y1:1702,name:'La Borradora del Estrado'},
   intro:['(Una pizarra que ocupa la pared entera. Delante, a media altura, una tarima con ruedas. Encima, una vela gris y alta con un borrador de fieltro en la mano, barriendo lo que alguien escribió.)',
     '(Sin volverse.) Otra que escribe. Lo noto en el chirrido. Siempre lo noto.',
     'Un niño que escribe su nombre lo recuerda. Uno que lo recuerda lo busca. Y uno que lo busca, sube. Y arriba no hay sitio.',
@@ -31806,7 +31809,7 @@ capitulo({
     rect(26,1998,10,3,0);rect(26,2001,3,20,0);rect(26,2021,27,4,0);rect(50,2025,4,9,0);
     // el Garito de la Tahúra y su antesala
     rect(6,2028,41,14,0);rect(47,2036,10,6,0);rect(49,2032,8,4,0);rect(12,2026,8,2,0);rect(30,2026,10,2,0);rect(6,2041,2,1,1);rect(45,2041,2,1,1)},
-  zonas:[['La Trastienda',3,1967,26,13,'pf14tra'],['La Sala de las Fichas',29,1967,36,23,'pf14sal'],['El Pasillo de las Fichas',65,1979,36,11,'pf14pas'],
+  zonas:[['La Trastienda del Garito',3,1967,26,13,'pf14tra'],['La Sala de las Fichas',29,1967,36,23,'pf14sal'],['El Pasillo de las Fichas',65,1979,36,11,'pf14pas'],
     ['La Banca',101,1967,25,19,'pf14ban'],['La Escalera de Fichas',80,1993,45,20,'pf14esc'],['El Mostrador',24,1994,57,8,'pf14mos'],['El Mostrador',36,2002,45,9,'pf14mos'],
     ['El Pozo del Garito',24,2002,12,24,'pf14poz'],['El Pozo del Garito',36,2011,22,15,'pf14poz'],['El Garito de la Tahúra',4,2026,54,18,'pf14gar']],
   temas:{
@@ -31858,7 +31861,7 @@ capitulo({
     of:['Una está en un estante alto de la Banca: sube a una ficha de pie para llegar. Otra, en un hueco del techo de la Sala de las Fichas, encima del foso.',
       'Y la tercera, en el estante del este del Mostrador. Para esa vas a tener que llevar una ficha, vuelta a vuelta.'],
     pasos:[{txt:'Encuentra las tres fichas pintadas',ok:()=>pfPinN()>=3},
-      {txt:'Vuelve con Blanca, a la Trastienda',ok:()=>zone==='La Trastienda'}],
+      {txt:'Vuelve con Blanca, a la Trastienda',ok:()=>zone==='La Trastienda del Garito'}],
     cie:['(Las pone en fila sobre la mesa. Las tres puertas pintadas, juntas, forman una sola puerta grande, de colores.) Mira. Una puerta.',
       'Al irse dijo: «No he venido a ganar. He venido a bajar». Y la Tahúra se quedó callada, por primera vez desde que la conozco.',
       '¿Qué hacemos con ellas?'],
@@ -32336,7 +32339,7 @@ capJefe('trapecista',{
   ia(b,dt){const dif=mu15Df(),sp=mu15Spd(),f2=b.hp<=b.max/2,J=mu15Llamas();
     if(!b.guia){b.guia=1;if(typeof gtip==='function'&&typeof guideOn==='function'&&guideOn())gtip('boss_trapecista','Está muy alta: rebota en los muelles con golpes hacia abajo al llegar, bote a bote. Dos golpes seguidos allí arriba y se cae a la red.')}
     if(f2&&!b.f2){b.f2=1;say('La Trapecista','¡Más alto! ¡Más rápido!',2);shake=Math.max(shake,5);snd('toll',26)}
-    b.vCd=Math.max(0,b.vCd-dt);b.pCd=Math.max(0,b.pCd-dt);b.aCd=Math.max(0,b.aCd-dt);b.ptCd=Math.max(0,b.ptCd-dt);b.fl=Math.max(0,(b.fl||0)-dt);
+    b.vCd=Math.max(0,b.vCd-dt);b.pCd=Math.max(0,b.pCd-dt);b.aCd=Math.max(0,b.aCd-dt);b.ptCd=Math.max(0,b.ptCd-dt);b.fl=Math.max(0,b.fl||0);
     traVellones(b,dt);traAros(b,dt);traOndas(b,dt);
     // los golpes de aguja: colgada, la desequilibran (dos seguidos sin tocar el suelo y se cae); en la red, duelen de verdad
     // colgada, cada golpe la desequilibra (y se le pasa si la dejas unos segundos); en la red duele de verdad
@@ -32704,7 +32707,7 @@ capJefe('celadora',{
   ia(b,dt){const dif=ry16Df(),sp=ry16Spd(),f2=b.hp<=b.max/2,J=ry16Llamas();
     if(!b.guia){b.guia=1;if(typeof gtip==='function'&&typeof guideOn==='function'&&guideOn())gtip('boss_celadora','Acércate mientras cuenta y pégale en la espalda. Cuando diga «¡inglés!», párate en el suelo y no te muevas hasta que vuelva a contar.')}
     if(f2&&!b.f2){b.f2=1;say('La Celadora','Muy bien. Ahora, de verdad.',2);shake=Math.max(shake,4);snd('toll',30)}
-    b.fl=Math.max(0,(b.fl||0)-dt);b.cCd=Math.max(0,b.cCd-dt);
+    b.fl=Math.max(0,b.fl||0);b.cCd=Math.max(0,b.cCd-dt);
     celCanicas(b,dt);
     if((b.F3T&&b.F3T>0)||b.vueltaPared)return;
     // la cuenta
@@ -32960,7 +32963,7 @@ capitulo({
     pb17gra:{pal:{skyT:'#2a1414',skyB:'#0b0505',far:'#281212',mid:'#1c0c0c',near:'#140808',fog:'#ffd8d0',ray:'#fff0ec',dark:'#060202',moss:'#f0a8a0',rim:'#7a3a32',acc:'#ffc8bc'},
       musica:{root:50,sc:'aeo',bpm:140,ch:[[0,2,4],[5,7,9],[3,5,7],[4,6,8]],mel:'saw',den:.22,bass:'ost',pad:.05,choir:.08},base:'bronce',fam:'cera'}},
   puertas:[[12,2230],[20,2230],[40,2232],[50,2232],[70,2232],[82,2258],[88,2258],[30,2270],[60,2270],[80,2270],[59,2233],[47,2272],[65,2272],[83,2272],[15,2292],[30,2292],[56,2292]].map(([x,y])=>({r:[x,y,0,0],abierta:()=>true})),
-  lant:[[10,2230],[46,2232],[84,2246],[56,2270],[22,2270]],
+  lant:[[10,2230],[46,2232],[88,2245],[56,2270],[22,2270]],
   tabs:[[22,2230,'En la pared, a tiza: «Las latas, con la pelota. Con la aguja no vale».'],
     [36,2232,'Rayado: «Para arriba, la subes. Saltas. Y le das de lado desde arriba».'],
     [90,2270,'Una tabla: «La campana abre la reja un rato. La pelota pasa entre los barrotes»'],
@@ -33060,7 +33063,7 @@ capJefe('capitana',{
   ia(b,dt){(()=>{const dif=pb17Df(),sp=pb17Spd(),f2=b.hp<=b.max/2,J=pb17Llamas();
     if(!b.guia){b.guia=1;if(typeof gtip==='function'&&typeof guideOn==='function'&&guideOn())gtip('boss_capitana','Devuélvele sus balones con la aguja. Los que le llegan rectos al pecho, los coge: mejor que le caigan de arriba o rasos, botando. Y no pases la raya.')}
     if(f2&&!b.f2){b.f2=1;say('La Capitana','¡Ahora en serio! ¡Dos balones!',2);snd('toll',30)}
-    b.fl=Math.max(0,(b.fl||0)-dt);capiBalones(b,dt);
+    b.fl=Math.max(0,b.fl||0);capiBalones(b,dt);
     if(b.F3st==='tumbada')return;
     // se mueve por su campo
     if(b.st==='lista'||b.st==='tras'){if(Math.abs(b.meta*T-b.bx)<4||Math.random()<dt*.25)b.meta=CPT.red+3+Math.random()*(CPT.x1-CPT.red-5);
@@ -33112,9 +33115,10 @@ if(typeof F3C!=='undefined'){
       const M=CPT_MED;M.t+=dt;M.x+=M.vx*dt/T;M.rot+=M.vx*dt/26;
       if(M.x<CPT.x0+.9){M.x=CPT.x0+.9;M.vx=Math.abs(M.vx)*.8;M.gol=0}
       for(const l of J){const c={x:M.x*T-26,y:M.y*T-26,w:52,h:52};const hb=pb17Caja(l);
-        if(hb&&l._mdH<=time&&ov(hb,c)){l._mdH=time+.3;M.gol++;snd('hit');burst(M.x*T,M.y*T,'#e0b090',10,160);M.vx*=.55;if(M.gol>=3&&M.vx<0){M.vx=[340,320,300][dif];say('La Capitana','¿Eh? ¡No, no, no!',1)}}
+        if(hb&&l._mdH<=time&&ov(hb,c)){l._mdH=time+.3;M.gol++;snd('hit');burst(M.x*T,M.y*T,'#e0b090',10,160);M.vx*=.55;if(M.gol>=3&&M.vx<0){M.vx=[340,320,300][dif];M.giro=1;say('La Capitana','¿Eh? ¡No, no, no!',1)}}
         else if(ov(l,c)&&M.vx<0)pb17Danar(l,M.x*T,'el medicinal')}
-      if(M.vx>0&&M.x*T>b.bx-1.3*T){CPT_MED=null;b.F3st='tumbada';b.F3k=0;b.st='tumbada';shake=Math.max(shake,8);snd('toll',40);say('La Capitana','¡Uf!',1)}
+      if(M.vx>0&&M.x*T>b.bx-1.3*T&&!M.giro){CPT_MED=null;b.F3c=[6,5.4,4.8][dif]}
+      else if(M.vx>0&&M.x*T>b.bx-1.3*T){CPT_MED=null;b.F3st='tumbada';b.F3k=0;b.st='tumbada';shake=Math.max(shake,8);snd('toll',40);say('La Capitana','¡Uf!',1)}
       else if(M.x>CPT.x1-1)CPT_MED=null},
     limpiar(b){CPT_MED=null},
     dibujar(b){const M=CPT_MED;if(!M)return;const X=M.x*T,Y=M.y*T;ctx.fillStyle='rgba(0,0,0,.3)';ctx.beginPath();ctx.ellipse(X,CPT.suelo*T-1,24,4,0,0,TAU);ctx.fill();
@@ -33301,7 +33305,7 @@ capitulo({
       musica:{root:48,sc:'phr',bpm:144,ch:[[0,2,4],[1,3,5],[4,6,8],[0,2,4]],mel:'saw',den:.22,bass:'ost',pad:.05,choir:.09},base:'bronce',fam:'cera'}},
   puertas:[[10,2312],[20,2312],[30,2312],[38,2314],[50,2314],[60,2314],[70,2314],[78,2310],[24,2334],[44,2334],[56,2334],[70,2334],[16,2334],
     [22,2366],[34,2366],[46,2366],[58,2366],[70,2366]].map(([x,y])=>({r:[x,y,0,0],abierta:()=>true})),
-  lant:[[10,2312],[38,2314],[22,2334],[80,2334],[20,2366]],
+  lant:[[10,2312],[38,2314],[22,2334],[80,2334],[15,2366]],
   tabs:[[24,2312,'En el banco, grabado a navaja: «De lado, rueda. Para arriba, baila. Encima, no pincha».'],
     [40,2314,'Una tabla: «Montada, dale para abajo y aguanta más».'],
     [62,2334,'Pintado en el suelo: «Las dos a la vez. La de lejos, primero».']],
@@ -33397,7 +33401,7 @@ capJefe('trompera',{
   ia(b,dt){(()=>{const dif=pz18Df(),f2=b.hp<=b.max/2,L=pz18Llamas();
     if(!b.guia){b.guia=1;if(typeof gtip==='function'&&typeof guideOn==='function'&&guideOn())gtip('boss_trompera','Mientras la Peonza Mayor gira, a ella no le entra la aguja. Devuélvele sus peonzas de un golpe de lado: si le llegan a la grande, la frenan.')}
     if(f2&&!b.f2){b.f2=1;say('La Trompera','¡Más cuerda! ¡Que baile!',2);snd('toll',26)}
-    b.fl=Math.max(0,(b.fl||0)-dt);b.fase+=dt*(b.st==='gira'?10+8*b.giro:b.st==='cuerda'?b.k*12:0);
+    b.fl=Math.max(0,b.fl||0);b.fase+=dt*(b.st==='gira'?10+8*b.giro:b.st==='cuerda'?b.k*12:0);
     const l0=L.reduce((a,q)=>!a||Math.abs(q.x-b.bx)<Math.abs(a.x-b.bx)?q:a,null)||p;
     // la Peonza Mayor recorre la pista
     if(b.st==='gira'){const v=[2.6,3,3.4][dif]*T*(f2?1.2:1)*(b.F3st==='rem'?.55:1);b.bx+=b.vm*v*dt;if(b.bx<(TRP.x0+1.7)*T){b.bx=(TRP.x0+1.7)*T;b.vm=1}if(b.bx>(TRP.x1+1-1.7)*T){b.bx=(TRP.x1+1-1.7)*T;b.vm=-1}b.cx=b.bx;
@@ -33661,7 +33665,7 @@ capitulo({
     rect(14,2414,79,8,0);rect(48,2414,28,5,1);for(let x=50;x<74;x++)set(x,2421,2);rect(16,2422,3,28,0);
     // el Escenario
     rect(19,2446,2,4,0);rect(21,2438,62,12,0);rect(32,2445,6,1,3);rect(66,2445,6,1,3)},
-  zonas:[['El Camerino',8,2385,30,16,'df19cam'],['El Foso de las Plumas',36,2385,58,26,'df19fos'],['La Sala de las Básculas',12,2411,82,12,'df19bas'],['El Escenario',12,2423,74,29,'df19esc']],
+  zonas:[['El Camerino del Teatrillo',8,2385,30,16,'df19cam'],['El Foso de las Plumas',36,2385,58,26,'df19fos'],['La Sala de las Básculas',12,2411,82,12,'df19bas'],['El Escenario del Teatrillo',12,2423,74,29,'df19esc']],
   temas:{
     df19cam:{pal:{skyT:'#2a1620',skyB:'#0a0508',far:'#26141c',mid:'#1c0f15',near:'#130a0e',fog:'#f4d0dc',ray:'#fff0f4',dark:'#050203',moss:'#e0a8bc',rim:'#6a3a4a',acc:'#ffc8d8'},
       musica:{root:52,sc:'maj',bpm:92,ch:[[0,2,4],[3,5,7],[4,6,8],[0,2,4]],mel:'box',den:.1,bass:'walk',pad:.09},base:'pozo',fam:'cera'},
@@ -33703,7 +33707,7 @@ capitulo({
     res:'Centella escondió tres caretas pequeñas de cartón en el teatrillo, para que las encontrara quien viniera detrás.',
     of:['Una está en la balda alta del Camerino, y otra en una tablilla en medio del Foso de las Plumas.','La tercera está entre los pinchos de la Sala de las Básculas, debajo del techo bajo.'],
     pasos:[{txt:'Recoge las tres caretas',ok:()=>df19CarN()>=3},
-      {txt:'Vuelve con Lentejuela, al Camerino',ok:()=>zone==='El Camerino'}],
+      {txt:'Vuelve con Lentejuela, al Camerino',ok:()=>zone==='El Camerino del Teatrillo'}],
     cie:['(Se las prueba una a una delante del espejo, poniendo la cara de cada careta.) Contenta. Asustada. Y ésta… ésta está en blanco.',
       'Centella decía que la cara en blanco es la de quien todavía no sabe qué cara poner. Que esa es la más bonita.',
       '¿Qué hacemos con ellas?'],
@@ -33767,12 +33771,12 @@ capJefe('mascarona',{
   ia(b,dt){(()=>{const dif=df19Df(),f2=b.hp<=b.max/2,L=df19Llamas(),S=MSC.suelo*T;
     if(!b.guia){b.guia=1;if(typeof gtip==='function'&&typeof guideOn==='function'&&guideOn())gtip('boss_mascarona','Sólo le entra la aguja si llevas el mismo disfraz que su máscara. Las perchas están en el escenario.')}
     if(f2&&!b.f2){b.f2=1;say('La Mascarona','¡Segundo acto! Más deprisa, más deprisa.',2);snd('toll',24)}
-    b.fl=Math.max(0,(b.fl||0)-dt);mscPerchas(L);for(const k in DF19.fl)DF19.fl[k]=Math.max(0,DF19.fl[k]-dt);
+    b.fl=Math.max(0,b.fl||0);mscPerchas(L);for(const k in DF19.fl)DF19.fl[k]=Math.max(0,DF19.fl[k]-dt);
     const l0=L.reduce((a,q)=>!a||Math.abs(q.x-b.bx)<Math.abs(a.x-b.bx)?q:a,null)||p,lx=l0.x+l0.w/2;
     // los golpes de aguja: sólo entran a quien va disfrazada como ella
     const C=mscCaja(b);
     for(const l of L){const hb=df19Caja(l);if(!hb||(l._mscH||0)>time||!ov(hb,C))continue;l._mscH=time+.3;
-      if(l._df19===b.mask&&b.st!=='rueda'&&b.st!=='mete'&&b.st!=='cambia'){b.hp-=b.max*[.052,.06,.055][dif];b.fl=.15;snd('hit',true);shake=Math.max(shake,3);burst(b.bx,b.by-1.4*T,DF19_D[b.mask].col,12,180);
+      if(l._df19===b.mask&&b.st!=='rueda'&&b.st!=='mete'&&b.st!=='cambia'){b.hp-=b.max*[.065,.06,.055][dif];b.fl=.15;snd('hit',true);shake=Math.max(shake,3);burst(b.bx,b.by-1.4*T,DF19_D[b.mask].col,12,180);
         if(!b.bien){b.bien=1;say('La Mascarona','¡Así sí! ¡Eso es actuar!',1.6)}if(b.hp<=0){killBoss();return}}
       else{snd('land');burst(b.bx+(lx<b.bx?-14:14),b.by-1.4*T,'#e0d0c0',6,120);b.mal++;
         if(b.mal===1||b.mal%6===0)say('La Mascarona',b.st==='rueda'?'¡Toc, toc! Aquí dentro no hay nadie.':'¿Con esa ropa? Disfrázate de '+DF19_D[b.mask].n+', cariño.',1.8)}}
@@ -34108,7 +34112,7 @@ capJefe('juguetera',{
   ia(b,dt){(()=>{const dif=cb20Df(),f2=b.hp<=b.max/2,L=cb20Llamas(),S=JG.suelo*T;
     if(!b.guia){b.guia=1;if(typeof gtip==='function'&&typeof guideOn==='function'&&guideOn())gtip('boss_juguetera','Desde el suelo no llegas: deja que los cubos caigan cerca de su balcón y empújalos debajo para subir.')}
     if(f2&&!b.f2){b.f2=1;say('La Juguetera','¡Uy, que me ganas! ¡Más cubos, más cubos!',2);snd('toll',24)}
-    b.fl=Math.max(0,(b.fl||0)-dt);cb20Golpes(L,'j');cb20Mueve(dt);for(const k in CB20.fl)CB20.fl[k]=Math.max(0,CB20.fl[k]-dt);
+    b.fl=Math.max(0,b.fl||0);cb20Golpes(L,'j');cb20Mueve(dt);for(const k in CB20.fl)CB20.fl[k]=Math.max(0,CB20.fl[k]-dt);
     const l0=L.reduce((a,q)=>!a||Math.abs(q.x-b.bx)<Math.abs(a.x-b.bx)?q:a,null)||p,lx=l0.x+l0.w/2;
     // golpes de aguja: sólo de pie en su balcón
     const C=jgCaja(b);
@@ -35124,6 +35128,8 @@ function pv5Paso(dt){pv5Teclas(dt);pv5Imprime(dt);pv5Erratas(dt)}
 alPaso('k_pavesa_5#1',function(dt){try{if(state==='play'&&!paused&&pv5Aqui(p))pv5Paso(dt)}catch(e){console.error(e)}});
 function pv5Limpiar(){for(const P of PV5_PL){P.comp=[];P.imp=-1;P.hecho=0;P.celdas=[];P.cd=0;P.toca=0}for(const t of PV5_TIPOS){t.l=t.orig;t.toc=0}pv5Err=[];cmLimpiaLetras()}
 antesDeConstruir('k_pavesa_5#2',function(){pv5Limpiar()});
+alConstruir('k_pavesa_5#reimprime',function(){if(!pv5Es())return;for(const P of PV5_PL){if(!dest.f['pv5_imp'+P.i])continue;
+  for(let i=0;i<P.w.length;i++)for(const[x,y]of pv5Celdas(P,i)){const v=get(x,y);if(v===0||v===2){P.celdas.push([x,y,v]);capCelda(x,y,1)}}P.hecho=1}});
 
 // dibujo de un tipo de imprenta (una placa de plomo con su letra; hundida un poco al pisarla)
 function pv5DibTipo(t,x0,w,f,resalta){const X=x0*T,Y=f*T,W=w*T,h=t.hund>0?3:0;
@@ -35177,7 +35183,7 @@ capitulo({
     // El Secadero de Pliegos: los tipos de «MECHA», y un rellano alto con la cara tiznada de tinta
     rect(3,1050,58,17,0);pv5Mancha(30,1051,24,2,5,1048,1054,3,60);rect(50,1057,11,10,1);for(let y=1058;y<=1066;y++)set(49,y,2);
     // el pasillo y el pozo a la sala de la Componedora
-    rect(61,1052,8,5,0);rect(61,1057,4,15,0);for(let y=1061;y<=1069;y+=4)plat(y%8===5?61:62,y,2);rect(61,1072,9,6,0);
+    rect(61,1052,8,5,0);rect(61,1057,4,15,0);for(let y=1061;y<=1069;y+=4)plat(y%8===5?61:62,y,2);rect(61,1072,9,6,0);plat(62,1073,2);
     // La Sala de la Componedora: el suelo entero es una caja de tipos
     rect(70,1064,62,14,0)},
   puertas:[{r:[124,1063,4,1],abierta:()=>!!beaten.componedora,aviso:['Se abre la trampilla','Un pozo sube al Taller de Tilde'],dib:'compuerta'}],
@@ -35254,6 +35260,8 @@ BAJ_DIB.tubo=function(X,Y){ctx.save();ctx.fillStyle='#8a6a32';ctx.fillRect(X-10,
 bajada({id:'pv5',x:56,fila:816,a:[8,1016],abierta:()=>pv5Es()&&!!dest.f.pv4_fin,texto:'bajar por el tubo de avisos',dib:BAJ_DIB.tubo,son:'dash',
   llegar(){dest.f.pv5_baja=1},aviso:['La Imprenta de Avisos','Aquí se imprimía lo que el Faro tenía que decir']});
 bajada({id:'pv5s',x:5,fila:1016,a:[56,816],abierta:()=>pv5Es()&&!!dest.f.pv5_baja,texto:'subir por el tubo',dib:BAJ_DIB.tubo});
+bajada({id:'pv5m',x:126,fila:1078,a:[112,1040],abierta:()=>pv5Es()&&!!beaten.componedora,texto:'subir por el pozo al Taller',dib:BAJ_DIB.montacargas,son:'door'});
+bajada({id:'pv5mb',x:120,fila:1040,a:[126,1078],abierta:()=>pv5Es()&&!!beaten.componedora,texto:'bajar a la sala de la Componedora',dib:BAJ_DIB.montacargas,son:'door'});
 
 /* ---------- la Componedora: jefe mediano del capítulo V de Pavesa ----------
    Una mano de hierro con pinzas por dedos, colgada de un carro que corre por el techo; lleva al costado un componedor
@@ -36065,7 +36073,7 @@ capitulo({
     rect(4,1306,36,10,0);rect(5,1316,5,14,0);
     // Los Contrapesos: galería con zanja de pinchos
     rect(4,1330,87,16,0);for(let x=24;x<=70;x++)set(x,1345,2);
-    // El Pozo del Montacargas, hasta la Oficina de Lacre
+    // El Pozo de la Estación, hasta la Oficina de Lacre
     rect(86,1346,5,30,0);rect(91,1372,3,4,0);
     // La Oficina de Lacre
     rect(94,1356,52,20,0);
@@ -36078,7 +36086,7 @@ capitulo({
   puertas:[],
   zonas:[['La Estación de Arriba',128,1302,19,13,'pv7est'],['El Tendido',40,1302,88,27,'pv7tend'],
     ['La Caseta de la Recadera',2,1304,38,13,'pv7cas'],['Los Contrapesos',2,1317,89,30,'pv7cont'],
-    ['El Pozo del Montacargas',84,1347,9,30,'pv7pozo'],['La Oficina de Lacre',93,1354,54,23,'pv7lac']],
+    ['El Pozo de la Estación',84,1347,9,30,'pv7pozo'],['La Oficina de Lacre',93,1354,54,23,'pv7lac']],
   temas:{
     pv7est:{pal:{skyT:'#24201c',skyB:'#080706',far:'#221d18',mid:'#181410',near:'#100d0a',fog:'#e0c8a0',ray:'#fff2d8',dark:'#040302',moss:'#c0a078',rim:'#56402c',acc:'#ffc070'},
       musica:{root:50,sc:'mix',bpm:88,ch:[[0,2,4],[4,6,8],[3,5,7],[0,2,4]],mel:'pluck',den:.14,bass:'walk',pad:.05},base:'bronce',fam:'cera'},
@@ -37044,7 +37052,7 @@ function blElegir(b,l){const dif=blDf(),sp=pv9Spd(),dx=l.x+l.w/2-b.mx,hay=PV9_J.
   b.st='anda';b.k=[1.4,1.2,1][dif]/sp;blFrase(b)}
 capJefe('bailarina',{
   nombre:'la Bailarina',voz:{g:'f',e:'adulta'},
-  arena:{gx:133,gy:1612,gh:6,x0:64,x1:133,y0:1600,y1:1618,name:'La Bailarina de la caja de música'},
+  arena:{gx:133,gy:1600,gh:18,x0:64,x1:133,y0:1600,y1:1618,name:'La Bailarina de la caja de música'},
   intro:['(En el centro de la sala, una caja de música enorme. Encima, clavada a la plataforma, una vela fina de cera rosada con tutú de papel de seda gira en punta, sin parar.)',
     '(Sin dejar de girar.) Chsss. Que duermen.',
     'Abajo duermen. Es lo mejor que les puede pasar: quien duerme no sube, y quien no sube no pide, y quien no pide no llora.',
@@ -38755,7 +38763,7 @@ capitulo({
     rect(186,2036,3,1,1);
     // el andamio de piedra de la Martinete, por su lado: un rellano debajo de cada émbolo, para plantarse a golpear
     for(const y of[2033,2036,2039])rect(167,y,7,1,1)},
-  zonas:[['La Boca de la Fragua',212,1967,31,12,'fg14boc'],['La Carbonera',211,1979,32,26,'fg14car'],['El Tiro',199,1980,12,25,'fg14tir'],
+  zonas:[['La Boca de la Fragua',212,1967,31,12,'fg14boc'],['La Carbonera',211,1979,32,26,'fg14car'],['El Tiro de la Fragua',199,1980,12,25,'fg14tir'],
     ['La Nave de los Émbolos',160,1985,39,17,'fg14nav'],['La Nave del Fuelle',154,1990,8,21,'fg14fue'],['La Nave del Fuelle',154,2000,72,17,'fg14fue'],
     ['El Horno de la Martinete',152,2017,75,27,'fg14hor']],
   temas:{
@@ -39259,7 +39267,7 @@ capJefe('moldera',{
   ia(b,dt){const dif=ar15Df(),sp=ar15Spd(),f2=b.hp<=b.max/2,J=ar15Llamas(),l0=J[0]||p,px=(l0.x+l0.w/2)/T;
     if(!b.guia){b.guia=1;if(typeof gtip==='function'&&typeof guideOn==='function'&&guideOn())gtip('boss_moldera','El delantal no deja pasar la aguja. Ponte debajo de una cadena y deja que llegue hasta ti por el lado de la tolva: cuando la tenga encima, tira. Enterrada, sí le entra.')}
     if(f2&&!b.f2){b.f2=1;say('La Moldera','Esta arena está demasiado suelta. Hay que prensarla.',2);shake=Math.max(shake,5);snd('toll',26)}
-    for(const k of['cCd','mCd','vCd','tCd'])b[k]=Math.max(0,b[k]-dt);b.fl=Math.max(0,(b.fl||0)-dt);
+    for(const k of['cCd','mCd','vCd','tCd'])b[k]=Math.max(0,b[k]-dt);b.fl=Math.max(0,b.fl||0);
     mldTerrones(b,dt);mldCedazo(b,dt);mldGrava(b,dt);
     // la aguja: con el delantal, nada; enterrada, sí
     for(const l of J){const hb=ar15Caja(l);if(!hb||l._mlH>time||!ov(hb,mldCuerpo(b)))continue;l._mlH=time+.3;
@@ -39376,7 +39384,7 @@ alaCamara('k_tea_15#3',function(){if(!(boss&&boss.alive&&boss.kind==='moldera'))
    · En el primer hueco que encuentra, asoma la cabeza (y muerde), y vuelve a su nido. El túnel se queda.
    · Así se abren caminos: hay que hacer temblar la tierra desde el sitio justo, para que la línea pase por donde
      hace falta.
-   En la Galería de las Raíces vive Greda, la que oye. Abajo del todo, en la Madriguera, la Cavadora.
+   En la Galería de Raíces Hondas vive Greda, la que oye. Abajo del todo, en la Madriguera, la Cavadora.
    Región: x 151–245, filas 2134–2212 (franja de Tea, debajo de su capítulo XV). */
 const ti16Es=()=>hiloCh==='tea';
 const ti16Llamas=()=>typeof jugadores==='function'?jugadores().filter(q=>q&&!q.down):[p];
@@ -39486,7 +39494,7 @@ enCapa('escenario','tea16d',()=>{if(cam.y/T>2124&&cam.x/T>140)ti16Deco()});
 capitulo({
   id:'te16',nivel:4,H0:2216,
   tallar(){
-    // la Galería de las Raíces (donde se llega), con el techo desigual
+    // la Galería de Raíces Hondas (donde se llega), con el techo desigual
     rect(206,2136,36,7,0);rect(214,2134,10,2,0);rect(232,2135,5,1,0);rect(240,2140,2,3,1);
     // la Tierra Blanda: el aire de encima y el hueco de la tierra (que se rellena aparte)
     rect(180,2134,26,9,0);rect(180,2143,26,16,0);
@@ -39500,7 +39508,7 @@ capitulo({
     // el paso a la Madriguera y la Madriguera, con sus pilares de roca
     rect(164,2200,2,4,0);rect(166,2192,48,16,0);rect(172,2190,36,2,0);
     for(const x of[176,189,202])rect(x,2198,2,6,1);rect(166,2192,2,3,1);rect(210,2192,4,2,1)},
-  zonas:[['La Galería de las Raíces',204,2132,40,12,'ti16gal'],['La Tierra Blanda',178,2132,28,28,'ti16tie'],['La Cueva Ciega',166,2146,42,21,'ti16cue'],
+  zonas:[['La Galería de Raíces Hondas',204,2132,40,12,'ti16gal'],['La Tierra Blanda',178,2132,28,28,'ti16tie'],['La Cueva Ciega',166,2146,42,21,'ti16cue'],
     ['Los Nidos',150,2146,18,26,'ti16nid'],['El Pozo de las Lombrices',150,2172,16,33,'ti16poz'],['La Madriguera',164,2188,52,21,'ti16mad']],
   temas:{
     ti16gal:{pal:{skyT:'#1e1a14',skyB:'#070605',far:'#1c1812',mid:'#14110d',near:'#0e0c09',fog:'#ece4d4',ray:'#fbf6ec',dark:'#030302',moss:'#c8bca0',rim:'#4e4636',acc:'#f4e8c8'},
@@ -39547,7 +39555,7 @@ capitulo({
     of:['Una está metida en la Tierra Blanda, a la izquierda del nido. Para llegar, el túnel tiene que pasar por ella.',
       'Otra, en el bloque de los Nidos, cerca del camino. Y la tercera, en el Pozo de las Lombrices, encima de una repisa.'],
     pasos:[{txt:'Encuentra las tres bellotas talladas',ok:()=>ti16BelN()>=3},
-      {txt:'Vuelve con Greda, a la Galería de las Raíces',ok:()=>zone==='La Galería de las Raíces'}],
+      {txt:'Vuelve con Greda, a la Galería de Raíces Hondas',ok:()=>zone==='La Galería de Raíces Hondas'}],
     cie:['(Las toca una a una con la yema de los dedos.) Una raíz enroscada. Una ola. Y esta… unas gotas. Tres gotas cayendo.',
       'Tu madre dijo que la tierra se acaba donde empieza el agua. Que ella iba a ver qué hay en el agua de abajo.',
       '¿Qué hacemos con ellas?'],
@@ -39564,9 +39572,9 @@ capitulo({
 function ti16Obj(){
   if(!dest.f.te15_fin)return null;
   if(!dest.f.te16_baja)return['En el Lecho de Moldeo, baja por la boca de la rejilla del centro',220,2119];
-  if(!dest.f.ti16_gre)return['Habla con la vela de la Galería de las Raíces',236,2143];
+  if(!dest.f.ti16_gre)return['Habla con la vela de la Galería de Raíces Hondas',236,2143];
   if(!beaten.cavadora)return['Haz que las lombrices te abran camino: abajo de la Tierra Blanda, por los Nidos y el Pozo, hasta la Madriguera',190,2204];
-  if(!dest.f.te16_fin)return['Sube en el montacargas de la Madriguera y vuelve con Greda, a la Galería de las Raíces',236,2143];
+  if(!dest.f.te16_fin)return['Sube en el montacargas de la Madriguera y vuelve con Greda, a la Galería de Raíces Hondas',236,2143];
   return null}
 {const H=HILOS.tea;if(H){const o0=H.objetivo;H.id='tea16';H.etapas=[...(H.etapas||[]),'cap_te16'];H.vecinos=[...(H.vecinos||[]),'greda'];
   H.hecho=()=>!!dest.f.te16_fin;H.objetivo=function(){const r=o0?o0.apply(this,arguments):null;return r||ti16Obj()}}}
@@ -39576,7 +39584,7 @@ bajada({id:'te16',x:220,fila:2120,a:[228,2143],abierta:()=>ti16Es()&&!!dest.f.te
   llegar(){dest.f.te16_baja=1},aviso:['La Tierra Ciega','Lo que tiembla, se oye']});
 bajada({id:'te16s',x:240,fila:2143,a:[220,2120],abierta:()=>ti16Es()&&!!dest.f.te16_baja,texto:'subir al Lecho',dib:BAJ_DIB.escala});
 bajada({id:'te16m',x:211,fila:2204,a:[226,2143],abierta:()=>ti16Es()&&!!beaten.cavadora,texto:'subir en el montacargas',dib:BAJ_DIB.montacargas,son:'door',
-  aviso:['El montacargas de la Madriguera','Sube hasta la Galería de las Raíces']});
+  aviso:['El montacargas de la Madriguera','Sube hasta la Galería de Raíces Hondas']});
 bajada({id:'te16mb',x:226,fila:2143,a:[211,2204],abierta:()=>ti16Es()&&!!beaten.cavadora,texto:'bajar en el montacargas a la Madriguera',dib:BAJ_DIB.montacargas,son:'door'});
 
 /* ---------- la Cavadora: jefa del capítulo XVI de Tea ----------
@@ -39614,7 +39622,7 @@ capJefe('cavadora',{
   ia(b,dt){(()=>{const dif=ti16Df(),sp=ti16Spd(),f2=b.hp<=b.max/2,J=ti16Llamas();
     if(!b.guia){b.guia=1;if(typeof gtip==='function'&&typeof guideOn==='function'&&guideOn())gtip('boss_cavadora','No ve: oye. Golpea el suelo y súbete a un pilar o agárrate a él sin hacer ruido. Saldrá donde golpeaste: ahí, fuera, le entra la aguja.')}
     if(f2&&!b.f2){b.f2=1;say('La Cavadora','¡Demasiado ruido! ¡Todo hace demasiado ruido!',2);shake=Math.max(shake,5);snd('toll',26)}
-    b.fl=Math.max(0,(b.fl||0)-dt);b.sCd=Math.max(0,b.sCd-dt);cavPasos(b,dt);cavTerrones(b,dt);
+    b.fl=Math.max(0,b.fl||0);b.sCd=Math.max(0,b.sCd-dt);cavPasos(b,dt);cavTerrones(b,dt);
     if(b.F3st)return;
     const hb0=st=>{for(const l of J){const hb=ti16Caja(l);if(!hb||l._cvH>time||!ov(hb,cavCuerpo(b)))continue;l._cvH=time+.3;
         if(st){b.hp-=b.max*[.05,.042,.036][dif];b.gh=(b.gh||0)+1;b.fl=.15;snd('hit',true);shake=Math.max(shake,3);burst(b.bx,b.by-1.4*T,'#e0b080',12,180);if(b.hp<=0){killBoss();return 1}
@@ -39650,7 +39658,7 @@ capJefe('cavadora',{
       'La otra, la de antes, bajó sin hacer ruido. Agarrada a los pilares. Y me cantó una cosa bajito, tan bajito que tuve que salir a oírla.',
       'Era una canción de agua. Me dijo que abajo, debajo de la Madriguera, la tierra se moja y se oye correr el agua. Que alguien la esperaba allí.',
       '(Se hunde despacio, hasta los ojos.) El montacargas sube a la Galería. Dile a Greda que ya no hace falta oírlo todo.'],
-      ()=>{flash=.5;say('Tea · Capítulo XVI','Se abre el montacargas a la Galería de las Raíces. Greda querrá saberlo',5);saveGame()})},
+      ()=>{flash=.5;say('Tea · Capítulo XVI','Se abre el montacargas a la Galería de Raíces Hondas. Greda querrá saberlo',5);saveGame()})},
   dibujar(b){cavDibujar(b)},
   encima(b){}
 });
@@ -39964,7 +39972,7 @@ capJefe('esclusera',{
   ia(b,dt){(()=>{const dif=aj17Df(),f2=b.hp<=b.max/2,L=aj17Llamas();
     if(!b.guia){b.guia=1;if(typeof gtip==='function'&&typeof guideOn==='function'&&guideOn())gtip('boss_esclusera','Mientras gira la manivela no se defiende: súbete a la caseta y dale. La riada barre el suelo; en lo alto no llega.')}
     if(f2&&!b.f2){b.f2=1;say('La Esclusera','¡Más agua! ¡Que se lleve todo!',2);snd('toll',28)}
-    b.fl=Math.max(0,(b.fl||0)-dt);escRiadas(b,dt);escCubos(b,dt);
+    b.fl=Math.max(0,b.fl||0);escRiadas(b,dt);escCubos(b,dt);
     const enCas=L.filter(l=>{const cx=(l.x+l.w/2)/T,fy=(l.y+l.h)/T;return fy<=ESC.cas.y+.1&&fy>ESC.cas.y-2.5&&cx>ESC.cas.x0-.3&&cx<ESC.cas.x1+.3});
     // los golpes: girando la manivela, entran; si no, la pértiga los para
     for(const l of L){const hb=aj17Caja(l);if(!hb||l._esH>time||!ov(hb,escCuerpo(b)))continue;l._esH=time+.3;
@@ -40262,7 +40270,7 @@ capJefe('pescadora',{
   ia(b,dt){(()=>{const dif=lg18Df(),f2=b.hp<=b.max/2,L=lg18Llamas();
     if(!b.guia){b.guia=1;if(typeof gtip==='function'&&typeof guideOn==='function'&&guideOn())gtip('boss_pescadora','Espérala en un tocón y sal corriendo cuando lance: si el anzuelo se engancha en el tocón, tira y tira, y sólo entonces le entra la aguja.')}
     if(f2&&!b.f2){b.f2=1;say('La Pescadora','Se me acaba la paciencia, y eso que tengo mucha.',2);snd('toll',24)}
-    b.fl=Math.max(0,(b.fl||0)-dt);
+    b.fl=Math.max(0,b.fl||0);
     lg18Agua(dt,pscEnRed);
     const l0=L.reduce((a,q)=>!a||Math.abs(q.x-b.bx)<Math.abs(a.x-b.bx)?q:a,null)||p;if(b.st!=='tira')b.face=l0.x+l0.w/2<b.bx?-1:1;
     // los golpes de aguja: tirando, entran; si no, la caña los para
@@ -40620,7 +40628,7 @@ capJefe('lucera',{
   ia(b,dt){(()=>{const dif=rz19Df(),f2=b.hp<=b.max/2,L=rz19Llamas(),S=ESP.suelo*T;
     if(!b.guia){b.guia=1;if(typeof gtip==='function'&&typeof guideOn==='function'&&guideOn())gtip('boss_lucera','Tapa el rayo con el cuerpo mientras alza el espejo. Cuando lo baje, apártate (salta) para que le dé: deslumbrada, le entra la aguja.')}
     if(f2&&!b.f2){b.f2=1;say('La Lucera','¡Se me raja el azogue! ¡Mi luz!',2);snd('toll',24)}
-    b.fl=Math.max(0,(b.fl||0)-dt);b.calma=Math.max(0,(b.calma||0)-dt);if(!b.calma)b.tapo=0;rz19Espejos(L,1);for(const k in RZ19.fl)RZ19.fl[k]=Math.max(0,RZ19.fl[k]-dt);
+    b.fl=Math.max(0,b.fl||0);b.calma=Math.max(0,(b.calma||0)-dt);if(!b.calma)b.tapo=0;rz19Espejos(L,1);for(const k in RZ19.fl)RZ19.fl[k]=Math.max(0,RZ19.fl[k]-dt);
     const l0=L.reduce((a,q)=>!a||Math.abs(q.x-b.bx)<Math.abs(a.x-b.bx)?q:a,null)||p,lx=l0.x+l0.w/2;
     const alzado=!['conjura','baja','ciega'].includes(b.st);
     // el rayo de la Cámara
@@ -40953,7 +40961,7 @@ capJefe('sorbedora',{
   ia(b,dt){(()=>{const dif=sm20Df(),f2=b.hp<=b.max/2,L=sm20Llamas();
     if(!b.guia){b.guia=1;if(typeof gtip==='function'&&typeof guideOn==='function'&&guideOn())gtip('boss_sorbedora','El manto la protege. Pégale cuando se pone debajo de una campana a sorber: se le ve la tripa.')}
     if(f2&&!b.f2){b.f2=1;say('La Sorbedora','¡Me estás dejando sin aire! ¡A mí!',2);snd('toll',20)}
-    b.fl=Math.max(0,(b.fl||0)-dt);
+    b.fl=Math.max(0,b.fl||0);
     for(const C of SB_C)C.a=Math.min(1,C.a+dt/[9,10,11][dif]*(b.F3?.8:1));
     const l0=L.reduce((a,q)=>!a||Math.hypot(q.x-b.bx,q.y-b.by)<Math.hypot(a.x-b.bx,a.y-b.by)?q:a,null)||p,lx=l0.x+l0.w/2,ly=l0.y+l0.h/2,dl=Math.hypot(lx-b.bx,ly-b.by)/T;
     const vul=b.st==='sorbe';
@@ -43355,7 +43363,7 @@ enCapa('llamas','tea8 piedra',()=>{for(const l of te8Llamas()){if(!(l._pet>0))co
      miras: un poco más deprisa por golpe, hasta un tope, y se va gastando.
    · En El Cauce hay un remolino que se traga las cortezas que se quedan dentro demasiado rato: hay que remar fuerte.
    · En Los Rápidos el agua corre mucho y salen peñas: la corteza pasa por debajo, quien va encima tiene que saltar.
-   En el Embarcadero vive Sirga, que lleva gente de una orilla a otra. Abajo, en El Remanso, donde el río se para, la
+   En el Embarcadero vive Sirga, que lleva gente de una orilla a otra. Abajo, en El Remanso Hondo, donde el río se para, la
    Redera pesca desde su barca todas las tablillas que bajan.
    Región: x 151–245, filas 1548–1624 (franja de Tea, debajo de su capítulo VIII). */
 const TE9R={x0:151,x1:245,y0:1548,y1:1624};
@@ -43376,7 +43384,7 @@ const TE9_RIO={
   m:{x0:166,x1:232,sup:1611,fondo:1616,v:0}};
 const TE9_REM={x0:193,x1:201,cx:197,hunde:[2.6,2.2,1.9]};   // el remolino de El Cauce
 const TE9_PENAS=[212,188];                                   // las peñas de Los Rápidos (dos casillas de ancho, dos de alto)
-const TE9_BARCA={x:199,w:5};                                 // la barca de la Redera, en El Remanso
+const TE9_BARCA={x:199,w:5};                                 // la barca de la Redera, en El Remanso Hondo
 // las tablillas con nombre que dan vueltas en los remansos (misión de Sirga)
 const TE9_TAB=[{k:1,rio:'c',x:181},{k:2,rio:'c',x:197},{k:3,rio:'r',x:200}];
 const te9Tabs=()=>TE9_TAB.filter(K=>dest.f['te9_t'+K.k]).length;
@@ -43407,7 +43415,7 @@ function te9Mover(C,dt){const R=TE9_RIO[C.rio],sp=te9Spd();
   let nx=C.x+v*dt;
   // las peñas de Los Rápidos: la corteza se hunde y pasa por debajo
   if(C.rio==='r'){let en=0;for(const x of TE9_PENAS)if(Math.abs(nx-(x+1))<te9CoW+1)en=1;C.dip+=((en?1:0)-C.dip)*Math.min(1,dt*10)}
-  // en El Remanso no hay por dónde salir: se para en las orillas y en la barca
+  // en El Remanso Hondo no hay por dónde salir: se para en las orillas y en la barca
   if(C.rio==='m'){nx=Math.max(R.x0+te9CoW,Math.min(R.x1+1-te9CoW,nx));const bx0=TE9_BARCA.x-TE9_BARCA.w/2-te9CoW,bx1=TE9_BARCA.x+TE9_BARCA.w/2+te9CoW;
     if(nx>bx0&&nx<bx1)nx=C.x<TE9_BARCA.x?bx0:bx1;
     for(const O of TE9_CO)if(O!==C&&O.rio==='m'&&Math.abs(O.x-nx)<2*te9CoW&&Math.abs(O.x-C.x)>=2*te9CoW-.01)nx=C.x;}
@@ -43494,20 +43502,20 @@ enCapa('escenario','tea9',()=>{if(cam.y/T>1525&&cam.y/T<1630&&cam.x/T>130)te9Dib
 capitulo({
   id:'te9',nivel:3.2,H0:1628,
   tallar(){
-    // La Orilla de Arriba (donde se llega), El Cauce y El Embarcadero
+    // La Orilla de Arriba (donde se llega), El Cauce y El Embarcadero Alto
     rect(152,1548,15,8,0);rect(167,1548,60,12,0);rect(227,1548,18,8,0);
     // El Pozo de la Sirga, que baja del Embarcadero a Los Rápidos
     rect(238,1556,6,16,0);
     // Los Rápidos, con sus dos orillas y sus peñas
     rect(152,1572,90,10,0);rect(234,1578,8,4,1);rect(152,1578,12,4,1);for(const x of TE9_PENAS)rect(x,1577,2,2,1);
-    // La Cascada (el pozo del poniente) y El Remanso, con sus dos orillas
+    // La Cascada (el pozo del poniente) y El Remanso Hondo, con sus dos orillas
     rect(152,1578,6,20,0);rect(152,1598,90,18,0);rect(152,1610,14,6,1);rect(233,1610,9,6,1);
     for(const[x,y,w]of[
       [241,1574,2],[238,1570,2],[241,1566,2],[238,1562,2],[241,1558,2],                // el Pozo de la Sirga, para volver a subir
       [156,1607,2],[152,1604,2],[156,1601,2],[152,1597,2],[156,1593,2],[152,1589,2],[156,1585,2],[152,1581,2]   // la Cascada
     ])plat(x,y,w)},
-  zonas:[['La Orilla de Arriba',151,1548,16,9,'te9ori'],['El Cauce',167,1548,60,13,'te9cau'],['El Embarcadero',227,1548,18,9,'te9emb'],
-    ['El Pozo de la Sirga',237,1557,8,15,'te9pozo'],['Los Rápidos',151,1572,92,11,'te9rap'],['La Cascada',151,1583,8,15,'te9cas'],['El Remanso',151,1598,92,19,'te9rem']],
+  zonas:[['La Orilla de Arriba',151,1548,16,9,'te9ori'],['El Cauce',167,1548,60,13,'te9cau'],['El Embarcadero Alto',227,1548,18,9,'te9emb'],
+    ['El Pozo de la Sirga',237,1557,8,15,'te9pozo'],['Los Rápidos',151,1572,92,11,'te9rap'],['La Cascada',151,1583,8,15,'te9cas'],['El Remanso Hondo',151,1598,92,19,'te9rem']],
   temas:{
     te9ori:{pal:{skyT:'#1a2024',skyB:'#06080a',far:'#182024',mid:'#11171a',near:'#0b0f11',fog:'#c8dce8',ray:'#f0faff',dark:'#020304',moss:'#98b0c0',rim:'#38505e',acc:'#e8f4ff'},
       musica:{root:50,sc:'dor',bpm:70,ch:[[0,2,4],[3,5,7],[1,3,5],[4,6,8]],mel:'flute',den:.1,bass:'drone',pad:.09,echo:1},base:'pozo',fam:'piedra'},
@@ -43527,7 +43535,7 @@ capitulo({
   tabs:[[162,1555,'Un montón de tablillas de corteza en blanco y un tizón para escribir. Clavado en la roca: «Escribe el nombre y échalo al agua. Él sabrá adónde».'],
     [230,1555,'Una pértiga rota y una argolla de hierro gastada por la cuerda. Alguien ha rayado una cuenta en la roca: cientos de palitos, en grupos de cinco.'],
     [236,1577,'Un cartel medio podrido: «Rápidos. No se rema: se salta. Las peñas no se mueven, la corteza sí».']],
-  carteles:[['→ El Cauce',165,1555],['↓ Los Rápidos',237,1555],['← La corriente',232,1577],['↓ El Remanso',159,1577]],
+  carteles:[['→ El Cauce',165,1555],['↓ Los Rápidos',237,1555],['← La corriente',232,1577],['↓ El Remanso Hondo',159,1577]],
   enem:[['f',160,1551],['f',236,1551],['c',161,1577],['f',200,1574],['f',238,1603]],
   vecino:{id:'sirga',name:'Sirga, la que pasa la orilla',tx:233,ty:1555,voz:{g:'f',e:'adulta'},
     spec:{e:'ceniza',cera:'#d8d4cc',ropa:'#3a4a5a',ropa2:'#1e2834',acc:'',ojo:'#5a6a7a',esc:.86},
@@ -43552,7 +43560,7 @@ capitulo({
     of:['Hay tablillas que no bajan. Se quedan dando vueltas en un sitio, años, hasta que se borran.',
       'Una en un remanso del Cauce, cerca de la Orilla. Otra en el mismo remolino, la valiente. Y otra en los Rápidos, entre las dos peñas. Péscalas de un golpe de aguja, desde una corteza.'],
     pasos:[{txt:'Coge las tres tablillas que dan vueltas en el agua',ok:()=>te9Tabs()>=3},
-      {txt:'Vuelve con Sirga, al Embarcadero',ok:()=>zone==='El Embarcadero'}],
+      {txt:'Vuelve con Sirga, al Embarcadero',ok:()=>zone==='El Embarcadero Alto'}],
     cie:['(Las seca contra la manga y las lee despacio.) «Mecha, la del molino». «Brasa y Rescoldo». Y ésta…',
       '(Se queda callada.) Ésta pone «Sirga». Mi nombre. Lo eché yo misma al agua, cuando llegué. No sabía que no había bajado.',
       'Llevo toda la vida pasando a otros y mi nombre dando vueltas en el remolino. (Se ríe, sin ganas.) ¿Qué hago con ellas?'],
@@ -43569,8 +43577,8 @@ capitulo({
 function te9Obj(){
   if(!dest.f.te8_fin)return null;
   if(!dest.f.te9_baja)return['En el Sarcófago de la Lapidaria, donde la piedra se deshace, se oye agua: baja',214,1537];
-  if(!dest.f.te9_sir)return['Cruza El Cauce montada en las cortezas y rema fuerte en el remolino: al otro lado está El Embarcadero',233,1555];
-  if(!beaten.redera)return['Baja por el Pozo de la Sirga, salta las peñas de Los Rápidos y baja por la Cascada a El Remanso',199,1609];
+  if(!dest.f.te9_sir)return['Cruza El Cauce montada en las cortezas y rema fuerte en el remolino: al otro lado está El Embarcadero Alto',233,1555];
+  if(!beaten.redera)return['Baja por el Pozo de la Sirga, salta las peñas de Los Rápidos y baja por la Cascada a El Remanso Hondo',199,1609];
   if(!dest.f.te9_fin)return['Sube por la cuerda de la Sirga y vuelve con ella, al Embarcadero',233,1555];
   return null}
 {const H=HILOS.tea;if(H){const o0=H.objetivo;H.id='tea9';H.etapas=[...(H.etapas||[]),'cap_te9'];H.vecinos=[...(H.vecinos||[]),'sirga'];
@@ -43585,7 +43593,7 @@ bajada({id:'te9',x:214,fila:1538,a:[156,1556],abierta:()=>te9Es()&&!!dest.f.te8_
   llegar(){dest.f.te9_baja=1},aviso:['El Río de los Nombres','Donde la piedra se deshace y el agua se lleva los nombres']});
 bajada({id:'te9s',x:153,fila:1556,a:[214,1538],abierta:()=>te9Es()&&!!dest.f.te9_baja,texto:'subir al Sarcófago',dib:BAJ_DIB.raiz});
 bajada({id:'te9r',x:155,fila:1610,a:[230,1556],abierta:()=>te9Es()&&!!beaten.redera,texto:'subir por la cuerda de la Sirga',dib:BAJ_DIB.raiz,
-  aviso:['La cuerda de la Sirga','Sube hasta El Embarcadero']});
+  aviso:['La cuerda de la Sirga','Sube hasta El Embarcadero Alto']});
 bajada({id:'te9rb',x:230,fila:1556,a:[155,1610],abierta:()=>te9Es()&&!!beaten.redera,texto:'bajar por la cuerda al Remanso',dib:BAJ_DIB.raiz});
 
 /* ---------- la Redera: jefa del capítulo IX de Tea ----------
@@ -43660,7 +43668,7 @@ capJefe('redera',{
       'La de la aguja torcida me dijo lo mismo que tú me estás diciendo sin decirlo: que un nombre no es la tinta. Que es quien lo lleva.',
       'Se fue por el sumidero, detrás de su tablilla. (Señala el fondo, donde el agua empieza a girar y a bajar.) Ahora que no hay red, se puede volver a bajar.',
       'Sube por la cuerda de la Sirga. Dile que la Redera se va a dedicar a remendar otra cosa.'],
-      ()=>{flash=.5;say('Tea · Capítulo IX','Se descuelga la cuerda de la Sirga hasta El Embarcadero. Sirga querrá saberlo',5);saveGame()})},
+      ()=>{flash=.5;say('Tea · Capítulo IX','Se descuelga la cuerda de la Sirga hasta El Embarcadero Alto. Sirga querrá saberlo',5);saveGame()})},
   dibujar(b){rdDibujar(b)},
   encima(b){}
 });
@@ -43682,7 +43690,7 @@ function rdAnz(b,dt){const A=RD_ANZ;if(!A)return;const J=te9Llamas(),dif=rdDf(),
 // mientras la red te tiene, no te mueves
 alPaso('k_tea_9#3',function(dt){try{for(const l of te9Llamas())if(l._rdRed>0){l._rdRed-=dt;l.vx=0;if(l.onG)l.vy=Math.max(0,l.vy)}}catch(e){motorFallo(e)}});
 if(typeof F3C!=='undefined'){
-  F3_DICE.redera=['«¡Que suba el agua!»','El Remanso se mueve: la corriente va y viene, y junto a la barca se abre un remolino'];
+  F3_DICE.redera=['«¡Que suba el agua!»','El Remanso Hondo se mueve: la corriente va y viene, y junto a la barca se abre un remolino'];
   F3C.redera={
     entra(b){shake=Math.max(shake,7);snd('toll',28);say('La Redera','¡Que suba el agua! ¡Que se lo lleve todo!',2);b.corT=0},
     paso(b,dt){},

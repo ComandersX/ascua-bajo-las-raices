@@ -5121,7 +5121,8 @@ function avisoIconoEn(m,yT,ySub){
        el vapor la quema) y embiste ella, aunque si la pillas yendo lanzado hacia ella, la que se escora es ella. Al
        final, «Toda máquina»: más rápida, carbonilla de cinco en cinco y escoras más cortas. */
 const CAPS=[];
-const capEn=(C,z)=>C.zonas.some(q=>q[0]===z);
+let capZq=null;const capMismo=(q,z)=>!capZq||z!==zone||capZq[0]!==z||q[1]===capZq[1]&&q[2]===capZq[2];
+const capEn=(C,z)=>C.zonas.some(q=>q[0]===z&&capMismo(q,z));
 const capZona=id=>{const C=CAPS.find(c=>c.id===id);return!!(C&&capEn(C,zone))};
 function capitulo(C){
   CAPS.push(C);C.puertas=C.puertas||[];C.claves=Object.keys(C.temas||{});
@@ -5168,14 +5169,14 @@ function capitulo(C){
 }
 // puertas: se abren cuando toca (también al cargar una partida), con su aviso la primera vez
 function capTick(){
-  for(const C of CAPS){for(const P of C.puertas){const[x,y,w,h]=P.r;if(!P.abierta())continue;
+  for(const C of CAPS){for(const P of C.puertas){const[x,y,w,h]=P.r;if(!w||!h||!P.abierta())continue;
       if(solid(get(x,y))){rect(x,y,w,h,0);chunks.clear();chunkLights.clear();mapDirty=true}
       // el aviso sale en cuanto se puede jugar (también en una partida vieja que ya lo tenía abierto)
       if(state==='play'&&!talk&&P.aviso&&!dest.f['cpa_'+x+'_'+y]){dest.f['cpa_'+x+'_'+y]=1;say(P.aviso[0],P.aviso[1],6)}}
     if(C.entra&&capEn(C,zone)&&!dest.f['cap_'+C.id]){dest.f['cap_'+C.id]='dentro'}}}
-{const f0=step;step=function(dt){f0.apply(this,arguments);try{capTick()}catch(e){motorFallo(e)}}}
+{const f0=step;step=function(dt){f0.apply(this,arguments);try{if(p){const z=zoneAt((p.x+p.w/2)/T,(p.y+p.h/2)/T);if(z)capZq=z}}catch(e){motorFallo(e)}try{capTick()}catch(e){motorFallo(e)}}}
 function capPuertasDibujar(){
-  for(const C of CAPS)for(const P of C.puertas){const[x,y,w,h]=P.r;if(!solid(get(x,y)))continue;const X=x*T,Y=y*T,Wp=w*T,Hp=h*T;
+  for(const C of CAPS)for(const P of C.puertas){const[x,y,w,h]=P.r;if(!w||!h||!solid(get(x,y)))continue;const X=x*T,Y=y*T,Wp=w*T,Hp=h*T;
     if(X+Wp<cam.x-40||X>cam.x+VW+40||Y+Hp<cam.y-40||Y>cam.y+VH+40)continue;
     ctx.save();ctx.fillStyle='#0e0a0c';ctx.fillRect(X+2,Y+2,Wp-4,Hp-4);ctx.strokeStyle=P.col||'#6a4a3a';ctx.lineWidth=2;
     if(P.dib==='losa'){
@@ -8546,7 +8547,7 @@ function hilosInstalar(){if(hilosListo)return;hilosListo=true;
 // ¿es este vecino de la historia de otra llama? (los de un hilo, en la partida de otra; los de siempre, en la de una llama con hilo propio)
 const jefeDe={};
 function jefeAjeno(k){const A=ARENA[k];if(!A)return false;
-  if(!(k in jefeDe)){let de=null;try{const z=zoneAt((A.x0+A.x1)/2,(A.y0+A.y1)/2),C=z&&typeof CAPS!=='undefined'&&CAPS.find(C=>capEn(C,z[0]));
+  if(!(k in jefeDe)){let de=null;try{const z=zoneAt((A.x0+A.x1)/2,(A.y0+A.y1)/2),C=z&&typeof CAPS!=='undefined'&&(CAPS.find(C=>C.zonas.some(q=>q[0]===z[0]&&q[1]===z[1]&&q[2]===z[2]))||CAPS.find(C=>capEn(C,z[0])));
     if(C)de=Object.keys(HILOS).find(c=>(HILOS[c].etapas||[]).includes('cap_'+C.id))||null}catch(e){motorFallo(e)}jefeDe[k]=de}
   const de=jefeDe[k];if(de)return de!==hiloCh||hiloViejo;return!!hiloDe()}
 function hiloNpcAjeno(id){const de=Object.keys(HILOS).find(c=>(HILOS[c].vecinos||[]).includes(id));if(de)return de!==hiloCh||hiloViejo;return!!hiloDe()}
@@ -18859,10 +18860,12 @@ setTimeout(()=>{
       try{sobAlfa(.85,()=>sobTextos(t=>t==='COMBO'?0:1,()=>f0.apply(this,arguments)))}catch(e){motorFallo(e,'sobrio combo')}
       finally{ctx.restore();cbFx.push(...fx);cbSube=s1;cbLado=s2;cbVelaEtapa=s3}}}
   // la barra de materiales del crisol: debajo del minimapa (antes salía detrás y el minimapa la tapaba)
-  {let f0;try{f0=crsHud}catch(e){motorFallo(e)}if(typeof f0==='function')crsHud=function(){let dy=0;try{dy=crsVis>0&&sobMiniVisible()?sobMiniAbajo()+8-52:0}catch(e){motorFallo(e)}
-      if(!dy)return f0.apply(this,arguments);const v=crsVis,q=redInv()?(red.yo||P2):p,fr=q&&q._crsFrioV;
-      crsVis=0;try{f0.apply(this,arguments)}finally{crsVis=v}
-      if(q)q._crsFrioV=0;ctx.save();ctx.translate(0,dy);try{f0.apply(this,arguments)}finally{ctx.restore();if(q)q._crsFrioV=fr}}}
+  //   y el aviso del frío («Calor 0/5», arriba en el centro, y 104) baja mientras sale el rótulo de una etapa: le pisaba el lema
+  {let f0;try{f0=crsHud}catch(e){motorFallo(e)}if(typeof f0==='function')crsHud=function(){let dy=0,et=false;try{dy=crsVis>0&&sobMiniVisible()?sobMiniAbajo()+8-52:0;
+        et=!!(chapter&&chapter.ov&&state==='play'&&chapter.t<6.5)}catch(e){motorFallo(e)}
+      if(!dy&&!et)return f0.apply(this,arguments);const v=crsVis,q=redInv()?(red.yo||P2):p,fr=q&&q._crsFrioV;
+      crsVis=0;ctx.save();if(et)ctx.translate(0,MOVIL?60:76);try{f0.apply(this,arguments)}finally{ctx.restore();crsVis=v}
+      if(v>0){if(q)q._crsFrioV=0;ctx.save();ctx.translate(0,dy);try{f0.apply(this,arguments)}finally{ctx.restore();if(q)q._crsFrioV=fr}}}}
   // la cinta de los hallazgos, algo más pequeña (sigue siendo un momento: medallón, rayos, gotas de cera)
   {let f0;try{f0=hlCinta}catch(e){motorFallo(e)}if(typeof f0==='function')hlCinta=function(){const cy=typeof zpTactil==='function'&&zpTactil()?176:VH-118,k=.82;
       ctx.save();ctx.translate(VW/2,cy);ctx.scale(k,k);ctx.translate(-VW/2,-cy);try{return f0.apply(this,arguments)}finally{ctx.restore()}}}

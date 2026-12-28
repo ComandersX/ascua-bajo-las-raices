@@ -158,7 +158,7 @@ footer{color:#5d6a7c;font-size:14px;margin-top:18px}
 <script>
 {
 const cv=document.getElementById('c'),ctx=cv.getContext('2d',{alpha:false});
-const VW=960,VH=540,T=32,W=300,H=3452,OCU_H0=185,MAZ_Y0=3410;
+const VW=960,VH=540,T=32,W=300,H=3542,OCU_H0=185,MAZ_Y0=3500;
 const MOVIL=matchMedia('(pointer:coarse)').matches;
 if(MOVIL)document.body.classList.add('movil');
 let RS=1,hiRes=true;try{if(localStorage.getItem('ascua-nitidez')==='0')hiRes=false}catch(e){motorFallo(e)}
@@ -48590,6 +48590,479 @@ if(typeof F3C!=='undefined'){
   F3_DICE.ventisquera=['«Osa del cierzo negro»','Rueda más deprisa y se aturde menos'];
   F3C.ventisquera={
     entra(b){b.F3=1;snd('toll',22);shake=Math.max(shake,6);cm10Say('La Osa Ventisquera','(Se le hiela el lomo entero.) ¡GRRRAAAH! ¡Ahora sí que no se sale!',2.2)},
+    paso(b,dt){},
+    limpiar(b){b.F3=0},
+    dibujar(b){}}}
+// (el archivo se llama m_comander_x1.js: «x1» es el XI, para que se cargue después del X, m_comander_x.js)
+/* ---------- Historia de Comandersiño · Capítulo XI: La Ladera de Fuera ----------
+   Atisba vio dos rastros en la nieve de fuera, bajando por la ladera hacia unas luces. Comandersiño sube por la escala
+   de la vigía a la Boca del Cierzo, y la Osa, que ya sabía que volvería, le deja salir. Fuera es de noche, el cielo es
+   de verdad y abajo, muy lejos, brillan unas luces.
+   La mecánica propia: el escudo. En la nieve de la Salida hay un escudo viejo, negro con cuatro estrellas de oro en
+   cruz. Comandersiño lo coge por las correas sin pensarlo (como si lo hubiera hecho mil veces; nunca ha tenido uno).
+   · Corriendo por la nieve, ↓: se sienta en el escudo y baja en trineo. No frena: cuesta abajo coge velocidad, en
+     llano la pierde poco a poco y cuesta arriba se para. Frenar (la tecla contraria) o ↓ otra vez: de pie.
+   · Rápido, rompe los ventisqueros que cortan el paso (los duros, sólo muy rápido) y aplasta a las criaturas.
+   · Las rampas de nieve lo lanzan por el aire: así se llega a lo alto. Y las grietas sólo se saltan en trineo.
+   · Contra la roca, a mucha velocidad, se estampa y sale rebotado (sin hacerse daño).
+   La vecina: Esquila, la cabrera de la Majada, que perdió los cencerros de sus cabras. Abajo, en el Collado, el Hito.
+   Pista hacia el final (sin decir nada): el escudo, el blasón que le suena, la guardia que el cuerpo sabe hacer solo, y
+   un Hito que dice haberle visto antes «con otra forma».
+   Región: x 12–127, filas 3412–3498 (H 3410 → 3500). */
+const cm11Es=()=>hiloCh==='comander';
+const cm11Llamas=()=>typeof jugadores==='function'?jugadores().filter(q=>q&&!q.down):[p];
+const cm11Aqui=q=>q&&q.y/T>3410&&q.y/T<3499&&q.x/T>10&&q.x/T<129;
+const cm11Df=()=>Math.max(0,Math.min(2,typeof diff==='number'?diff:1));
+const cm11Vis=(x,y,w,h)=>x+w>cam.x-80&&x<cam.x+VW+80&&y+h>cam.y-80&&y<cam.y+VH+80;
+const CM11_TIT=new Set();
+function cm11Say(t,s,d){CM11_TIT.add(t);
+  for(let i=msgQ.length-1;i>=0;i--)if(CM11_TIT.has(msgQ[i].title))msgQ.splice(i,1);
+  if(msg&&CM11_TIT.has(msg.title)&&msg.title!==t)msg.t=Math.min(msg.t,.6);
+  else if(msg&&msg.title===t)msg=null;
+  say(t,s,Math.min(d||4.5,5.5))}
+function cm11Aviso(k,t,s,d){if(dest.f[k])return;dest.f[k]=1;cm11Say(t,s,d)}
+function cm11Danar(l,sx,src){if(!l||l.inv>0)return false;golpeJ=l;if(boss&&boss.kind==='hito')boss.ult=src||'';return hurt(sx)}
+
+/* ---- el terreno (en casillas) ----
+   La Ladera baja hacia el este en escalones de una casilla cada tres, con un rellano a media cuesta (el primer
+   ventisquero). Las Grietas, debajo, bajan hacia el oeste (una cuesta larga) con dos grietas de 19 y 18 casillas: andando no se
+   saltan; en trineo, lanzado desde la cuesta, sí. */
+function cm11FB(x){// el suelo de la Ladera
+  if(x<34)return 3422;if(x<52)return 3422+Math.floor((x-31)/3);if(x<59)return 3429;if(x<103)return 3430+Math.floor((x-59)/3);return 3446}
+function cm11FC(x){// el suelo de las Grietas (null: grieta)
+  if(x>=118)return null;if(x>=89)return 3455+Math.floor((117-x)/3);if(x>=84)return 3464;if(x>=65)return null;if(x>=50)return 3465;if(x>=44)return 3465+Math.ceil((50-x)/2);if(x>=40)return 3469;if(x>=22)return null;return 3470}
+// las cuestas: [x0, x1, fila de arriba, fila de abajo, hacia dónde baja]
+const CM11_PEN=[[34,52,3412,3447,1],[59,103,3412,3447,1],[89,118,3449,3471,-1],[44,50,3449,3471,-1]];
+// los ventisqueros: v1 corta la Ladera (basta ir en trineo); v2, duro, tapa la cuadra de la Majada (hay que ir muy rápido)
+const CM11_VEN=[{id:'v1',x:55,y:3421,w:2,h:8,v:8.5},{id:'v2',x:119,y:3437,w:2,h:9,v:12.5}];
+// las rampas: x (centro), f (fila del suelo), dir (hacia dónde lanzan)
+const CM11_RAM=[{id:'r1',x:76,f:3435,dir:1},{id:'r2',x:53,f:3465,dir:1},{id:'ra',x:59,f:3496,dir:1,jefe:1},{id:'rb',x:77,f:3496,dir:-1,jefe:1}];
+// los cencerros de Esquila
+const CM11_CEN=[{id:'k1',x:93.5,y:3425.2},{id:'k2',x:124.5,y:3445.3},{id:'k3',x:63,y:3455.2}];
+const CM11_ESC={x:27,f:3422};
+const CM11_LANT=[[18,3421],[106,3445],[58,3464]];
+const CM11_VMAX=17;
+let S11={t:0,cop:[],cx:null,est:null};
+alConstruir('m_comander_11#1',function(){try{S11={t:0,cop:[],cx:null,est:null};for(const q of cm11Llamas()){q._tr=null;q._c11lz=0}}catch(e){motorFallo(e)}});
+const cm11Rota=V=>!!dest.f['cm11_'+V.id];
+const cm11Cen=()=>CM11_CEN.filter(d=>dest.f['cm11_'+d.id]).length;
+const cm11Lucha=()=>{const b=boss;return!!(b&&b.kind==='hito'&&b.alive&&!b.dormido)};
+function cm11Pend(q){const x=(q.x+q.w/2)/T,y=(q.y+q.h)/T;for(const[a,b,y0,y1,d]of CM11_PEN)if(x>=a&&x<b&&y>y0&&y<y1)return d;return 0}
+
+/* ---- el trineo: va con cada llama (en compañía, updatePlayer corre con la de cada plaza) ---- */
+function cm11TrFin(q,rebota){const v=q._tr?q._tr.v:0;q._tr=null;q._c11pie=.45;
+  if(rebota){q.kb=.24;q.kbv=-Math.sign(v)*260;q.vy=-280;shake=Math.max(shake,6);snd('land');sfx(140,.25,'square',.04,70);burst(q.x+q.w/2+Math.sign(v)*q.w/2,q.y+q.h*.6,'#eef4ff',16,240);
+    cm11Aviso('cm11_tope','¡Contra la roca!','A tanta velocidad, la roca te devuelve. Sin daño, pero de pie otra vez.',4)}
+  else{q.kb=0;q.kbv=0}}
+function cm11TrAntes(q,dt){if(q._c11pie>0)q._c11pie-=dt;const d=!!down.d,ed=d&&!q._c11d;q._c11d=d;
+  if(!q._tr){
+    if(ed)q._c11buf=.22;else if(q._c11buf>0)q._c11buf-=dt;
+    if(q._c11buf>0&&q.onG&&q.kb<=0&&!(q.dash>0)&&Math.abs(q.vx)>RUN*.6){q._c11buf=0;const s=Math.sign(q.vx);q._tr={v:s*Math.max(Math.abs(q.vx),9.5*T),t:0,k:{}};q.face=s;
+      snd('dash');sfx(300,.2,'triangle',.03,160);burst(q.x+q.w/2,q.y+q.h,'#eef4ff',10,160);
+      cm11Aviso('cm11_tr1','En trineo','Cuesta abajo coges velocidad; en llano la pierdes. La tecla contraria frena, y ↓ otra vez te pone de pie.',5.5)}
+    return}
+  const tr=q._tr;tr.t+=dt;
+  // si la llama aparece en otro sitio (vuelve de los pinchos, un farol…), se acabó el trineo
+  if(tr.lx!=null&&Math.abs(q.x-tr.lx)>3*T){q._tr=null;q.kb=0;q.kbv=0;return}tr.lx=q.x;
+  // un golpe te tira del escudo
+  if(q.kb>0&&Math.abs(q.kbv-tr.v)>1){q._tr=null;return}
+  if(ed&&tr.t>.25&&q.onG){cm11TrFin(q,false);return}
+  const mx=(down.r?1:0)-(down.l?1:0),dir=Math.sign(tr.v)||1;let v=tr.v;
+  if(q.onG){const pe=cm11Pend(q);let a;
+    if(pe===dir)a=12;else if(pe===-dir)a=-16;else a=mx===dir?0:-1.6;
+    if(mx===-dir)a-=14;v+=a*T*dt*dir}
+  else{if(mx===-dir)v-=8*T*dt*dir;if(q.vy>=0&&cm11Pend(q)===dir)v+=12*T*dt*dir}
+  // las rampas: al pasar por encima en su sentido, por el aire (también si llega dando saltitos por los escalones)
+  {const fy=(q.y+q.h)/T,fx=(q.x+q.w/2)/T;
+    for(const R of CM11_RAM){if(R.dir!==dir||fy>R.f+.15||fy<R.f-1.1||q.vy<-60||Math.abs(fx-R.x)>.8||tr.k[R.id]>0||(R.jefe&&!(boss&&boss.kind==='hito')))continue;
+      tr.k[R.id]=.6;q.vy=-930;q.onG=false;q.coy=0;q._c11lz=.42;snd('jump');sfx(500,.3,'triangle',.04,900);burst(R.x*T,R.f*T,'#eef4ff',22,260,-40);
+      cm11Aviso('cm11_rampa','¡Por el aire!','Las rampas lanzan al trineo. En lo alto aún te queda el doble salto.',4)}}
+  for(const k in tr.k)tr.k[k]-=dt;
+  const lim=CM11_VMAX*T;v=Math.max(-lim,Math.min(lim,v));
+  if(Math.sign(v)!==dir||(q.onG&&Math.abs(v)<3.5*T)){cm11TrFin(q,false);return}
+  // los ventisqueros: si va rápido, los revienta antes de chocar
+  const nx=q.x+v*dt;
+  for(const V of CM11_VEN){if(cm11Rota(V))continue;const R={x:V.x*T,y:V.y*T,w:V.w*T,h:V.h*T};
+    if(!ov({x:nx-2,y:q.y,w:q.w+4,h:q.h},R))continue;
+    if(Math.abs(v)>=V.v*T){dest.f['cm11_'+V.id]=1;for(let x=V.x;x<V.x+V.w;x++)for(let y=V.y;y<V.y+V.h;y++)capCelda(x,y,0);
+      burst(R.x+R.w/2,R.y+R.h/2,'#f4f8ff',40,380);burst(R.x+R.w/2,R.y+R.h/2,'#c8d8ee',20,260);shake=Math.max(shake,7);snd('break');sfx(160,.4,'triangle',.05,60);v*=.85;
+      cm11Say('¡Ventisquero roto!',V.id==='v2'?'Detrás, la cuadra de la Majada.':'El trineo lo atraviesa como si fuera nada.',3)}
+    else cm11Aviso('cm11_vlento','Demasiado despacio',V.id==='v2'?'Este ventisquero es duro: hace falta venir muy rápido, de cuesta abajo, y sin caer en el agujero.':'Un ventisquero sólo se rompe en trineo, y con velocidad.',4.5)}
+  tr.v=v;q.kb=1;q.kbv=v;q.face=dir;
+  if(Math.random()<dt*30)parts.push({x:q.x+q.w/2-dir*q.w*.6,y:q.y+q.h-2,vx:-dir*rnd(40,120),vy:-rnd(30,120),life:.4,max:.4,col:'#eef4ff',s:rnd(2,3.5),g:300,add:0})}
+function cm11TrDespues(q){const tr=q._tr;if(!tr)return;
+  if(q.hitWall){cm11TrFin(q,Math.abs(tr.v)>8*T);return}
+  // rodando aplasta a las criaturas
+  if(Math.abs(tr.v)>6*T)for(const e of enemies){if(e.dead||e.sum||!ov(q,e))continue;e.hp=0;e.dead=true;burst(e.x+e.w/2,e.y+e.h/2,'#d6d0e6',24,300,300,0);burst(e.x+e.w/2,e.y+e.h/2,'#eef4ff',12,200);snd('kill');
+    try{enemyDrop(e)}catch(err){}cm11Aviso('cm11_aplasta','¡Arrollada!','En trineo y deprisa, las criaturas no te tocan: las arrollas.',3.5)}}
+{const f0=updatePlayer;updatePlayer=function(dt){const q=p;let lz=false,dj=false;
+  try{if(cm11Es()&&cm11Aqui(q)&&dest.f.cm11_esc&&state==='play')cm11TrAntes(q,dt);else if(q._tr)cm11TrFin(q,false)}catch(e){if(!window._cm11e){window._cm11e=1;console.error(e)}}
+  if(q._c11lz>0){q._c11lz-=dt;dj=down.j;down.j=true;lz=true}
+  let r;try{r=f0.apply(this,arguments)}finally{if(lz)down.j=dj}
+  try{if(q._tr)cm11TrDespues(q)}catch(e){if(!window._cm11e){window._cm11e=1;console.error(e)}}
+  return r}}
+// los ventisqueros son nieve blanda: la garra no agarra
+if(typeof wallAt==='function'){const f0=wallAt;wallAt=function(d){const r=f0.apply(this,arguments);if(!r||!cm11Es()||!cm11Aqui(p))return r;
+  const tx=Math.floor((d>0?p.x+p.w+1:p.x-1)/T),y0=Math.floor(p.y/T),y1=Math.floor((p.y+p.h)/T);
+  for(const V of CM11_VEN)if(!cm11Rota(V)&&tx>=V.x&&tx<V.x+V.w&&y1>=V.y&&y0<V.y+V.h)return false;return r}}
+// ↓ junto a un farol abre la tienda; en la nieve, ↓ también sube y baja del escudo: si vas lanzado, en el escudo o te
+// acabas de bajar, el ↓ es para el escudo y la tienda espera
+if(typeof tiendaAbrir==='function'){const f0=tiendaAbrir;tiendaAbrir=function(){
+  if(cm11Es())for(const q of cm11Llamas())if(cm11Aqui(q)&&(q._tr||(q._c11pie||0)>0||(dest.f.cm11_esc&&Math.abs(q.vx)>RUN*.6)))return;return f0.apply(this,arguments)}}
+{const f0=safeGround;safeGround=function(){const r=f0.apply(this,arguments);if(!r)return r;if(p._tr&&!p.onG)return false;return r}}
+
+/* ---- el paso ---- */
+function cm11Paso(dt){const L=cm11Llamas(),pc=(p.x+p.w/2)/T,py=(p.y+p.h)/T;S11.t+=dt;
+  // los ventisqueros: roca de nieve hasta que se rompen (al cargar una partida vuelven a estar si no se rompieron)
+  for(const V of CM11_VEN){if(cm11Rota(V))continue;for(let x=V.x;x<V.x+V.w;x++)for(let y=V.y;y<V.y+V.h;y++)if(get(x,y)!==1&&!L.some(l=>ov(l,{x:x*T,y:y*T,w:T,h:T})))capCelda(x,y,1)}
+  // el escudo
+  if(!dest.f.cm11_esc&&L.some(l=>ov(l,{x:(CM11_ESC.x-.7)*T,y:(CM11_ESC.f-1.2)*T,w:1.4*T,h:1.2*T}))){dest.f.cm11_esc=1;snd('item');snd('chime');flash=.3;burst(CM11_ESC.x*T,(CM11_ESC.f-.5)*T,'#ffe8a0',26,220,-40);
+    startTalk('El escudo',['(Medio enterrado en la nieve, un escudo de hierro negro. En medio, cuatro estrellas de oro puestas en cruz.)',
+      '(Lo coges por las correas sin pensarlo y te lo pasas al brazo, como quien lo ha hecho mil veces.) … ¿Mil veces? Nunca has tenido un escudo.',
+      '(Las estrellas te suenan. Negro y oro. «Sable y oro», se dice… ¿Quién te enseñó eso? Nadie. No sabes de dónde lo sacas.)',
+      '(La ladera baja derecha hacia las luces. Y el escudo, por debajo, es liso como un trineo.)'],()=>{
+      cm11Say('El escudo','Corriendo por la nieve, ↓: te sientas en el escudo y bajas en trineo. ↓ otra vez, o frenar, y de pie.',6);saveGame()})}
+  // los avisos de cada sitio
+  if(dest.f.cm11_esc&&pc>44&&pc<54&&py>3424&&py<3431&&!cm11Rota(CM11_VEN[0]))cm11Aviso('cm11_a1','Un ventisquero','Corta la ladera. Andando no pasas: baja en trineo desde arriba y revienta.',5);
+  if(pc>68&&pc<75&&py>3430&&py<3437)cm11Aviso('cm11_a2','Una rampa de nieve','En trineo, te lanza por el aire. Arriba, en la peña, algo suena con el viento.',5);
+  if(pc>101&&pc<109&&py>3440&&py<3447)cm11Aviso('cm11_a3','La Majada','Una cabaña de piedra con humo en la chimenea. Más allá, un agujero en el suelo y, al fondo, la cuadra.',5);
+  if(pc>84&&pc<118&&py>3452&&py<3466)cm11Aviso('cm11_a4','Las Grietas','Al fondo de la cuesta, una grieta que andando no se salta. Coge velocidad cuesta abajo.',5.5);
+  if(pc>48&&pc<66&&py>3460&&py<3466)cm11Aviso('cm11_a5','La otra grieta','Y otra más abajo. Detrás, el Collado: algo de piedra vigila el camino.',4.5);
+  // los cencerros
+  for(const D of CM11_CEN){if(dest.f['cm11_'+D.id])continue;const R={x:(D.x-.7)*T,y:(D.y-.9)*T,w:1.4*T,h:1.4*T};
+    if(L.some(l=>ov(l,R))){dest.f['cm11_'+D.id]=1;snd('item');sfx(880,.4,'triangle',.04,660);sfx(1320,.3,'sine',.02,990);burst(D.x*T,D.y*T,'#ffe0a0',18,200);const n=cm11Cen();
+      cm11Say('Un cencerro',n>=3?'Los tres cencerros. Esquila está en la Majada.':`Suena a cabra perdida. Llevas ${n} de tres.`,4.5)}}
+  // copos que barre el cierzo de fuera
+  for(const f of S11.cop){f.t+=dt;f.x+=(f.vx+Math.sin(f.t*1.7+f.ph)*18)*dt;f.y+=f.vy*dt}S11.cop=S11.cop.filter(f=>f.t<f.max);
+  if(S11.cop.length<70&&Math.random()<dt*30)S11.cop.push({x:cam.x+rnd(-60,VW+200),y:cam.y-10,vx:rnd(-90,-40),vy:rnd(30,60),t:0,max:rnd(6,11),r:rnd(1,2.2),ph:rnd(0,6)})}
+alPaso('m_comander_11#2',function(dt){try{if(state==='play'&&!paused&&!(typeof redInv==='function'&&redInv())&&cm11Es()&&cm11Llamas().some(cm11Aqui))cm11Paso(dt)}catch(e){if(!window._cm11e){window._cm11e=1;console.error(e)}}});
+// el premio: la guardia. A veces, si el golpe viene de frente y estás en el suelo sin golpear, el escudo lo para solo
+{const h0=hurt;hurt=function(sx){try{const q=golpeJ||p;
+    if(dest&&dest.f&&dest.f.cm11_gua&&hiloCh==='comander'&&q&&q.inv<=0&&q.onG&&!(q.atk>0)&&!q._tr&&state==='play'){const cx=q.x+q.w/2,dx=sx-cx;
+      if(Math.abs(dx)>3&&Math.sign(dx)===q.face&&Math.random()<.22){q.inv=.45;q.kb=.1;q.kbv=-q.face*180;snd('wall');sfx(900,.15,'square',.05,600);sfx(1400,.1,'triangle',.03,1100);
+        burst(cx+q.face*q.w*.7,q.y+q.h*.45,'#ffe8a0',14,240);q._c11g=.35;
+        cm11Aviso('cm11_guardia1','En guardia','(Sin pensarlo, el brazo sube y el golpe da en el escudo. El cuerpo sabe hacerlo. Tú no.)',5);golpeJ=null;return false}}}catch(e){motorFallo(e)}
+  return h0.apply(this,arguments)}}
+
+/* ---- el dibujo ---- */
+// el cielo de fuera: sólo en las casillas vacías (y lo de encima de la región), para que la roca siga viéndose
+function cm11Cielo(x0,x1,yTop,yBot){const cx0=Math.max(x0,Math.floor(cam.x/T)),cx1=Math.min(x1,Math.ceil((cam.x+VW)/T)),cy0=Math.floor(cam.y/T),cy1=Math.min(yBot,Math.ceil((cam.y+VH)/T));
+  if(cx0>cx1||cy0>cy1)return;const g=ctx.createLinearGradient(0,3380*T,0,3500*T);g.addColorStop(0,'#050a1c');g.addColorStop(.55,'#0e1a38');g.addColorStop(1,'#223a66');ctx.fillStyle=g;
+  const pinta=(x,y)=>y<yTop||!solid(get(x,y))&&get(x,y)!==2;
+  for(let x=cx0;x<=cx1;x++){let y=cy0;while(y<=cy1){if(!pinta(x,y)){y++;continue}let e=y;while(e+1<=cy1&&pinta(x,e+1))e++;ctx.fillRect(x*T,y*T,T+.5,(e-y+1)*T+.5);y=e+1}}
+  // estrellas (fijas en el cielo, con un poco de parallax)
+  const ox=cam.x*.85,oy=cam.y*.85;
+  for(let i=0;i<120;i++){const sx=((i*373.7)%2400)+ox-((ox)%2400),sy=((i*211.3)%900)+oy-(oy%900);for(const dx of[0,2400]){const X=sx+dx-1200+cam.x*.15,Y=sy+cam.y*.15-200;
+      if(X<cam.x||X>cam.x+VW||Y<cam.y||Y>cam.y+VH)continue;const tx=Math.floor(X/T),ty=Math.floor(Y/T);if(tx<x0||tx>x1||!pinta(tx,ty))continue;
+      const tw=.5+.5*Math.sin(time*(1.5+i%5*.4)+i);ctx.fillStyle=`rgba(255,250,235,${.35+.55*tw})`;const s=i%9?1.4:2.4;ctx.fillRect(X,Y,s,s)}}}
+// las luces de abajo, lejos: el Caserío
+function cm11Luces(){if((p.y+p.h)/T>3447)return;const X0=cam.x*.7+VW*.55,Y0=cam.y+VH*.58;for(let i=0;i<9;i++){const X=X0+i*23+(i%3)*9,Y=Y0+(i%2)*6+(i%4)*3;if(X<cam.x||X>cam.x+VW||Y<cam.y||Y>cam.y+VH)continue;
+    const tx=Math.floor(X/T),ty=Math.floor(Y/T);if(solid(get(tx,ty))||ty>3446||ty<3412)continue;const a=.55+.35*Math.sin(time*2+i*1.7);ctx.fillStyle=`rgba(255,200,110,${a})`;ctx.fillRect(X,Y,2.5,2.5);
+    ctx.save();ctx.globalCompositeOperation='lighter';glow(X+1,Y+1,10,'#ffb050',.18*a);ctx.restore()}}
+// la nieve encima de los escalones: una cuña en cada rincón, para que se vea cuesta
+function cm11Cunas(xa,xb,f,dir){ctx.fillStyle='#dfe8f4';for(let x=xa;x<=xb;x++){const a=f(x),b=f(x+dir);if(a==null||b==null||b!==a+1)continue;
+    const X=dir>0?(x+1)*T:x*T,Y=a*T;if(!cm11Vis(X-2*T,Y,4*T,2*T))continue;ctx.beginPath();ctx.moveTo(X,Y-3);ctx.lineTo(X+dir*1.7*T,Y+T);ctx.lineTo(X,Y+T);ctx.closePath();ctx.fill()}
+  ctx.fillStyle='rgba(255,255,255,.85)';for(let x=xa;x<=xb;x++){const a=f(x);if(a==null)continue;const X=x*T,Y=a*T;if(cm11Vis(X,Y-4,T,8))ctx.fillRect(X,Y-3,T+.5,3)}}
+function cm11DibVen(V){const X=V.x*T,Y=V.y*T,W=V.w*T,H=V.h*T;ctx.save();
+  const g=ctx.createLinearGradient(0,Y,0,Y+H);g.addColorStop(0,V.id==='v2'?'#e8f0fc':'#f6f9ff');g.addColorStop(1,V.id==='v2'?'#8aa2c8':'#b8c8de');ctx.fillStyle=g;
+  ctx.beginPath();ctx.moveTo(X-6,Y+H);ctx.quadraticCurveTo(X-4,Y+4,X+W*.35,Y-6);ctx.quadraticCurveTo(X+W*.8,Y-10,X+W+6,Y+6);ctx.lineTo(X+W+8,Y+H);ctx.closePath();ctx.fill();
+  ctx.strokeStyle=V.id==='v2'?'rgba(60,90,140,.8)':'rgba(110,130,160,.6)';ctx.lineWidth=2;ctx.stroke();
+  ctx.strokeStyle='rgba(255,255,255,.7)';ctx.lineWidth=1.5;for(let i=0;i<3;i++){ctx.beginPath();ctx.moveTo(X+4,Y+10+i*14);ctx.quadraticCurveTo(X+W/2,Y+4+i*14,X+W-2,Y+14+i*14);ctx.stroke()}
+  if(V.id==='v2'){ctx.strokeStyle='rgba(70,100,150,.7)';for(let i=0;i<4;i++){ctx.beginPath();ctx.moveTo(X+8+i*12,Y+H*.3);ctx.lineTo(X+4+i*12,Y+H*.6);ctx.stroke()}}
+  ctx.restore()}
+function cm11DibRampa(R){const X=R.x*T,Y=R.f*T,d=R.dir;ctx.save();ctx.fillStyle='#e8eff9';ctx.beginPath();ctx.moveTo(X-d*1.3*T,Y);ctx.quadraticCurveTo(X,Y-4,X+d*.7*T,Y-.85*T);ctx.lineTo(X+d*.95*T,Y);ctx.closePath();ctx.fill();
+  ctx.strokeStyle='rgba(90,110,140,.65)';ctx.lineWidth=2;ctx.stroke();ctx.strokeStyle='rgba(255,255,255,.9)';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(X-d*1.1*T,Y-2);ctx.quadraticCurveTo(X,Y-5,X+d*.68*T,Y-.8*T);ctx.stroke();ctx.restore()}
+function cm11DibCencerro(D){const x=D.x*T,y=D.y*T+Math.sin(time*2.4+D.x)*1.5,a=Math.sin(time*3+D.x)*.25;ctx.save();ctx.translate(x,y);ctx.rotate(a);
+  ctx.strokeStyle='#6a4a2a';ctx.lineWidth=2.5;ctx.beginPath();ctx.arc(0,-9,5,Math.PI,TAU);ctx.stroke();
+  const g=ctx.createLinearGradient(-8,0,8,0);g.addColorStop(0,'#8a6a2a');g.addColorStop(.5,'#e8c060');g.addColorStop(1,'#7a5a22');ctx.fillStyle=g;
+  ctx.beginPath();ctx.moveTo(-6,-9);ctx.lineTo(6,-9);ctx.lineTo(9,8);ctx.lineTo(-9,8);ctx.closePath();ctx.fill();ctx.strokeStyle='#4a3216';ctx.lineWidth=1.5;ctx.stroke();
+  ctx.fillStyle='#2a1e10';ctx.beginPath();ctx.arc(0,9,2.5,0,TAU);ctx.fill();ctx.restore();ctx.save();ctx.globalCompositeOperation='lighter';glow(x,y,26,'#ffd070',.2+.08*Math.sin(time*4));ctx.restore()}
+function cm11DibEscudo(x,y,ang,esc){ctx.save();ctx.translate(x,y);ctx.rotate(ang||0);ctx.scale(esc||1,esc||1);
+  ctx.fillStyle='#16161c';ctx.beginPath();ctx.moveTo(-13,-12);ctx.lineTo(13,-12);ctx.quadraticCurveTo(14,4,0,16);ctx.quadraticCurveTo(-14,4,-13,-12);ctx.closePath();ctx.fill();
+  ctx.strokeStyle='#b8902e';ctx.lineWidth=2;ctx.stroke();ctx.fillStyle='#e0b84a';
+  for(const[sx,sy]of[[0,-6],[0,6],[-6,0],[6,0]]){ctx.beginPath();for(let k=0;k<10;k++){const a=k/10*TAU-Math.PI/2,r=k%2?1.3:3.2;ctx.lineTo(sx+Math.cos(a)*r,sy+Math.sin(a)*r)}ctx.closePath();ctx.fill()}
+  ctx.restore()}
+function cm11DibMajada(){const X=103*T,Y=3446*T;if(!cm11Vis(X-T,Y-6*T,12*T,7*T))return;ctx.save();
+  // la cabaña: piedra seca, tejado de lajas, la puerta y la ventana con luz; el humo
+  ctx.fillStyle='#3a3a44';ctx.fillRect(X+T,Y-4.2*T,8*T,4.2*T);ctx.strokeStyle='#22222a';ctx.lineWidth=1.5;
+  for(let j=0;j<5;j++)for(let i=0;i<8;i++){ctx.strokeRect(X+T+i*T+(j%2?T/2:0),Y-4.2*T+j*.84*T,T,.84*T)}
+  ctx.fillStyle='#2a2a32';ctx.beginPath();ctx.moveTo(X+.4*T,Y-4.1*T);ctx.lineTo(X+5*T,Y-6.2*T);ctx.lineTo(X+9.6*T,Y-4.1*T);ctx.closePath();ctx.fill();
+  ctx.fillStyle='#e8eef8';ctx.beginPath();ctx.moveTo(X+.4*T,Y-4.1*T);ctx.lineTo(X+5*T,Y-6.2*T);ctx.lineTo(X+9.6*T,Y-4.1*T);ctx.lineTo(X+9*T,Y-4.3*T);ctx.lineTo(X+5*T,Y-5.9*T);ctx.lineTo(X+1*T,Y-4.3*T);ctx.closePath();ctx.fill();
+  ctx.fillStyle='#1a120c';ctx.fillRect(X+6.6*T,Y-2.6*T,1.4*T,2.6*T);ctx.fillStyle='#ffcf7a';ctx.fillRect(X+2.4*T,Y-3*T,1.2*T,1*T);ctx.globalCompositeOperation='lighter';glow(X+3*T,Y-2.5*T,40,'#ffb050',.25);ctx.globalCompositeOperation='source-over';
+  ctx.fillStyle='#3a3a44';ctx.fillRect(X+7.6*T,Y-6.6*T,.9*T,1.6*T);
+  for(let i=0;i<6;i++){const t=(time*.35+i/6)%1;ctx.fillStyle=`rgba(200,205,215,${.35*(1-t)})`;ctx.beginPath();ctx.arc(X+8*T-t*40+Math.sin(t*6+i)*6,Y-6.8*T-t*90,4+t*12,0,TAU);ctx.fill()}
+  ctx.restore();
+  // la cuadra: las cabras durmiendo (si el ventisquero duro está roto, se las ve)
+  const C=121*T;if(cm11Vis(C,Y-3*T,6*T,3*T)){ctx.save();ctx.fillStyle='rgba(30,26,22,.55)';ctx.fillRect(C,Y-3.5*T,6*T,3.5*T);
+    for(let i=0;i<3;i++){const gx=C+.9*T+i*1.8*T,gy=Y-.55*T+Math.sin(time*1.5+i)*.8;ctx.fillStyle='#e6dccb';ctx.beginPath();ctx.ellipse(gx,gy,.75*T,.42*T,0,0,TAU);ctx.fill();ctx.strokeStyle='#5a4a38';ctx.lineWidth=1.5;ctx.stroke();
+      ctx.beginPath();ctx.ellipse(gx+.65*T,gy-.25*T,.3*T,.22*T,-.3,0,TAU);ctx.fill();ctx.stroke();ctx.strokeStyle='#8a7a62';ctx.beginPath();ctx.moveTo(gx+.7*T,gy-.42*T);ctx.quadraticCurveTo(gx+.5*T,gy-.8*T,gx+.35*T,gy-.6*T);ctx.stroke()}
+    ctx.restore()}}
+function cm11DibTodo(){
+  // el cielo: la Salida, la Ladera y la Majada; y el Collado
+  cm11Cielo(12,127,3412,3447);cm11Cielo(47,89,3478,3496);cm11Luces();
+  cm11Cunas(34,102,cm11FB,1);cm11Cunas(89,118,x=>cm11FC(x),-1);cm11Cunas(44,50,x=>cm11FC(x),-1);
+  ctx.fillStyle='rgba(255,255,255,.85)';for(const[a,b,f]of[[12,34,3422],[103,127,3446],[90,97,3426],[61,65,3456],[84,89,3464],[50,65,3465],[40,44,3469],[12,22,3470],[12,46,3496],[47,90,3496]])if(cm11Vis(a*T,f*T-4,(b-a)*T,8))ctx.fillRect(a*T,f*T-3,(b-a)*T,3);
+  cm11DibMajada();
+  for(const V of CM11_VEN)if(!cm11Rota(V)&&cm11Vis(V.x*T-T,V.y*T-T,(V.w+2)*T,(V.h+2)*T))cm11DibVen(V);
+  for(const R of CM11_RAM)if(cm11Vis(R.x*T-2*T,R.f*T-2*T,4*T,3*T))cm11DibRampa(R);
+  for(const D of CM11_CEN)if(!dest.f['cm11_'+D.id]&&cm11Vis(D.x*T-T,D.y*T-T,2*T,2*T))cm11DibCencerro(D);
+  if(!dest.f.cm11_esc){const x=CM11_ESC.x*T,y=CM11_ESC.f*T;if(cm11Vis(x-T,y-2*T,2*T,2*T)){cm11DibEscudo(x,y-9,-.5,1.1);ctx.save();ctx.globalCompositeOperation='lighter';glow(x,y-10,30,'#ffd890',.18+.08*Math.sin(time*3));ctx.restore();
+      ctx.fillStyle='#e8eff8';ctx.beginPath();ctx.ellipse(x+4,y-1,18,5,0,0,TAU);ctx.fill()}}}
+function cm11DibAire(){ctx.save();ctx.fillStyle='rgba(240,245,255,.8)';for(const f of S11.cop){ctx.beginPath();ctx.arc(f.x,f.y,f.r,0,TAU);ctx.fill()}ctx.restore()}
+// el escudo bajo los pies (en trineo) o en guardia
+function cm11DibLlamas(){for(const q of cm11Llamas()){if(!cm11Aqui(q)&&!(q._c11g>0))continue;
+    if(q._tr){const d=Math.sign(q._tr.v)||1;cm11DibEscudo(q.x+q.w/2,q.y+q.h-3,d*Math.PI/2,1);ctx.fillStyle='rgba(255,255,255,.5)';ctx.fillRect(q.x+q.w/2-d*18-6,q.y+q.h-1,12,2)}
+    if(q._c11g>0){q._c11g-=1/60;ctx.save();ctx.globalAlpha=Math.min(1,q._c11g*3);cm11DibEscudo(q.x+q.w/2+q.face*q.w*.75,q.y+q.h*.45,0,1.05);ctx.restore()}}}
+enCapa('escenario','comander11 ladera',()=>{if(cm11Es()&&cm11Aqui(p))try{cm11DibTodo()}catch(e){if(!window._cm11d){window._cm11d=1;console.error(e)}}},-1);
+enCapa('llamas','comander11 escudo',()=>{if(cm11Es())try{cm11DibLlamas()}catch(e){if(!window._cm11d){window._cm11d=1;console.error(e)}}},0);
+enCapa('efectos','comander11 aire',()=>{if(cm11Es()&&cm11Aqui(p))try{cm11DibAire();htoDibEfectos()}catch(e){if(!window._cm11n){window._cm11n=1;console.error(e)}}},0);
+
+capitulo({
+  id:'cm11',nivel:1,H0:3500,
+  tallar(){
+    // La Salida: la repisa al cielo de fuera, donde está el escudo
+    rect(12,3412,22,10,0);
+    // La Ladera: escalones hacia el este (con su rellano) hasta la Majada; la peña colgada del primer cencerro
+    for(let x=34;x<103;x++)rect(x,3412,1,cm11FB(x)-3412,0);
+    rect(103,3412,25,34,0);rect(90,3426,7,1,1);
+    // la Majada: el agujero a las Grietas (al oeste) y la cuadra (al este, tras el ventisquero duro)
+    rect(114,3446,3,3,0);
+    // Las Grietas: hacia el oeste, con sus dos grietas de púas; la repisa alta del tercer cencerro
+    for(let x=12;x<118;x++){const f=cm11FC(x);if(f!=null)rect(x,3449,1,f-3449,0);else{rect(x,3449,1,3475-3449,0);rect(x,3475,1,1,2)}}
+    rect(61,3456,4,1,1);
+    // la bajada al Collado y el paso hasta la puerta del Hito
+    rect(12,3470,2,18,0);rect(12,3488,34,8,0);
+    // el Collado: la explanada del Hito, al raso
+    rect(46,3491,1,5,0);rect(47,3478,43,18,0)},
+  zonas:[['La Salida',10,3410,24,14,'cm11sal'],['La Ladera',34,3410,69,38,'cm11lad'],['La Majada',103,3410,25,38,'cm11maj'],
+    ['Las Grietas',12,3448,106,31,'cm11gri'],['El Paso del Collado',10,3479,37,20,'cm11pas'],['El Collado',46,3476,46,23,'cm11col']],
+  temas:{
+    cm11sal:{pal:{skyT:'#0c1630',skyB:'#04060e',far:'#2a3658',mid:'#1e2844',near:'#0f1424',fog:'#5a6a92',ray:'#dfe6ff',dark:'#03040a',moss:'#d4def2',rim:'#4e5e88',acc:'#f2f6ff'},
+      musica:{root:50,sc:'lyd',bpm:72,ch:[[0,2,4],[4,6,8],[5,7,9],[3,5,7]],mel:'bell',den:.08,bass:'walk',pad:.15},base:'cupula',fam:'piedra'},
+    cm11lad:{pal:{skyT:'#0e1834',skyB:'#04060e',far:'#2c3a60',mid:'#202c4a',near:'#101626',fog:'#5c6c96',ray:'#e2e8ff',dark:'#03040a',moss:'#d8e2f4',rim:'#50628c',acc:'#f4f8ff'},
+      musica:{root:45,sc:'ion',bpm:132,ch:[[0,2,4],[4,6,8],[5,7,9],[3,5,7]],mel:'pluck',den:.2,bass:'ost',pad:.07},base:'cupula',fam:'piedra'},
+    cm11maj:{pal:{skyT:'#121a30',skyB:'#05060c',far:'#34405e',mid:'#262f48',near:'#141927',fog:'#66708e',ray:'#ecdcc4',dark:'#04050a',moss:'#d6d8e4',rim:'#5a6284',acc:'#ffe6c0'},
+      musica:{root:48,sc:'mix',bpm:88,ch:[[0,2,4],[3,5,7],[6,8,10],[4,6,8]],mel:'flute',den:.11,bass:'walk',pad:.12},base:'cupula',fam:'piedra'},
+    cm11gri:{pal:{skyT:'#101a2c',skyB:'#04070c',far:'#2a3a56',mid:'#1e2c44',near:'#0f1522',fog:'#5a6c8a',ray:'#d8e6f8',dark:'#03050a',moss:'#c8d8ec',rim:'#4a5e80',acc:'#e6f2ff'},
+      musica:{root:43,sc:'dor',bpm:120,ch:[[0,2,4],[5,7,9],[3,5,7],[4,6,8]],mel:'box',den:.18,bass:'pulse',pad:.08},base:'pozo',fam:'piedra'},
+    cm11pas:{pal:{skyT:'#121a2a',skyB:'#05070c',far:'#303c54',mid:'#242e42',near:'#121824',fog:'#626e88',ray:'#dce4f2',dark:'#04050a',moss:'#ccd6e6',rim:'#52607e',acc:'#ecf2ff'},
+      musica:{root:47,sc:'phr',bpm:80,ch:[[0,2,4],[1,3,5],[4,6,8],[0,2,4]],mel:'flute',den:.09,bass:'pulse',pad:.13},base:'pozo',fam:'piedra'},
+    cm11col:{pal:{skyT:'#0a1430',skyB:'#03050c',far:'#283460',mid:'#1c2646',near:'#0e1324',fog:'#566696',ray:'#e4eaff',dark:'#030409',moss:'#d6e0f6',rim:'#4c5c8e',acc:'#f6f9ff'},
+      musica:{root:41,sc:'aeo',bpm:150,ch:[[0,2,4],[6,8,10],[5,7,9],[4,6,8]],mel:'saw',den:.24,bass:'ost',pad:.08,choir:.2},base:'cupula',fam:'piedra'}},
+  // ni escondites en los escalones, los ventisqueros, la peña, la Majada, las grietas, las rampas ni en el Collado
+  puertas:[[27,3421],[44,3426],[55,3428],[56,3424],[76,3434],[93,3425],[100,3442],[106,3445],[110,3445],[115,3445],[120,3445],[124,3445],[115,3454],[100,3459],[90,3463],[75,3470],[53,3464],[63,3455],[45,3467],[30,3470],[17,3469],[13,3480],[30,3495],[59,3495],[68,3495],[77,3495],[60,3439],[40,3425],[66,3436],[86,3440],[105,3458],[56,3464],[18,3469],[88,3495]].map(([x,y])=>({r:[x,y,0,0],abierta:()=>true})),
+  lant:CM11_LANT,
+  tabs:[[22,3421,'Rascado en la roca, junto a la Boca: «Fuera, el cierzo es de verdad. Abrígate o vuelve».'],
+    [104,3445,'Una tablilla de la cabrera: «Majada de Esquila. Cabras sí, lobos no, llamas que bajan… depende».'],
+    [101,3458,'Grabado en el hielo: «Grieta que andando no se salta, se salta en escudo». Y debajo, otra letra: «¿Escudo?»'],
+    [16,3469,'Una piedra plana con una flecha tallada hacia abajo: «Al Collado. Si el Hito duerme, pasa sin hablar».']],
+  carteles:[['La Ladera →',31,3421],['La Majada →',100,3442],['↓ Las Grietas',113,3445],['← El Collado',17,3469]],
+  enem:[['c',46,3426],['f',66,3420],['c',93,3440],['c',58,3464],['f',36,3458],['c',104,3458],['f',100,3440]],
+  vecino:{id:'esquila',name:'Esquila, la cabrera',tx:110,ty:3445,voz:{g:'f',e:'mayor'},
+    spec:{e:'cera',cera:'#e6dccb',ropa:'#5a4a3a',ropa2:'#2a2018',acc:'',ojo:'#1a1410',esc:1},
+    bark:['(Cuenta con los dedos.) Siete cabras, cuatro cencerros… No, al revés. Bueno, faltan.','Aquí fuera no llega el calor de las velas. Llega el de la lumbre, y gracias.','El Hito duerme de pie. Como las cabras.'],
+    lineas(){
+      if(dest.f.cm11_fin){return['Las luces de abajo son el Caserío de las Candelas. Pasado el Collado, a media noche de camino.',
+        'Allí bajaron tus dos, seguro: no hay otro sitio con lumbre en toda la ladera.','Y de allí no sube nadie desde hace mucho. Ni a por leche. Algo pasa en el Caserío, niño. Ve con cuidado.']}
+      if(beaten.hito){dest.f.cm11_fin=1;return['(Deja caer el cubo.) ¿El Hito? ¿Has despertado al Hito y has vuelto con las dos piernas?',
+        '… Ese montón de piedras lleva en el Collado desde antes que mi abuela. Cada uno que pasa le pone una piedra. Así crece.',
+        'Dos llamas bajaron por ahí, hace años. Una iba delante, mirándolo todo. La otra, detrás, cantando bajito. Me compraron queso.',
+        '(Te mira el escudo.) Y otra cosa, niño: esa manera de llevar el escudo, con el brazo así, pegado… así no lo lleva un niño. Así lo lleva uno que lo ha llevado siempre.',
+        'Bah. Cosas de vieja. Las luces de abajo son el Caserío de las Candelas. Allí bajaron. Tú sabrás.']}
+      if(dest.f.cm11_esquila)return['En trineo, cuesta abajo, coges velocidad. Con velocidad rompes ventisqueros y saltas grietas. Las rampas te suben.',
+        'Mis tres cencerros: uno en la peña colgada de la Ladera, que sólo se alcanza volando desde la rampa;',
+        'otro en mi cuadra, detrás del ventisquero duro (hay que llegar muy rápido, sin caer en el agujero);',
+        'y el último en la repisa alta de las Grietas: la segunda rampa mira hacia atrás, hacia la grieta de arriba.'];
+      dest.f.cm11_esquila=1;return['(Una vela vieja y ancha, con un pañuelo atado a la barbilla y un cayado más alto que ella.) ¡Quieto ahí! … Ah. Una llama. Y chica.',
+        'Soy Esquila. Esto es la Majada: mis cabras, mi lumbre, mi queso. Aquí fuera el frío muerde, pero se vive.',
+        '¿Bajas por la ladera? Todos los que bajan van a lo mismo: a las luces de abajo.',
+        '(Mira tu escudo.) Y con eso bajarás deprisa. Sentado encima, por la nieve, como hacían los zagales.',
+        'Hazme un favor de paso: el cierzo me espantó las cabras y se dejaron los cencerros por ahí. Tres. Sin cencerro, una cabra es un susto con patas.']}},
+  mision:MB('cm11_ce','esquila',{t:'Los cencerros de las cabras',cond:()=>cm11Es()&&!!dest.f.cm11_esquila,
+    res:'Esquila, la cabrera de la Majada, perdió tres cencerros cuando el cierzo le espantó las cabras.',
+    of:['Uno en la peña colgada de la Ladera: sólo se llega volando desde la rampa. Otro en su cuadra, tras el ventisquero duro.','El último, en la repisa alta de las Grietas: la segunda rampa mira hacia atrás, hacia la grieta de arriba.'],
+    pasos:[{txt:'Recoge los tres cencerros',ok:()=>cm11Cen()>=3},
+      {txt:'Vuelve con Esquila, a la Majada',ok:()=>zone==='La Majada'}],
+    cie:['(Los cuelga de un clavo, uno a uno, y los hace sonar.) Este es de la Parda, este de la Tozuda y este de la Lucera.',
+      '(Las cabras levantan la cabeza en la cuadra, todas a la vez.) ¿Lo ves? Ya saben quiénes son.','Un cencerro es eso: que te oigan llegar los tuyos.'],
+    q:'Esquila tiene sus cencerros. ¿Qué le dices?',
+    fin:[['Que te guarde un poco de queso','queso',{cera:2},180],
+      ['Que te cuente lo que vio pasar','pasar',{ceniza:2},180],
+      ['Que te enseñe a ponerle nombre a las cabras','nombres',{faro:2},180,1]]}),
+  etapa:{n:'Comandersiño · Capítulo XI',t:'La Ladera de Fuera',ep:'«Grieta que andando no se salta, se salta en escudo.»',au:'Esquila',
+    r:'La Osa deja salir a Comandersiño por la Boca del Cierzo. Fuera, de noche, la ladera baja hacia unas luces lejanas. En la nieve espera un escudo negro con cuatro estrellas de oro: sentado encima, baja en trineo, rompe ventisqueros, salta grietas y vuela por las rampas. Abajo, en el Collado, el Hito vigila el camino.'},
+  abierto:()=>cm11Es()&&!!dest.f.cm10_fin,
+  hecho:()=>!!dest.f.cm11_fin,
+  objetivo:()=>cm11Obj(),
+  entra:1});
+function cm11Obj(){
+  if(!dest.f.cm10_fin)return null;
+  if(!dest.f.cm11_baja)return['Junto a Atisba, sube por la escala de la vigía y sal por la Boca',46,3404];
+  if(!dest.f.cm11_esc)return['Recoge lo que brilla en la nieve',27,3421];
+  if(!dest.f.cm11_esquila)return['Baja por la ladera hasta la Majada',110,3445];
+  if(!beaten.hito)return['Baja por las Grietas hasta el Collado',60,3495];
+  if(!dest.f.cm11_fin)return['Vuelve con Esquila, a la Majada',110,3445];
+  return null}
+{const H=HILOS.comander;if(H){const o0=H.objetivo;H.id='comander11';H.etapas=[...(H.etapas||[]),'cap_cm11'];H.vecinos=[...(H.vecinos||[]),'esquila'];
+  H.hecho=()=>!!dest.f.cm11_fin;H.objetivo=function(){const r=o0?o0.apply(this,arguments):null;return r||cm11Obj()}}}
+if(typeof VECP!=='undefined')VECP.esquila={cuerpo:'abrigo',ancho:1,camisa:'#5a4a3a',tocado:'pañuelo',tc:'#7a3a2a',tc2:'#a85a3a',pelo:'#c8c0b0',marca:['arrugas'],cejas:'seria',boca:'recta',
+  acc:'baston',extra:'chal',edad:'mayor',gesto:'calentarManos',react:'asiente',habla:'manos'};
+bajada({id:'cm11',x:46,fila:3405,a:[16,3422],abierta:()=>cm11Es()&&!!dest.f.cm10_fin,texto:'subir por la escala de la vigía y salir por la Boca',dib:BAJ_DIB.escala,son:'door',
+  llegar(){if(!dest.f.cm11_baja){dest.f.cm11_baja=1;setTimeout(()=>{try{if(state==='play')startTalk('La Osa Ventisquera',['(Arriba, en la Boca, la Osa levanta la cabeza de la nieve.) … Grrmf. Ya sabía yo que volverías, chiquitín.',
+      '(Se aparta del agujero, despacio.) Sal, anda. Fuera, el cierzo es de verdad. Si te apagas, no vuelvas a llorarme.','(Y por lo bajo:) … Ve con cuidado.'])}catch(e){motorFallo(e)}},700)}}});
+bajada({id:'cm11s',x:14,fila:3422,a:[44,3405],abierta:()=>cm11Es()&&!!dest.f.cm11_baja,texto:'volver por la Boca, al Ventisquero',dib:BAJ_DIB.escala});
+bajada({id:'cm11v',x:88,fila:3496,a:[110,3446],abierta:()=>cm11Es()&&!!beaten.hito,texto:'subir por la vereda de las cabras, a la Majada',dib:BAJ_DIB.escala,son:'door',
+  aviso:['La Majada','Esquila querrá saberlo']});
+
+/* ---------- el Hito del Collado: jefe del capítulo XI de Comandersiño ----------
+   Un mojón de piedras apiladas, más alto que tres llamas, con una piedra de cabeza donde arden dos ojos fríos. Marca
+   el camino del Collado y no deja bajar a nadie a las luces. Las piedras del cuerpo no notan nada: sólo le duele la
+   cabeza, y la cabeza está muy alta (ni con doble salto). Mecánicas propias (ninguno de I–X ni de las otras llamas):
+   · piedra a piedra: se saca de un golpe la piedra de abajo, que sale deslizando por la nieve hacia ti (se salta) y se
+     queda contra la pared, de escalón; el Hito baja una piedra y su cabeza queda más a mano. En la segunda mitad, dos.
+   · el rehacer: llama a sus piedras; vuelven deslizando hacia él (se saltan) y se le suben encima, una a una.
+   · el vuelco: se tambalea (su sombra marca dónde caerá) y cae de largo hacia ti; tendido, la cabeza queda en el suelo.
+   · la voltereta (segunda mitad): tras el vuelco se levanta por el lado de la cabeza y vuelve a caer, avanzando.
+   · las rampas del Collado: en trineo lanzan a la altura de su cabeza.
+   Animaciones propias: la piedra que sale disparada de la base y el resto que baja de golpe, las piedras que vuelven y
+   saltan a su sitio, el balanceo antes del vuelco, la torre que cae entera y se rehace piedra a piedra. */
+const HTO={x0:47,x1:90,floor:3496,cx:68,SH:1.8,HD:1.8};
+const HTO_W=[2.5,2.3,2.1,1.9,1.7];
+function htoAlto(b){return(b.n*HTO.SH+HTO.HD)*T}
+// la cabeza, de pie o tendido (b.ang: 0 de pie, ±π/2 tendido hacia b.vd)
+function htoCabeza(b){const fl=HTO.floor*T,H=htoAlto(b),a=b.ang||0,piv=b.cx+b.vd*b.w0/2;
+  const rx=-b.vd*b.w0/2,ry=-(H-HTO.HD*T/2);const c=Math.cos(a*b.vd),s=Math.sin(a*b.vd);
+  return{x:piv+rx*c-ry*s,y:fl+rx*s+ry*c}}
+function htoCaja(b){if(b.st==='rearma'||b.st==='alza'&&b.k<.25){b.x=-9999;b.y=-9999;b.w=1.7*T;b.h=HTO.HD*T;return}const h=htoCabeza(b),w=1.7*T,hh=HTO.HD*T;b.x=h.x-w/2;b.y=h.y-hh/2;b.w=w;b.h=hh}
+capJefe('hito',{
+  nombre:'el Hito del Collado',alcance:42*T,voz:{g:'c',e:'mayor'},
+  arena:{gx:46,gy:3491,gh:5,x0:46,x1:90,y0:3478,y1:3496,name:'El Hito del Collado'},
+  intro:['(El Collado: una explanada de nieve al raso y, en medio, un montón de piedras apiladas más alto que tres llamas.)',
+    '(La piedra de arriba se gira. Tiene dos ojos fríos, como dos estrellas metidas en una grieta.)',
+    'Alto. Por aquí se va a las luces. Y a las luces no baja nadie más.','Da la vuelta, llama. El camino lo marco yo.'],
+  corto:['(El Hito gira la cabeza.)','… Otra vez tú. El camino lo marco yo.'],
+  crear(A){const b={cx:HTO.cx*T,n:5,max:24,st:'quieto',k:0,cd:2.2,vd:1,ang:0,w0:HTO_W[0]*T,fue:[],ult:'',sinR:0,vol:0,hpV:null};htoCaja(b);return b},
+  ia(b,dt){const dif=cm11Df(),L=cm11Llamas().filter(cm11Aqui),f2=b.hp<=b.max/2,F=b.F3?1:0,fl=HTO.floor*T;
+    if(!b.guia){b.guia=1;if(typeof gtip==='function'&&typeof guideOn==='function'&&guideOn())gtip('boss_hito','Sólo le duele la cabeza. Cuantas más piedras se saca, más baja queda; tendido, la tiene en el suelo; y en trineo, las rampas te suben hasta ella.')}
+    if(f2&&!b.f2){b.f2=1;cm11Say('El Hito del Collado','(Le crujen todas las piedras a la vez.) No. Bajarás. Pero no por tu pie.',2.6)}
+    let q=p,dm=1e9;for(const l of L){const d=Math.abs(l.x+l.w/2-b.cx);if(d<dm){dm=d;q=l}}const qx=q.x+q.w/2;
+    htoPiedras(b,dt,L,dif);
+    b.cd-=dt;b.k+=dt;const st=b.st,H=htoAlto(b);
+    // de pie, el cuerpo aparta (no hace daño)
+    if(st==='quieto'||st==='lanza'||st==='tambalea'){for(const l of L){const lx=l.x+l.w/2,hw=b.w0/2+l.w/2;if(Math.abs(lx-b.cx)<hw&&l.y+l.h>fl-H+HTO.HD*T&&l.y<fl){const s=Math.sign(lx-b.cx)||1;l.x=b.cx+s*hw-l.w/2;if(!libreEn(l.x,l.y,l.w,l.h))l.x=b.cx-s*hw-l.w/2}}}
+    if(st==='quieto'){b.ang=0;b.vd=Math.sign(qx-b.cx)||b.vd;if(b.cd<=0)htoAtaca(b,dif,f2,F,qx)}
+    else if(st==='lanza'){// la piedra de abajo tiembla y sale disparada
+      const tt=[.7,.6,.5][dif]*(F?.85:1);
+      if(b.k>=tt&&!b.sal){b.sal=1;htoSaca(b,dif,b.vd);if(b.dos&&b.n>2)b.sal2=b.k+.32}
+      if(b.sal2&&b.k>=b.sal2){b.sal2=0;htoSaca(b,dif,-b.vd)}
+      if(b.k>=tt+.7){b.st='quieto';b.k=0;b.sal=0;b.dos=0;b.cd=[1.3,1.1,.9][dif]*(F?.85:1)}}
+    else if(st==='rehace'){// las piedras vuelven deslizando, una a una
+      if(!b.fue.some(o=>o.st==='queda'||o.st==='vuelve'||o.st==='sube')){b.st='quieto';b.k=0;b.cd=[1.2,1,.85][dif]}
+      else if(b.k>=b.sig){const o=b.fue.find(o=>o.st==='queda');if(o){htoLibera(o);o.st='vuelve';o.hit=new Set();b.sig=b.k+[.55,.45,.38][dif]}else b.sig=b.k+9}}
+    else if(st==='tambalea'){b.ang=Math.sin(b.k*22)*.04;const tt=[1,.85,.7][dif]*(F?.85:1)*(b.vol>0?.75:1);
+      if(b.k>=tt){b.st='cae';b.k=0;sfx(120,.5,'sawtooth',.04,50)}}
+    else if(st==='cae'){const tt=.42;b.ang=Math.min(Math.PI/2,(b.k/tt)**1.6*Math.PI/2);
+      if(b.k>=tt){b.ang=Math.PI/2;b.st='tendido';b.k=0;shake=Math.max(shake,12);snd('land');sfx(90,.6,'square',.05,40);
+        const x0=b.cx+b.vd*b.w0/2,x1=x0+b.vd*H,R={x:Math.min(x0,x1),y:fl-2.2*T,w:Math.abs(x1-x0),h:2.2*T};
+        burst((x0+x1)/2,fl-8,'#eef4ff',40,360);for(const l of L)if(ov(l,R))cm11Danar(l,(x0+x1)/2,'el vuelco');
+        cm11Aviso('cm11_tendido','¡Tendido!','La cabeza, en el suelo. Ahora o nunca.',3)}}
+    else if(st==='tendido'){b.ang=Math.PI/2;const tt=[1.7,1.4,1.15][dif]*(F?.85:1);
+      if(b.k>=tt){// la voltereta: se levanta por el lado de la cabeza y vuelve a caer
+        const nx=b.cx+b.vd*(b.w0/2+H-b.w0/2);
+        if(b.vol>0&&nx>(HTO.x0+3)*T&&nx<(HTO.x1-3)*T&&Math.abs(qx-nx)>2*T&&Math.sign(qx-nx)===b.vd){b.vol--;b.cx=nx;b.st='rearma';b.k=0;b.ang=0}
+        else{b.st='alza';b.k=0;b.ang=0;b.vol=0}}}
+    else if(st==='rearma'){if(b.k>=[.55,.48,.4][dif]){b.st='tambalea';b.k=0;b.vd=Math.sign(qx-b.cx)||b.vd;sfx(200,.4,'triangle',.03,90)}}
+    else if(st==='alza'){if(b.k>=.7){b.st='quieto';b.k=0;b.cd=[1.2,1,.8][dif]*(F?.85:1)}}
+    b.cx=Math.max((HTO.x0+2)*T,Math.min((HTO.x1-2)*T,b.cx));
+    htoCaja(b)},
+  muere(b,dt){b.st='muere';b.k+=dt;htoCaja(b)},
+  limpiar(b){for(const o of b.fue)htoLibera(o);b.fue=[]},
+  fin(b){if(typeof ambarSoltar==='function')ambarSoltar(b.x+b.w/2,b.y,60);
+    startTalk('El Hito del Collado',['(Las piedras se desmoronan una a una hasta que sólo queda la cabeza, en la nieve, mirando arriba.) … Bien. Pasa.',
+      'Cada uno que baja me pone una piedra encima, para marcar el camino a los que vienen detrás. Así crezco. Así me hicieron.',
+      'Hace años bajaron dos llamas. La de delante me puso una piedra redonda, de río. La de detrás, una plana, con un dibujo rascado: un niño.',
+      '(Los ojos fríos te miran un rato largo.) … Y a ti te he visto antes. No así. Con otra forma: alto, de hierro, con ese mismo escudo al brazo.',
+      'Bah. Los hitos confundimos a todos los que pasan. Hay mucha nieve y mucha noche.','(Y más bajo:) Ponme una piedra al bajar. Y ponte en guardia. Abajo, en las luces, hace falta.'],
+      ()=>{flash=.5;dest.f.cm11_gua=1;p.hp=p.maxHp;
+        say('Comandersiño · Capítulo XI','Guardia: a veces, si un golpe te llega de frente con los pies en el suelo, el escudo lo para solo. Esquila querrá saberlo',6.5);saveGame()})},
+  dibujar(b){htoDibujar(b)},
+  encima(b){}
+});
+function htoAtaca(b,dif,f2,F,qx){const fuera=b.fue.filter(o=>o.st==='queda').length;b.vd=Math.sign(qx-b.cx)||b.vd;b.k=0;
+  let op=b.n>2?['lanza','lanza','vuelco']:['vuelco','rehace'];if(fuera>=2)op.push('rehace','rehace');if(f2&&b.n>2)op.push('lanza');if(f2)op.push('vuelco');
+  if(b.n<=2&&fuera)op=['rehace','rehace','vuelco'];
+  let o=op[Math.floor(Math.random()*op.length)];if(o===b.ult2&&Math.random()<.6)o=op[Math.floor(Math.random()*op.length)];
+  if(o==='rehace'&&!fuera)o=b.n>2?'lanza':'vuelco';
+  // que no pase mucho rato sin rehacerse: si no, se queda bajito para siempre
+  if(fuera&&(b.sinR=(b.sinR||0)+1)>=4)o='rehace';if(o==='rehace')b.sinR=0;
+  b.ult2=o;
+  if(o==='lanza'){b.st='lanza';b.sal=0;b.dos=f2&&b.n>3&&Math.random()<.6;sfx(260,.3,'triangle',.03,140)}
+  else if(o==='rehace'){b.st='rehace';b.sig=.35;sfx(180,.6,'triangle',.03,260);cm11Aviso('cm11_rehace','El rehacer','Las piedras vuelven a él deslizando por la nieve. Sáltalas.',3.5)}
+  else{b.st='tambalea';b.vol=f2?(dif>=2?2:1)+(F?1:0):0;sfx(200,.4,'triangle',.03,90);cm11Aviso('cm11_vuelco','El vuelco','Su sombra marca dónde va a caer. Sal de ella.',3.5)}}
+// saca la piedra de abajo hacia d; el resto baja
+function htoSaca(b,dif,d){if(b.n<=2)return;const w=HTO_W[5-b.n]*T;b.n--;b.w0=HTO_W[5-b.n]*T;
+  const fl=HTO.floor*T,o={x:b.cx+d*(b.w0/2+w/2),w,h:HTO.SH*T,vx:d*[8.5,9.5,10.5][dif]*T*(b.F3?1.08:1),st:'sale',hit:new Set(),cel:null};
+  b.fue.push(o);shake=Math.max(shake,5);snd('break');sfx(160,.3,'square',.04,80);burst(b.cx,fl-T,'#c8c0b0',14,240);
+  cm11Aviso('cm11_piedra','Piedra a piedra','Se saca la piedra de abajo: sáltala. Con una piedra menos, su cabeza queda más baja.',4.5)}
+function htoLibera(o){if(o.cel){for(const[x,y]of o.cel)capCelda(x,y,0);o.cel=null}}
+function htoPiedras(b,dt,L,dif){const fl=HTO.floor*T,X0=HTO.x0*T,X1=HTO.x1*T;
+  for(const o of b.fue){
+    if(o.st==='sale'){const nx=o.x+o.vx*dt,d=Math.sign(o.vx);
+      // contra la pared o contra otra piedra quieta
+      let tope=d>0?X1:X0;for(const q of b.fue)if(q!==o&&q.st==='queda'&&Math.sign(q.x-o.x)===d)tope=d>0?Math.min(tope,q.x-q.w/2):Math.max(tope,q.x+q.w/2);
+      if(d>0?nx+o.w/2>=tope:nx-o.w/2<=tope){o.x=tope-d*o.w/2;o.vx=0;o.st='para';shake=Math.max(shake,4);sfx(140,.2,'square',.03,70);burst(o.x+d*o.w/2,fl-o.h/2,'#c8c0b0',10,200)}
+      else o.x=nx;
+      const R={x:o.x-o.w/2,y:fl-o.h,w:o.w,h:o.h};for(const l of L)if(!o.hit.has(l)&&ov(l,R)){o.hit.add(l);cm11Danar(l,o.x,'una piedra')}}
+    if(o.st==='para'){// se queda de escalón: dos casillas de roca (si no hay nadie debajo)
+      const d=o.x<(X0+X1)/2?1:-1,tx=d>0?Math.floor((o.x-o.w/2)/T+.5):Math.ceil((o.x+o.w/2)/T-.5)-2,cel=[[tx,HTO.floor-1],[tx+1,HTO.floor-1],[tx,HTO.floor-2],[tx+1,HTO.floor-2]];
+      if(!L.some(l=>cel.some(([x,y])=>ov(l,{x:x*T,y:y*T,w:T,h:T})))){o.cel=cel;for(const[x,y]of cel)capCelda(x,y,1);o.x=(tx+1)*T;o.w=2*T;o.st='queda'}}
+    if(o.st==='vuelve'){const d=Math.sign(b.cx-o.x),v=[7.5,8.5,9.5][dif]*T;o.x+=d*v*dt;
+      const R={x:o.x-o.w/2,y:fl-o.h,w:o.w,h:o.h};for(const l of L)if(!o.hit.has(l)&&ov(l,R)){o.hit.add(l);cm11Danar(l,o.x,'una piedra')}
+      if(Math.abs(o.x-b.cx)<b.w0/2+o.w/2+2){o.st='sube';o.t=0;o.x0=o.x}}
+    if(o.st==='sube'){o.t+=dt;if(o.t>=.35){o.st='fin';if(b.n<5){b.n++;b.w0=HTO_W[5-b.n]*T}snd('land');sfx(220,.15,'square',.03,140);burst(b.cx,fl-htoAlto(b)+HTO.HD*T,'#c8c0b0',8,160)}}}
+  b.fue=b.fue.filter(o=>o.st!=='fin')}
+function htoDibPiedra(x,y,w,h,i,dorm){ctx.save();ctx.translate(x,y);
+  const g=ctx.createLinearGradient(0,-h/2,0,h/2);g.addColorStop(0,'#8a8a92');g.addColorStop(.5,'#62626c');g.addColorStop(1,'#3e3e48');ctx.fillStyle=g;
+  ctx.beginPath();const r=Math.min(w,h)*.38;ctx.moveTo(-w/2+r,-h/2);ctx.lineTo(w/2-r*.6,-h/2+1);ctx.quadraticCurveTo(w/2,-h/2,w/2,-h/2+r);ctx.lineTo(w/2-1,h/2-r*.7);ctx.quadraticCurveTo(w/2,h/2,w/2-r,h/2);
+  ctx.lineTo(-w/2+r*.8,h/2);ctx.quadraticCurveTo(-w/2,h/2,-w/2,h/2-r);ctx.lineTo(-w/2+1,-h/2+r);ctx.quadraticCurveTo(-w/2,-h/2,-w/2+r,-h/2);ctx.closePath();ctx.fill();
+  ctx.strokeStyle='#22222a';ctx.lineWidth=2;ctx.stroke();
+  // la nieve de encima, las vetas, el liquen
+  ctx.fillStyle='rgba(240,246,255,.85)';ctx.beginPath();ctx.ellipse(-w*.05,-h/2+2,w*.36,4,0,0,TAU);ctx.fill();
+  ctx.strokeStyle='rgba(30,30,40,.5)';ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(-w*.3,-h*.1+(i%2)*4);ctx.lineTo(-w*.05,h*.05);ctx.lineTo(w*.25,-h*.05+(i%3)*3);ctx.stroke();
+  ctx.fillStyle='rgba(120,140,90,.5)';ctx.beginPath();ctx.arc(w*.28*(i%2?1:-1),h*.2,3,0,TAU);ctx.fill();ctx.restore()}
+function htoDibEfectos(){const b=boss;if(!b||b.kind!=='hito')return;const fl=HTO.floor*T;ctx.save();
+  // la sombra del vuelco: dónde caerá
+  if(b.st==='tambalea'||b.st==='cae'){const H=htoAlto(b),x0=b.cx+b.vd*b.w0/2,x1=x0+b.vd*H,a=b.st==='cae'?1:Math.min(1,b.k/.5);
+    ctx.fillStyle=`rgba(10,14,30,${.18+.3*a})`;ctx.fillRect(Math.min(x0,x1),fl-5,Math.abs(x1-x0),5);ctx.strokeStyle=`rgba(255,120,90,${.35+.4*a*(.5+.5*Math.sin(time*16))})`;ctx.lineWidth=2;ctx.strokeRect(Math.min(x0,x1),fl-6,Math.abs(x1-x0),6)}
+  // las piedras que salen, se quedan o vuelven
+  for(const o of b.fue){let y=fl-o.h/2;if(o.st==='sube'){const t=Math.min(1,o.t/.35);const H=htoAlto(b);y=fl-o.h/2-(H-HTO.HD*T)*t-Math.sin(t*Math.PI)*30;ctx.globalAlpha=1}
+    const x=o.st==='sube'?o.x0+(b.cx-o.x0)*Math.min(1,o.t/.35):o.x;htoDibPiedra(x,y,o.w,o.h,3,false);
+    if(o.st==='sale'||o.st==='vuelve'){ctx.fillStyle='rgba(240,246,255,.7)';for(let i=0;i<3;i++)ctx.fillRect(x-Math.sign(o.st==='sale'?o.vx:b.cx-o.x)*(o.w/2+6+i*7),fl-4-i*3,5,3)}}
+  ctx.restore()}
+function htoDibujar(b){const fl=HTO.floor*T;ctx.save();
+  const H=htoAlto(b),piv=b.cx+b.vd*b.w0/2;
+  // sombra
+  ctx.fillStyle='rgba(8,12,26,.4)';ctx.beginPath();ctx.ellipse(b.ang>1?piv+b.vd*H/2:b.cx,fl-2,b.ang>1?H/2:b.w0*.7,6,0,0,TAU);ctx.fill();
+  ctx.translate(piv,fl);ctx.rotate((b.ang||0)*b.vd);ctx.translate(-b.vd*b.w0/2,0);
+  const al=b.st==='alza'?Math.min(1,b.k/.6):b.st==='rearma'?Math.min(1,b.k/.4):1;
+  let y=0;const lan=b.st==='lanza'&&!b.sal,tb=lan?Math.sin(time*50)*2:0;
+  for(let i=0;i<b.n;i++){const w=HTO_W[5-b.n+i]*T,h=HTO.SH*T;
+    const vis=al>=1||i/b.n<al;if(vis){const off=al<1?(1-al)*20*(i+1):0;htoDibPiedra((i===0?tb:0)+Math.sin(i*1.7)*3,y-h/2-off,w,h,i)}y-=h}
+  // la cabeza: piedra redonda con los ojos fríos
+  if(al>.6||b.st==='muere'){const hw=1.7*T,hh=HTO.HD*T;htoDibPiedra(0,y-hh/2,hw,hh,7);
+    const ojo=b.st==='muere'?Math.max(0,1-b.k):b.fl>0?1.6:1;ctx.fillStyle=`rgba(190,225,255,${.9*ojo})`;
+    for(const s of[-1,1]){ctx.beginPath();ctx.ellipse(s*hw*.2+b.vd*4,y-hh*.55,4,b.st==='tambalea'?1.5:3,0,0,TAU);ctx.fill()}
+    ctx.globalCompositeOperation='lighter';glow(b.vd*4,y-hh*.55,26,'#9fd0ff',.25*ojo);ctx.globalCompositeOperation='source-over';
+    if(b.f2){ctx.strokeStyle='rgba(20,20,30,.8)';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(-hw*.3,y-hh*.9);ctx.lineTo(-hw*.05,y-hh*.6);ctx.lineTo(hw*.1,y-hh*.75);ctx.stroke()}}
+  ctx.restore();
+  if(b.st==='lanza'&&!b.sal){ctx.save();ctx.globalCompositeOperation='lighter';glow(b.cx,fl-HTO.SH*T/2,40,'#ffb070',.2+.15*Math.sin(time*30));ctx.restore()}}
+// el Collado en combate: la cámara con el suelo por encima del nombre y la barra
+alaCamara('m_comander_11#3',function(){const b=boss;if(!cm11Es()||!(b&&b.alive&&!b.dormido&&b.kind==='hito')){S11.cx=null;return}
+  let tx=p.x+p.w/2-VW/2;tx=Math.max((HTO.x0-4)*T,Math.min((HTO.x1+3)*T-VW,tx));S11.cx=S11.cx==null?cam.x:S11.cx+(tx-S11.cx)*.12;cam.x=S11.cx;cam.y=(HTO.floor+2.6)*T-VH});
+if(typeof F3C!=='undefined'){
+  F3_DICE.hito=['«Hito de la ventisca»','Se tambalea menos y da una voltereta más'];
+  F3C.hito={
+    entra(b){b.F3=1;snd('toll',22);shake=Math.max(shake,6);cm11Say('El Hito del Collado','(Se le cubre la cabeza de escarcha.) El camino… lo marco… YO.',2.2)},
     paso(b,dt){},
     limpiar(b){b.F3=0},
     dibujar(b){}}}

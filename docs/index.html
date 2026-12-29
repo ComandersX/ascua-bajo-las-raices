@@ -158,7 +158,7 @@ footer{color:#5d6a7c;font-size:14px;margin-top:18px}
 <script>
 {
 const cv=document.getElementById('c'),ctx=cv.getContext('2d',{alpha:false});
-const VW=960,VH=540,T=32,W=300,H=4342,OCU_H0=185,MAZ_Y0=4300;
+const VW=960,VH=540,T=32,W=300,H=4442,OCU_H0=185,MAZ_Y0=4400;
 const MOVIL=matchMedia('(pointer:coarse)').matches;
 if(MOVIL)document.body.classList.add('movil');
 let RS=1,hiRes=true;try{if(localStorage.getItem('ascua-nitidez')==='0')hiRes=false}catch(e){motorFallo(e)}
@@ -53165,6 +53165,521 @@ alConstruir('m_comander_19#c',()=>{S19.hc={}});
 alPaso('m_comander_19#1',function(dt){if(!cm19Es()||state!=='play')return;if(!cm19Aqui(p))return;S19.t+=dt;
   try{const L=cm19Llamas().filter(cm19Aqui);cm19Hielo(dt,L);cm19Frio(dt);cm19Gargantas();cm19Cosas(dt)}catch(e){if(!window._cm19e){window._cm19e=1;console.error(e)}}});
 // la zamarra (premio): en el puerto ya no se tirita a la sombra (ver cm19Frio)
+// (el archivo se llama m_comander_xx.js: «xx» es el XX, para que se cargue después del XIX, m_comander_x9.js)
+/* ---------- Historia de Comandersiño · Capítulo XX: El Puente de las Dos Luces ----------
+   Del paso del Nublero el camino baja a una hoz honda, con un río negro al fondo. Las dos luces que se veían desde el
+   castillo son dos faroles: uno en cada estribo de un puente de maromas que cruza la hoz de peña en peña.
+   La mecánica propia: las maromas.
+   · Los puentes son de maroma y tablas: se hunden con el peso de quien pisa y vuelven a subir.
+   · Si saltas justo cuando la maroma sube, te lanza. Cuanto más alto caes, más hondo se hunde y más alto te lanza:
+     así, a botes, se llega a los nidos de las peñas y al estribo alto de levante, que tiene un saliente.
+   · Un tajo a la estaca de una maroma la sacude: la sacudida corre por las tablas y tira a lo que esté de pie encima.
+     A los trasgos del vado los echa al río. A ti también te levanta, si no saltas.
+   · Abajo, el vado: quien cae, vuelve a la última piedra firme, mojado y con una llama menos.
+   La vecina: Torcida, la farolera, que enciende la luz de poniente cada noche y ya no se atreve a cruzar a encender
+   la de levante.
+   El guardián: el Quebrantahuesos, el pájaro grande de la hoz. Vuela alto: sólo se le alcanza lanzado desde la maroma,
+   o cuando se enreda en ella. Suelta huesos desde arriba (al romperse sacuden el puente y sueltan astillas que corren
+   por las tablas), se tira en picado a cogerte y te sube y te suelta, se posa en una estaca y bate las alas (cada
+   aletazo manda una ola por la maroma: se salta) y, en la segunda mitad, se baña en el barro rojo del río y sale
+   salpicando: donde cae el barro, las tablas se pegan.
+   Pista hacia el final (sin decir nada): en mitad del puente, plantarse sin querer a guardar el paso, como quien ha
+   jurado no dejar pasar a nadie; una moneda de cobre de verdad en el cepillo de la otra luz, que el pulgar sabe
+   leer; al vencer, un saludo con el arma delante del yelmo. Las huellas siguen, a oscuras, hacia levante.
+   Región: x 12–127, filas 4334–4386 (H 4300 → 4400). */
+const cm20Es=()=>hiloCh==='comander';
+const cm20Llamas=()=>typeof jugadores==='function'?jugadores().filter(q=>q&&!q.down):[p];
+const cm20Aqui=q=>q&&q.y/T>4300&&q.y/T<4399&&q.x/T>10&&q.x/T<129;
+const cm20Df=()=>Math.max(0,Math.min(2,typeof diff==='number'?diff:1));
+const cm20Vis=(x,y,w,h)=>x+w>cam.x-80&&x<cam.x+VW+80&&y+h>cam.y-80&&y<cam.y+VH+80;
+const CM20_TIT=new Set();
+function cm20Say(t,s,d){CM20_TIT.add(t);
+  for(let i=msgQ.length-1;i>=0;i--)if(CM20_TIT.has(msgQ[i].title))msgQ.splice(i,1);
+  if(msg&&CM20_TIT.has(msg.title)&&msg.title!==t)msg.t=Math.min(msg.t,.6);
+  else if(msg&&msg.title===t)msg=null;
+  say(t,s,Math.min(d||4.5,5.5))}
+function cm20Aviso(k,t,s,d){if(dest.f[k])return;dest.f[k]=1;cm20Say(t,s,d)}
+function cm20Danar(l,sx,src){if(!l||l.inv>0)return false;golpeJ=l;if(boss&&boss.kind==='quebranta')boss.ult=src||'';return hurt(sx)}
+
+/* ---- el terreno (en casillas) ----
+   Los estribos y las peñas a la fila 4378; el estribo alto y el de levante, a la 4363. El vado corre a la 4386. */
+const CM20_HOZ=[[28,46],[54,84],[92,104],[110,123]];               // los huecos de la hoz (x0, x1)
+// las maromas: de estaca a estaca (x, fila de las tablas en cada punta) y lo que cuelgan en medio sin peso encima
+const CM20_MAR=[
+  {id:'A',x0:28,x1:46,y0:4378,y1:4378,sag:.8},                     // la maroma chica
+  {id:'C',x0:54,x1:84,y0:4378,y1:4378,sag:1.4},                    // la maroma larga
+  {id:'E',x0:92,x1:104,y0:4378,y1:4378,sag:.6},                    // la del repecho, al pie del estribo alto
+  {id:'G',x0:110,x1:123,y0:4363,y1:4363,sag:.9}];                  // el puente de las dos luces (el del guardián)
+// los nidos: repisas de piedra en las peñas altas, que se pisan desde arriba (por debajo se pasa)
+const CM20_NID=[{id:'n1',x0:35,x1:39,y:4368},{id:'n2',x0:66,x1:70,y:4369},{id:'n3',x0:93,x1:97,y:4367}];   // el tercero, peldaño hacia el estribo alto
+const CM20_OVI=[{id:'o1',x:37,y:4368},{id:'o2',x:68,y:4369},{id:'o3',x:95,y:4367}];
+const CM20_TOR={x:21.5};
+const CM20_LUZ=[{x:26.6,y:4378},{x:124.6,y:4363}];               // las dos luces
+const CM20_MON={x:125.6,y:4363};                                  // el cepillo de la luz de levante
+const CM20_LANT=[[16,4377],[87,4377]];
+const CM20_C2=330,CM20_AMO=1.1,CM20_K0=2;                        // las sacudidas: tirantez, freno y vuelta a su sitio
+let S20={t:0,safe:null,tr:[],hu:[],as:[],ba:[],pe:[],gol:{},cog:null};
+for(const m of CM20_MAR){m.N=m.x1-m.x0;m.d=new Float32Array(m.N+1);m.v=new Float32Array(m.N+1);m.A=0;m.Av=0;m.px=(m.x0+m.x1)/2;m.carga=0;m.cx=0}
+const cm20M=id=>CM20_MAR.find(m=>m.id===id);
+
+/* ---- las maromas ----
+   Dos cosas a la vez: el vaivén (la maroma entera se hunde bajo quien pisa y vuelve a subir, como un muelle: es lo que
+   lanza) y las sacudidas (ondas que corren de punta a punta y rebotan en las estacas: es lo que levanta). */
+const CM20_OM=8.2,CM20_ZV=.9,CM20_S0=.85,CM20_KL=.65;
+// la forma del vaivén: un pico donde está el peso, que baja a cero en las estacas
+function cm20Forma(m,x){const a=m.x0,b=m.x1,c=Math.max(a+.6,Math.min(b-.6,m.px));return Math.max(0,x<=c?(x-a)/(c-a):(b-x)/(b-c))}
+function cm20Ola(m,x,arr){const fi=(x-m.x0)/(m.x1-m.x0)*m.N,i=Math.max(0,Math.min(m.N-1,Math.floor(fi))),t=fi-i;return arr[i]*(1-t)+arr[i+1]*t}
+// la fila de las tablas en x (en casillas), o null si x no está en esa maroma
+function cm20Sup(m,x){const s=(x-m.x0)/(m.x1-m.x0);if(s<0||s>1)return null;return m.y0+(m.y1-m.y0)*s+m.sag*4*s*(1-s)+cm20Ola(m,x,m.d)+m.A*cm20Forma(m,x)}
+// lo deprisa que se mueven las tablas en x (+ hacia abajo): todo, o sólo la sacudida
+function cm20Vel(m,x){const s=(x-m.x0)/(m.x1-m.x0);if(s<0||s>1)return 0;return cm20Ola(m,x,m.v)+m.Av*cm20Forma(m,x)}
+function cm20VelOla(m,x){const s=(x-m.x0)/(m.x1-m.x0);if(s<0||s>1)return 0;return cm20Ola(m,x,m.v)}
+// peso encima (1 = una llama); un golpe al vaivén (casillas/s, + hacia abajo); una sacudida que corre
+function cm20Pesa(m,x,F){m.carga+=F;m.cx+=x*F}
+function cm20Bota(m,x,V){m.Av+=V*Math.max(.25,cm20Forma(m,x))}
+// una sacudida que nace junto a una estaca y corre hacia la otra (A < 0: las tablas suben al pasar)
+function cm20Pulso(m,izq,A){const c=Math.sqrt(CM20_C2),sg=1.2,i0=2.6;for(let i=1;i<m.N;i++){const u=izq?i-i0:(m.N-i)-i0,g=Math.exp(-u*u/(2*sg*sg)),dg=-u/(sg*sg)*g;
+    m.d[i]+=A*g;m.v[i]+=-c*A*dg*(izq?1:-1)}}
+function cm20Golpe(m,x,V,ancho){const c=(x-m.x0)/(m.x1-m.x0)*m.N,r=ancho||1.2;for(let i=1;i<m.N;i++){const d=Math.abs(i-c);if(d<r)m.v[i]+=V*(1-d/r)}}
+function cm20Fis(m,dt){const n=m.N,sub=4,h=Math.min(dt,.05)/sub;
+  if(m.carga>0){const tx=m.cx/m.carga;m.px+=(tx-m.px)*Math.min(1,dt*12)}
+  const s=(m.px-m.x0)/(m.x1-m.x0),Ast=CM20_S0*Math.min(2.2,m.carga)*4*s*(1-s)*Math.sqrt(m.N/18);
+  for(let k=0;k<sub;k++){
+    for(let i=1;i<n;i++){const a=CM20_C2*(m.d[i-1]+m.d[i+1]-2*m.d[i])-CM20_AMO*m.v[i]-CM20_K0*m.d[i];m.v[i]+=a*h}
+    for(let i=1;i<n;i++){m.d[i]+=m.v[i]*h;if(m.d[i]>3){m.d[i]=3;m.v[i]=Math.min(0,m.v[i])}if(m.d[i]<-2.5){m.d[i]=-2.5;m.v[i]=Math.max(0,m.v[i])}}
+    m.Av+=(-CM20_OM*CM20_OM*(m.A-Ast)-CM20_ZV*m.Av)*h;m.A+=m.Av*h;if(m.A>4.2){m.A=4.2;m.Av=Math.min(0,m.Av)}if(m.A<-1.6){m.A=-1.6;m.Av=Math.max(0,m.Av)}}
+  // mientras sube, lo deprisa que va a subir (saltar en cualquier momento de la subida aprovecha el empujón entero)
+  m.amp=Math.hypot(m.A-Ast,m.Av/CM20_OM);m.pico=m.Av<0?-CM20_OM*m.amp:0;
+  m.carga=0;m.cx=0}
+const cm20MaromaEn=x=>CM20_MAR.find(m=>x>=m.x0+.02&&x<=m.x1-.02)||null;
+// la pluma barbada (premio): los botes lanzan más
+const cm20Bote=()=>[.9,.85,.8][cm20Df()]*(dest.f.cm20_plu?1.2:1);
+// el barro pega las tablas
+const cm20Barro=(m,x)=>S20.ba.some(b=>b.m===m&&Math.abs(b.x-x)<b.w/2);
+// lo que pisa las maromas y los nidos: cae encima, se hunde, sube y, si salta a tiempo, sale lanzado
+function cm20Pisar(dt,L){const dif=cm20Df();
+  for(const l of L){if(l.dead||l.hp<=0){l._mb=null;continue}const cx=(l.x+l.w/2)/T,fy=(l.y+l.h)/T,fy0=l._fy0==null?fy:l._fy0;l._fy0=fy;
+    if(S20.cog&&S20.cog.l===l){l._mb=null;continue}
+    // los nidos: una repisa que sólo aguanta por arriba
+    if(l.vy>=0&&!l._mb){const n=CM20_NID.find(n=>cx>n.x0-.1&&cx<n.x1+.1&&fy0<=n.y+.12&&fy>=n.y-.02);
+      if(n){l.y=n.y*T-l.h;l.vy=0;l.onG=true;if(l.coy!=null)l.coy=Math.max(l.coy||0,.08);l._fy0=n.y;continue}}
+    const m=l._mb;
+    if(m){let sup=cm20Sup(m,cx);
+      if(sup==null){l._mb=null;continue}                          // se bajó por una punta, a la peña
+      // en las puntas, las tablas llegan a ras de la roca (si no, se tropieza con el canto)
+      {const de=Math.min(cx-m.x0,m.x1-cx);if(de<.9){const ya=cx-m.x0<m.x1-cx?m.y0:m.y1,t=Math.max(0,(de-.35)/.55);sup=ya+(sup-ya)*t}}
+      if(l.vy<-1){// ha saltado: si la maroma subía, le da un empujón
+        const v=Math.min(cm20Vel(m,cx),cm20VelOla(m,cx)+(m.pico||0)*Math.max(.25,cm20Forma(m,cx))),JVv=typeof JV==='number'?JV:690;
+        if(v<-.8&&!cm20Barro(m,cx)){const ex=Math.min(-v*T*cm20Bote(),JVv*[.95,.9,.85][dif]*(dest.f.cm20_plu?1.2:1));l.vy-=ex;
+          if(ex>JVv*.35){sfx(220+ex*.2,.25,'triangle',.04,520+ex*.4);for(let i=0;i<6;i++)burst(l.x+l.w/2,sup*T,'#d8b878',1,140,-60)}
+          if(l===p&&ex>JVv*.3)cm20Aviso('cm20_bote','¡Un bote!','Saltar cuando la maroma sube te lanza. Si caes de más alto, se hunde más y te lanza más alto todavía.',4.5)}
+        cm20Bota(m,cx,Math.min(6,(-l.vy/T)*.12));l._mb=null;continue}
+      const v=cm20VelOla(m,cx);
+      // una sacudida fuerte por debajo te levanta (y en el aletazo del guardián, duele)
+      if(v<-[10,9,8.5][dif]&&!cm20Barro(m,cx)){l.vy=Math.min(v,cm20Vel(m,cx))*T*1.1;l.onG=false;l._mb=null;l.y-=2;
+        if(boss&&boss.kind==='quebranta'&&boss.at==='aletazo'&&boss.alive&&!boss.dormido)cm20Danar(l,l.x+l.w/2-boss.dir*20,'la ola');
+        if(l===p)cm20Aviso('cm20_ola','La sacudida','Cuando una sacudida corre por la maroma, levanta lo que pilla de pie. Saltándola, pasa por debajo.',4.5);continue}
+      l.y=sup*T-l.h;l.vy=0;l.onG=true;if(l.coy!=null)l.coy=Math.max(l.coy||0,.08);
+      cm20Pesa(m,cx,1);
+      if(cm20Barro(m,cx))l.x-=(l.vx||0)*dt*.55;                      // en el barro, las tablas pegan
+      continue}
+    // cae sobre una maroma
+    // cae sobre ella, o ella sube más deprisa que tú y te recoge
+    {const mm=cm20MaromaEn(cx),sv=mm?Math.min(cm20Vel(mm,cx),cm20VelOla(mm,cx))*T:0;if(mm&&(l.vy>=0||sv<l.vy-30)){const sup=cm20Sup(mm,cx);
+        // la maroma puede subir más deprisa de lo que caes: cuenta lo que ha subido en este fotograma
+        const sube=Math.max(0,-Math.min(cm20Vel(mm,cx),cm20VelOla(mm,cx)))*dt*1.6;
+        // (y a quien se ha quedado justo por debajo de las tablas, que no hay nada más ahí debajo que el río)
+        if(fy>=sup-.06&&(fy0<=sup+.18+sube||fy<=sup+1.2)){const vy=Math.max(0,l.vy);l.y=sup*T-l.h;l.vy=0;l.onG=true;if(l.coy!=null)l.coy=Math.max(l.coy||0,.08);l._mb=mm;
+          cm20Bota(mm,cx,Math.min(24,vy/T*CM20_KL));cm20Golpe(mm,cx,Math.min(5,vy/T*.12),1.6);
+          if(vy>300&&cm20Vis(l.x,l.y,l.w,l.h)){sfx(120+Math.random()*40,.18,'triangle',.05,70);if(Math.random()<.5)snd('land')}
+          if(l===p)cm20Aviso('cm20_mar','Las maromas','La maroma se hunde con tu peso y vuelve a subir. Si saltas justo cuando sube, te lanza.',5)}}}}}
+// las estacas: un tajo a la estaca sacude la maroma desde esa punta
+function cm20Estacas(dt,A){for(const k in S20.gol)S20.gol[k]=Math.max(0,S20.gol[k]-dt);if(!A)return;
+  for(const m of CM20_MAR)for(const[ex,dir]of[[m.x0,1],[m.x1,-1]]){const y=(ex===m.x0?m.y0:m.y1);const R={x:ex*T-(dir>0?.7:.1)*T,y:(y-1.5)*T,w:.8*T,h:1.5*T};
+    const k=m.id+dir;if(S20.gol[k]>0||!ov(A,R))continue;S20.gol[k]=.45;
+    cm20Pulso(m,dir>0,-1.6);
+    snd('hit');sfx(150,.3,'square',.04,80);burst(ex*T,(y-.8)*T,'#c8a070',10,160,-40);
+    if(dir>0||true)cm20Aviso('cm20_est','Las estacas','Un tajo a la estaca sacude la maroma: la sacudida corre por las tablas y tira al río a lo que esté de pie encima. A ti también te levanta, si no saltas.',5.5)}}
+
+/* ---- los trasgos del vado: corren por las tablas ---- */
+const CM20_TRA=[{m:'A',x:40},{m:'C',x:62},{m:'C',x:70},{m:'C',x:78},{m:'E',x:99}];
+function cm20Trasgos(dt,L,A){const dif=cm20Df(),q=p,qx=(q.x+q.w/2)/T;
+  if(!S20.tr.length)S20.tr=CM20_TRA.map(t=>({m0:t.m,x0:t.x,m:cm20M(t.m),x:t.x,y:0,vy:0,vx:0,st:'anda',hp:[1,2,2][dif],t:Math.random()*2,inv:0,muerto:0,dir:-1}));
+  for(const r of S20.tr){r.t+=dt;r.inv=Math.max(0,r.inv-dt);
+    if(r.st==='muerto'){r.muerto+=dt;if(r.muerto>18&&Math.abs(qx-r.x0)>26){Object.assign(r,{m:cm20M(r.m0),x:r.x0,st:'anda',hp:[1,2,2][dif],muerto:0,vy:0,vx:0})}continue}
+    if(r.st==='anda'){const sup=cm20Sup(r.m,r.x);if(sup==null){r.st='cae';continue}r.y=sup;
+      const v=cm20VelOla(r.m,r.x);if(v<-4.5){r.st='vuela';r.vy=v*T*.9;r.vx=(Math.random()<.5?-1:1)*rnd(1,2.5)*T;sfx(700,.2,'square',.02,1100);continue}
+      const dx=qx-r.x;if(Math.abs(dx)<14&&cm20Aqui(q)){r.dir=Math.sign(dx)||r.dir;r.x+=r.dir*[1.5,1.8,2.1][dif]*dt;
+        if(Math.abs(dx)<2.6&&Math.abs((q.y+q.h)/T-sup)<2.5&&r.t>[1.3,1.1,.9][dif]){r.t=0;r.st='brinca';r.vy=-430;r.vx=r.dir*4.5*T;sfx(900,.1,'square',.02,600)}}
+      else if(r.t>1.6){r.t=0;r.dir=-r.dir}
+      r.x=Math.max(r.m.x0+.6,Math.min(r.m.x1-.6,r.x));cm20Pesa(r.m,r.x,.35)}
+    else{// en el aire: brincando, volando por una sacudida, o cayendo al vado
+      r.vy+=G*dt;r.x+=r.vx*dt/T;r.y+=r.vy*dt/T;
+      if(r.st==='brinca'&&r.vy>0){const sup=cm20Sup(r.m,r.x);if(sup!=null&&r.y>=sup){r.y=sup;r.st='anda';r.t=0;cm20Golpe(r.m,r.x,3,1.4);cm20Bota(r.m,r.x,2)}else if(sup==null)r.st='cae'}
+      if(r.st==='vuela'&&r.vy>0)r.st='cae';
+      if(r.y>4385){r.st='muerto';r.muerto=0;if(cm20Vis(r.x*T-40,4383*T,80,40)){burst(r.x*T,4385*T,'#9ab8c8',16,200,-160);sfx(300,.3,'noise',.04,120)}}}
+    if(r.st==='muerto')continue;
+    const R={x:r.x*T-.4*T,y:r.y*T-.9*T,w:.8*T,h:.9*T};
+    // el tajo
+    if(A&&r.inv<=0&&ov(A,R)){r.inv=.3;r.hp--;burst(r.x*T,r.y*T-.5*T,'#6a5a7a',8,140);snd('hit');
+      if(r.hp<=0){r.st='muerto';r.muerto=0;snd('kill');burst(r.x*T,r.y*T-.5*T,'#2a2230',16,200)}else{r.st='brinca';r.vy=-260;r.vx=-r.dir*3*T}}
+    // el mordisco
+    if(r.st!=='cae'&&r.st!=='vuela')for(const l of L)if(ov(l,R)){if(cm20Danar(l,r.x*T,'un trasgo')!==false){r.st='brinca';r.vy=-220;r.vx=-r.dir*2.5*T}}}}
+
+/* ---- el vado, los nidos y lo que se ve al pasar ---- */
+function cm20Vado(){const q=p;if(!q||q.hp<=0)return;const x=(q.x+q.w/2)/T,fy=(q.y+q.h)/T;
+  if(q.onG&&!q._mb&&!(S20.cog&&S20.cog.l===q)&&fy>4300&&!CM20_HOZ.some(([a,b])=>x>a-.3&&x<b+.3)&&!CM20_NID.some(n=>x>n.x0-.2&&x<n.x1+.2&&Math.abs(fy-n.y)<.2))S20.safe={x:q.x,y:q.y};
+  if(fy>4384.2&&CM20_HOZ.some(([a,b])=>x>a-.5&&x<b+.5)){
+    for(let i=0;i<3;i++)burst(q.x+q.w/2,4385*T,'#8ab0c8',12,240,-220);snd('land');sfx(260,.35,'noise',.04,120);
+    const r=cm20Danar(q,q.x+q.w/2,'el vado');
+    if(q.hp>0&&S20.safe){q.x=S20.safe.x;q.y=S20.safe.y-2;q.vx=0;q.vy=0;q.inv=Math.max(q.inv,.8);q._mb=null;fade=Math.max(fade||0,.35)}
+    cm20Aviso('cm20_vado','El vado','Abajo corre el río de la hoz, negro y helado: te devuelve a la última piedra firme.',4)}}
+function cm20Ovi(){return CM20_OVI.filter(o=>dest.f['cm20_'+o.id]).length}
+function cm20MisSt(){try{return typeof misSt==='function'?misSt('cm20_ov'):dest.m&&dest.m.cm20_ov}catch(e){return null}}
+function cm20Cosas(dt){const q=p;if(!q||!cm20Aqui(q))return;const x=(q.x+q.w/2)/T,fy=(q.y+q.h)/T;
+  for(const o of CM20_OVI)if(!dest.f['cm20_'+o.id]&&Math.abs(x-o.x)<1&&Math.abs(fy-o.y)<1.3){dest.f['cm20_'+o.id]=1;snd('item');sfx(700,.3,'triangle',.03,900);
+    burst(o.x*T,(o.y-.5)*T,'#e8dcc0',14,160,-60);const n=cm20Ovi();
+    cm20Say('Un ovillo',n<3?`Un ovillo de torcida de la farolera, metido entre los palos de un nido de quebrantahuesos. Van ${n} de 3.`:'El tercer ovillo. Ya están los tres: Torcida espera junto a la luz de poniente.',4);saveGame()}
+  // la moneda, en el cepillo de la luz de levante
+  if(!dest.f.cm20_mon&&beaten.quebranta&&Math.abs(x-CM20_MON.x)<1.2&&Math.abs(fy-CM20_MON.y)<1.3){dest.f.cm20_mon=1;snd('item');sfx(1300,.3,'triangle',.03,1700);
+    burst(CM20_MON.x*T,(CM20_MON.y-.8)*T,'#d89050',12,140,-50);
+    cm20Say('Una moneda','(En el cepillo de la luz de levante, entre cabos de vela, una moneda que no es de cera: de cobre, gastada, fría. Por un lado, un castillo; por el otro, la cara de un hombre con corona. La coges sin mirar y el pulgar sabe solo de qué lado está la cara.)',6);saveGame()}
+  if(x>66&&x<71&&q._mb&&q._mb.id==='C')cm20Aviso('cm20_dv1','Nadie pasa','(En mitad del puente te paras sin querer: los pies abiertos, la alabarda cruzada delante, como quien guarda un paso y ha jurado no dejar pasar a nadie. No viene nadie. Sigues andando, y la alabarda tarda un poco en volver a su sitio.)',6.5);
+  if(x>88&&x<92&&fy>4376)cm20Aviso('cm20_rep','El estribo alto','El estribo alto tiene un saliente ancho: a pulso no se sube. Lanzado desde la maroma, a botes, se llega al nido de al lado, y del nido, arriba.',5.5)}
+
+/* ---- dibujo ---- */
+function cm20DibFondo(){ctx.save();
+  // las paredes de la hoz, a lo lejos
+  const base=cam.y+VH*.7;ctx.fillStyle='rgba(26,28,42,.6)';ctx.beginPath();ctx.moveTo(cam.x-40,base+80);
+  for(let i=0;i<=12;i++){const X=cam.x-40+i*(VW+80)/12,h=[130,90,160,120,180,100,150,170,110,140,95,165,120][i];ctx.lineTo(X,base-h+((cam.x*.04)%26))}ctx.lineTo(cam.x+VW+40,base+80);ctx.closePath();ctx.fill();
+  // el río, abajo
+  for(const[a,b]of CM20_HOZ){if(!cm20Vis(a*T,4382*T,(b-a)*T,5*T))continue;const g=ctx.createLinearGradient(0,4384*T,0,4386*T);g.addColorStop(0,'rgba(60,80,100,.75)');g.addColorStop(1,'rgba(14,18,28,.95)');
+    ctx.fillStyle=g;ctx.fillRect(a*T,4384.4*T,(b-a)*T,1.6*T);ctx.strokeStyle='rgba(170,200,220,.35)';ctx.lineWidth=1.2;
+    for(let i=0;i<(b-a)*2;i++){const X=a*T+((i*41+time*90)%((b-a)*T)),Y=4384.6*T+(i%3)*5;ctx.beginPath();ctx.moveTo(X,Y);ctx.lineTo(X+9,Y);ctx.stroke()}}
+  // la casilla de la farolera
+  {const X=17*T,Y=4378*T;if(cm20Vis(X-T,Y-4*T,4*T,4*T)){ctx.fillStyle='#2e2622';ctx.fillRect(X,Y-2.6*T,3*T,2.6*T);ctx.fillStyle='#4a3a30';ctx.beginPath();ctx.moveTo(X-.3*T,Y-2.6*T);ctx.lineTo(X+1.5*T,Y-3.7*T);ctx.lineTo(X+3.3*T,Y-2.6*T);ctx.fill();
+    ctx.fillStyle='rgba(255,200,120,.75)';ctx.fillRect(X+.4*T,Y-1.9*T,.7*T,.6*T);ctx.fillStyle='#140f0c';ctx.fillRect(X+1.7*T,Y-1.6*T,.8*T,1.6*T)}}
+  ctx.restore()}
+// una maroma: las tablas, las dos sogas de mano y las péndolas
+function cm20DibMaroma(m){if(!cm20Vis(m.x0*T,(Math.min(m.y0,m.y1)-3)*T,(m.x1-m.x0)*T,8*T))return;const n=m.N;const P=[];
+  for(let i=0;i<=n;i++){const x=m.x0+i,s=i/n;P.push([x*T,(m.y0+(m.y1-m.y0)*s+m.sag*4*s*(1-s)+m.d[i])*T])}
+  const H=P.map(([x,y],i)=>{const s=i/n;return[x,y-1.15*T+Math.sin(s*Math.PI)*.35*T]});
+  // ¿sube bajo quien pisa? las sogas brillan un poco
+  let brillo=0;{const l=p;if(l._mb===m){const v=cm20Vel(m,(l.x+l.w/2)/T);if(v<-.8)brillo=Math.min(1,-v/6)}}
+  ctx.save();ctx.lineCap='round';
+  // las péndolas
+  ctx.strokeStyle='rgba(120,96,70,.85)';ctx.lineWidth=1.2;ctx.beginPath();for(let i=1;i<n;i++){ctx.moveTo(P[i][0],P[i][1]);ctx.lineTo(H[i][0],H[i][1])}ctx.stroke();
+  // las tablas
+  for(let i=0;i<n;i++){const[a,b]=[P[i],P[i+1]];const ang=Math.atan2(b[1]-a[1],b[0]-a[0]);ctx.save();ctx.translate(a[0],a[1]);ctx.rotate(ang);
+    const L=Math.hypot(b[0]-a[0],b[1]-a[1]);ctx.fillStyle=(i%3===1)?'#6a4e34':'#7a5a3c';ctx.fillRect(1,0,L-2,6);ctx.fillStyle='#4a3424';ctx.fillRect(1,5,L-2,2);
+    ctx.fillStyle='rgba(30,20,14,.6)';ctx.fillRect(L*.35,1,1.5,4);ctx.restore()}
+  // lo de abajo de las tablas: la soga que las ata
+  ctx.strokeStyle='#5a4430';ctx.lineWidth=2.2;ctx.beginPath();P.forEach(([x,y],i)=>i?ctx.lineTo(x,y+7):ctx.moveTo(x,y+7));ctx.stroke();
+  // la soga de mano
+  ctx.strokeStyle=brillo>0?`rgb(${150+brillo*90},${118+brillo*70},${80+brillo*20})`:'#967452';ctx.lineWidth=2.6;ctx.beginPath();H.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.stroke();
+  // las estacas, con su soga enrollada
+  for(const[ex,ey]of[[m.x0,m.y0],[m.x1,m.y1]]){const X=ex*T,Y=ey*T,gol=(S20.gol[m.id+(ex===m.x0?1:-1)]||0)>0?Math.sin(time*60)*2:0;
+    ctx.fillStyle='#5a4030';ctx.fillRect(X-5+gol,Y-1.5*T,10,1.5*T);ctx.fillStyle='#7a5a40';ctx.fillRect(X-6+gol,Y-1.55*T,12,4);
+    ctx.strokeStyle='#b09068';ctx.lineWidth=1.5;for(let k=0;k<3;k++){ctx.beginPath();ctx.moveTo(X-5+gol,Y-1.2*T+k*5);ctx.lineTo(X+5+gol,Y-1.1*T+k*5);ctx.stroke()}}
+  ctx.restore()}
+function cm20DibNidos(){ctx.save();for(const n of CM20_NID){const X=n.x0*T,Y=n.y*T,W=(n.x1-n.x0)*T;if(!cm20Vis(X-T,Y-T,W+2*T,3*T))continue;
+    ctx.fillStyle='#3a3440';ctx.beginPath();ctx.moveTo(X-6,Y);ctx.lineTo(X+W+6,Y);ctx.lineTo(X+W-T*.4,Y+T*.8);ctx.lineTo(X+W*.5,Y+T*1.3);ctx.lineTo(X+T*.4,Y+T*.8);ctx.closePath();ctx.fill();
+    ctx.fillStyle='#4e4856';ctx.fillRect(X-6,Y,W+12,4);
+    // los palos del nido
+    ctx.strokeStyle='#6a5236';ctx.lineWidth=2;for(let i=0;i<9;i++){const a=X+W*.2+((i*29)%10)/10*W*.6;ctx.beginPath();ctx.moveTo(a-8,Y-2-(i%3)*2);ctx.lineTo(a+9,Y-4+(i%2)*3);ctx.stroke()}}
+  for(const o of CM20_OVI){if(dest.f['cm20_'+o.id])continue;const X=o.x*T,Y=o.y*T-T*.42;if(!cm20Vis(X-T,Y-T,2*T,2*T))continue;
+    ctx.fillStyle='#e8dcc0';ctx.beginPath();ctx.arc(X,Y,7,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#b8a888';ctx.lineWidth=1;
+    for(let k=-1;k<=1;k++){ctx.beginPath();ctx.ellipse(X,Y,7,3+Math.abs(k)*2,k*.7,0,Math.PI*2);ctx.stroke()}
+    ctx.globalAlpha=.35+.25*Math.sin(time*3+o.x);ctx.fillStyle='#fff4d8';ctx.fillRect(X-1,Y-10,2,2);ctx.globalAlpha=1}
+  ctx.restore()}
+function cm20DibLuces(){ctx.save();
+  for(const[i,L]of CM20_LUZ.entries()){const X=L.x*T,Y=L.y*T;if(!cm20Vis(X-4*T,Y-8*T,8*T,9*T))continue;
+    ctx.fillStyle='#2a2420';ctx.fillRect(X-3,Y-3.6*T,6,3.6*T);ctx.fillRect(X-3,Y-3.6*T,.8*T,4);
+    const lx=X+.7*T,ly=Y-3.2*T,a=.8+.15*Math.sin(time*2.1+i*1.7);
+    const g=ctx.createRadialGradient(lx,ly,0,lx,ly,3.2*T);g.addColorStop(0,`rgba(255,226,160,${a*.55})`);g.addColorStop(.3,`rgba(255,190,110,${a*.2})`);g.addColorStop(1,'rgba(255,180,100,0)');
+    ctx.fillStyle=g;ctx.fillRect(lx-3.2*T,ly-3.2*T,6.4*T,6.4*T);
+    ctx.fillStyle='#3a3028';ctx.fillRect(lx-7,ly-10,14,4);ctx.fillStyle=`rgba(255,220,150,${a})`;ctx.fillRect(lx-5,ly-6,10,11);ctx.fillStyle='#3a3028';ctx.fillRect(lx-7,ly+5,14,3)}
+  // el cepillo de la luz de levante
+  {const X=CM20_MON.x*T,Y=CM20_MON.y*T;if(cm20Vis(X-T,Y-2*T,2*T,2*T)){ctx.fillStyle='#4a3828';ctx.fillRect(X-8,Y-.9*T,16,.9*T);ctx.fillStyle='#2a1e14';ctx.fillRect(X-4,Y-.9*T,8,2);
+      if(beaten.quebranta&&!dest.f.cm20_mon){ctx.globalAlpha=.4+.3*Math.sin(time*4);ctx.fillStyle='#ffd8a0';ctx.fillRect(X-1,Y-1.15*T,2,2);ctx.globalAlpha=1}}}
+  ctx.restore()}
+function cm20DibTrasgos(){ctx.save();for(const r of S20.tr){if(r.st==='muerto')continue;const X=r.x*T,Y=r.y*T;if(!cm20Vis(X-T,Y-2*T,2*T,2*T))continue;
+    ctx.save();ctx.translate(X,Y);ctx.scale(r.dir,1);if(r.st==='vuela'||r.st==='cae')ctx.rotate(r.t*9);if(r.inv>0)ctx.globalAlpha=.6;
+    const pa=r.st==='anda'?Math.sin(r.t*14)*2:0;
+    ctx.fillStyle='#2a2430';ctx.beginPath();ctx.ellipse(0,-.38*T,.32*T,.34*T,0,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle='#3a3046';ctx.beginPath();ctx.moveTo(-.28*T,-.55*T);ctx.lineTo(.05*T,-1.05*T);ctx.lineTo(.3*T,-.5*T);ctx.closePath();ctx.fill();   // la capucha en pico
+    ctx.fillStyle='#ffcc66';ctx.fillRect(.08*T,-.52*T,3,3);ctx.fillRect(.2*T,-.5*T,3,3);
+    ctx.strokeStyle='#1a1620';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(-.12*T,-.08*T);ctx.lineTo(-.15*T+pa,0);ctx.moveTo(.12*T,-.08*T);ctx.lineTo(.15*T-pa,0);ctx.stroke();
+    ctx.strokeStyle='#6a5236';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(.28*T,-.5*T);ctx.lineTo(.5*T,-.95*T);ctx.stroke();ctx.restore()}
+  ctx.restore()}
+enCapa('mapa','comander20 hoz',()=>{if(cm20Es()&&cm20Aqui(p))try{cm20DibFondo()}catch(e){if(!window._cm20d){window._cm20d=1;console.error(e)}}},-1);
+enCapa('escenario','comander20 maromas',()=>{if(cm20Es()&&cm20Aqui(p))try{for(const m of CM20_MAR)cm20DibMaroma(m);cm20DibNidos();cm20DibLuces();cm20DibTrasgos()}catch(e){if(!window._cm20r){window._cm20r=1;console.error(e)}}},5);
+enCapa('efectos','comander20 vuelo',()=>{if(cm20Es()&&cm20Aqui(p))try{qbrDibEfectos()}catch(e){if(!window._cm20n){window._cm20n=1;console.error(e)}}},0);
+
+capitulo({
+  id:'cm20',nivel:1,H0:4400,
+  tallar(){
+    rect(12,4334,115,52,0);                                       // el aire de la hoz, de punta a punta
+    rect(12,4378,16,8,1);                                         // el estribo de poniente
+    rect(46,4378,8,8,1);                                          // la peña del vado
+    rect(84,4378,8,8,1);                                          // la peña del medio
+    rect(104,4363,6,23,1);                                        // el estribo alto
+    rect(99,4363,5,2,1);                                          // su saliente (ancho: a pulso no se rodea)
+    rect(123,4363,4,23,1);                                        // el estribo de levante
+    rect(12,4386,115,1,1)},                                       // el lecho del vado
+  zonas:[['El Estribo de Poniente',12,4330,16,60,'cm20pon'],['La Maroma Chica',28,4330,18,60,'cm20mar'],['La Peña del Vado',46,4330,8,60,'cm20pen'],
+    ['La Maroma Larga',54,4330,30,60,'cm20mar'],['La Peña del Medio',84,4330,8,60,'cm20pen'],['El Estribo Alto',92,4330,14,60,'cm20alt'],['El Puente de las Dos Luces',106,4330,22,60,'cm20dos']],
+  temas:{
+    cm20pon:{pal:{skyT:'#141a2c',skyB:'#3a4460',far:'#2e3650',mid:'#222838',near:'#12141c',fog:'#4a5470',ray:'#ffd8a0',dark:'#07080c',moss:'#8a90a4',rim:'#4a5470',acc:'#ffcc88'},
+      musica:{root:43,sc:'aeo',bpm:72,ch:[[0,2,4],[5,7,9],[3,5,7],[4,6,8]],mel:'flute',den:.07,bass:'drone',pad:.18},base:'raiz',fam:'piedra'},
+    cm20mar:{pal:{skyT:'#121828',skyB:'#34405a',far:'#2a3248',mid:'#1e2434',near:'#101218',fog:'#44506a',ray:'#ffe0b0',dark:'#06070b',moss:'#808aa0',rim:'#44506a',acc:'#e8c890'},
+      musica:{root:48,sc:'dor',bpm:96,ch:[[0,2,4],[3,5,7],[4,6,8],[0,2,4]],mel:'pluck',den:.11,bass:'pulse',pad:.12},base:'raiz',fam:'piedra'},
+    cm20pen:{pal:{skyT:'#141a2a',skyB:'#384260',far:'#2c344a',mid:'#20263a',near:'#11131a',fog:'#485270',ray:'#ffd8a8',dark:'#07080c',moss:'#868ea2',rim:'#485270',acc:'#f0d0a0'},
+      musica:{root:45,sc:'aeo',bpm:84,ch:[[0,2,4],[5,7,9],[1,3,5],[4,6,8]],mel:'box',den:.08,bass:'drone',pad:.15},base:'raiz',fam:'piedra'},
+    cm20alt:{pal:{skyT:'#10141f',skyB:'#2e364c',far:'#262c40',mid:'#1a1f2e',near:'#0e1016',fog:'#3c4660',ray:'#ffd090',dark:'#05060a',moss:'#7a8298',rim:'#3c4660',acc:'#ffc880'},
+      musica:{root:50,sc:'phr',bpm:90,ch:[[0,2,4],[1,3,5],[0,2,4],[5,7,9]],mel:'flute',den:.09,bass:'pulse',pad:.13},base:'raiz',fam:'piedra'},
+    cm20dos:{pal:{skyT:'#0c0f18',skyB:'#262c3e',far:'#1e2434',mid:'#161a26',near:'#0b0c12',fog:'#343c54',ray:'#ffc880',dark:'#040508',moss:'#727a90',rim:'#343c54',acc:'#ffb870'},
+      musica:{root:40,sc:'phr',bpm:140,ch:[[0,2,4],[1,3,5],[5,7,9],[4,6,8]],mel:'saw',den:.19,bass:'ost',pad:.1,drums:1,choir:.24},base:'raiz',fam:'piedra'}},
+  puertas:[// ni escondites por donde se pisa
+    ...[14,18,22,25,47,51,85,89].map(x=>({r:[x,4377,0,0],abierta:()=>true})),
+    ...[100,105,108,124,126].map(x=>({r:[x,4362,0,0],abierta:()=>true}))],
+  lant:CM20_LANT,
+  tabs:[[24,4377,'En el poste de la luz, a punta de navaja: «Quien cruce de noche, que pise donde pisa la luz».'],
+    [50,4377,'Una losa con una raya por cada vez que la farolera cruzó a encender la otra luz. Muchísimas. Las últimas, más separadas.'],
+    [108,4362,'Grabado en el estribo alto: «La maroma no te tira. Te devuelve lo que le das».']],
+  carteles:[['La Maroma Chica →',26,4377],['← El Puerto',14,4377]],
+  enem:[['c',49,4377],['f',58,4368],['f',80,4368],['c',88,4377]],
+  vecino:{id:'torcida',name:'Torcida, la farolera',tx:CM20_TOR.x,ty:4377,voz:{g:'f',e:'mayor'},
+    spec:{e:'cera',cera:'#e4d4bc',ropa:'#3a3a4a',ropa2:'#8a7a5a',acc:'',ojo:'#2a2420',esc:1},
+    bark:['La luz de poniente la enciendo yo. La de levante, ya no. Por el pájaro.','Una luz sola no sirve de nada. Con dos, se sabe por dónde va el puente.','La maroma no es mala. Es honrada: lo que le das, te lo devuelve.'],
+    lineas(){
+      if(dest.f.cm20_fin){return['Las dos luces encendidas otra vez. Desde el puerto se verán. Alguien que venga detrás sabrá por dónde se cruza.',
+        'Tus dos llamas siguieron hacia levante, por el camino que baja. De noche, y sin luz. Como quien ya conoce el camino.',
+        'Si vuelves a pasar, trae aceite. O trae noticias, que alumbran casi igual.']}
+      if(beaten.quebranta&&dest.f.cm20_mon){dest.f.cm20_fin=1;return['(Torcida mira la otra luz, encendida al fondo, y se le escapa la risa.) Ya era hora. Tantas noches mirando una luz sola.',
+        '(Le enseñas la moneda. La mira mucho rato y no la toca.) Eso no es de aquí. Aquí las monedas son de cera y se ablandan en la mano. Ésa no.',
+        'La dejarían los dos que pasaron. Para el aceite, supongo. Quédatela tú, que la miras como si fuera tuya.',
+        'Cuando cruzabas, te vi mirar el río de abajo como quien busca su cara en el agua. Los que llevan yelmo hacen eso. Se les olvida que no se la van a ver.']}
+      if(beaten.quebranta)return['¡Has echado al pájaro! (Se asoma.) Y la luz de levante sigue encendida, que la veo desde aquí.',
+        'En el cepillo de esa luz, los que cruzan dejan algo para el aceite. Mira a ver. Y vuelve a contármelo.'];
+      if(dest.f.cm20_req)return['La maroma se hunde con tu peso y vuelve a subir. Si saltas cuando sube, te lanza. Cuanto más alto caes, más alto te lanza.',
+        'Un tajo a la estaca la sacude de punta a punta. A los trasgos los tira al río. A ti también, si te pilla de pie: salta la sacudida.',
+        'El estribo alto tiene un saliente: a pulso no se sube. A botes desde la maroma de abajo, y por el nido. Pasado el estribo, el pájaro.'];
+      dest.f.cm20_req=1;return['(Una mujer muy vieja, de cera clara, con un chal oscuro y un candil en la mano, sentada en la puerta de una casilla junto al poste de la luz.) Buenas noches. Aquí siempre es de noche, así que siempre digo buenas noches.',
+        'Soy Torcida, la farolera. Enciendo las dos luces del puente para que se vea por dónde se cruza. Bueno: encendía las dos.',
+        'Desde que llegó el quebrantahuesos no me atrevo a cruzar. Se llevó mis ovillos de torcida a sus nidos, y a mí casi me lleva con ellos.',
+        'Tus dos llamas cruzaron hace unas noches. La luz de levante la encendieron ellas, al pasar. Desde entonces ahí sigue, sola, sin que nadie le eche aceite.']}},
+  mision:MB('cm20_ov','torcida',{t:'Los ovillos de Torcida',cond:()=>cm20Es()&&!!dest.f.cm20_req,
+    res:'El quebrantahuesos se llevó los ovillos de torcida de la farolera para mullir sus nidos, en lo alto de las peñas de la hoz. Sin torcida no hay mecha, y sin mecha no hay luz.',
+    of:['El pájaro se llevó mis tres ovillos de torcida para sus nidos. Están en lo alto de las peñas, sobre las maromas.','A pulso no se llega. A botes, sí. Tráemelos y algo te daré.'],
+    pasos:[{txt:'Recoge los tres ovillos de los nidos de las peñas',ok:()=>cm20Ovi()>=3},
+      {txt:'Vuelve con Torcida, a la luz de poniente',ok:()=>zone==='El Estribo de Poniente'}],
+    cie:['(Los aprieta uno a uno, como quien comprueba el pan.) Secos. El pájaro los tenía bien guardados, eso sí.','Toma. Y gracias por subir adonde yo ya no subo.'],
+    q:'Torcida quiere darte algo. ¿Qué eliges?',
+    fin:[['Una aceitera de la farolera','aceitera',{cera:2},180],
+      ['Un cabo de torcida','cabo',{faro:2},180],
+      ['El candil viejo de Torcida','candil',{ceniza:2},180,1]]}),
+  etapa:{n:'Comandersiño · Capítulo XX',t:'El Puente de las Dos Luces',ep:'«Lo que le das, te lo devuelve»',au:'Torcida, la farolera',
+    r:'Las dos luces eran dos faroles, uno a cada lado de un puente de maromas que se hunde con el peso y lanza a quien salta a tiempo.'},
+  abierto:()=>cm20Es()&&!!dest.f.cm19_fin,
+  hecho:()=>!!dest.f.cm20_fin,
+  objetivo:()=>cm20Obj(),
+  entra:1});
+function cm20Obj(){
+  if(!dest.f.cm19_fin)return null;
+  if(!dest.f.cm20_baja)return['Baja del paso, hacia las dos luces',126,4259];
+  if(!dest.f.cm20_req)return['Habla con la farolera, junto a la primera luz',CM20_TOR.x,4377];
+  if(!beaten.quebranta)return['Cruza las maromas hasta la otra luz',112,4362];
+  if(!dest.f.cm20_mon)return['Mira en el cepillo de la luz de levante',CM20_MON.x,4362];
+  if(!dest.f.cm20_fin)return['Vuelve con Torcida, a la luz de poniente',CM20_TOR.x,4377];
+  return null}
+{const H=HILOS.comander;if(H){const o0=H.objetivo;H.id='comander20';H.etapas=[...(H.etapas||[]),'cap_cm20'];H.vecinos=[...(H.vecinos||[]),'torcida'];
+  H.hecho=()=>!!dest.f.cm20_fin;H.objetivo=function(){const r=o0?o0.apply(this,arguments):null;return r||cm20Obj()}}}
+if(typeof VECP!=='undefined')VECP.torcida={cuerpo:'vestido',camisa:'#3a3a4a',tocado:'cofia',tc:'#4a4a5a',tc2:'#8a7a5a',pelo:'#d8d0c0',marca:['arrugas'],cejas:'alta',boca:'sonrisa',
+  acc:'farol',extra:'bufanda',edad:'mayor',gesto:'otear',react:'asiente',habla:'manos'};
+bajada({id:'cm20',x:126,fila:4260,a:[15.5,4378],abierta:()=>cm20Es()&&!!dest.f.cm19_fin,texto:'bajar del paso, hacia las dos luces',dib:BAJ_DIB.escala,son:'door',
+  llegar(){if(!dest.f.cm20_baja){dest.f.cm20_baja=1;setTimeout(()=>{try{if(state==='play')cm20Say('El Estribo de Poniente','Al pie del paso, una hoz honda y negra. Las dos luces son dos faroles, uno a cada lado de un puente de maromas que cruza de peña en peña.',5.5)}catch(e){motorFallo(e)}},600)}}});
+bajada({id:'cm20s',x:13,fila:4378,a:[124.5,4260],abierta:()=>cm20Es()&&!!dest.f.cm20_baja,texto:'subir al paso del Nublero',dib:BAJ_DIB.escala});
+
+/* ---- El Quebrantahuesos ----
+   El pájaro grande de la hoz: alas largas y estrechas, cola en rombo, el pecho rojo de bañarse en barro, un anillo
+   rojo alrededor del ojo y una barba de plumas negras bajo el pico. Vive de los huesos: los sube muy alto y los
+   suelta contra las piedras.
+   · El hueso: sube muy alto encima de ti (su sombra en las tablas te sigue) y lo suelta. Al romperse contra la
+     maroma, la sacude entera y suelta dos astillas que corren por las tablas, una a cada lado (se saltan).
+   · El picado: pliega las alas, apunta y se tira a por ti. Si te coge, te sube y te suelta sobre el puente. Si
+     falla, se enreda en la maroma un buen rato: ése es el momento.
+   · El aletazo: se posa en una estaca y bate las alas; cada aletazo manda una ola por la maroma. Si te pilla de pie,
+     te levanta y duele: hay que saltarla. Posado, está a tiro.
+   · Segunda mitad: el barro. Baja al río, se baña y sale salpicando barro rojo; donde cae, las tablas se pegan (ni se
+     anda bien ni se bota).
+   · En el aire sólo se le alcanza lanzado desde la maroma: un tajo así le da más fuerte.
+   Animaciones propias: el vuelo planeado con aleteos largos, las alas plegadas del picado, el aleteo de enredo con
+   las plumas sueltas, el batir posado, el salpicón del barro y la cabeza que se gira a mirar con el ojo rojo. */
+const QBR={x0:106,x1:127,F:4363};
+const qbrB=()=>{const b=boss;return b&&b.kind==='quebranta'&&b.alive?b:null};
+function qbrPonCaja(b){const ab=b.at==='enreda'||b.at==='aletazo'&&b.sub!=='va';b.w=(ab?2.2:2.4)*T;b.h=(ab?1.6:1.3)*T;b.x=b.cx-b.w/2;b.y=b.cy-b.h/2}
+{const f0=hurtBoss;hurtBoss=function(n){const b=boss;if(b&&b.kind==='quebranta'&&b.alive&&!b.dormido){
+    if(b.at==='lleva'&&S20.cog){S20.cog=null;b.at='vuela';b.cd=1.2}
+    const alto=(p.y+p.h)/T<QBR.F-4.5&&!p.onG;
+    if(alto){burst(b.cx,b.cy,'#e8d0a0',12,200);sfx(1100,.2,'triangle',.03,1500);cm20Aviso('cm20_alto','Desde la maroma','Lanzado desde la maroma, el tajo le da más fuerte.',3.5);return f0.call(this,(n||1)*1.5)}}
+  return f0.apply(this,arguments)}}
+capJefe('quebranta',{
+  nombre:'el Quebrantahuesos',alcance:4*T,voz:{g:'c',e:'adulto'},
+  arena:{gx:106,gy:4357,gh:6,x0:106,x1:127,y0:4336,y1:4363,name:'El Quebrantahuesos'},
+  intro:['(Lo alto del estribo. Delante, la última maroma, corta, y al otro lado el estribo de levante con su farol encendido: la segunda luz.)',
+    '(En la estaca de la otra punta hay posado un pájaro enorme. Las alas, cerradas, le llegan al suelo. Tiene el pecho rojo, como manchado de óxido, y una barba de plumas negras bajo el pico.)',
+    '(Gira la cabeza despacio. El ojo es amarillo y lo rodea un anillo rojo. Te mira como se mira un hueso.)',
+    '(Abre las alas. Ocupan toda la hoz.)'],
+  corto:['(El quebrantahuesos abre las alas en la estaca de levante. Ocupan toda la hoz.)'],
+  crear(A){const b={cx:122.4*T,cy:(QBR.F-1.6)*T,vx:0,vy:0,max:34,dir:-1,at:'posado',sub:null,k:0,cd:1.2,ult:'',an:0,hit:new Set(),face:-1,tx:0,ty:0,post:122.4,bat:0,emb:0,nba:0};
+    S20.hu=[];S20.as=[];S20.ba=[];S20.pe=[];S20.cog=null;qbrPonCaja(b);return b},
+  ia(b,dt){const dif=cm20Df(),L=cm20Llamas().filter(cm20Aqui),f2=b.hp<=b.max/2,tg=b.F3?.85:1,F=QBR.F*T,G_=cm20M('G');b.an+=dt;
+    if(!b.guia){b.guia=1;if(typeof gtip==='function'&&typeof guideOn==='function'&&guideOn())gtip('boss_quebranta','Vuela alto: sólo se le alcanza lanzado desde la maroma, o cuando falla el picado y se enreda en ella.')}
+    let q=p,dm=1e9;for(const l of L){const d=Math.abs(l.x+l.w/2-b.cx);if(d<dm){dm=d;q=l}}const qx=q.x+q.w/2;
+    b.k+=dt;b.cd-=dt;
+    const vuelaA=(tx,ty,vel)=>{const dx=tx-b.cx,dy=ty-b.cy,d=Math.hypot(dx,dy)||1,s=Math.min(d,vel*dt);b.cx+=dx/d*s;b.cy+=dy/d*s;if(Math.abs(dx)>4)b.dir=Math.sign(dx)};
+    const lim=()=>{b.cx=Math.max((QBR.x0+1)*T,Math.min((QBR.x1-1)*T,b.cx));b.cy=Math.max(4338*T,b.cy)};
+    qbrHuesos(b,dt,L,dif);qbrBarro(b,dt,L,dif);
+    const at=b.at;
+    if(at==='posado'){b.dir=Math.sign(qx-b.cx)||-1;if(b.k>1.4){b.at='vuela';b.k=0;b.cd=.6;snd('whoosh')}}
+    else if(at==='vuela'){const tx=Math.max((QBR.x0+2)*T,Math.min((QBR.x1-2)*T,qx+Math.sin(b.an*.7)*3*T)),ty=(QBR.F-12.5+Math.sin(b.an*1.3)*1.4)*T;
+      vuelaA(tx,ty,[5,5.6,6.2][dif]*T);lim();if(b.cd<=0)qbrElige(b,dif,f2,q)}
+    else if(at==='hueso'){if(b.sub==='sube'){vuelaA(qx,(QBR.F-15.5)*T,[9,10,11][dif]*T);lim();b.tx=qx;
+        if(b.k>=[1.25,1.05,.9][dif]*tg){b.sub='suelta';b.k=0;S20.hu.push({x:b.cx,y:b.cy+.5*T,vy:60,hit:new Set(),r:0});sfx(500,.3,'square',.03,180);
+          if(f2){b.seg=1}}}
+      else if(b.sub==='suelta'){if(b.seg&&b.k>=.45){b.seg=0;const px=qx+Math.max(-3*T,Math.min(3*T,(q.vx||0)*.5));S20.hu.push({x:Math.max((QBR.x0+1)*T,Math.min((QBR.x1-1)*T,px)),y:b.cy+.5*T,vy:60,hit:new Set(),r:0});sfx(560,.3,'square',.03,200)}
+        if(b.k>=.75){b.at='vuela';b.k=0;b.cd=[1.4,1.15,.95][dif]*tg}}}
+    else if(at==='garra'){if(b.sub==='pliega'){if(b.k<[.75,.62,.52][dif]*tg-.18){b.tx=qx;b.ty=q.y+q.h*.5}vuelaA(b.cx,b.cy-8*dt,1e9);
+        if(b.k>=[.75,.62,.52][dif]*tg){b.sub='pica';b.k=0;const dx=b.tx-b.cx,dy=b.ty-b.cy,d=Math.hypot(dx,dy)||1,v=[15,17,19][dif]*T;b.vx=dx/d*v;b.vy=dy/d*v;b.dir=Math.sign(dx)||b.dir;snd('dash');sfx(1600,.35,'sawtooth',.03,500)}}
+      else if(b.sub==='pica'){b.cx+=b.vx*dt;b.cy+=b.vy*dt;
+        for(const l of L){if(!ov(l,{x:b.cx-.8*T,y:b.cy-.6*T,w:1.6*T,h:1.2*T}))continue;if(cm20Danar(l,b.cx,'la garra')!==false&&l.hp>0){S20.cog={l,t:0};l._mb=null;b.at='lleva';b.k=0;sfx(300,.4,'sawtooth',.04,120);break}}
+        if(b.at!=='garra')return qbrPonCaja(b);
+        const sup=G_?cm20Sup(G_,b.cx/T):null;
+        if(sup!=null&&b.cy>=(sup-.7)*T){b.cy=(sup-.7)*T;b.at='enreda';b.k=0;cm20Golpe(G_,b.cx/T,14,2.5);cm20Bota(G_,b.cx/T,8);shake=Math.max(shake,5);snd('break');sfx(200,.4,'noise',.05,90);
+          for(let i=0;i<14;i++)burst(b.cx,b.cy,'#5a4a3a',1,220,-80);cm20Say('El Quebrantahuesos','(Se enreda en las sogas de la maroma y aletea furioso, soltando plumas.)',2.2)}
+        else if(sup==null&&b.cy>=(QBR.F-1.2)*T||b.k>1.1||b.cx<(QBR.x0+.6)*T||b.cx>(QBR.x1-.6)*T){lim();b.cy=Math.min(b.cy,(QBR.F-1.4)*T);b.at='vuela';b.k=0;b.cd=.9}}}
+    else if(at==='lleva'){const c=S20.cog;vuelaA(Math.max((QBR.x0+4)*T,Math.min((QBR.x1-4)*T,b.cx)),(QBR.F-9.5)*T,[7,7.5,8][dif]*T);lim();
+      if(!c||c.l.hp<=0){S20.cog=null;b.at='vuela';b.cd=1}
+      else if(b.k>=[1.1,1,.9][dif]){S20.cog=null;c.l.vy=0;b.at='vuela';b.k=0;b.cd=[1.3,1.1,.9][dif]*tg;sfx(900,.3,'triangle',.03,400)}}
+    else if(at==='enreda'){const sup=G_?cm20Sup(G_,b.cx/T):null;if(sup!=null)b.cy=(sup-.7)*T;
+      if(b.k>=[2.1,1.8,1.5][dif]*tg){b.at='vuela';b.k=0;b.cd=.8;b.cy-=.5*T;snd('whoosh');sfx(700,.3,'triangle',.03,1200)}}
+    else if(at==='aletazo'){const px=b.post*T,py=(QBR.F-1.6)*T;
+      if(b.sub==='va'){vuelaA(px,py,[10,11,12][dif]*T);if(Math.hypot(px-b.cx,py-b.cy)<4){b.cx=px;b.cy=py;b.sub='posa';b.k=0;b.bat=0}}
+      else if(b.sub==='posa'){b.dir=b.post<116.5?1:-1;if(b.k>=[.6,.5,.4][dif]*tg){b.sub='bate';b.k=0}}
+      else if(b.sub==='bate'){const per=[.95,.82,.72][dif]*tg;if(b.k>=per){b.k=0;b.bat++;if(G_)cm20Pulso(G_,b.post<116.5,-[1.45,1.55,1.65][dif])
+          snd('whoosh');sfx(110,.4,'sawtooth',.05,60);for(const l of L){const d=l.x+l.w/2-b.cx;if(Math.abs(d)<6*T)l.x+=Math.sign(d)*6}
+          for(let i=0;i<10;i++)burst(b.cx+b.dir*T,b.cy,'#c8c0b0',1,200,-20);
+          cm20Aviso('cm20_ale','El aletazo','Cada aletazo manda una ola por la maroma. Si te pilla de pie, te levanta y duele: sáltala. Posado en la estaca, está a tiro.',5);
+          if(b.bat>=[3,4,4][dif]){b.sub='despega';b.k=0}}}
+      else if(b.sub==='despega'&&b.k>=.45){b.at='vuela';b.k=0;b.cd=[1.1,.95,.8][dif]*tg;b.cy-=T}}
+    else if(at==='barro'){if(b.sub==='baja'){vuelaA(116.5*T,4390*T,[12,13,14][dif]*T);if(b.cy>=4386*T){b.sub='bano';b.k=0;sfx(240,.5,'noise',.05,100);for(let i=0;i<3;i++)burst(b.cx,4385*T,'#a04a2a',14,220,-200)}}
+      else if(b.sub==='bano'){if(b.k>=[.9,.8,.7][dif]){b.sub='sale';b.k=0;b.emb=1;b.cx=Math.max((QBR.x0+3)*T,Math.min((QBR.x1-3)*T,qx+rnd(-3,3)*T));b.cy=4386*T;
+          const n=[5,6,7][dif];for(let i=0;i<n;i++){const vx=(i/(n-1)-.5)*2*[5.5,6,6.5][dif]*T+rnd(-.6,.6)*T;S20.pe.push({x:b.cx,y:(QBR.F+.5)*T,vx,vy:-rnd(13,17)*T,hit:new Set()})}
+          snd('boom');sfx(180,.6,'noise',.06,80);cm20Say('El Quebrantahuesos','(Sale del río chorreando barro rojo y lo sacude sobre el puente.)',2.2);
+          cm20Aviso('cm20_bar','El barro','Donde cae el barro, las tablas se pegan: ni se anda bien ni se bota. Se seca al rato.',4.5)}}
+      else if(b.sub==='sale'){vuelaA(b.cx,(QBR.F-11)*T,[12,13,14][dif]*T);if(b.cy<=(QBR.F-10.5)*T||b.k>1.5){b.at='vuela';b.k=0;b.cd=[1.2,1,.85][dif]*tg;b.nba=10}}}
+    // nunca fuera de la hoz (por si acaso)
+    if(!(b.cx>=(QBR.x0-1)*T&&b.cx<=(QBR.x1+1)*T&&b.cy>=4330*T&&b.cy<=4392*T)){b.cx=Math.max((QBR.x0+1)*T,Math.min((QBR.x1-1)*T,b.cx||116*T));b.cy=Math.max(4338*T,Math.min((QBR.F-1.4)*T,b.cy||4350*T));if(b.at!=='barro'){b.at='vuela';b.sub=null;b.k=0;b.cd=.8}}
+    b.nba=Math.max(0,(b.nba||0)-dt);b.face=b.dir;qbrPonCaja(b)},
+  limpiar(b){S20.hu=[];S20.as=[];S20.ba=[];S20.pe=[];S20.cog=null},
+  fin(b){if(typeof ambarSoltar==='function')ambarSoltar(b.cx,(QBR.F-2)*T,60);S20.hu=[];S20.as=[];S20.ba=[];S20.pe=[];S20.cog=null;
+    startTalk('El Quebrantahuesos',['(El quebrantahuesos da un último aletazo, se suelta de las sogas y se deja caer hoz abajo, planeando, sin mirar atrás. Abajo, el río se lo lleva a otra hoz.)',
+      '(Sin querer levantas la alabarda delante del yelmo, derecha, y la bajas despacio hacia un lado. Un saludo. No sabes a quién: al pájaro, o a alguien que estaba mirando.)',
+      '(Entre las tablas se ha quedado una pluma larga, negra por arriba y rojiza por abajo. Te la pones en el yelmo. Pesa menos que nada.)',
+      '(Al otro lado, la luz de levante sigue encendida. Junto al poste hay un cepillo de madera, de los de echar una limosna para el aceite.)'],
+      ()=>{flash=.5;dest.f.cm20_plu=1;p.hp=p.maxHp;
+        say('Comandersiño · Capítulo XX','La pluma barbada: los botes de las maromas te lanzan más alto. Mira el cepillo de la luz de levante',6.5);saveGame()})},
+  dibujar(b){qbrDibujar(b)},
+  encima(b){}
+});
+function qbrElige(b,dif,f2,q){const op=['hueso','hueso','garra','garra','aletazo'];if(f2&&!b.nba)op.push('barro','barro');
+  let o=op[Math.floor(Math.random()*op.length)];if(o===b.ult2&&Math.random()<.7)o=op[Math.floor(Math.random()*op.length)];b.ult2=o;
+  b.at=o;b.k=0;b.hit=new Set();
+  if(o==='hueso')b.sub='sube';else if(o==='garra')b.sub='pliega';else if(o==='barro')b.sub='baja';
+  else if(o==='aletazo'){b.sub='va';const qx=(q.x+q.w/2)/T;b.post=Math.abs(qx-110.6)>Math.abs(qx-122.4)?110.6:122.4}}
+// los huesos que suelta y las astillas que corren por las tablas
+function qbrHuesos(b,dt,L,dif){const G_=cm20M('G');
+  for(const h of S20.hu){h.vy+=G*1.05*dt;h.y+=h.vy*dt;h.r+=dt*9;
+    for(const l of L){if(h.hit.has(l))continue;if(Math.abs(l.x+l.w/2-h.x)<.55*T&&h.y>l.y&&h.y<l.y+l.h){h.hit.add(l);cm20Danar(l,h.x,'el hueso')}}
+    const sup=G_?cm20Sup(G_,h.x/T):null;
+    if(sup!=null&&h.y>=sup*T){h.fin=1;cm20Golpe(G_,h.x/T,17,2.6);cm20Bota(G_,h.x/T,6);shake=Math.max(shake,4);snd('break');for(let i=0;i<12;i++)burst(h.x,sup*T,'#e8e0cc',1,240,-120);
+      for(const d of[-1,1])S20.as.push({x:h.x/T,d,t:0,v:[6,7,8][dif],hit:new Set()})}
+    else if(h.y>=(QBR.F-.1)*T&&sup==null){h.fin=1;snd('break');for(let i=0;i<10;i++)burst(h.x,QBR.F*T,'#e8e0cc',1,200,-120)}}
+  S20.hu=S20.hu.filter(h=>!h.fin&&h.y<4390*T);
+  for(const a of S20.as){a.t+=dt;a.x+=a.d*a.v*dt;const sup=G_?cm20Sup(G_,a.x):null;if(sup==null||a.t>2.4){a.fin=1;continue}a.y=sup;
+    for(const l of L){if(a.hit.has(l))continue;const fy=(l.y+l.h)/T;if(Math.abs(l.x+l.w/2-a.x*T)<.45*T&&fy>sup-.45){a.hit.add(l);cm20Danar(l,a.x*T,'las astillas')}}}
+  S20.as=S20.as.filter(a=>!a.fin)}
+// el barro: los salpicones y los charcos que pegan las tablas
+function qbrBarro(b,dt,L,dif){const G_=cm20M('G');
+  for(const s of S20.pe){s.vy+=G*.9*dt;s.x+=s.vx*dt;s.y+=s.vy*dt;
+    for(const l of L){if(s.hit.has(l))continue;if(ov(l,{x:s.x-.3*T,y:s.y-.3*T,w:.6*T,h:.6*T})){s.hit.add(l);cm20Danar(l,s.x,'el barro')}}
+    const sup=G_?cm20Sup(G_,s.x/T):null;
+    if(s.vy>0&&sup!=null&&s.y>=sup*T){s.fin=1;S20.ba.push({m:G_,x:s.x/T,w:1.8,t:[6,5.5,5][dif]});sfx(160,.2,'noise',.03,90);burst(s.x,sup*T,'#8a3a22',8,140,-60)}
+    else if(s.y>4388*T||s.vy>0&&s.y>=QBR.F*T&&sup==null)s.fin=1}
+  S20.pe=S20.pe.filter(s=>!s.fin);
+  for(const c of S20.ba)c.t-=dt;S20.ba=S20.ba.filter(c=>c.t>0)}
+function qbrDibEfectos(){const b=qbrB(),G_=cm20M('G');ctx.save();
+  // el barro en las tablas
+  for(const c of S20.ba){const sup=cm20Sup(c.m,c.x);if(sup==null)continue;ctx.globalAlpha=Math.min(1,c.t/1.2)*.85;ctx.fillStyle='#7a3420';
+    ctx.beginPath();ctx.ellipse(c.x*T,sup*T+1,c.w/2*T,5,0,0,Math.PI*2);ctx.fill();ctx.fillStyle='#a04a2a';ctx.beginPath();ctx.ellipse(c.x*T-4,sup*T-1,c.w/3*T,2.5,0,0,Math.PI*2);ctx.fill()}
+  ctx.globalAlpha=1;
+  // la sombra del pájaro en las tablas, cuando va a soltar el hueso
+  if(b&&b.at==='hueso'&&b.sub==='sube'&&G_){const sup=cm20Sup(G_,b.cx/T);if(sup!=null){const k=Math.min(1,b.k/1.1);ctx.fillStyle=`rgba(10,8,14,${.25+.35*k})`;ctx.beginPath();ctx.ellipse(b.cx,sup*T,(1.4-.6*k)*T,4,0,0,Math.PI*2);ctx.fill()}}
+  // la línea del picado
+  if(b&&b.at==='garra'&&b.sub==='pliega'){ctx.globalAlpha=.18+.12*Math.sin(time*24);ctx.strokeStyle='#ffd8b0';ctx.lineWidth=3;ctx.setLineDash([8,8]);ctx.beginPath();ctx.moveTo(b.cx,b.cy);ctx.lineTo(b.tx,b.ty);ctx.stroke();ctx.setLineDash([]);ctx.globalAlpha=1}
+  // los huesos, las astillas y los salpicones
+  for(const h of S20.hu){ctx.save();ctx.translate(h.x,h.y);ctx.rotate(h.r);ctx.fillStyle='#e8e0cc';ctx.fillRect(-12,-3,24,6);for(const s of[-1,1]){ctx.beginPath();ctx.arc(s*12,-3,4,0,Math.PI*2);ctx.arc(s*12,3,4,0,Math.PI*2);ctx.fill()}ctx.restore()}
+  for(const a of S20.as){ctx.save();ctx.translate(a.x*T,a.y*T-5);ctx.rotate(a.t*14*a.d);ctx.fillStyle='#d8d0bc';ctx.beginPath();ctx.moveTo(-7,0);ctx.lineTo(0,-4);ctx.lineTo(7,0);ctx.lineTo(0,3);ctx.closePath();ctx.fill();ctx.restore()}
+  for(const s of S20.pe){ctx.fillStyle='#8a3a22';ctx.beginPath();ctx.arc(s.x,s.y,6,0,Math.PI*2);ctx.fill();ctx.fillStyle='#b05a34';ctx.beginPath();ctx.arc(s.x-2,s.y-2,2.5,0,Math.PI*2);ctx.fill()}
+  ctx.restore()}
+function qbrDibujar(b){if(!b)return;ctx.save();ctx.translate(b.cx,b.cy);ctx.scale(b.dir,1);const an=b.an;
+  const posado=b.at==='posado'||b.at==='aletazo'&&b.sub!=='va'&&b.sub!=='despega',enr=b.at==='enreda',pli=b.at==='garra',barro=b.emb;
+  // la cola en rombo
+  ctx.fillStyle='#2a2622';ctx.beginPath();ctx.moveTo(-.7*T,0);ctx.lineTo(-1.7*T,-.25*T);ctx.lineTo(-2.1*T,.1*T);ctx.lineTo(-1.6*T,.4*T);ctx.closePath();ctx.fill();
+  // las alas
+  let a1;if(pli)a1=.15;else if(posado&&b.at!=='aletazo')a1=.2;else if(b.at==='aletazo'&&b.sub==='bate')a1=Math.sin(b.k/([.95,.82,.72][cm20Df()])*Math.PI*2)*1.1;else if(enr)a1=Math.sin(an*22)*.9;else a1=Math.sin(an*(b.at==='lleva'?9:4.2))*.55;
+  const ala=(s)=>{ctx.save();ctx.translate(-.1*T,-.2*T);ctx.rotate(-a1*s);const L=pli||posado&&b.at!=='aletazo'?1.6*T:3*T;ctx.fillStyle='#24201c';ctx.beginPath();ctx.moveTo(0,0);ctx.quadraticCurveTo(-L*.4,-.55*T,-L,-.15*T);
+    ctx.lineTo(-L*.9,.1*T);ctx.quadraticCurveTo(-L*.5,.05*T,0,.35*T);ctx.closePath();ctx.fill();ctx.strokeStyle='#3a342e';ctx.lineWidth=1.2;for(let i=1;i<6;i++){ctx.beginPath();ctx.moveTo(-L*(.45+i*.09),-.05*T);ctx.lineTo(-L*(.42+i*.09),.15*T);ctx.stroke()}ctx.restore()};
+  ala(1);
+  // el cuerpo, el pecho rojizo
+  ctx.fillStyle='#2e2924';ctx.beginPath();ctx.ellipse(0,0,.95*T,.5*T,0,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle=barro?'#b0502a':'#c0784a';ctx.beginPath();ctx.ellipse(.35*T,.12*T,.55*T,.36*T,.2,0,Math.PI*2);ctx.fill();
+  // la cabeza, el ojo con su anillo rojo y la barba
+  ctx.fillStyle=barro?'#c06a3a':'#d8a070';ctx.beginPath();ctx.arc(.95*T,-.3*T,.3*T,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='#1a1614';ctx.beginPath();ctx.moveTo(1.05*T,-.42*T);ctx.lineTo(1.25*T,-.38*T);ctx.lineTo(1.08*T,-.3*T);ctx.fill();   // el antifaz negro
+  ctx.fillStyle='#b02a20';ctx.beginPath();ctx.arc(1.02*T,-.36*T,4.2,0,Math.PI*2);ctx.fill();ctx.fillStyle='#f0d040';ctx.beginPath();ctx.arc(1.02*T,-.36*T,2.4,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='#6a6058';ctx.beginPath();ctx.moveTo(1.2*T,-.32*T);ctx.quadraticCurveTo(1.55*T,-.28*T,1.45*T,-.08*T);ctx.lineTo(1.22*T,-.18*T);ctx.fill();   // el pico, ganchudo
+  ctx.strokeStyle='#141210';ctx.lineWidth=1.6;for(let i=0;i<4;i++){ctx.beginPath();ctx.moveTo(1.24*T,-.15*T);ctx.lineTo(1.2*T+i*1.5,-.15*T+7+i);ctx.stroke()}   // la barba
+  // las patas (posado, cogiendo o enredado)
+  if(posado||enr||b.at==='lleva'){ctx.strokeStyle='#8a8070';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(.1*T,.4*T);ctx.lineTo(.15*T,.9*T);ctx.moveTo(.35*T,.4*T);ctx.lineTo(.42*T,.9*T);ctx.stroke()}
+  ala(-.6);
+  if(enr){ctx.strokeStyle='#b09068';ctx.lineWidth=1.5;for(let i=0;i<3;i++){ctx.beginPath();ctx.moveTo(-1.2*T,-.4*T+i*8);ctx.lineTo(1.2*T,.2*T+i*6);ctx.stroke()}if(Math.random()<.3)burst(b.cx+rnd(-T,T),b.cy,'#3a3430',1,90,40)}
+  if(barro&&Math.random()<.15)burst(b.cx+rnd(-T,T),b.cy+.3*T,'#8a3a22',1,40,80);
+  ctx.restore()}
+alaCamara('m_comander_20#3',function(){const b=qbrB();if(!cm20Es()||!b||b.dormido){S20.cx=null;return}
+  let tx=p.x+p.w/2-VW/2;tx=Math.max((QBR.x0-1)*T,Math.min((QBR.x1+1)*T-VW,tx));S20.cx=S20.cx==null?cam.x:S20.cx+(tx-S20.cx)*.12;cam.x=S20.cx;cam.y=(QBR.F+3)*T-VH});
+if(typeof F3C!=='undefined'){
+  F3_DICE.quebranta=['«Quebrantahuesos de la hoz negra»','Se tira antes en picado, suelta el hueso antes y bate más deprisa'];
+  F3C.quebranta={
+    entra(b){b.F3=1;snd('toll',22);shake=Math.max(shake,6);cm20Say('El Quebrantahuesos','(Da un grito que rebota de peña en peña por toda la hoz.)',2.2)},
+    paso(b,dt){},
+    sale(b){}};
+}
+// el picado coge: te sube con él (la posición la pone el pájaro)
+{const f0=updatePlayer;updatePlayer=function(dt){const r=f0.apply(this,arguments);
+  try{const c=S20.cog;if(c&&cm20Es()&&state==='play'){const b=qbrB();if(!b||b.at!=='lleva'){S20.cog=null}else if(c.l===p){p.x=b.cx-p.w/2;p.y=b.cy+.5*T;p.vx=0;p.vy=0;p.onG=false}}}catch(e){S20.cog=null}
+  return r}}
+alConstruir('m_comander_20#c',()=>{for(const m of CM20_MAR){m.d.fill(0);m.v.fill(0);m.A=0;m.Av=0}S20.tr=[]});
+alPaso('m_comander_20#1',function(dt){if(!cm20Es()||state!=='play')return;if(!cm20Aqui(p))return;S20.t+=dt;
+  try{const L=cm20Llamas().filter(cm20Aqui);
+    // el tajo de este paso (para las estacas y los trasgos)
+    const nuevo=p&&p.atk>0&&!(p._c20at>0);if(p)p._c20at=p.atk;let A=null;if(nuevo&&typeof atkBox==='function'){try{A=atkBox()}catch(e){A=null}}
+    cm20Pisar(dt,L);
+    // el pájaro también pesa, enredado o posado en las tablas
+    {const b=qbrB(),G_=cm20M('G');if(b&&b.at==='enreda'&&G_)cm20Pesa(G_,b.cx/T,1.2)}
+    for(const m of CM20_MAR)cm20Fis(m,dt);
+    cm20Estacas(dt,A);cm20Trasgos(dt,L,A);cm20Vado();cm20Cosas(dt)}catch(e){if(!window._cm20e){window._cm20e=1;console.error(e)}}});
 /* ---------- El Rellano de las Tres: el primer cruce de las tres historias ----------
    Un ensanche del pozo que baja de La Rejilla a la Hullera (cap. XI, x 166–167), justo en la roca que separa la sala del
    Sin Destino (Pavesa) del Semillero (Tea). La misma escena se ve desde las tres historias, cada una a su manera:

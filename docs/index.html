@@ -158,7 +158,7 @@ footer{color:#5d6a7c;font-size:14px;margin-top:18px}
 <script>
 {
 const cv=document.getElementById('c'),ctx=cv.getContext('2d',{alpha:false});
-const VW=960,VH=540,T=32,W=300,H=3742,OCU_H0=185,MAZ_Y0=3700;
+const VW=960,VH=540,T=32,W=300,H=3842,OCU_H0=185,MAZ_Y0=3800;
 const MOVIL=matchMedia('(pointer:coarse)').matches;
 if(MOVIL)document.body.classList.add('movil');
 let RS=1,hiRes=true;try{if(localStorage.getItem('ascua-nitidez')==='0')hiRes=false}catch(e){motorFallo(e)}
@@ -50246,6 +50246,550 @@ if(typeof F3C!=='undefined'){
     paso(b,dt){},
     limpiar(b){b.F3=0},
     dibujar(b){}}}
+// (el archivo se llama m_comander_x4.js: «x4» es el XIV, para que se cargue después del XIII, m_comander_x3.js)
+/* ---------- Historia de Comandersiño · Capítulo XIV: La Dehesa de los Cardos ----------
+   Río abajo desde el Pinar, por el camino de los carros, la Dehesa de los Cardos: la tierra de Requesón, el cabrero,
+   que tenía doce cabras y doce cencerros. El Cardo Borriquero, arriba en el Encinar, ha echado semilla por toda la
+   dehesa: abajo, un cardal que nadie cruza a pie.
+   La mecánica propia: la montura. Brava, la última cabra de Requesón, encerrada en la majada.
+   · Se monta con ↑ a su lado. La primera vez corcovea: hay que aguantar echando el peso (← →) al lado contrario de
+     donde se va. Montada corre y salta mucho más; los cardos no le hacen nada (se los come). ↓↓ para bajarse, y si a
+     quien la monta le dan, la cabra se espanta y lo tira.
+   · A galope, embiste: el portón de la majada, la cerca del Encinar, las criaturas… y las hojas del Cardo.
+   · No cabe por la gatera de los Riscos: al otro lado, el cencerro del poste la llama, y viene por el monte.
+   El vecino: Requesón, el cabrero, con su cayado y su bufanda.
+   El guardián: el Cardo Borriquero, un cardo más alto que una casa con una flor morada por cabeza.
+   Pista hacia el final (sin decir nada): las rodillas que aprietan solas y los talones abajo, sobre algo mucho más
+   alto que una cabra; y al embestir, el arma bajada y horizontal bajo el brazo, como una lanza.
+   Región: x 12–127, filas 3702–3798 (H 3700 → 3800). */
+const cm14Es=()=>hiloCh==='comander';
+const cm14Llamas=()=>typeof jugadores==='function'?jugadores().filter(q=>q&&!q.down):[p];
+const cm14Aqui=q=>q&&q.y/T>3700&&q.y/T<3799&&q.x/T>10&&q.x/T<129;
+const cm14Df=()=>Math.max(0,Math.min(2,typeof diff==='number'?diff:1));
+const cm14Vis=(x,y,w,h)=>x+w>cam.x-80&&x<cam.x+VW+80&&y+h>cam.y-80&&y<cam.y+VH+80;
+const CM14_TIT=new Set();
+function cm14Say(t,s,d){CM14_TIT.add(t);
+  for(let i=msgQ.length-1;i>=0;i--)if(CM14_TIT.has(msgQ[i].title))msgQ.splice(i,1);
+  if(msg&&CM14_TIT.has(msg.title)&&msg.title!==t)msg.t=Math.min(msg.t,.6);
+  else if(msg&&msg.title===t)msg=null;
+  say(t,s,Math.min(d||4.5,5.5))}
+function cm14Aviso(k,t,s,d){if(dest.f[k])return;dest.f[k]=1;cm14Say(t,s,d)}
+function cm14Danar(l,sx,src){if(!l||l.inv>0)return false;golpeJ=l;if(boss&&boss.kind==='borriquero')boss.ult=src||'';return hurt(sx)}
+
+/* ---- el terreno (en casillas) ----
+   Abajo (suelo en la fila 3780), de oeste a este: la Cañada, la Majada (dentro de la loma, con su portón), el Cardal,
+   el Salto (un barranco con púas) y, al fondo, los Riscos, que suben de repisa en repisa. Arriba (suelo en la 3750),
+   de este a oeste: la boca de la Gatera, la Gatera (dos de alto), el poste del cencerro, la cerca y el Encinar Alto,
+   donde vive el Cardo Borriquero. */
+const CM14_FL=3780,CM14_FL2=3750;
+const CM14_CARD={x0:37,x1:58};         // el cardal: columnas 37–57
+const CM14_POZ={x0:64,x1:79};          // el barranco del Salto: columnas 64–78
+const CM14_GAT={x0:96,x1:112};         // la gatera: columnas 96–111, filas 3748–3749
+const CM14_POR={x:35,y0:3774,y1:3780}; // el portón de la majada
+const CM14_CER={x:85,y0:3742,y1:3750}; // la cerca del Encinar
+const CM14_POSTE={x:92.5,y:3750};
+const CM14_CEN=[{id:'k1',x:47.5,y:3778.9},{id:'k2',x:104.5,y:3749.2},{id:'k3',x:72.5,y:3771}];
+const CM14_LANT=[[15,3779],[60,3779],[114,3749]];
+const CM14_MS=1.6,CM14_MJ=1.2;         // la cabra: cuánto más corre y salta
+let S14={t:0,cab:null,doma:null,cg:0,cgSet:null,dd:0,dPrev:false,bajaT:0,run:0,carAt:0,atkPrev:false,inmPol:0,ag:[],cx:null,vis:0};
+
+/* ---- Brava, la cabra ---- */
+function cm14Suelo(x,yb){let ty=Math.floor(yb/T);const tx=Math.floor(x/T);let n=0;while(n<50&&!solid(get(tx,ty))){ty++;n++}return ty*T}
+function cm14Area(x,y){const tx=x/T,ty=y/T;if(ty<=CM14_FL2+.3){if(tx>CM14_GAT.x0-.5&&tx<CM14_GAT.x1-.5)return null;return tx<CM14_GAT.x0?'B':'A'}return 'A'}
+const CM14_SITIOS={A:[[30,3780],[62.5,3780],[86,3780],[100,3780],[117.5,3750]],B:[[89,3750],[72,3750],[57,3750]]};
+function cm14Cabra(){if(!S14.cab)S14.cab={x:30.5*T,y:CM14_FL*T,vx:0,vy:0,st:dest.f.cm14_doma?'quieta':'salvaje',face:-1,t:0,anim:0,lean:0,come:0,trota:null};return S14.cab}
+const cm14Montada=()=>!!(S14.cab&&S14.cab.st==='montada');
+function cm14CharBase(){const C=PJ();if(C._spd0==null){C._spd0=C.spd;C._jv0=C.jv}return C}
+function cm14Velocidad(on){const C=cm14CharBase();C.spd=C._spd0*(on?CM14_MS:1);C.jv=C._jv0*(on?CM14_MJ:1)}
+function cm14Monta(){const c=cm14Cabra();c.st='montada';p._c14m=1;cm14Velocidad(true);S14.cg=0;S14.bajaT=.3;snd('jump');sfx(520,.25,'sawtooth',.03,380);
+  burst(c.x,c.y-T*.5,'#d8c8a8',10,160,-60);cm14Aviso('cm14_mon','A lomos de Brava','Corre y salta mucho más, y los cardos no le hacen nada. A galope, embiste. ↓↓ para bajarte.',5)}
+function cm14Baja(por){const c=cm14Cabra();if(c.st!=='montada')return;c.st='quieta';p._c14m=0;cm14Velocidad(false);S14.cg=0;S14.doma=null;
+  c.x=p.x+p.w/2;c.y=p.y+p.h;c.vx=0;c.vy=0;
+  // junto al Cardo, Brava no se queda entre las hojas: brinca fuera, a tu lado
+  {const b=boss&&boss.kind==='borriquero'&&boss.alive?boss:null;if(b&&Math.abs(c.x-b.cx)<4.4*T){const sd=Math.sign(c.x-b.cx)||1;c.x=b.cx+sd*4.8*T;c.y-=6;c.vy=-320;c.huye=0}}
+  if(por==='tirado'){c.vx=-p.face*4*T;c.huye=.5;sfx(600,.3,'sawtooth',.04,300);cm14Aviso('cm14_tira','¡Te ha tirado!','Al darte, Brava se espanta. ↑ a su lado para volver a montar.',3.5)}
+  else if(por==='gatera'){const gx=c.x/T;c.x=(gx<(CM14_GAT.x0+CM14_GAT.x1)/2?CM14_GAT.x0-1.4:CM14_GAT.x1+.6)*T;c.y=CM14_FL2*T;
+    cm14Say('La gatera','Brava no cabe. Al otro lado, el cencerro del poste la llama.',4)}
+  else if(por)snd('land')}
+// la cabra sola: gravedad, trotar hacia ti y, si está lejos y no se la ve, aparecer por el monte
+function cm14CabraPaso(dt,L){const c=cm14Cabra(),pc=p.x+p.w/2,py=p.y+p.h;c.t+=dt;c.come=Math.max(0,c.come-dt);c.huye=Math.max(0,(c.huye||0)-dt);
+  if(c.st==='montada'){c.x=pc;c.y=py;c.face=p.face;c.vx=p.vx;c.anim+=Math.abs(p.vx)*dt/T*1.6;return}
+  if(S14.doma)return;
+  // la salvaje se queda en la majada, de un lado a otro
+  if(c.st==='salvaje'){if(!c.meta||Math.abs(c.x-c.meta)<4||c.t>4){c.meta=rnd(24.5,33.5)*T;c.t=0}if(c.t>1.2){const d=Math.sign(c.meta-c.x);c.vx=d*1.6*T;c.face=d||c.face}else c.vx=0}
+  else{const ar=cm14Area(c.x,c.y-4),ap=cm14Area(pc,py-4),dx=pc-c.x,mismo=ar&&ar===ap&&Math.abs(py-c.y)<T*.6;
+    const libre=mismo&&!cm14Peligro(Math.min(c.x,pc),Math.max(c.x,pc),c.y);
+    if(c.huye>0){}else if(libre&&Math.abs(dx)>3*T){c.vx=Math.sign(dx)*[6,6.5,7][cm14Df()]*T;c.face=Math.sign(dx)}else c.vx=0;
+    // lejos y sin verla: viene por el monte (a la otra parte de la gatera, sólo si la has llamado)
+    const lejos=Math.hypot(dx,py-c.y)>14*T&&!cm14Vis(c.x-T,c.y-2*T,2*T,2*T);
+    if(lejos&&ap&&(ap==='A'||dest.f.cm14_pos)&&!(ap==='B'&&boss&&boss.kind==='borriquero'&&boss.alive&&!boss.dormido&&false)){
+      let best=null,bd=1e9;for(const[x,y]of CM14_SITIOS[ap]){if(ap==='B'&&x<CM14_CER.x&&!dest.f.cm14_cer)continue;if(x>=CM14_CER.x&&ap==='B'&&false)continue;
+        const d=Math.hypot(x*T-pc,y*T-py);if(d<bd){bd=d;best=[x,y]}}
+      if(best){c.x=best[0]*T;c.y=best[1]*T;c.vy=0;c.vx=0}}}
+  // si cae al barranco, trepa fuera por el lado más cercano
+  if(c.y>(CM14_FL+.5)*T){const x=c.x/T<(CM14_POZ.x0+CM14_POZ.x1)/2?CM14_POZ.x0-1.5:CM14_POZ.x1+1.5;c.x=x*T;c.y=CM14_FL*T;c.vy=0;c.vx=0;burst(c.x,c.y-T*.5,'#c8b890',12,180);sfx(520,.25,'sawtooth',.03,380)}
+  if(Math.abs(c.vx)>0){const nx=c.x+c.vx*dt;const fy=cm14Suelo(nx,c.y-T*.5);if(fy-c.y<T*1.2&&!solid(get(Math.floor((nx+Math.sign(c.vx)*T*.5)/T),Math.floor((c.y-T*.5)/T))))c.x=nx;else c.vx=0}
+  c.anim+=Math.abs(c.vx)*dt/T*1.6;
+  const fl=cm14Suelo(c.x,c.y-4);if(c.y<fl){c.vy+=G*dt;c.y=Math.min(fl,c.y+c.vy*dt)}else{c.y=fl;c.vy=0}
+  // la cabra se come los cardillos por donde pisa
+  const b=boss&&boss.kind==='borriquero'?boss:null;if(b)for(const k of b.card)if(!k.fin&&Math.abs(k.x-c.x)<T*.8&&Math.abs(c.y-BOR.floor*T)<T*.5){k.fin=1;c.come=.6;sfx(300,.12,'square',.03,200)}}
+function cm14Peligro(x0,x1,y){const ty=y/T;if(Math.abs(ty-CM14_FL)<.6){if(x1>CM14_CARD.x0*T-4&&x0<CM14_CARD.x1*T+4)return true;if(x1>CM14_POZ.x0*T&&x0<CM14_POZ.x1*T)return true}return false}
+// montar y bajar (↑ al lado; ↓↓ para bajar)
+function cm14MontaPaso(dt){const c=cm14Cabra(),pc=p.x+p.w/2,py=p.y+p.h;S14.bajaT=Math.max(0,S14.bajaT-dt);
+  if(c.st==='montada'){
+    const d=!!down.d;if(d&&!S14.dPrev){if(S14.dd>0&&S14.bajaT<=0){S14.dd=0;cm14Baja('tú')}else S14.dd=.35}S14.dPrev=d;S14.dd=Math.max(0,S14.dd-dt);
+    if(cm14Area(pc,py-4)===null&&py/T<=CM14_FL2+.3)cm14Baja('gatera');
+    return}
+  S14.dPrev=!!down.d;
+  if(hit.u&&p.onG&&!talk&&state==='play'&&Math.abs(pc-c.x)<1.3*T&&Math.abs(py-c.y)<.7*T&&p._c14m!==1){delete hit.u;
+    if(c.st==='salvaje')cm14Doma('doma');else cm14Monta()}}
+// el corcoveo: aguantar echando el peso al lado contrario
+function cm14Doma(modo){const c=cm14Cabra(),d=cm14Df();
+  if(modo==='doma'){c.st='montada';p._c14m=1;c.vx=0;p.x=c.x-p.w/2;p.y=c.y-p.h;p.vx=0;p.vy=0;
+    cm14Aviso('cm14_corc','¡Corcovea!','Aguanta: echa el peso (← →) al lado contrario de donde se te va.',4.5)}
+  else{cm14Aviso('cm14_pol','¡El polen!','Brava estornuda y corcovea. Aguanta con ← →, o te tira.',3.5)}
+  S14.doma={modo,t:0,dur:modo==='doma'?[5,6,7][d]:[2,2.4,2.8][d],a:rnd(-.15,.15),w:0,kt:.4};snd('jump');sfx(600,.3,'sawtooth',.04,300)}
+function cm14DomaPaso(dt){const D=S14.doma;if(!D)return;const d=cm14Df(),c=cm14Cabra();D.t+=dt;D.kt-=dt;
+  if(D.kt<=0){D.kt=rnd(.5,.85)/[1,1.1,1.2][d];D.w+=(Math.random()<.5?-1:1)*rnd(1,1.5)*[1,1.15,1.3][d];sfx(200+Math.random()*100,.1,'square',.03,120);shake=Math.max(shake,2)}
+  const u=(down.r?1:0)-(down.l?1:0);D.w+=(2.2*D.a+5.5*u)*dt;D.w*=Math.max(0,1-.6*dt);D.a+=D.w*dt;c.lean=D.a;
+  if(Math.abs(D.a)>=1){const dir=Math.sign(D.a);S14.doma=null;c.lean=0;const salv=D.modo==='doma'&&!dest.f.cm14_doma;
+    c.st=salv?'salvaje':'montada';cm14Baja(null);if(salv){c.st='salvaje';c.vx=-dir*3*T;c.huye=.6}
+    p.vx=dir*320;p.vy=-420;p.kb=.25;p.kbv=dir*320;snd('land');shake=Math.max(shake,5);
+    if(D.modo==='polen'){p.inv=0;cm14Danar(p,p.x+p.w/2-dir*20,'el polen')}else cm14Say('¡Al suelo!','Brava te ha tirado. ↑ a su lado para probar otra vez.',3);return}
+  if(D.t>=D.dur){S14.doma=null;c.lean=0;
+    if(D.modo==='doma'&&!dest.f.cm14_doma){dest.f.cm14_doma=1;cm14Velocidad(true);flash=.3;sfx(520,.4,'sawtooth',.03,380);
+      startTalk('Brava',['(La cabra da un último salto… y se queda quieta, resoplando. Te deja.)',
+        '(Las rodillas aprietan solas. Los talones, abajo. La espalda recta y una mano baja, como sujetando algo que no está.)',
+        '(Sabías montar. En algo mucho más alto que una cabra.)']);saveGame()}
+    else S14.inmPol=2}}
+{const f0=updatePlayer;updatePlayer=function(dt){const r=f0.apply(this,arguments);
+  try{if(S14.doma&&cm14Es()&&state==='play'){const c=cm14Cabra();p.x=c.x-p.w/2;p.vx=0;if(p.onG)p.vy=0}}catch(e){if(!window._cm14e){window._cm14e=1;console.error(e)}}
+  return r}}
+// si a quien monta le dan, la cabra se espanta y lo tira
+{const h0=hurt;hurt=function(sx){const r=h0.apply(this,arguments);try{if(r!==false&&cm14Montada()&&(golpeJ||p)===p&&!S14.doma)cm14Baja('tirado')}catch(e){motorFallo(e)}return r}}
+// la velocidad de la cabra sólo mientras se monta (siempre se mira, aunque no estés en el capítulo)
+alPaso('m_comander_14#v',function(){try{const C=PJ();if(C&&C._spd0!=null&&!(p._c14m&&cm14Es()&&cm14Aqui(p)&&state!=='title')){if(C.spd!==C._spd0||C.jv!==C._jv0){C.spd=C._spd0;C.jv=C._jv0}if(p._c14m){p._c14m=0;if(S14.cab&&S14.cab.st==='montada'){S14.cab.st='quieta'}}}}catch(e){motorFallo(e)}});
+
+/* ---- la embestida a galope ---- */
+function cm14Carga(dt){if(!cm14Montada()||S14.doma){S14.cg=0;return false}const C=cm14CharBase(),vmax=RUN*C._spd0*CM14_MS;
+  if(p.onG&&Math.abs(p.vx)>=.8*vmax&&Math.sign(p.vx)===p.face)S14.cg+=dt;else if(Math.abs(p.vx)<.5*vmax)S14.cg=0;
+  const on=S14.cg>=.3;if(on&&!S14.cgSet)S14.cgSet=new Set();if(!on)S14.cgSet=null;
+  if(on){if(Math.random()<dt*30)burst(p.x+p.w/2-p.face*T*.6,p.y+p.h,'#c8b890',2,120,-30);
+    if(!dest.f.cm14_lanza){dest.f.cm14_lanza=1;cm14Say('A galope','(Sin querer, bajas el arma y la pones horizontal, bajo el brazo. Como una lanza. Y te inclinas hacia delante.)',5.5)}}
+  return on}
+function cm14Muro(M,on,flag,msg){if(dest.f[flag])return;const pc=p.x+p.w/2,X=M.x*T,py=p.y+p.h;
+  if(on&&py>M.y0*T+4&&p.y<M.y1*T&&Math.abs((pc+p.face*p.w/2)-(p.face>0?X:X+T))<.7*T&&Math.sign(X+T/2-pc)===p.face){dest.f[flag]=1;
+    for(let y=M.y0;y<M.y1;y++){capCelda(M.x,y,0);burst(X+T/2,(y+.5)*T,'#a07850',8,260)}shake=Math.max(shake,10);snd('break');sfx(90,.5,'square',.06,50);sfx(200,.3,'sawtooth',.04,90);
+    p.vx=-p.face*200;S14.cg=0;cm14Say(msg[0],msg[1],4.5);saveGame()}}
+function cm14Muros(L){// los muros de tablas son casillas de verdad hasta que se rompen
+  for(const[M,flag]of[[CM14_POR,'cm14_por'],[CM14_CER,'cm14_cer']]){const v=dest.f[flag]?0:1;
+    for(let y=M.y0;y<M.y1;y++)if(get(M.x,y)!==v&&!(v&&L.some(l=>ov(l,{x:M.x*T,y:y*T,w:T,h:T}))))capCelda(M.x,y,v)}}
+
+/* ---- el cardal ---- */
+function cm14Cardal(dt,L){for(const l of L){const cx=(l.x+l.w/2)/T,fy=(l.y+l.h)/T;
+  if(cx<CM14_CARD.x0||cx>CM14_CARD.x1||fy<CM14_FL-.25||fy>CM14_FL+.1)continue;
+  if(l===p?cm14Montada():cm14Montada())continue;   // a pie no; detrás de Brava, por donde pisa, sí
+  if(l.inv>0)continue;cm14Aviso('cm14_pica','El cardal','Pincha. A pie no se cruza: Brava se come los cardos.',4);
+  const desde=cx-CM14_CARD.x0<CM14_CARD.x1-cx?-1:1;cm14Danar(l,l.x+l.w/2+desde*20,'los cardos');
+  if(l.hp>0&&state==='play'){const x=desde<0?CM14_CARD.x0-1.4:CM14_CARD.x1+1.6;l.x=x*T-l.w/2;l.y=CM14_FL*T-l.h;l.vx=0;l.vy=0;burst(l.x+l.w/2,l.y+l.h/2,'#a070c0',12,200)}}}
+/* ---- los cencerros (misión) y el poste ---- */
+function cm14Cencerros(L){for(const k of CM14_CEN){if(dest.f['cm14_'+k.id])continue;const X=k.x*T,Y=k.y*T;
+  for(const l of L)if(Math.abs(l.x+l.w/2-X)<T*1.1&&Math.abs(l.y+l.h/2-Y)<T*1.5){dest.f['cm14_'+k.id]=1;const n=CM14_CEN.filter(q=>dest.f['cm14_'+q.id]).length;
+    sfx(880,.35,'triangle',.05,860);sfx(1320,.25,'triangle',.03,1300);burst(X,Y,'#ffe8a0',16,220);
+    cm14Say('Un cencerro',n>=3?'Los tres cencerros de Requesón. En la Cañada querrá oírlos.':`Suena como si llamara a doce cabras a la vez. Llevas ${n} de tres.`,4);break}}}
+function cm14Poste(){const X=CM14_POSTE.x*T,Y=CM14_POSTE.y*T,pc=p.x+p.w/2;
+  if(hit.u&&p.onG&&!talk&&state==='play'&&Math.abs(pc-X)<1.2*T&&Math.abs(p.y+p.h-Y)<.6*T&&!cm14Montada()){delete hit.u;S14.poste=1;
+    sfx(880,.5,'triangle',.05,860);sfx(660,.6,'triangle',.04,650);
+    if(!dest.f.cm14_doma){cm14Say('El cencerro','Suena por todo el monte. No viene nadie: Brava no te conoce todavía.',4);return}
+    const prim=!dest.f.cm14_pos;dest.f.cm14_pos=1;const c=cm14Cabra();if(c.st!=='montada'){c.x=88.5*T;c.y=3742*T;c.vy=-200;c.vx=0;c.st='quieta';burst(c.x,c.y,'#c8b890',16,200)}
+    if(prim)cm14Say('El cencerro','Al rato baja Brava por la ladera, saltando de piedra en piedra. Te ha oído.',4.5)}
+  S14.poste=Math.max(0,(S14.poste||0)-.03)}
+
+/* ---- el premio: la carga (corriendo, el golpe pesa más) ---- */
+function cm14CargaPie(){return !!(dest.f.cm14_car&&p.atk>0&&S14.carAt&&hiloCh==='comander'&&!cm14Montada())}
+alPaso('m_comander_14#c',function(dt){try{if(state!=='play'||hiloCh!=='comander')return;const C=cm14CharBase(),v=RUN*C._spd0;
+  if(p.onG&&Math.abs(p.vx)>=.85*v&&!cm14Montada())S14.run+=dt;else S14.run=Math.max(0,S14.run-dt*3);
+  const a=p.atk>0;if(a&&!S14.atkPrev)S14.carAt=S14.run>=.5?1:0;if(!a)S14.carAt=0;S14.atkPrev=a}catch(e){motorFallo(e)}});
+{const f0=hurtEnemy;hurtEnemy=function(e,n,dir){try{if(e&&!e.dead&&n<50&&cm14CargaPie()){n+=1;burst(e.x+e.w/2,e.y+e.h/2,'#ffd8a0',12,320);if(!e._c14k){e._c14k=1;setTimeout(()=>{e._c14k=0},300);sfx(140,.2,'sawtooth',.05,70)}}}catch(er){}return f0.call(this,e,n,dir)}}
+{const f0=hurtBoss;hurtBoss=function(n){try{const b=boss;if(b&&b.alive&&typeof n==='number'&&n<50&&cm14CargaPie()){n+=1;burst(b.x+b.w/2,b.y+b.h/2,'#ffd8a0',12,320)}}catch(er){}return f0.call(this,n)}}
+
+/* ---- el paso ---- */
+function cm14Paso(dt){const L=cm14Llamas(),pc=(p.x+p.w/2)/T,py=(p.y+p.h)/T;S14.t+=dt;S14.inmPol=Math.max(0,S14.inmPol-dt);
+  cm14Cabra();cm14Muros(L);cm14MontaPaso(dt);cm14DomaPaso(dt);cm14CabraPaso(dt,L);
+  // en la pelea, Brava no sale de la arena del Cardo (la puerta se cierra y fuera no habría quien la montara)
+  {const b=boss,c=S14.cab;if(c&&b&&b.kind==='borriquero'&&b.alive&&!b.dormido&&c.st!=='montada'){const lo=(BOR.x0+1.2)*T,hi=(BOR.x1-1.6)*T;if(c.x<lo||c.x>hi){c.x=Math.max(lo,Math.min(hi,c.x));c.vx=0}}}
+  // Brava nunca se queda dentro de la gatera (si la tiran o se mete), sale por la boca más cercana
+  {const c=S14.cab;if(c&&c.st!=='montada'&&c.y/T<=CM14_FL2+.3&&c.x/T>CM14_GAT.x0-.5&&c.x/T<CM14_GAT.x1-.5){c.x=(c.x/T<(CM14_GAT.x0+CM14_GAT.x1)/2?CM14_GAT.x0-1.4:CM14_GAT.x1+.6)*T;c.vx=0}}
+  const on=cm14Carga(dt);cm14Muro(CM14_POR,on,'cm14_por',['El portón','Brava baja la cabeza y el portón salta en astillas. La dehesa entera por delante.']);
+  cm14Muro(CM14_CER,on,'cm14_cer',['La cerca del Encinar','Tablas por el aire. Detrás, entre encinas, algo morado se mueve con el viento.']);
+  // a galope se arrolla a las criaturas
+  if(on&&S14.cgSet)for(const e of enemies)if(!e.dead&&!S14.cgSet.has(e)&&ov(e,{x:p.x-6,y:p.y,w:p.w+12,h:p.h})){S14.cgSet.add(e);hurtEnemy(e,2,p.face);shake=Math.max(shake,4);sfx(160,.2,'square',.05,80)}
+  cm14Cardal(dt,L);cm14Cencerros(L);cm14Poste();
+  // los avisos de cada sitio
+  if(pc>12&&pc<21&&py>3770)cm14Aviso('cm14_a1','La Dehesa de los Cardos','Encinas sueltas, piedras y cardos. Mucho cardo. Ni una cabra.',4.5);
+  if(pc>23&&pc<34&&py>3770&&!dest.f.cm14_doma)cm14Aviso('cm14_a2','La majada','Una cabra sola, con cuernos y barba, que te mira de lado. ↑ a su lado.',4.5);
+  if(pc>58&&pc<64&&py>3770)cm14Aviso('cm14_a3','El Salto de la Cabra','Un barranco con púas al fondo. A pie, no. A lomos de Brava, a la carrera…',4.5);
+  if(pc>112&&py<3781&&py>3760)cm14Aviso('cm14_a4','Los Riscos','Repisas de piedra, de una en una, hacia arriba.',4);
+  if(pc>86&&pc<96&&py<3751&&py>3740)cm14Aviso('cm14_a5','El poste del cencerro','Un cencerro grande colgado de un poste. ↑ para tocarlo.',4.5);
+  // polvo y vilanos sueltos en el aire
+  for(const f of S14.ag){f.t+=dt;f.x+=(Math.sin(f.t*.7+f.ph)*16+8)*dt;f.y+=f.vy*dt}S14.ag=S14.ag.filter(f=>f.t<f.max);
+  if(S14.ag.length<40&&Math.random()<dt*12)S14.ag.push({x:cam.x+rnd(-40,VW),y:cam.y+rnd(-10,VH*.7),vy:rnd(4,14),t:0,max:rnd(5,9),r:rnd(1,2.2),ph:rnd(0,6)})}
+// al volver a un farol de abajo (tras caer, o descansando), si Brava se quedó al otro lado del Salto o arriba, vuelve sola
+alPaso('m_comander_14#b',function(){try{if(!cm14Es()||!cm14Aqui(p)){S14.st0=state;return}const c=S14.cab,vuelta=S14.st0==='dead'&&state==='play';S14.st0=state;
+  if(!c||!dest.f.cm14_doma||c.st==='montada'||state!=='play')return;const L0=S14.curL0;S14.curL0=curL;const reposo=L0!=null&&L0!==curL;
+  if(!(vuelta||reposo))return;const px=(p.x+p.w/2)/T,py=(p.y+p.h)/T;if(py<CM14_FL-.5||px>80)return;
+  if(c.x/T>80||c.y/T<CM14_FL-1){c.x=(px+1.6)*T;c.y=CM14_FL*T;c.vx=0;c.vy=0;c.huye=0;c.st='quieta';
+    setTimeout(()=>{try{if(state==='play')cm14Say('Brava','Se oye un cencerro bajando por las peñas: Brava ha vuelto sola, a tu lado.',3.5)}catch(e){motorFallo(e)}},500)}}catch(e){motorFallo(e)}});
+alPaso('m_comander_14#2',function(dt){try{if(state==='play'&&!paused&&!(typeof redInv==='function'&&redInv())&&cm14Es()&&cm14Aqui(p))cm14Paso(dt)}catch(e){if(!window._cm14e){window._cm14e=1;console.error(e)}}});
+
+/* ---- el dibujo ---- */
+// encinas y lomas de fondo, recortadas a lo que no es roca
+function cm14Fondo(x0,x1,yTop,yBot){const cx0=Math.max(x0,Math.floor(cam.x/T)),cx1=Math.min(x1,Math.ceil((cam.x+VW)/T)),cy0=Math.max(Math.floor(cam.y/T),yTop),cy1=Math.min(yBot,Math.ceil((cam.y+VH)/T));
+  if(cx0>cx1||cy0>cy1)return;ctx.save();ctx.beginPath();
+  for(let x=cx0;x<=cx1;x++){let y=cy0;while(y<=cy1){if(solid(get(x,y))){y++;continue}let e=y;while(e+1<=cy1&&!solid(get(x,e+1)))e++;ctx.rect(x*T,y*T,T+.5,(e-y+1)*T+.5);y=e+1}}
+  ctx.clip();const base=yBot*T+T;
+  // la loma lejana
+  ctx.fillStyle='#1c2418';ctx.beginPath();ctx.moveTo(cam.x-20,base);for(let x=cam.x-20;x<=cam.x+VW+20;x+=24){const k=(x+cam.x*(-.6))*.006;ctx.lineTo(x,base-3.2*T-Math.sin(k)*T*1.2-Math.sin(k*2.3)*T*.5)}ctx.lineTo(cam.x+VW+20,base);ctx.fill();
+  for(const[par,col,sep]of[[.6,'#141c12',190],[.78,'#0e140c',140]]){const ox=cam.x*(1-par);
+    for(let i=-2;i<VW/sep+3;i++){const k=Math.floor((cam.x*par)/sep)+i,x=k*sep+ox+((k*41)%53),r=T*(1.3+((k*17)%5)/6),tr=T*(1.4+((k*23)%4)/5);
+      ctx.fillStyle=col;ctx.fillRect(x-3,base-tr,6,tr);ctx.beginPath();ctx.ellipse(x,base-tr-r*.4,r*1.25,r*.75,0,0,TAU);ctx.ellipse(x-r*.7,base-tr-r*.2,r*.7,r*.5,0,0,TAU);ctx.ellipse(x+r*.7,base-tr-r*.25,r*.75,r*.5,0,0,TAU);ctx.fill()}}
+  ctx.restore()}
+function cm14DibCardo(x,y,s,m){// un cardo: tallo, hojas con púas y la cabeza morada
+  ctx.save();ctx.translate(x,y);ctx.scale(s,s);const sw=Math.sin(time*1.4+x*.05)*.06;ctx.rotate(sw);
+  ctx.strokeStyle='#4a6a3a';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(0,-16);ctx.stroke();
+  ctx.fillStyle='#3a5a30';for(const sd of[-1,1]){ctx.beginPath();ctx.moveTo(0,-5);ctx.lineTo(sd*9,-9);ctx.lineTo(sd*6,-7);ctx.lineTo(sd*10,-3);ctx.lineTo(0,-2);ctx.fill()}
+  ctx.fillStyle='#6a7a48';ctx.beginPath();ctx.arc(0,-17,4,0,TAU);ctx.fill();ctx.fillStyle=m||'#a060c8';ctx.beginPath();for(let i=0;i<7;i++){const a=-Math.PI*.9+i*Math.PI*.8/6;ctx.moveTo(0,-19);ctx.lineTo(Math.cos(a)*7,-19+Math.sin(a)*7)}ctx.strokeStyle=m||'#a060c8';ctx.lineWidth=1.6;ctx.stroke();
+  ctx.restore()}
+function cm14DibCardal(){const X0=CM14_CARD.x0*T,X1=CM14_CARD.x1*T,Y=CM14_FL*T;if(!cm14Vis(X0,Y-2*T,X1-X0,3*T))return;
+  for(let i=0;i<(CM14_CARD.x1-CM14_CARD.x0)*2;i++){const x=X0+i*T/2+((i*37)%11)-5;cm14DibCardo(x,Y,.9+((i*13)%5)/10,(i%5===0)?'#c070d8':null)}}
+function cm14DibMajada(){const X=22*T,Y=CM14_FL*T;if(!cm14Vis(X,Y-7*T,15*T,8*T))return;ctx.save();
+  // la pared de piedra del fondo, paja en el suelo, un comedero
+  ctx.fillStyle='rgba(60,50,38,.55)';ctx.fillRect(X,Y-6*T,13*T,6*T);ctx.strokeStyle='rgba(20,16,10,.45)';ctx.lineWidth=1.5;
+  for(let r=0;r<6;r++)for(let c=0;c<13;c++){ctx.strokeRect(X+c*T+(r%2)*T/2,Y-(r+1)*T,T,T)}
+  ctx.fillStyle='#b89a50';for(let i=0;i<30;i++){const x=X+((i*53)%(13*T)),y=Y-2-((i*7)%5);ctx.fillRect(x,y,7,2)}
+  ctx.fillStyle='#5a4028';ctx.fillRect(X+2*T,Y-T*.9,2.2*T,T*.5);ctx.fillRect(X+2.1*T,Y-T*.4,4,T*.4);ctx.fillRect(X+4*T,Y-T*.4,4,T*.4);
+  // el portón: tablas y travesaño
+  if(!dest.f.cm14_por){const px=CM14_POR.x*T;ctx.fillStyle='#6a4a2e';ctx.fillRect(px,Y-6*T,T,6*T);ctx.strokeStyle='#2a1a0e';ctx.lineWidth=2;for(let y=Y-6*T;y<Y;y+=T*.5){ctx.beginPath();ctx.moveTo(px,y);ctx.lineTo(px+T,y);ctx.stroke()}
+    ctx.strokeStyle='#3a2414';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(px+3,Y-5.6*T);ctx.lineTo(px+T-3,Y-.4*T);ctx.stroke();ctx.fillStyle='#8a8e96';ctx.fillRect(px+T*.35,Y-3.2*T,T*.3,T*.4)}
+  else{ctx.fillStyle='#6a4a2e';for(const[dx,a]of[[.4,.3],[1.6,-.5],[2.4,1.2]]){ctx.save();ctx.translate((CM14_POR.x+dx)*T,Y-4);ctx.rotate(a);ctx.fillRect(-T*.6,-3,T*1.2,6);ctx.restore()}}
+  ctx.restore()}
+function cm14DibCerca(){const px=CM14_CER.x*T,Y=CM14_FL2*T;if(!cm14Vis(px-2*T,Y-9*T,5*T,10*T))return;ctx.save();
+  if(!dest.f.cm14_cer){ctx.fillStyle='#5a4028';for(let i=0;i<4;i++)ctx.fillRect(px+2+i*7,Y-8*T,5,8*T);ctx.strokeStyle='#2a1a0e';ctx.lineWidth=5;for(const y of[2,4.5,7]){ctx.beginPath();ctx.moveTo(px-2,Y-y*T);ctx.lineTo(px+T+2,Y-y*T);ctx.stroke()}}
+  else{ctx.fillStyle='#5a4028';for(const[dx,a]of[[-.6,.2],[-1.8,-.7],[.9,1.3],[-2.6,.5]]){ctx.save();ctx.translate(px+dx*T,Y-4);ctx.rotate(a);ctx.fillRect(-T*.7,-2.5,T*1.4,5);ctx.restore()}}
+  ctx.restore()}
+function cm14DibPoste(){const X=CM14_POSTE.x*T,Y=CM14_POSTE.y*T;if(!cm14Vis(X-T,Y-4*T,2*T,4*T))return;ctx.save();ctx.fillStyle='#5a4028';ctx.fillRect(X-3,Y-3.4*T,6,3.4*T);ctx.fillRect(X-3,Y-3.4*T,T*.7,5);
+  const a=Math.sin(time*2)*.06+Math.sin(time*18)*(S14.poste||0)*.6;ctx.translate(X+T*.6,Y-3.3*T);ctx.rotate(a);ctx.fillStyle='#b8902a';ctx.beginPath();ctx.moveTo(-6,2);ctx.lineTo(6,2);ctx.lineTo(9,18);ctx.lineTo(-9,18);ctx.closePath();ctx.fill();
+  ctx.strokeStyle='#5a4010';ctx.lineWidth=1.5;ctx.stroke();ctx.fillStyle='#3a2a08';ctx.beginPath();ctx.arc(0,19,2.5,0,TAU);ctx.fill();ctx.restore();
+  if(Math.abs(p.x+p.w/2-X)<1.5*T&&Math.abs(p.y+p.h-Y)<T&&!cm14Montada()){ctx.fillStyle=`rgba(255,230,180,${.5+.3*Math.sin(time*4)})`;ctx.font='bold 14px serif';ctx.textAlign='center';ctx.fillText('↑',X,Y-4*T)}}
+function cm14DibCencerros(){for(const k of CM14_CEN){if(dest.f['cm14_'+k.id])continue;const X=k.x*T,Y=k.y*T+Math.sin(time*2+k.x)*3;if(!cm14Vis(X-T,Y-T,2*T,2*T))continue;
+  ctx.save();ctx.translate(X,Y);ctx.rotate(Math.sin(time*3+k.x)*.2);ctx.fillStyle='rgba(255,220,140,.18)';ctx.beginPath();ctx.arc(0,0,T*.7,0,TAU);ctx.fill();
+  ctx.fillStyle='#c8a03a';ctx.beginPath();ctx.moveTo(-5,-8);ctx.lineTo(5,-8);ctx.lineTo(8,7);ctx.lineTo(-8,7);ctx.closePath();ctx.fill();ctx.strokeStyle='#5a4010';ctx.lineWidth=1.5;ctx.stroke();
+  ctx.strokeStyle='#8a2a1a';ctx.lineWidth=2;ctx.beginPath();ctx.arc(0,-9,4,Math.PI,0);ctx.stroke();ctx.restore()}}
+// Brava: cuerpo gris pardo, cuernos curvos, barba; montada, encima (le tapa las piernas a quien la monta)
+function cm14DibCabra(c,frente){const X=c.x,Y=c.y,f=c.face||1;if(!cm14Vis(X-2*T,Y-3*T,4*T,4*T))return;ctx.save();ctx.translate(X,Y);
+  const lean=c.lean||0,salta=c.st==='montada'&&!p.onG;ctx.rotate(lean*.35);ctx.scale(f,1);
+  const an=c.anim||0,mov=Math.abs(c.vx||0)>T*.5||salta,bob=mov?Math.abs(Math.sin(an*Math.PI))*3:0,carga=S14.cg>=.3&&c.st==='montada';
+  // patas
+  ctx.strokeStyle='#3a3028';ctx.lineWidth=4;ctx.lineCap='round';
+  for(const[dx,ph]of[[-.55,0],[-.35,.5],[.45,.25],[.65,.75]]){const s=mov?Math.sin((an+ph)*TAU)*(salta?.2:.45):0;ctx.beginPath();ctx.moveTo(dx*T,-T*.62-bob);ctx.lineTo(dx*T+s*T*.4,-2);ctx.stroke()}
+  ctx.fillStyle='#1a1410';for(const dx of[-.55,-.35,.45,.65])ctx.fillRect(dx*T-3,-3,6,3);
+  // cuerpo
+  const g=ctx.createLinearGradient(0,-T*1.3,0,-T*.5);g.addColorStop(0,'#9a8a74');g.addColorStop(1,'#5a4c3e');ctx.fillStyle=g;
+  ctx.beginPath();ctx.ellipse(0,-T*.9-bob,T*.85,T*.36,0,0,TAU);ctx.fill();
+  ctx.fillStyle='rgba(30,22,16,.35)';ctx.beginPath();ctx.ellipse(-T*.1,-T*.72-bob,T*.7,T*.12,0,0,TAU);ctx.fill();
+  ctx.strokeStyle='rgba(240,230,210,.25)';ctx.lineWidth=1;for(let i=0;i<6;i++){ctx.beginPath();ctx.moveTo(-T*.6+i*T*.22,-T*1.12-bob);ctx.lineTo(-T*.66+i*T*.22,-T*.86-bob);ctx.stroke()}
+  // la cola
+  ctx.fillStyle='#4a3e32';ctx.beginPath();ctx.ellipse(-T*.88,-T*1.08-bob,5,3,-.6,0,TAU);ctx.fill();
+  // cuello y cabeza (baja al embestir)
+  const hd=carga?.55:c.come>0?.45:0;ctx.save();ctx.translate(T*.62,-T*1.05-bob);ctx.rotate(hd);
+  ctx.fillStyle='#7a6a58';ctx.beginPath();ctx.moveTo(-6,-6);ctx.lineTo(T*.38,-T*.42);ctx.lineTo(T*.62,-T*.22);ctx.lineTo(T*.5,0);ctx.lineTo(0,8);ctx.closePath();ctx.fill();
+  ctx.fillStyle='#8a7a66';ctx.beginPath();ctx.ellipse(T*.55,-T*.3,T*.2,T*.13,.3,0,TAU);ctx.fill();
+  ctx.fillStyle='#d8ccb8';ctx.beginPath();ctx.moveTo(T*.56,-T*.15);ctx.lineTo(T*.5,T*.18);ctx.lineTo(T*.62,-T*.12);ctx.fill();   // la barba
+  ctx.strokeStyle='#2a2018';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(T*.44,-T*.42);ctx.quadraticCurveTo(T*.2,-T*.95,-T*.12,-T*.6);ctx.stroke();   // el cuerno
+  ctx.strokeStyle='#4a3a2a';ctx.lineWidth=1;for(let i=1;i<4;i++){const u=i/4;ctx.beginPath();ctx.arc(T*(.44-.56*u),-T*(.42+.36*Math.sin(u*Math.PI)),2.5,0,TAU);ctx.stroke()}
+  ctx.fillStyle='#e8d070';ctx.beginPath();ctx.ellipse(T*.6,-T*.36,2.4,1.4,0,0,TAU);ctx.fill();ctx.fillStyle='#120c08';ctx.fillRect(T*.59,-T*.37,2.4,1.2);   // el ojo, de pupila ancha
+  ctx.fillStyle='#5a4a3a';ctx.beginPath();ctx.ellipse(T*.32,-T*.38,5,2.4,-.6,0,TAU);ctx.fill();   // la oreja
+  ctx.restore();
+  // la cuerda de la majada, que hace de rienda
+  if(c.st==='montada'){ctx.strokeStyle='#8a6a3a';ctx.lineWidth=1.6;ctx.beginPath();ctx.moveTo(T*.95,-T*1.1-bob);ctx.quadraticCurveTo(T*.4,-T*.7,T*.1,-T*1.2-bob);ctx.stroke()}
+  if(carga){ctx.strokeStyle='rgba(255,230,180,.5)';ctx.lineWidth=2;for(let i=0;i<4;i++){const y=-T*(.5+i*.3);ctx.beginPath();ctx.moveTo(-T*1.2-i*6,y);ctx.lineTo(-T*2-i*10,y);ctx.stroke()}}
+  ctx.restore();
+  // el equilibrio del corcoveo
+  if(S14.doma&&c.st==='montada'){const D=S14.doma,cy=Y-3.2*T;ctx.save();ctx.strokeStyle='rgba(255,240,210,.55)';ctx.lineWidth=4;ctx.beginPath();ctx.arc(X,cy+T*1.4,T*1.4,Math.PI*1.2,Math.PI*1.8);ctx.stroke();
+    ctx.strokeStyle='rgba(255,110,80,.8)';for(const s of[-1,1]){ctx.beginPath();ctx.arc(X,cy+T*1.4,T*1.4,Math.PI*1.5+s*.3-.03,Math.PI*1.5+s*.3+.03);ctx.stroke()}
+    const a=Math.PI*1.5+Math.max(-1,Math.min(1,D.a))*.3;ctx.fillStyle='#ffe8a0';ctx.beginPath();ctx.arc(X+Math.cos(a)*T*1.4,cy+T*1.4+Math.sin(a)*T*1.4,5,0,TAU);ctx.fill();
+    ctx.fillStyle='rgba(255,240,210,.7)';ctx.fillRect(X-T,cy-T*.45,2*T*(1-D.t/D.dur),3);ctx.restore()}}
+function cm14DibTodo(){cm12Cielo(12,50,3756,3779);cm12Cielo(112,127,3720,3779);cm12Cielo(50,96,3720,3749);
+  cm14Fondo(12,49,3756,3779);cm14Fondo(112,127,3720,3779);cm14Fondo(50,84,3720,3749);
+  cm14DibMajada();cm14DibCardal();cm14DibCerca();cm14DibPoste();cm14DibCencerros();
+  const c=S14.cab;if(c&&c.st!=='montada')cm14DibCabra(c)}
+function cm14DibAire(){const c=S14.cab;if(c&&c.st==='montada')cm14DibCabra(c,1);
+  ctx.save();for(const f of S14.ag){const a=Math.min(1,f.t,(f.max-f.t))*.45;ctx.fillStyle=`rgba(240,236,220,${a})`;ctx.beginPath();ctx.arc(f.x,f.y,f.r,0,TAU);ctx.fill()}ctx.restore()}
+enCapa('mapa','comander14 dehesa',()=>{if(cm14Es()&&cm14Aqui(p))try{cm14DibTodo();borDibArena()}catch(e){if(!window._cm14d){window._cm14d=1;console.error(e)}}},-1);
+enCapa('efectos','comander14 aire',()=>{if(cm14Es()&&cm14Aqui(p))try{cm14DibAire();borDibEfectos()}catch(e){if(!window._cm14n){window._cm14n=1;console.error(e)}}},0);
+
+capitulo({
+  id:'cm14',nivel:1,H0:3800,
+  tallar(){
+    // abajo: la Cañada, la Majada y el Cardal al raso; bajo la loma, el Salto y los Riscos
+    rect(12,3756,38,24,0);rect(50,3762,62,18,0);rect(112,3720,16,60,0);
+    // la loma de la majada (el cobertizo, por dentro, de seis de alto) y el portón
+    rect(22,3756,14,18,1);rect(CM14_POR.x,CM14_POR.y0,1,6,1);
+    // el barranco del Salto, con púas al fondo
+    rect(64,3780,15,6,0);rect(64,3786,15,1,2);
+    // arriba: el Encinar Alto, el saliente sobre el poste y la cerca; la gatera (dos de alto)
+    rect(50,3720,46,30,0);rect(80,3720,16,22,1);rect(CM14_CER.x,CM14_CER.y0,1,8,1);rect(96,3748,16,2,0);
+    // las repisas de los Riscos y el rellano de la gatera
+    rect(121,3775,6,1,1);rect(113,3770,5,1,1);rect(121,3765,6,1,1);rect(113,3760,5,1,1);rect(121,3755,6,1,1);rect(112,3750,8,1,1)},
+  zonas:[['La Cañada del Cabrero',10,3754,12,28,'cm14can'],['La Majada de Brava',22,3754,14,28,'cm14maj'],['El Cardal',36,3754,26,28,'cm14car'],
+    ['El Salto de la Cabra',62,3760,50,28,'cm14sal'],['Los Riscos',112,3718,17,64,'cm14ris'],['La Gatera',96,3744,16,8,'cm14gat'],['El Encinar Alto',48,3718,48,34,'cm14enc']],
+  temas:{
+    cm14can:{pal:{skyT:'#0c1420',skyB:'#2a2418',far:'#3a3a28',mid:'#2a2a1c',near:'#141410',fog:'#7a7050',ray:'#ffe0a0',dark:'#060604',moss:'#c8c098',rim:'#706a40',acc:'#d8a848'},
+      musica:{root:52,sc:'mix',bpm:96,ch:[[0,2,4],[4,6,8],[3,5,7],[0,2,4]],mel:'flute',den:.13,bass:'walk',pad:.12},base:'raiz',fam:'piedra'},
+    cm14maj:{pal:{skyT:'#100c08',skyB:'#1e160e',far:'#3a2c1c',mid:'#2a2014',near:'#140e08',fog:'#6a5838',ray:'#ffd890',dark:'#050302',moss:'#d0b880',rim:'#7a5a30',acc:'#e0a040'},
+      musica:{root:47,sc:'dor',bpm:84,ch:[[0,2,4],[3,5,7],[0,2,4],[4,6,8]],mel:'pluck',den:.1,bass:'drone',pad:.15},base:'raiz',fam:'madera'},
+    cm14car:{pal:{skyT:'#141020',skyB:'#2a1e28',far:'#3a2a3a',mid:'#2a1e2a',near:'#140e14',fog:'#7a5a7a',ray:'#f0c8f0',dark:'#060406',moss:'#c8a8c8',rim:'#6a4a6a',acc:'#b070d0'},
+      musica:{root:45,sc:'lyd',bpm:122,ch:[[0,2,4],[1,3,5],[4,6,8],[0,2,4]],mel:'box',den:.17,bass:'pulse',pad:.08,drums:1},base:'raiz',fam:'raiz'},
+    cm14sal:{pal:{skyT:'#0a0c12',skyB:'#1a1a1e',far:'#2a2a30',mid:'#1e1e24',near:'#0e0e12',fog:'#5a5a6a',ray:'#e0e0ff',dark:'#040406',moss:'#b8b8c8',rim:'#5a5a70',acc:'#c8a858'},
+      musica:{root:43,sc:'phr',bpm:132,ch:[[0,2,4],[1,3,5],[0,2,4],[6,8,10]],mel:'saw',den:.18,bass:'ost',pad:.08,drums:1},base:'raiz',fam:'piedra'},
+    cm14ris:{pal:{skyT:'#0a1018',skyB:'#1c2028',far:'#2e343c',mid:'#20262e',near:'#10141a',fog:'#5a6470',ray:'#e8f0ff',dark:'#04060a',moss:'#b8c4d0',rim:'#5a6878',acc:'#d0b060'},
+      musica:{root:50,sc:'aeo',bpm:100,ch:[[0,2,4],[5,7,9],[3,5,7],[4,6,8]],mel:'bell',den:.11,bass:'walk',pad:.13},base:'raiz',fam:'piedra'},
+    cm14gat:{pal:{skyT:'#060504',skyB:'#0c0a08',far:'#1e1a14',mid:'#16120e',near:'#0a0806',fog:'#4a4030',ray:'#ffd8a0',dark:'#020201',moss:'#a89878',rim:'#5a4a30',acc:'#c89040'},
+      musica:{root:41,sc:'loc',bpm:70,ch:[[0,2,4],[1,3,5],[0,2,4],[5,7,9]],mel:'pluck',den:.07,bass:'drone',pad:.18},base:'pozo',fam:'piedra'},
+    cm14enc:{pal:{skyT:'#0e0a18',skyB:'#2a1a24',far:'#3a2a30',mid:'#2a1c22',near:'#140c10',fog:'#7a5a6a',ray:'#ffc8e8',dark:'#060304',moss:'#d0a8c0',rim:'#7a4a6a',acc:'#c060c0'},
+      musica:{root:44,sc:'hm',bpm:150,ch:[[0,2,4],[5,7,9],[4,6,8],[1,3,5]],mel:'saw',den:.24,bass:'ost',pad:.08,drums:1,choir:.18},base:'raiz',fam:'raiz'}},
+  // ni escondites en el camino, el cardal, el salto, las repisas, la gatera ni el Encinar
+  puertas:[[14,3779],[20,3779],[26,3779],[32,3779],[36,3779],[42,3779],[48,3779],[54,3779],[60,3779],[66,3779],[72,3779],[78,3779],[84,3779],[90,3779],[96,3779],
+    [102,3779],[108,3779],[114,3779],[120,3779],[126,3779],[123,3774],[115,3769],[123,3764],[115,3759],[123,3754],[115,3749],[100,3749],[106,3749],[110,3749],
+    [88,3749],[92,3749],[82,3749],[76,3749],[70,3749],[64,3749],[58,3749],[52,3749]].map(([x,y])=>({r:[x,y,0,0],abierta:()=>true})),
+  lant:CM14_LANT,
+  tabs:[[13,3779,'En una piedra, a navaja: «Dehesa de Requesón. Doce cabras, doce cencerros. Que nadie las espante».'],
+    [21.5,3779,'Clavada en la loma: «Majada. Brava no se deja. Avisado quedas».'],
+    [116.5,3749,'Rayado en la roca, junto a un agujero: «Gatera. Sólo para gatos y para llamas pequeñas».']],
+  carteles:[['Cardal →',36,3779],['↑ Riscos',111,3779]],
+  enem:[['f',45,3770],['f',54,3772],['c',88,3779],['c',100,3779],['f',118,3764],['f',100,3770]],
+  vecino:{id:'requeson',name:'Requesón, el cabrero',tx:19.5,ty:3779,voz:{g:'m',e:'mayor'},
+    spec:{e:'cera',cera:'#ece4cc',ropa:'#4a3e2e',ropa2:'#2a2218',acc:'',ojo:'#141008',esc:1},
+    bark:['(Silba hacia el cardal. No contesta nadie.) Antes contestaban doce cencerros.','El cardo borriquero pica hasta a los burros. De ahí el nombre.','Brava es buena. Lo que pasa es que no lo sabe.'],
+    lineas(){
+      if(dest.f.cm14_fin){return['Tus dos llamas pasaron por la dehesa, sí, hace días. Se pararon a beber en el pilón.',
+        'La de detrás llevaba algo largo envuelto en una manta, a la espalda. Pesaba, por cómo andaba.',
+        'Subieron por la cañada, hacia los Riscos de la Atalaya. (Te mira.) Llévate a Brava un trecho, si quieres. Luego vuelve sola.']}
+      if(beaten.borriquero){dest.f.cm14_fin=1;return['¿El Borriquero, segado? ¿Y a lomos de Brava? (Se quita la bufanda y la vuelve a poner.)',
+        'Ahora las cabras bajarán del monte. Las doce. Bueno, once y Brava.',
+        '(Te mira de arriba abajo.) Montas como quien ha montado toda la vida. Y en algo bastante más alto que una cabra, diría yo.',
+        'Y al embestir bajas el arma como los de las justas de antes, los que corrían uno contra otro con lanza. (Te encoges de hombros. No lo sabes.)']}
+      if(dest.f.cm14_req)return['Para montarla, ↑ a su lado. Corcoveará: echa el peso al lado contrario de donde se te vaya, con ← →.',
+        '↓↓ para bajarte. Y si te dan encima, se espanta y te tira.',
+        'Corriendo a galope, embiste. Así se abre el portón de la majada, que la llave la perdí.',
+        'Arriba, por los Riscos y la gatera. Brava no cabe por la gatera: al otro lado toca el cencerro del poste y vendrá por el monte.'];
+      dest.f.cm14_req=1;return['(Un viejo con cayado y bufanda, mirando el cardal con los ojos entornados.) ¿Una llama con escudo? Pues mira tú.',
+        'Soy Requesón. Cabrero. Tenía doce cabras y doce cencerros. Me queda una cabra, Brava, encerrada en la majada. Y ningún cencerro.',
+        'El Cardo Borriquero ha echado semilla por toda la dehesa. Arriba, en el Encinar, está el grande; aquí abajo, el cardal. Ni tú ni yo lo cruzamos a pie.',
+        'Las cabras sí: se comen los cardos. Pero Brava no se deja montar. Nadie la ha montado nunca. (Te mira.) ¿Tú has montado alguna vez?','(No lo sabes. Las rodillas, en cambio, parece que sí.)']}},
+  mision:MB('cm14_mc','requeson',{t:'Los cencerros de Requesón',cond:()=>cm14Es()&&!!dest.f.cm14_req,
+    res:'Requesón, el cabrero de la Dehesa de los Cardos, perdió los cencerros de sus cabras cuando huyeron del cardo.',
+    of:['Uno quedó en medio del cardal, otro en la gatera y otro colgando sobre el Salto de la Cabra.','Algunos sólo se alcanzan a lomos de Brava.'],
+    pasos:[{txt:'Recoge los tres cencerros',ok:()=>CM14_CEN.every(k=>dest.f['cm14_'+k.id])},
+      {txt:'Vuelve con Requesón, a la Cañada',ok:()=>zone==='La Cañada del Cabrero'}],
+    cie:['(Los hace sonar uno por uno, con los ojos cerrados.) Éste es de la Pinta. Éste, de la Romera. Éste… de Brava, mira tú.','Cuando bajen, sabrán volver.','Toma. Por las vueltas que has dado.'],
+    q:'Requesón te debe una. ¿Qué le pides?',
+    fin:[['Un queso de cabra para el camino','queso',{faro:2},180],
+      ['Que te enseñe a silbar a las cabras','silbo',{cera:2},180],
+      ['Un cencerro pequeño, de recuerdo','cencerro',{ceniza:2},180,1]]}),
+  etapa:{n:'Comandersiño · Capítulo XIV',t:'La Dehesa de los Cardos',ep:'«Brava es buena. Lo que pasa es que no lo sabe.»',au:'Requesón, el cabrero',
+    r:'Río abajo desde el Pinar, la Dehesa de los Cardos. El Cardo Borriquero ha llenado de cardos la tierra de Requesón, el cabrero. A pie no se cruza el cardal; a lomos de Brava, la cabra que nadie ha montado, sí. A galope embiste portones, cercas… y hojas de cardo.'},
+  abierto:()=>cm14Es()&&!!dest.f.cm13_fin,
+  hecho:()=>!!dest.f.cm14_fin,
+  objetivo:()=>cm14Obj(),
+  entra:1});
+function cm14Obj(){
+  if(!dest.f.cm13_fin)return null;
+  if(!dest.f.cm14_baja)return['Desde el Aserradero, sigue el camino de los carros, río abajo',124,3649];
+  if(!dest.f.cm14_req)return['Busca al cabrero, en la Cañada',19,3779];
+  if(!dest.f.cm14_doma)return['Monta a Brava, en la majada (↑ a su lado)',30,3779];
+  if(!dest.f.cm14_por)return['A galope, embiste el portón de la majada',35,3779];
+  if(!dest.f.cm14_pos)return['Cruza el cardal y el salto, sube los Riscos y pasa la gatera; toca el cencerro del poste',92,3749];
+  if(!beaten.borriquero)return['A lomos de Brava, embiste la cerca del Encinar',85,3749];
+  if(!dest.f.cm14_fin)return['Vuelve con Requesón, a la Cañada',19,3779];
+  return null}
+{const H=HILOS.comander;if(H){const o0=H.objetivo;H.id='comander14';H.etapas=[...(H.etapas||[]),'cap_cm14'];H.vecinos=[...(H.vecinos||[]),'requeson'];
+  H.hecho=()=>!!dest.f.cm14_fin;H.objetivo=function(){const r=o0?o0.apply(this,arguments):null;return r||cm14Obj()}}}
+if(typeof VECP!=='undefined')VECP.requeson={cuerpo:'capa',camisa:'#4a3e2e',tocado:'gorra',pelo:'#d8d0c0',marca:['arrugas','barro'],cejas:'gruesa',boca:'recta',
+  acc:'baston',extra:'bufanda',gesto:'otear',react:'cabezada',habla:'quieto'};
+bajada({id:'cm14',x:124,fila:3650,a:[16,3780],abierta:()=>cm14Es()&&!!dest.f.cm13_fin,texto:'seguir el camino de los carros, río abajo',dib:BAJ_DIB.escala,son:'door',
+  llegar(){if(!dest.f.cm14_baja){dest.f.cm14_baja=1;setTimeout(()=>{try{if(state==='play')cm14Say('La Dehesa de los Cardos','Encinas sueltas, piedras y cardos. Mucho cardo. Ni una cabra.',5)}catch(e){motorFallo(e)}},600)}}});
+bajada({id:'cm14s',x:13,fila:3780,a:[124,3650],abierta:()=>cm14Es()&&!!dest.f.cm14_baja,texto:'subir por el camino de los carros, al Pinar',dib:BAJ_DIB.escala});
+bajada({id:'cm14v',x:52,fila:3750,a:[17,3780],abierta:()=>cm14Es()&&!!beaten.borriquero,texto:'bajar por la cañada, a la dehesa',dib:BAJ_DIB.escala,son:'door',
+  aviso:['La Cañada del Cabrero','Requesón querrá saberlo']});
+
+/* ---- El Cardo Borriquero ----
+   Un cardo más alto que una casa: tallo con púas, hojas dentadas abajo y una flor morada por cabeza, que mira.
+   · Las dos hojas de abajo le guardan el tallo: tocarlas pincha. A galope, a lomos de Brava, se le arranca una
+     (en Rescoldo hacen falta dos embestidas), y mientras vuelve a brotar, el tallo queda al aire: ahí duele.
+   · Los vilanos: sacude la flor y suelta semillas de pelusa que bajan despacio, meciéndose (un tajo las corta en el aire); donde caen brota un
+     cardillo. A pie pinchan; Brava se los come.
+   · La espina: la flor apunta (una línea fina) y dispara una espina larga, recta, hacia ti. La guardia firme la para.
+   · El polen: echa una nube morada que baja y va hacia ti con el aire. A pie escuece; a lomos, Brava estornuda y
+     corcovea: o aguantas, o te tira.
+   · Segunda mitad: más vilanos, dos nubes, y tras la espina de la flor, otra baja desde el tallo, a ras de suelo.
+   Animaciones propias: el vaivén de la flor, las hojas que se abren y se arrancan, la flor que se marchita. */
+const BOR={cx:66.5,floor:3750,x0:50,x1:85,H:9};
+const borHojaR=(b,s)=>{const fl=BOR.floor*T;return s<0?{x:b.cx-3.6*T,y:fl-2.6*T,w:3.1*T,h:2.5*T}:{x:b.cx+.5*T,y:fl-2.6*T,w:3.1*T,h:2.5*T}};
+const borCabeza=b=>({x:b.cx+Math.sin(b.ang||0)*1.2*T,y:BOR.floor*T-(BOR.H+.5)*T+Math.abs(Math.sin(b.ang||0))*.6*T});
+const borAbierto=b=>b&&b.hojas&&b.hojas.some(h=>h.rota>0);
+function borCaja(b){const fl=BOR.floor*T;b.x=b.cx-.5*T;b.y=fl-8*T;b.w=T;b.h=8*T}
+{const f0=hurtBoss;hurtBoss=function(n){const b=boss;if(b&&b.kind==='borriquero'&&b.alive&&!borAbierto(b)){borClank(b);return}return f0.apply(this,arguments)}}
+function borClank(b){if(S14.clk)return;S14.clk=1;setTimeout(()=>{S14.clk=0},250);snd('wall');sfx(700,.08,'square',.04,500);burst(b.cx,BOR.floor*T-3*T,'#a8c890',6,160);
+  cm14Aviso('cm14_ccl','Las hojas lo guardan','Mientras tenga las dos hojas de abajo, el tallo no se deja. A lomos de Brava, a galope, contra una hoja.',5)}
+capJefe('borriquero',{
+  nombre:'el Cardo Borriquero',alcance:20*T,voz:{g:'f',e:'mayor'},
+  arena:{gx:84,gy:3742,gh:8,x0:50,x1:85,y0:3720,y1:3750,name:'El Cardo Borriquero'},
+  intro:['(Entre las encinas, un cardo más alto que una casa. El tallo, grueso como un tronco y lleno de púas. Abajo, dos hojas dentadas como sierras.)',
+    '(Arriba, una flor morada del tamaño de una rueda de carro. Se mueve con el viento… y luego, sin viento.)',
+    '(La flor se vuelve despacio. Te mira.)'],
+  corto:['(La flor morada se vuelve hacia ti.)'],
+  crear(A){const d=cm14Df();const b={cx:BOR.cx*T,max:24,ventanas:1,st:'quieta',k:0,cd:2.2,ult:'',ang:0,mira:0,hojas:[{s:-1,hp:[1,1,1][d],rota:0,tiem:0},{s:1,hp:[1,1,1][d],rota:0,tiem:0}],
+    vil:[],card:[],esp:[],pol:[],ult2:'',mar:0};borCaja(b);return b},
+  ia(b,dt){const dif=cm14Df(),L=cm14Llamas().filter(cm14Aqui),f2=b.hp<=b.max/2,F=b.F3?1:0,tg=F?.85:1,fl=BOR.floor*T;
+    if(!b.guia){b.guia=1;if(typeof gtip==='function'&&typeof guideOn==='function'&&guideOn())gtip('boss_borriquero','Las dos hojas de abajo le guardan el tallo. A lomos de Brava, a galope, arráncale una: mientras brota otra, el tallo duele.')}
+    if(f2&&!b.f2){b.f2=1;cm14Say('El Cardo Borriquero','(La flor se abre del todo. Huele a miel y a polvo.)',2.4)}
+    let q=p,dm=1e9;for(const l of L){const d=Math.abs(l.x+l.w/2-b.cx);if(d<dm){dm=d;q=l}}const qx=q.x+q.w/2,qy=q.y+q.h/2;
+    b.k+=dt;b.cd-=dt;b.mar+=dt;
+    // la flor mira hacia ti (y se mece)
+    const H=borCabeza(b),obj=Math.max(-.5,Math.min(.5,Math.atan2(qx-b.cx,BOR.H*T)*.9));if(b.st!=='espina'||b.k<.2)b.ang+=(obj-b.ang)*Math.min(1,dt*2.5);
+    borHojas(b,dt,L,dif);borVilanos(b,dt,L,dif);borEspinas(b,dt,L,dif);borPolen(b,dt,L,dif);
+    const st=b.st;
+    if(st==='quieta'){if(b.cd<=0)borAtaca(b,dif,f2,qx)}
+    else if(st==='vilanos'){if(b.k>=.7&&!b.solto){b.solto=1;const n=[3,4,5][dif]+(f2?1:0);snd("whoosh");sfx(900,.4,'sine',.02,1200);
+        for(let i=0;i<n;i++)b.vil.push({x:H.x+rnd(-1,1)*T,y:H.y+rnd(-.5,.5)*T,vx:rnd(-4.5,4.5)*T,vy:rnd(-3,-1)*T,t:0,ph:rnd(0,6),hit:new Set()})}
+      if(b.k>=1.2){b.st='quieta';b.k=0;b.solto=0;b.cd=[1.6,1.35,1.1][dif]*tg}}
+    else if(st==='espina'){const tA=[.9,.75,.62][dif]*tg;if(b.k<tA*.85){b.tx=qx;b.ty=qy}
+      if(b.k>=tA&&!b.solto){b.solto=1;const dx=b.tx-H.x,dy=b.ty-H.y,m=Math.hypot(dx,dy)||1,v=[20,23,26][dif]*T;b.esp.push({x:H.x,y:H.y,vx:dx/m*v,vy:dy/m*v,t:0,hit:new Set()});snd('slash');sfx(1200,.15,'square',.03,300)}
+      if(f2&&b.solto===1&&b.k>=tA+.4){b.solto=2;const s=Math.sign(qx-b.cx)||1,v=[16,18,20][dif]*T;b.esp.push({x:b.cx+s*.6*T,y:fl-.55*T,vx:s*v,vy:0,t:0,hit:new Set(),baja:1});snd('slash');sfx(800,.15,'square',.03,240);
+        cm14Aviso('cm14_baja','¡Otra, a ras de suelo!','Desde el tallo. Ésa se salta.',3)}
+      if(b.k>=tA+(f2?.9:.5)){b.st='quieta';b.k=0;b.solto=0;b.cd=[1.7,1.4,1.15][dif]*tg}}
+    else if(st==='polen'){if(b.k>=.6&&!b.solto){b.solto=1;snd('whoosh');sfx(220,.8,'sine',.03,160);const lados=f2?[-1,1]:[Math.sign(qx-b.cx)||1];
+        for(const s of lados)b.pol.push({x:H.x,y:H.y,tx:qx,s,t:0,st:'baja',r:2.2*T,hit:new Set()})}
+      if(b.k>=1.1){b.st='quieta';b.k=0;b.solto=0;b.cd=[1.9,1.6,1.3][dif]*tg}}
+    borCaja(b)},
+  muere(b,dt){b.st='muerto';b.k+=dt;b.ang+=(0-b.ang)*dt;borCaja(b)},
+  limpiar(b){b.vil=[];b.card=[];b.esp=[];b.pol=[];if(S14.doma&&S14.doma.modo==='polen')S14.doma=null},
+  fin(b){if(typeof ambarSoltar==='function')ambarSoltar(b.cx,(BOR.floor-2)*T,60);
+    startTalk('El Cardo Borriquero',['(La flor morada se dobla despacio, como si de pronto pesara. Los pétalos se vuelven pardos y se los lleva el aire.)',
+      '(Por todo el Encinar se cierran los cardillos. Abajo, en la dehesa, el cardal se pone gris.)',
+      '(Bajas el arma. La llevabas horizontal, bajo el brazo, apretada contra el costado. Como una lanza.)',
+      '(Tú no tienes lanza. Pero el brazo sabe exactamente dónde iba.)'],
+      ()=>{flash=.5;dest.f.cm14_car=1;p.hp=p.maxHp;
+        say('Comandersiño · Capítulo XIV','La carga: corriendo, el primer golpe pesa más. Requesón querrá saberlo',6.5);saveGame()})},
+  dibujar(b){borDibujar(b)},
+  encima(b){}
+});
+function borAtaca(b,dif,f2,qx){b.k=0;b.solto=0;const op=['vilanos','espina','polen','espina'];if(f2)op.push('vilanos','polen');
+  let o=op[Math.floor(Math.random()*op.length)];if(o===b.ult2&&Math.random()<.65)o=op[Math.floor(Math.random()*op.length)];
+  // con una nube de polen cerca de ti no dispara la espina (no se puede parar a lomos de una cabra que corcovea)
+  if(o==='espina'&&(S14.doma||b.pol.some(n=>Math.abs(n.x-qx)<n.r+3*T)))o=Math.random()<.5?'vilanos':'polen';b.ult2=o;b.st=o;
+  if(o==='vilanos'){sfx(500,.4,'triangle',.02,700);cm14Aviso('cm14_vil','Los vilanos','Semillas de pelusa que bajan meciéndose. Un tajo las corta; donde caen, brota un cardillo: Brava se los come.',4.5)}
+  else if(o==='espina'){sfx(1400,.3,'square',.02,1800);cm14Aviso('cm14_esp','La espina','La flor apunta y dispara recto. La guardia firme la para.',3.5)}
+  else{sfx(260,.4,'sine',.03,200);cm14Aviso('cm14_pln','El polen','Una nube que va hacia ti con el aire. A pie escuece; a lomos, Brava estornuda y corcovea.',4.5)}}
+// las hojas de abajo: pinchan; a galope se arrancan; vuelven a brotar
+function borHojas(b,dt,L,dif){const on=cm14Montada()&&S14.cg>=.3;
+  for(const h of b.hojas){h.tiem=Math.max(0,h.tiem-dt);
+    if(h.rota>0){h.rota-=dt*(b.f2?1.15:1);if(h.rota<=0){h.rota=0;h.hp=[1,1,2][dif];h.brota=.6;const R=borHojaR(b,h.s);
+        for(const l of L)if(ov(l,R)){l.x=h.s<0?R.x-l.w-2:R.x+R.w+2;l.vx=h.s*200}snd('whoosh');burst(R.x+R.w/2,R.y+R.h/2,'#6a9a4a',14,200)}continue}
+    h.brota=Math.max(0,(h.brota||0)-dt);const R=borHojaR(b,h.s);
+    for(const l of L){if(!ov(l,R))continue;
+      // mientras rebrota no pincha: sólo aparta
+      if(h.brota>0){l.x=h.s<0?R.x-l.w-2:R.x+R.w+2;if(l.vx*h.s<0)l.vx=0;continue}
+      if(l===p&&on&&Math.sign(b.cx-(p.x+p.w/2))===p.face){h.hp--;if(typeof jefeCalma0==='function')jefeCalma0(b);h.tiem=.3;S14.cg=0;p.kb=.22;p.kbv=-p.face*380;shake=Math.max(shake,8);snd('break');sfx(150,.3,'sawtooth',.05,70);burst(R.x+R.w/2,R.y+R.h/2,'#6a9a4a',20,280);
+        if(h.hp<=0){h.rota=[4.5,4.2,4][dif];cm14Say('¡Una hoja menos!','El tallo, al aire. ¡Ahora!',2.4)}else cm14Say('La hoja aguanta','Otra embestida.',1.8)}
+      else if(!(l.inv>0)){cm14Danar(l,b.cx,'las hojas')}}}}
+function borVilanos(b,dt,L,dif){const fl=BOR.floor*T;
+  for(const v of b.vil){v.t+=dt;v.vy=Math.min([1.3,1.5,1.7][dif]*T,v.vy+300*dt);v.vx*=Math.pow(.4,dt);v.x+=(v.vx+Math.sin(v.t*2+v.ph)*1.3*T)*dt;v.y+=v.vy*dt;
+    v.x=Math.max((BOR.x0+.3)*T,Math.min((BOR.x1-.3)*T,v.x));
+    // un tajo los corta en el aire (antes de que lleguen)
+    if(p.atk>0&&typeof atkBox==='function'){let A=null;try{A=atkBox()}catch(e){motorFallo(e)}if(A&&ov(A,{x:v.x-10,y:v.y-10,w:20,h:20})){v.fin=1;burst(v.x,v.y,'#f4f0e4',8,140);sfx(1300,.06,'triangle',.02,900);continue}}
+    for(const l of L)if(!v.hit.has(l)&&ov(l,{x:v.x-8,y:v.y-8,w:16,h:16})){v.hit.add(l);cm14Danar(l,v.x,'un vilano');v.fin=1}
+    if(v.y>=fl-4){v.fin=1;if(Math.abs(v.x-b.cx)>4*T&&b.card.filter(k=>!k.fin).length<8){b.card.push({x:v.x,t:0,vida:12});burst(v.x,fl-4,'#7aa058',6,120,-60)}else burst(v.x,fl-4,'#f0f0e8',4,80,-40)}}
+  b.vil=b.vil.filter(v=>!v.fin);
+  for(const k of b.card){k.t+=dt;if(k.t>k.vida)k.fin=1;if(k.fin)continue;const R={x:k.x-.4*T,y:fl-.8*T,w:.8*T,h:.8*T};
+    for(const l of L){if(!ov(l,R))continue;if(l===p&&cm14Montada()){k.fin=1;const c=cm14Cabra();c.come=.6;sfx(300,.12,'square',.03,200);continue}
+      if(!(l.inv>0)){cm14Danar(l,k.x,'un cardillo');if(l.vy>-200)l.vy=-420}}}
+  b.card=b.card.filter(k=>!k.fin)}
+function borEspinas(b,dt,L,dif){const fl=BOR.floor*T;
+  for(const e of b.esp){e.t+=dt;if(e.clav){if(e.t>2)e.fin=1;continue}e.x+=e.vx*dt;e.y+=e.vy*dt;
+    for(const l of L){if(e.hit.has(l))continue;if(e.x>l.x-6&&e.x<l.x+l.w+6&&e.y>l.y-4&&e.y<l.y+l.h+4){e.hit.add(l);const r=cm14Danar(l,e.x-e.vx*.05,'la espina');
+        if(r===false&&l._c12gu){e.fin=1;burst(e.x,e.y,'#ffe8a0',14,240);sfx(900,.1,'square',.04,700);break}}}
+    if(e.y>=fl-2){e.y=fl-2;e.clav=1;e.t=0;snd('wall')}
+    if(e.x<(BOR.x0-1)*T||e.x>(BOR.x1+1)*T||e.t>3)e.fin=1}
+  b.esp=b.esp.filter(e=>!e.fin)}
+function borPolen(b,dt,L,dif){const fl=BOR.floor*T;
+  for(const n of b.pol){n.t+=dt;
+    if(n.st==='baja'){const ty=fl-1.6*T;n.y+=(ty-n.y)*Math.min(1,dt*2.2);n.x+=n.s*2*T*dt;if(n.t>1.1){n.st='va';n.t=0}}
+    else{n.x+=n.s*[1.4,1.7,2][dif]*T*dt;if(n.t>5)n.fin=1}
+    n.x=Math.max((BOR.x0+1)*T,Math.min((BOR.x1-1)*T,n.x));
+    if(n.st!=='va'&&n.t<.4)continue;
+    for(const l of L){if(Math.hypot(l.x+l.w/2-n.x,l.y+l.h/2-n.y)>n.r)continue;
+      if(l===p&&cm14Montada()){if(!S14.doma&&S14.inmPol<=0)cm14Doma('polen')}
+      else if(!n.hit.has(l)){n.hit.add(l);cm14Danar(l,n.x,'el polen')}}}
+  b.pol=b.pol.filter(n=>!n.fin)}
+function borDibArena(){if(!cm14Vis(BOR.x0*T,(BOR.floor-14)*T,(BOR.x1-BOR.x0)*T,15*T))return;const fl=BOR.floor*T;
+  // encinas del Encinar, al fondo de la sala
+  ctx.save();for(const[x,s]of[[53,1],[58.5,.8],[76,1.1],[81,.85]]){const X=x*T;ctx.fillStyle='#2a1e1a';ctx.fillRect(X-4*s,fl-3.4*T*s,8*s,3.4*T*s);
+    ctx.fillStyle='#1e2a1a';ctx.beginPath();ctx.ellipse(X,fl-4*T*s,1.8*T*s,1.1*T*s,0,0,TAU);ctx.ellipse(X-1.2*T*s,fl-3.6*T*s,1.1*T*s,.8*T*s,0,0,TAU);ctx.ellipse(X+1.2*T*s,fl-3.7*T*s,1.2*T*s,.8*T*s,0,0,TAU);ctx.fill()}ctx.restore();
+  // los cardillos
+  const b=boss&&boss.kind==='borriquero'?boss:null;if(b)for(const k of b.card){const u=Math.min(1,k.t/.4),fade=Math.min(1,(k.vida-k.t)/1);ctx.save();ctx.globalAlpha=fade;cm14DibCardo(k.x,fl,.6+.3*u);ctx.restore()}}
+function borDibujar(b){const fl=BOR.floor*T,X=b.cx;if(!cm14Vis(X-6*T,fl-13*T,12*T,14*T))return;ctx.save();
+  const muerto=b.st==='muerto',mk=muerto?Math.min(1,b.k/1.6):0,H=borCabeza(b);
+  // el tallo, con púas
+  ctx.strokeStyle='#3e5a30';ctx.lineWidth=T*.8;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(X,fl);ctx.quadraticCurveTo(X+Math.sin(b.ang)*.3*T,fl-BOR.H*T*.55,H.x,H.y+T*(1+mk*2));ctx.stroke();
+  ctx.strokeStyle='#5a7a44';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(X-T*.2,fl);ctx.quadraticCurveTo(X-T*.2+Math.sin(b.ang)*.3*T,fl-BOR.H*T*.55,H.x-T*.2,H.y+T*(1+mk*2));ctx.stroke();
+  ctx.strokeStyle='#c8d0a0';ctx.lineWidth=1.5;for(let i=1;i<9;i++){const u=i/9,x=X+(H.x-X)*u,y=fl-(fl-H.y-T)*u;for(const s of[-1,1]){ctx.beginPath();ctx.moveTo(x+s*T*.38,y);ctx.lineTo(x+s*T*.65,y-6);ctx.stroke()}}
+  // las hojas de arriba (de adorno) y las de abajo, que guardan
+  ctx.fillStyle='#4a6a38';for(const s of[-1,1]){ctx.save();ctx.translate(X+(H.x-X)*.55,fl-BOR.H*T*.55);ctx.rotate(s*(.9+Math.sin(time*1.2+s)*.06+mk*.6));ctx.scale(s,1);
+    ctx.beginPath();ctx.moveTo(0,0);for(let i=0;i<=6;i++){ctx.lineTo(i*T*.4,-T*.35-(i%2?T*.25:0)+i*2)}ctx.lineTo(T*2.4,T*.1);ctx.lineTo(0,T*.2);ctx.fill();ctx.restore()}
+  for(const h of b.hojas){const R=borHojaR(b,h.s);if(h.rota>0){ctx.fillStyle='#3a2a1e';ctx.beginPath();ctx.ellipse(X+h.s*T*.5,fl-T*1.2,6,4,0,0,TAU);ctx.fill();
+      // el aviso: en el último segundo asoma un brote que tiembla
+      if(h.rota<1.2){const k=1-h.rota/1.2,bx=X+h.s*T*.55+Math.sin(time*40)*1.5*k;ctx.fillStyle=`rgba(110,170,80,${.4+.5*k})`;ctx.beginPath();ctx.moveTo(bx,fl-T*1.1);ctx.quadraticCurveTo(bx+h.s*T*.9*k,fl-T*(1.3+.9*k),bx+h.s*T*1.6*k,fl-T*(1.1+.5*k));ctx.quadraticCurveTo(bx+h.s*T*.7*k,fl-T*1.05,bx,fl-T*1.1);ctx.fill()}
+      continue}
+    const br=1-(h.brota||0)/.6,sh=h.tiem>0?Math.sin(time*60)*3:0;ctx.save();ctx.translate(X+h.s*T*.45+sh,fl-T*.3);ctx.scale(h.s*Math.max(.1,br),Math.max(.1,br));ctx.rotate(-.12);
+    const g=ctx.createLinearGradient(0,-2.6*T,0,0);g.addColorStop(0,'#5a8a44');g.addColorStop(1,'#2e4a24');ctx.fillStyle=g;
+    ctx.beginPath();ctx.moveTo(0,0);for(let i=0;i<=7;i++){const x=i*T*.44,y=-T*(2.2-i*.25)-(i%2?T*.35:0);ctx.lineTo(x,y)}ctx.lineTo(T*3.2,-T*.1);ctx.closePath();ctx.fill();
+    ctx.strokeStyle='#e0e8c0';ctx.lineWidth=1.4;for(let i=0;i<=7;i+=2){const x=i*T*.44,y=-T*(2.2-i*.25)-T*.35;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+5,y-8);ctx.stroke()}
+    ctx.strokeStyle='rgba(20,40,16,.6)';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(0,-T*.2);ctx.lineTo(T*2.8,-T*.5);ctx.stroke();ctx.restore()}
+  // el tallo al aire: brilla
+  if(borAbierto(b)&&!muerto){ctx.strokeStyle=`rgba(255,240,180,${.35+.25*Math.sin(time*10)})`;ctx.lineWidth=4;ctx.strokeRect(X-T*.55,fl-3*T,T*1.1,3*T)}
+  // la flor: el cáliz de brácteas con púas y la cabeza morada
+  ctx.save();ctx.translate(H.x,H.y+mk*2*T);ctx.rotate(b.ang*.6+mk*1.4);const ab=b.f2?1.15:1,sac=b.st==='vilanos'&&b.k<.7?Math.sin(time*40)*.08:0;ctx.rotate(sac);
+  ctx.fillStyle=muerto?'#6a5a3a':'#6a8a4a';ctx.beginPath();ctx.ellipse(0,T*.5,T*1.05,T*.85,0,0,TAU);ctx.fill();
+  ctx.strokeStyle='#d8e0b0';ctx.lineWidth=1.6;for(let i=0;i<12;i++){const a=Math.PI*.15+i*Math.PI*.7/11+Math.PI*.0;ctx.beginPath();ctx.moveTo(Math.cos(a+Math.PI*.5)*T*.9,T*.5+Math.sin(a+Math.PI*.5)*T*.7);ctx.lineTo(Math.cos(a+Math.PI*.5)*T*1.35,T*.5+Math.sin(a+Math.PI*.5)*T*1.05);ctx.stroke()}
+  const mor=muerto?'rgba(120,90,70,'+(1-mk*.5)+')':'#a050c8';ctx.strokeStyle=mor;ctx.lineWidth=3;for(let i=0;i<22;i++){const a=-Math.PI*.95+i*Math.PI*.9/21;ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(Math.cos(a)*T*1.6*ab,Math.sin(a)*T*1.4*ab);ctx.stroke()}
+  ctx.fillStyle=muerto?'#5a4a3a':'#c070e0';ctx.beginPath();ctx.ellipse(0,-T*.1,T*.7,T*.35,0,0,TAU);ctx.fill();
+  // el «ojo»: un corazón de la flor que se vuelve hacia ti
+  if(!muerto){ctx.fillStyle='#ffe0f8';ctx.beginPath();ctx.arc(Math.sin(b.ang)*T*.3,-T*.15,4,0,TAU);ctx.fill()}
+  ctx.restore();ctx.restore()}
+function borDibEfectos(){const b=boss;if(!b||b.kind!=='borriquero')return;const fl=BOR.floor*T,H=borCabeza(b);ctx.save();
+  // la línea de la espina
+  if(b.st==='espina'&&!b.solto&&b.tx!=null){const u=Math.min(1,b.k/.6);ctx.strokeStyle=`rgba(255,180,230,${.2+.5*u})`;ctx.lineWidth=1+u*1.5;ctx.setLineDash([8,5]);ctx.beginPath();ctx.moveTo(H.x,H.y);
+    const dx=b.tx-H.x,dy=b.ty-H.y,m=Math.hypot(dx,dy)||1;ctx.lineTo(H.x+dx/m*26*T,H.y+dy/m*26*T);ctx.stroke();ctx.setLineDash([])}
+  for(const e of b.esp){const a=Math.atan2(e.vy,e.vx);ctx.save();ctx.translate(e.x,e.y);ctx.rotate(e.clav?Math.PI/2*.8:a);ctx.fillStyle='#e8e0c0';ctx.beginPath();ctx.moveTo(T*.7,0);ctx.lineTo(-T*.7,-3);ctx.lineTo(-T*.7,3);ctx.closePath();ctx.fill();
+    ctx.strokeStyle='#6a5a3a';ctx.lineWidth=1;ctx.stroke();ctx.restore()}
+  // la sombrita de cada vilano en el suelo: dónde va a caer
+  for(const v of b.vil){const fl=BOR.floor*T,cerca=Math.max(0,Math.min(1,1-(fl-v.y)/(7*T)));ctx.fillStyle=`rgba(20,16,10,${.12+.3*cerca})`;ctx.beginPath();ctx.ellipse(v.x,fl-1,4+5*cerca,1.6+1.2*cerca,0,0,TAU);ctx.fill()}
+  for(const v of b.vil){ctx.strokeStyle='rgba(250,248,240,.85)';ctx.lineWidth=1;for(let i=0;i<8;i++){const a=i*TAU/8+v.t;ctx.beginPath();ctx.moveTo(v.x,v.y);ctx.lineTo(v.x+Math.cos(a)*7,v.y-4+Math.sin(a)*4)}ctx.stroke();ctx.fillStyle='#6a5a3a';ctx.beginPath();ctx.arc(v.x,v.y+3,2,0,TAU);ctx.fill()}
+  for(const n of b.pol){const a=n.st==='va'?Math.min(1,(5-n.t)/1):Math.min(1,n.t/.5);const g=ctx.createRadialGradient(n.x,n.y,0,n.x,n.y,n.r);g.addColorStop(0,`rgba(190,120,220,${.45*a})`);g.addColorStop(1,'rgba(190,120,220,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(n.x,n.y,n.r,0,TAU);ctx.fill();
+    ctx.fillStyle=`rgba(240,200,255,${.6*a})`;for(let i=0;i<8;i++){const t=time*1.3+i;ctx.beginPath();ctx.arc(n.x+Math.cos(t*1.7+i)*n.r*.6,n.y+Math.sin(t*1.3+i*2)*n.r*.5,1.8,0,TAU);ctx.fill()}}
+  ctx.restore()}
+// el Encinar en combate: la cámara con el suelo por encima del nombre y la barra
+alaCamara('m_comander_14#3',function(){const b=boss;if(!cm14Es()||!(b&&b.alive&&!b.dormido&&b.kind==='borriquero')){S14.cx=null;return}
+  let tx=p.x+p.w/2-VW/2;tx=Math.max((BOR.x0-3)*T,Math.min((BOR.x1+3)*T-VW,tx));S14.cx=S14.cx==null?cam.x:S14.cx+(tx-S14.cx)*.12;cam.x=S14.cx;cam.y=(BOR.floor+2.6)*T-VH});
+if(typeof F3C!=='undefined'){
+  F3_DICE.borriquero=['«Cardo de la dehesa vieja»','Avisa menos y suelta más semilla'];
+  F3C.borriquero={
+    entra(b){b.F3=1;snd('toll',22);shake=Math.max(shake,6);cm14Say('El Cardo Borriquero','(La flor se abre de golpe. Llueve polvo morado.)',2.2)},
+    paso(b,dt){},
+    sale(b){}};
+}
 /* ---------- El Rellano de las Tres: el primer cruce de las tres historias ----------
    Un ensanche del pozo que baja de La Rejilla a la Hullera (cap. XI, x 166–167), justo en la roca que separa la sala del
    Sin Destino (Pavesa) del Semillero (Tea). La misma escena se ve desde las tres historias, cada una a su manera:

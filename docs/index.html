@@ -158,7 +158,7 @@ footer{color:#5d6a7c;font-size:14px;margin-top:18px}
 <script>
 {
 const cv=document.getElementById('c'),ctx=cv.getContext('2d',{alpha:false});
-const VW=960,VH=540,T=32,W=300,H=3942,OCU_H0=185,MAZ_Y0=3900;
+const VW=960,VH=540,T=32,W=300,H=4042,OCU_H0=185,MAZ_Y0=4000;
 const MOVIL=matchMedia('(pointer:coarse)').matches;
 if(MOVIL)document.body.classList.add('movil');
 let RS=1,hiRes=true;try{if(localStorage.getItem('ascua-nitidez')==='0')hiRes=false}catch(e){motorFallo(e)}
@@ -51288,6 +51288,536 @@ if(typeof F3C!=='undefined'){
   F3_DICE.pendon=['«Pendón de la última ronda»','Restalla más deprisa y se queda menos flojo'];
   F3C.pendon={
     entra(b){b.F3=1;snd('toll',22);shake=Math.max(shake,6);cm15Say('El Pendón Viejo','(La tela se tensa como si soplara un viento que no sientes.)',2.2)},
+    paso(b,dt){},
+    sale(b){}};
+}
+// (el archivo se llama m_comander_x6.js: «x6» es el XVI, para que se cargue después del XV, m_comander_x5.js)
+/* ---------- Historia de Comandersiño · Capítulo XVI: La Hoz del Río Seco ----------
+   Desde el pie de la Atalaya, la otra ladera baja a la Hoz del Río Seco: un tajo hondo en la roca por donde ya no
+   corre el río. Sólo el lecho, de piedra en piedra, con sus pozas secas escalonadas, y arriba del todo el azud viejo.
+   La mecánica propia: la riada que vuelve.
+   · Cada poco, el azud brama (se oye y tiembla todo) y baja la riada: el agua llena cada poza hasta su labio, un poco
+     después la de más abajo, se queda un rato y se va por donde vino. Para una llama, el agua quema: la riada te
+     arrastra al labio de la poza, y duele.
+   · Lo que flota sube con ella: las barcas varadas. Atadas a su poste, suben y bajan sin moverse de sitio; encima de
+     una, la riada te deja a la altura del labio de la poza de arriba.
+   · La barca suelta de la Tabla se empuja andando contra ella cuando está en seco; si la pilla la riada suelta, se la
+     lleva río abajo. Junto al noray se queda atada.
+   · En el Vado, con la riada llena, bajan troncos por el agua: se saltan, o se parten de un tajo.
+   · Desde lo alto de cada labio, un tajo al nudo de la escala la desenrolla: el camino de vuelta, sin esperar al agua.
+   El vecino: Cascajo, el guarda del azud, que cuenta las riadas con su vara.
+   El guardián: el Barbo Viejo, que vive en la poza del azud y la llena cuando quiere. En el agua no hay arma que le
+   dé; en seco, varado, sí: y cada tajo lo aparta un poco de la olla, por donde se vuelve a meter.
+   Pista hacia el final (sin decir nada): la mano que se va a la cadera cuando brama el agua, a buscar algo que pesa y
+   no está; el lado de fuera del camino, como quien escolta; ponerse entre el barbo y la orilla, a cubrir a alguien que
+   no está. Las dos huellas siguen río abajo, hacia unas luces: las de una venta del camino real.
+   Región: x 12–127, filas 3902–3998 (H 3900 → 4000). */
+const cm16Es=()=>hiloCh==='comander';
+const cm16Llamas=()=>typeof jugadores==='function'?jugadores().filter(q=>q&&!q.down):[p];
+const cm16Aqui=q=>q&&q.y/T>3900&&q.y/T<3999&&q.x/T>10&&q.x/T<129;
+const cm16Df=()=>Math.max(0,Math.min(2,typeof diff==='number'?diff:1));
+const cm16Vis=(x,y,w,h)=>x+w>cam.x-80&&x<cam.x+VW+80&&y+h>cam.y-80&&y<cam.y+VH+80;
+const CM16_TIT=new Set();
+function cm16Say(t,s,d){CM16_TIT.add(t);
+  for(let i=msgQ.length-1;i>=0;i--)if(CM16_TIT.has(msgQ[i].title))msgQ.splice(i,1);
+  if(msg&&CM16_TIT.has(msg.title)&&msg.title!==t)msg.t=Math.min(msg.t,.6);
+  else if(msg&&msg.title===t)msg=null;
+  say(t,s,Math.min(d||4.5,5.5))}
+function cm16Aviso(k,t,s,d){if(dest.f[k])return;dest.f[k]=1;cm16Say(t,s,d)}
+function cm16Danar(l,sx,src){if(!l||l.inv>0)return false;golpeJ=l;if(boss&&boss.kind==='barbo')boss.ult=src||'';return hurt(sx)}
+
+/* ---- el terreno (en casillas) ----
+   El río bajaba de oeste a este. De abajo arriba (de este a oeste), cuatro pozas escalonadas, cada una cerrada río
+   abajo por su labio de roca: el Cascajar (lecho en la 3990), la Tabla de las Barcas (3986), el Vado de los Troncos
+   (3982) y la Poza del Azud (3978), al pie del azud. Del lecho de una poza al labio de la de arriba hay diez: sin
+   agua no se sube. */
+const CM16_SEG=[{id:'poza',x0:14,x1:42,B:3978,S:3972,i:0,lab:[42.5,3972]},{id:'vado',x0:46,x1:66,B:3982,S:3976,i:1,lab:[67.5,3976]},
+  {id:'tabla',x0:70,x1:94,B:3986,S:3980,i:2,lab:[95.5,3980]},{id:'cascajar',x0:98,x1:127,B:3990,S:3984,i:3,lab:[120.5,3983]}];
+const cm16Seg=x=>CM16_SEG.find(s=>x>=s.x0&&x<s.x1)||null;
+const CM16_LANT=[[122,3982],[95.5,3979],[68.5,3975]];
+// las barcas: atadas a su poste (suben y bajan) o suelta (la de la Tabla), que se ata junto al noray
+const CM16_BAR=[{id:'b1',seg:'cascajar',x:101.3,post:99.8},{id:'b2',seg:'tabla',x:88.5,noray:72.2},{id:'b3',seg:'vado',x:49.5,post:48.1},
+  {id:'p1',seg:'poza',x:22.4,post:21},{id:'p2',seg:'poza',x:35.8,post:34.4}];
+const CM16_BW=1.3,CM16_BH=.9;   // media anchura y alto de una barca, en casillas
+// las escalas de cuerda de cada labio (se desenrollan con un tajo al nudo, desde arriba)
+const CM16_ESC=[{id:'e0',x:98.15,top:3980,pel:[3986.6,3983.3],nudo:[96.6,3979.4]},{id:'e1',x:70.15,top:3976,pel:[3982.6,3979.3],nudo:[68.6,3975.4]},
+  {id:'e2',x:46.15,top:3972,pel:[3978.6,3975.3],nudo:[44.6,3971.4]}];
+// los ánades de madera de Cascajo (la misión), en lo alto: sólo con el agua arriba se llega
+const CM16_ANA=[{id:'pato1',x:104,y:3977.4},{id:'pato2',x:90,y:3974.4},{id:'pato3',x:57,y:3970.4}];
+const CM16_CIC=[{seco:11,aviso:2.6,sube:2.2,lleno:6,baja:2.8},{seco:10,aviso:2.2,sube:2,lleno:5.5,baja:2.6},{seco:9,aviso:1.9,sube:1.8,lleno:5,baja:2.4}];
+let S16={t:0,lv:{},fase:{},bar:{},tro:[],gotas:[],pol:[],fp:'',esc:{},ana:{},chap:[],dx:{}};
+const cm16Suave=u=>u*u*(3-2*u);
+function cm16Ciclo(t){const C=CM16_CIC[cm16Df()],tot=C.seco+C.aviso+C.sube+C.lleno+C.baja;let u=((t%tot)+tot)%tot;
+  for(const f of['seco','aviso','sube','lleno','baja']){if(u<C[f])return{f,u,d:C[f],lv:f==='sube'?cm16Suave(u/C[f]):f==='lleno'?1:f==='baja'?1-cm16Suave(u/C[f]):0};u-=C[f]}
+  return{f:'seco',u:0,d:1,lv:0}}
+const cm16Brb=()=>{const b=boss;return b&&b.kind==='barbo'&&b.alive&&!b.dormido?b:null};
+// la superficie del agua de una poza (en píxeles); sin agua, el lecho
+const cm16Sup=sg=>(sg.B-(S16.lv[sg.id]||0)*(sg.B-sg.S))*T;
+function cm16Bar(B){let s=S16.bar[B.id];if(!s){const sg=CM16_SEG.find(q=>q.id===B.seg);s=S16.bar[B.id]={x:B.x,y:(sg.B-CM16_BH)*T,ata:!!B.post,hund:0,ag:0};
+    if(B.noray&&dest.f.cm16_am){s.x=B.noray+1.4;s.ata=true}}return s}
+
+/* ---- la riada: el ciclo de cada poza ---- */
+// la poza donde estás (o la de más cerca, si estás encima de un labio)
+const cm16SegCerca=x=>cm16Seg(x)||CM16_SEG.reduce((a,s)=>Math.min(Math.abs(x-s.x0),Math.abs(x-s.x1))<Math.min(Math.abs(x-a.x0),Math.abs(x-a.x1))?s:a,CM16_SEG[3]);
+function cm16Riada(dt,L){const pc=(p.x+p.w/2)/T,sgP=cm16SegCerca(pc);
+  // vencido el barbo, el azud ya no brama: las pozas se quedan en seco
+  if(beaten.barbo){for(const sg of CM16_SEG){S16.fase[sg.id]={f:'seco',u:0,d:1,lv:0};S16.lv[sg.id]=Math.max(0,(S16.lv[sg.id]||0)-dt*.5)}S16.fp='';return}
+  for(const sg of CM16_SEG){const c=cm16Ciclo(S16.t-sg.i*.6);S16.fase[sg.id]=c;S16.lv[sg.id]=c.lv}
+  const b=cm16Brb();if(b)S16.lv.poza=b.lv;
+  // el bramido: el aviso de la poza donde estás
+  const f=b&&sgP.id==='poza'?'':S16.fase[sgP.id].f;
+  if(f==='aviso'&&S16.fp!=='aviso'){snd('toll',8);sfx(55,1.6,'sawtooth',.05,40);sfx(80,1.2,'square',.03,50);shake=Math.max(shake,4);
+    for(let i=0;i<14;i++)S16.pol.push({x:cam.x+rnd(0,VW),y:cam.y+rnd(-20,VH*.3),vy:rnd(60,140),t:0,max:rnd(1,2.2),r:rnd(1,2.4)});
+    if(!dest.f.cm16_riada){dest.f.cm16_riada=1;cm16Say('¡Brama el azud!','Allá arriba, el azud ruge como un animal. La riada baja: arriba, a una barca, a un labio de roca, a lo alto. Para una llama, el agua quema.',5.5)}
+    else if(!dest.f.cm16_mano){dest.f.cm16_mano=1;setTimeout(()=>{try{if(state==='play'&&cm16Aqui(p))cm16Say('El bramido','(Al oírlo, la mano se te va sola a la cadera izquierda, a buscar algo que no está. Pesa, eso que no está. Luego te das cuenta, y la retiras.)',6)}catch(e){motorFallo(e)}},700)}}
+  if(f==='sube'&&S16.fp!=='sube')sfx(140,1.4,'sawtooth',.03,90);
+  S16.fp=f;
+  if(f==='aviso'&&Math.random()<dt*20)S16.pol.push({x:cam.x+rnd(0,VW),y:cam.y+rnd(-20,VH*.2),vy:rnd(60,140),t:0,max:rnd(1,2),r:rnd(.8,2)})}
+
+/* ---- las barcas ---- */
+function cm16Barcas(dt,L){
+  for(const B of CM16_BAR){const s=cm16Bar(B),sg=CM16_SEG.find(q=>q.id===B.seg),rest=(sg.B-CM16_BH)*T,sup=cm16Sup(sg);
+    let obj=Math.min(rest,sup-.55*T);if(s.hund>0){s.hund-=dt;obj=sup+.8*T;if(sup>=rest)obj=rest}
+    const y0=s.y;if(obj<s.y&&!(s.hund>0))s.y=Math.max(obj,s.y-Math.max(6*T,(s.y-obj)*12)*dt);else s.y+=(obj-s.y)*Math.min(1,dt*(s.hund>0?9:6));s.dy=s.y-y0;
+    const flota=sup<rest-3,x0=s.x;s.ag=flota?s.ag+dt:0;
+    // la suelta: con el agua, río abajo; junto al noray, se queda atada
+    if(!s.ata&&flota){s.x=Math.min(sg.x1-CM16_BW-1.3,s.x+2*dt);if(Math.random()<dt*3)sfx(200,.1,'sine',.01,160)}
+    if(B.noray&&!s.ata&&Math.abs(s.x-(B.noray+1.4))<.5){s.ata=true;s.x=B.noray+1.4;dest.f.cm16_am=1;snd('door');sfx(300,.2,'square',.03,180);burst(B.noray*T,(sg.B-1)*T,'#c8b088',12,160);
+      cm16Say('Atada al noray','La barca se queda junto al noray. Con la riada subirá sin irse río abajo.',4);saveGame()}
+    s.dx=(s.x-x0)*T;
+    // en seco, la suelta se empuja andando contra ella (despacio)
+    if(!s.ata&&!flota){const top=s.y,X=s.x*T,w=CM16_BW*T;
+      for(const l of L){const fy=l.y+l.h;if(fy<=top+6||fy>sg.B*T+2)continue;if(l.x+l.w<=X-w||l.x>=X+w)continue;
+        const sd=l.x+l.w/2<X?-1:1,emp=(sd<0&&l.vx>0)||(sd>0&&l.vx<0);
+        if(emp){const nx=Math.max(sg.x0+CM16_BW+.1,Math.min(sg.x1-CM16_BW-1.3,s.x+l.vx*dt*.5/T));s.dx+=(nx-s.x)*T;s.x=nx;l.vx*=.5;
+          if(Math.random()<dt*10)sfx(70,.08,'square',.015,50);
+          cm16Aviso('cm16_emp','La barca suelta','Andando contra ella, se empuja por el lecho. Si la pilla la riada sin atar, se la lleva río abajo. Junto al noray, se queda atada.',5)}
+        const X2=s.x*T;if(sd<0)l.x=X2-w-l.w;else l.x=X2+w}}}}
+// encima de las barcas y de los peldaños de las escalas se puede estar
+function cm16Tablas(){const R=[];for(const B of CM16_BAR){const s=cm16Bar(B);R.push({k:s,x:(s.x-CM16_BW)*T,y:s.y,w:CM16_BW*2*T,dx:s.dx||0})}
+  for(const E of CM16_ESC)if(dest.f['cm16_'+E.id])for(const y of E.pel)R.push({k:E.id+y,x:E.x*T,y:y*T,w:1.4*T,dx:0});return R}
+function cm16Pisa(L){const P=cm16Tablas();
+  for(const l of L){const fy=l.y+l.h,pf=l._c16pf==null||Math.abs(l._c16pf-fy)>2*T?fy:l._c16pf;l._c16pf=fy;let el=null;const x0=l.x+3,x1=l.x+l.w-3;
+    for(const r of P){if(x1<r.x||x0>r.x+r.w)continue;const ya=l._c16t===r.k;
+      if(ya){if(l.vy<-40||Math.abs(fy-r.y)>16)continue}else{if(l.vy<0||pf>r.y+8||fy<r.y-2)continue}el=r;break}
+    if(el){if(el.dx&&libreEn(l.x+el.dx,l.y,l.w,l.h))l.x+=el.dx;if(!libreEn(l.x,el.y-l.h,l.w,l.h)){l._c16t=null;continue}
+      l.y=el.y-l.h;if(l.vy>0)l.vy=0;l.onG=true;l._c16t=el.k;l._c16pf=el.y;if(l.coy!=null)l.coy=Math.max(l.coy||0,.08);
+      // la guardia también encima de una barca o de un peldaño (se calcula con los pies ya puestos)
+      if(l===p&&typeof cm12Viento==='function'&&hiloCh==='comander')try{cm12Viento(l,0)}catch(e){motorFallo(e)}}
+    else if(l._c16t)l._c16t=null}}
+
+/* ---- el agua quema: la riada te arrastra al labio de la poza ---- */
+function cm16Agua(dt,L){
+  for(const l of L){const sg=cm16Seg((l.x+l.w/2)/T);if(!sg||(S16.lv[sg.id]||0)<.02)continue;const sup=cm16Sup(sg);
+    if(l.y+l.h<=sup+.3*T)continue;
+    if(l._c16ag>0)continue;l._c16ag=.25;
+    const r=cm16Danar(l,l.x+l.w/2-20,'el agua');snd('hurt');sfx(900,.3,'sawtooth',.03,200);sfx(300,.4,'triangle',.03,80);
+    for(let i=0;i<3;i++)burst(l.x+l.w/2,sup,'#c8d8d0',10,220,-160);
+    // al labio de la poza (río abajo), que está por encima del agua
+    const[lx,ly]=sg.lab;if(libreEn(lx*T-l.w/2,ly*T-l.h,l.w,l.h)){l.x=lx*T-l.w/2;l.y=ly*T-l.h;l.vx=0;l.vy=-160;l._c16t=null}
+    if(l===p){fade=Math.max(fade||0,.35);cam.x+=0}
+    cm16Aviso('cm16_agua','¡El agua!','La riada quema a una llama y te arrastra hasta el labio de la poza. Arriba, antes de que llegue: a una barca, a la roca, a lo alto.',5)}
+  for(const l of L)if(l._c16ag>0)l._c16ag-=dt}
+
+/* ---- los troncos del Vado (con la riada llena) ---- */
+function cm16Troncos(dt,L){const sg=CM16_SEG[1],c=S16.fase.vado,dif=cm16Df();
+  if(c&&c.f==='lleno'){S16.tcd=(S16.tcd==null?.8:S16.tcd)-dt;if(S16.tcd<=0){S16.tcd=[3.2,2.7,2.2][dif]*rnd(.85,1.15);S16.tro.push({x:(sg.x0+.6)*T,t:0,ph:rnd(0,6),v:[3,3.4,3.8][dif]*T,zona:'vado'});sfx(120,.3,'triangle',.02,90)}}
+  else S16.tcd=null;
+  cm16MueveTroncos(dt,L)}
+function cm16MueveTroncos(dt,L){let A=null;if(p.atk>0&&typeof atkBox==='function')try{A=atkBox()}catch(e){motorFallo(e)}
+  for(const o of S16.tro){const sg=CM16_SEG.find(q=>q.id===(o.zona==='poza'?'poza':'vado'));o.t+=dt;o.x+=o.v*dt;const sup=cm16Sup(sg);o.y=sup-.25*T+Math.sin(o.t*3+o.ph)*2;
+    const caja={x:o.x-.9*T,y:sup-.95*T,w:1.8*T,h:1.15*T};
+    if(A&&ov(A,caja)){o.fin=1;burst(o.x,o.y,'#8a6a40',16,240);snd('break');sfx(260,.15,'square',.03,120);continue}
+    for(const l of L)if(ov(l,caja)&&l.inv<=0){if(cm16Danar(l,o.x-30,'un tronco')!==false)o.fin=1;break}
+    if(o.x>(sg.x1-.4)*T||(S16.lv[sg.id]||0)<.3){o.fin=1;burst(o.x,o.y,'#c8d8d0',8,140)}}
+  S16.tro=S16.tro.filter(o=>!o.fin)}
+
+/* ---- las escalas: un tajo al nudo, desde arriba ---- */
+function cm16Escalas(dt,L){let A=null;if(p.atk>0&&typeof atkBox==='function')try{A=atkBox()}catch(e){motorFallo(e)}
+  for(const E of CM16_ESC){const k='cm16_'+E.id;if(S16.esc[E.id]!=null&&S16.esc[E.id]<1)S16.esc[E.id]=Math.min(1,S16.esc[E.id]+dt*2.2);if(dest.f[k])continue;
+    const caja={x:(E.nudo[0]-.5)*T,y:(E.nudo[1]-.6)*T,w:T,h:1.2*T};
+    if(A&&ov(A,caja)){dest.f[k]=1;S16.esc[E.id]=0;snd('whoosh');sfx(500,.3,'triangle',.03,200);burst(E.nudo[0]*T,E.nudo[1]*T,'#c8b088',12,160);
+      cm16Say('La escala','Se desenrolla labio abajo: ya se puede subir y bajar sin esperar al agua.',4);saveGame()}
+    else if(L.some(l=>Math.abs(l.x+l.w/2-E.nudo[0]*T)<2.5*T&&Math.abs(l.y+l.h-E.top*T)<.5*T))
+      cm16Aviso('cm16_nudo','Una escala enrollada','Atada al labio, enrollada. Un tajo al nudo la suelta.',4)}}
+
+/* ---- los ánades de Cascajo ---- */
+function cm16Anades(dt,L){
+  // con el barbo en el fondo ya no hay riada: el ánade del Vado, que sólo se alcanzaba con el agua alta, lo deja la última en el lecho
+  if(beaten.barbo&&!dest.f.cm16_pato3&&CM16_ANA[2].y<3980)CM16_ANA[2].y=3981.4;
+  for(const N of CM16_ANA){if(dest.f['cm16_'+N.id])continue;const X=N.x*T,Y=N.y*T;
+    for(const l of L)if(Math.abs(l.x+l.w/2-X)<T*1.1&&Math.abs(l.y+l.h/2-Y)<T*1.3){dest.f['cm16_'+N.id]=1;const k=CM16_ANA.filter(q=>dest.f['cm16_'+q.id]).length;
+      snd('blip',900);sfx(1000,.3,'triangle',.04,1400);burst(X,Y,'#d8b878',16,200,-40);
+      cm16Say('Un ánade de madera',k>=3?'Los tres ánades de Cascajo. Querrá verlos en su sitio, en el Cascajar.':`Los ánades de Cascajo: ${k} de 3.`,4);saveGame();break}}}
+
+/* ---- el premio: la guardia en marcha (con la guardia puesta, se avanza o se retrocede despacio) ---- */
+{const f0=updatePlayer;updatePlayer=function(dt){const q=p,x0=q?q.x:0,f00=q?q.face:1;const r=f0.apply(this,arguments);
+  // de pie en una barca o en un peldaño: los pies se ponen ya aquí, antes de que se mueva nadie más (y con ellos la guardia)
+  try{if(q===p&&cm16Es()&&cm16Aqui(q)&&state==='play'&&q._c16t)cm16Pisa([q])}catch(e){motorFallo(e)}
+  try{if(q&&dest.f.cm16_gm&&hiloCh==='comander'&&state==='play'&&!talk&&q.onG&&down.d&&(down.l!==down.r)&&!(q.atk>0)&&!q._tr&&!((q._c12gr||0)>0)&&dest.f.cm11_esc){
+      if(q._c16gf==null)q._c16gf=q._c12gu?q.face:f00;
+      const d=down.l?-1:1,v=(d===q._c16gf?.34:.26)*(typeof RUN==='number'?RUN:250);
+      q.x=x0;const n=3;for(let i=0;i<n;i++){const s=d*v*dt/n;if(libreEn(q.x+s,q.y,q.w,q.h))q.x+=s;else break}
+      q.vx=0;q.face=q._c16gf;q._c12gu=true;if(q.kb<=0)q.kbv=0;q._c16gm=1}
+    else if(q){q._c16gm=0;if(!(q._c12gu))q._c16gf=null}}catch(e){if(!window._cm16g){window._cm16g=1;console.error(e)}}
+  return r}}
+
+/* ---- el paso ---- */
+function cm16Paso(dt){const L=cm16Llamas(),pc=(p.x+p.w/2)/T,py=(p.y+p.h)/T;S16.t+=dt;
+  cm16Riada(dt,L);cm16Barcas(dt,L);cm16Pisa(L);cm16Agua(dt,L);cm16Troncos(dt,L);cm16Escalas(dt,L);cm16Anades(dt,L);
+  if(pc>110&&py>3975)cm16Aviso('cm16_a1','El Cascajar','El lecho de un río sin río: cantos redondos, barro cuarteado, una barca varada atada a su poste. Las paredes, con rayas de agua muy por encima de tu cabeza.',5.5);
+  if(pc>99&&pc<108&&py>3986)cm16Aviso('cm16_a2','Las marcas de la pared','Rayas de barro seco en la roca, cada una a una altura. Hasta ahí llega el agua cuando llega.',4.5);
+  if(pc>74&&pc<93&&py>3980)cm16Aviso('cm16_a3','La Tabla de las Barcas','Una barca suelta, varada contra el labio. Al otro lado de la poza, junto a la pared, un noray de piedra con su argolla.',5);
+  if(pc>47&&pc<65&&py>3975)cm16Aviso('cm16_a4','El Vado de los Troncos','Arriba, en la pared, un atasco de troncos viejos encajados en la roca. Los trajo el agua. Los sigue trayendo.',5);
+  // polvo, y gotas cuando baja el agua
+  for(const f of S16.pol){f.t+=dt;f.y+=f.vy*dt}S16.pol=S16.pol.filter(f=>f.t<f.max);
+  if(S16.pol.length<20&&Math.random()<dt*4)S16.pol.push({x:cam.x+rnd(0,VW+40),y:cam.y+rnd(-10,VH*.7),vy:rnd(4,12),t:0,max:rnd(4,7),r:rnd(.6,1.4),lento:1})}
+alPaso('m_comander_16#2',function(dt){try{if(state==='play'&&!paused&&!(typeof redInv==='function'&&redInv())&&cm16Es()&&cm16Aqui(p))cm16Paso(dt)}catch(e){if(!window._cm16e){window._cm16e=1;console.error(e)}}});
+
+/* ---- el dibujo ---- */
+function cm16Fondo(x0,x1,yTop,yBot){const cx0=Math.max(x0,Math.floor(cam.x/T)),cx1=Math.min(x1,Math.ceil((cam.x+VW)/T)),cy0=Math.max(Math.floor(cam.y/T),yTop),cy1=Math.min(yBot,Math.ceil((cam.y+VH)/T));
+  if(cx0>cx1||cy0>cy1)return;ctx.save();ctx.beginPath();
+  for(let x=cx0;x<=cx1;x++){let y=cy0;while(y<=cy1){if(solid(get(x,y))){y++;continue}let e=y;while(e+1<=cy1&&!solid(get(x,e+1)))e++;ctx.rect(x*T,y*T,T+.5,(e-y+1)*T+.5);y=e+1}}
+  ctx.clip();const base=yBot*T+T;
+  // las paredes de la hoz, lejos: roca a capas, en dos planos
+  for(const[par,col,col2,sep]of[[.4,'#2a2422','#342c28',260],[.65,'#1e1a18','#26201c',180]]){const ox=cam.x*(1-par);
+    for(let i=-1;i<VW/sep+2;i++){const k=Math.floor((cam.x*par)/sep)+i,x=k*sep+ox,h=T*(14+((k*13)%5)*2);
+      ctx.fillStyle=col;ctx.beginPath();ctx.moveTo(x-sep*.1,base);ctx.lineTo(x,base-h);ctx.lineTo(x+sep*.55,base-h-T*((k*7)%3));ctx.lineTo(x+sep*1.1,base);ctx.fill();
+      ctx.fillStyle=col2;for(let j=1;j<6;j++)ctx.fillRect(x+sep*.05,base-h+j*h/6,sep*.9,2)}}
+  // lejos, río abajo, un puente viejo de piedra sobre la hoz: el del camino real
+  {const ox=cam.x*.85,bx=95*T-ox*0+(-cam.x*.15),by=3945*T;ctx.fillStyle='#17130f';ctx.fillRect(bx-9*T,by,18*T,1.2*T);
+    for(let a=-1;a<=1;a++){ctx.beginPath();ctx.moveTo(bx+a*6*T-2.6*T,by+1.2*T);ctx.lineTo(bx+a*6*T-2.6*T,base);ctx.lineTo(bx+a*6*T+2.6*T,base);ctx.lineTo(bx+a*6*T+2.6*T,by+1.2*T);
+      ctx.quadraticCurveTo(bx+a*6*T,by+5*T,bx+a*6*T-2.6*T,by+1.2*T);ctx.fill()}
+    for(let i=0;i<9;i++)ctx.fillRect(bx-8.6*T+i*2.1*T,by-.5*T,.9*T,.5*T)}
+  ctx.restore()}
+function cm16DibAgua(capa){// capa 0: el agua detrás (escenario); 1: el velo delante, para que lo de dentro se vea mojado
+  ctx.save();
+  for(const sg of CM16_SEG){const lv=S16.lv[sg.id]||0;if(lv<.01)continue;const sup=cm16Sup(sg),x0=sg.x0*T,x1=sg.x1*T,yb=sg.B*T;if(!cm16Vis(x0,sup-T,x1-x0,yb-sup+T))continue;
+    if(capa===0){const g=ctx.createLinearGradient(0,sup,0,yb);g.addColorStop(0,'rgba(150,128,90,.5)');g.addColorStop(.35,'rgba(110,92,62,.62)');g.addColorStop(1,'rgba(58,46,30,.82)');ctx.fillStyle=g;ctx.fillRect(x0,sup,x1-x0,yb-sup+1);
+      // la luz que se cuela: franjas que tiemblan bajo la superficie
+      ctx.globalCompositeOperation='lighter';for(let x=x0+((time*22)%56);x<x1;x+=56){const a=.05+.04*Math.sin(time*1.7+x*.03);ctx.fillStyle=`rgba(255,226,170,${a})`;ctx.beginPath();ctx.moveTo(x,sup+2);ctx.lineTo(x+18,sup+2);ctx.lineTo(x+6,Math.min(yb,sup+T*3.2));ctx.lineTo(x-10,Math.min(yb,sup+T*3.2));ctx.fill()}ctx.globalCompositeOperation='source-over';
+      // remolinos de barro
+      ctx.strokeStyle='rgba(190,170,130,.25)';ctx.lineWidth=1.5;for(let x=x0+((time*60)%40);x<x1;x+=40){ctx.beginPath();ctx.arc(x,sup+T*(.8+((x/40)%3)*.6),5+3*Math.sin(time*2+x),0,Math.PI);ctx.stroke()}}
+    else{ctx.fillStyle='rgba(120,100,70,.2)';ctx.fillRect(x0,sup,x1-x0,yb-sup+1);ctx.fillStyle='rgba(255,236,200,.18)';ctx.fillRect(x0,sup,x1-x0,2);
+      // la espuma de la superficie
+      ctx.fillStyle='rgba(235,225,200,.7)';for(let x=x0;x<x1;x+=6){const h=2+1.5*Math.sin(time*5+x*.15);ctx.fillRect(x,sup-h/2+Math.sin(time*3+x*.05)*1.5,6.5,h)}}}
+  // las cascadas por encima de cada labio, cuando la poza de arriba está llena
+  if(capa===1)for(let i=0;i<3;i++){const up=CM16_SEG[i],dn=CM16_SEG[i+1],lv=S16.lv[up.id]||0;if(lv<.9)continue;const xL=up.x1*T,xR=dn.x0*T,y0=up.S*T,y1=cm16Sup(dn);
+    if(!cm16Vis(xL,y0,xR-xL+T,y1-y0))continue;ctx.fillStyle='rgba(150,130,96,.55)';ctx.fillRect(xL,y0-2,xR-xL,4);ctx.fillStyle='rgba(190,175,140,.45)';ctx.fillRect(xR-6,y0,6,Math.max(0,y1-y0));
+    for(let k=0;k<4;k++){const yy=y0+(((time*180)+k*30)%Math.max(10,y1-y0));ctx.fillStyle='rgba(240,230,210,.5)';ctx.fillRect(xR-5,yy,4,8)}}
+  ctx.restore()}
+function cm16DibBarca(B){const s=cm16Bar(B),X=s.x*T,Y=s.y,w=CM16_BW*T;if(!cm16Vis(X-2*T,Y-2*T,4*T,4*T))return;ctx.save();
+  const sg=CM16_SEG.find(q=>q.id===B.seg);
+  // el poste (o el noray) y la amarra
+  const px=B.post!=null?B.post:(s.ata?B.noray:null);
+  if(B.post!=null){ctx.fillStyle='#3a2c1c';ctx.fillRect(B.post*T-.18*T,(sg.S-2.2)*T,.36*T,(sg.B-sg.S+2.2)*T);ctx.fillStyle='#5a4428';ctx.fillRect(B.post*T-.24*T,(sg.S-2.4)*T,.48*T,.25*T)}
+  if(px!=null){ctx.strokeStyle='#a89068';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(px*T,Math.max(Y-.1*T,(sg.S-1.5)*T));ctx.quadraticCurveTo((px*T+X-w)/2,Y+.4*T,X-w+.2*T,Y+.2*T);ctx.stroke()}
+  const tb=s.hund>0?Math.sin(time*40)*2:0;ctx.translate(X+tb,Y);if(s.hund>0||(B.seg==='poza'&&S16.ag2===B.id))ctx.rotate(Math.sin(time*30)*.05);
+  // el casco
+  ctx.fillStyle='#4a3420';ctx.beginPath();ctx.moveTo(-w-.15*T,0);ctx.lineTo(w+.15*T,0);ctx.quadraticCurveTo(w,CM16_BH*T,w*.5,CM16_BH*T);ctx.lineTo(-w*.5,CM16_BH*T);ctx.quadraticCurveTo(-w,CM16_BH*T,-w-.15*T,0);ctx.fill();
+  ctx.strokeStyle='#2a1c10';ctx.lineWidth=1.5;for(let i=1;i<3;i++){ctx.beginPath();ctx.moveTo(-w+i*.05*T,i*.28*T);ctx.lineTo(w-i*.05*T,i*.28*T);ctx.stroke()}
+  ctx.fillStyle='#6a5034';ctx.fillRect(-w-.15*T,-.12*T,2*w+.3*T,.14*T);
+  // el remo, dentro
+  ctx.strokeStyle='#8a6a44';ctx.lineWidth=2.5;ctx.beginPath();ctx.moveTo(-w*.6,-.05*T);ctx.lineTo(w*.7,-.3*T);ctx.stroke();
+  ctx.restore()}
+function cm16DibNoray(){const B=CM16_BAR[1],sg=CM16_SEG[2],X=B.noray*T,Y=sg.B*T;if(!cm16Vis(X-T,Y-2*T,2*T,2*T))return;ctx.save();
+  ctx.fillStyle='#5a544c';ctx.fillRect(X-.3*T,Y-1.1*T,.6*T,1.1*T);ctx.beginPath();ctx.ellipse(X,Y-1.1*T,.4*T,.18*T,0,0,TAU);ctx.fill();
+  ctx.strokeStyle='#8a8478';ctx.lineWidth=2;ctx.beginPath();ctx.arc(X+.32*T,Y-.6*T,.18*T,0,TAU);ctx.stroke();ctx.restore()}
+function cm16DibEscalas(){ctx.save();
+  for(const E of CM16_ESC){const X=E.x*T,u=dest.f['cm16_'+E.id]?(S16.esc[E.id]==null?1:S16.esc[E.id]):0;
+    if(!cm16Vis(X-2*T,E.top*T-2*T,4*T,12*T))continue;
+    // el nudo y el rollo, arriba
+    ctx.fillStyle='#8a7048';ctx.beginPath();ctx.arc(E.nudo[0]*T,E.nudo[1]*T,.28*T,0,TAU);ctx.fill();
+    if(u<1){ctx.fillStyle='#6a5434';ctx.beginPath();ctx.ellipse(X+.7*T,E.top*T-.35*T,.55*T,.32*T,0,0,TAU);ctx.fill();ctx.strokeStyle='#a08860';ctx.lineWidth=1.5;ctx.beginPath();ctx.ellipse(X+.7*T,E.top*T-.35*T,.3*T,.16*T,0,0,TAU);ctx.stroke()}
+    if(u<=0)continue;const yb=E.top*T+(E.pel[0]+1.2-E.top)*T*u;
+    ctx.strokeStyle='#a08860';ctx.lineWidth=2;for(const dx of[.1,1.3]){ctx.beginPath();ctx.moveTo(X+dx*T,E.top*T);ctx.lineTo(X+dx*T,yb);ctx.stroke()}
+    ctx.fillStyle='#7a5c38';for(const y of E.pel)if(y*T<yb)ctx.fillRect(X,y*T-3,1.4*T,6);
+    for(let y=E.top+1;y*T<yb;y+=1.1)if(!E.pel.some(q=>Math.abs(q-y)<.6)){ctx.fillStyle='rgba(122,92,56,.6)';ctx.fillRect(X+.1*T,y*T-1.5,1.2*T,3)}}
+  ctx.restore()}
+function cm16DibAnade(x,y,s){ctx.save();ctx.translate(x,y);ctx.scale(s,s);
+  ctx.fillStyle='#8a6438';ctx.beginPath();ctx.ellipse(0,.1*T,.48*T,.24*T,0,0,TAU);ctx.fill();ctx.fillStyle='#6a4a28';ctx.beginPath();ctx.arc(.34*T,-.18*T,.17*T,0,TAU);ctx.fill();
+  ctx.fillStyle='#d8a040';ctx.beginPath();ctx.moveTo(.48*T,-.2*T);ctx.lineTo(.68*T,-.14*T);ctx.lineTo(.48*T,-.1*T);ctx.fill();ctx.fillStyle='#1a1410';ctx.fillRect(.36*T,-.24*T,2.5,2.5);
+  ctx.strokeStyle='#4a3018';ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(-.3*T,.05*T);ctx.quadraticCurveTo(0,-.05*T,.2*T,.1*T);ctx.stroke();ctx.restore()}
+function cm16DibAnades(){for(const N of CM16_ANA){if(dest.f['cm16_'+N.id])continue;const X=N.x*T,Y=N.y*T;if(!cm16Vis(X-T,Y-T,2*T,2*T))continue;
+  ctx.save();ctx.globalAlpha=.2+.1*Math.sin(time*3);ctx.fillStyle='#ffe0a0';ctx.beginPath();ctx.arc(X,Y,.8*T,0,TAU);ctx.fill();ctx.restore();cm16DibAnade(X,Y+Math.sin(time*2)*1.5,1)}}
+function cm16DibAtasco(){const X=54*T,Y=3971*T;if(!cm16Vis(X-T,Y-2*T,7*T,3*T))return;ctx.save();
+  const L=[[0,-.2,4.6,.18],[.3,-.6,3.8,-.12],[.1,-1.0,4.2,.08],[1.2,-1.35,2.6,-.2]];for(const[x,y,l,r]of L){ctx.save();ctx.translate(X+x*T+l*T/2,Y+y*T);ctx.rotate(r);ctx.fillStyle='#5a4428';ctx.fillRect(-l*T/2,-.2*T,l*T,.4*T);
+    ctx.fillStyle='#7a6040';ctx.beginPath();ctx.ellipse(l*T/2,0,.12*T,.2*T,0,0,TAU);ctx.fill();ctx.restore()}ctx.restore()}
+function cm16DibMarcas(){// las rayas de las riadas en las paredes de los labios (encima de las losas)
+  ctx.save();for(const sg of CM16_SEG){const xL=sg.x1*T;if(!cm16Vis(xL,sg.S*T-2*T,4*T,8*T))continue;
+    ctx.fillStyle='rgba(150,128,92,.55)';for(let k=0;k<3;k++)ctx.fillRect(xL+2,(sg.S+.3+k*1.7)*T,4*T-4,2);
+    ctx.fillStyle='rgba(220,200,160,.45)';ctx.fillRect(xL+.3*T,(sg.S+.3)*T-6,2,12)}ctx.restore()}
+function cm16DibAzud(){const X=12*T;if(!cm16Vis(X,3930*T,3*T,50*T))return;ctx.save();
+  ctx.fillStyle='#3a3630';ctx.fillRect(X,3934*T,2*T,44*T);ctx.fillStyle='#2a2622';for(let y=3934;y<3978;y+=2)ctx.fillRect(X,y*T,2*T,2);
+  // la compuerta de madera, abajo
+  ctx.fillStyle='#4a3420';ctx.fillRect(X+1.2*T,3972*T,.8*T,6*T);ctx.strokeStyle='#2a1c10';ctx.lineWidth=1.5;for(let y=3973;y<3978;y++){ctx.beginPath();ctx.moveTo(X+1.2*T,y*T);ctx.lineTo(X+2*T,y*T);ctx.stroke()}
+  const b=cm16Brb();if(b&&(b.st==='llama'||b.st==='sube')){ctx.fillStyle='rgba(200,180,140,.6)';for(let k=0;k<5;k++)ctx.fillRect(X+2*T,3972*T+rnd(0,5*T),rnd(4,12),2)}
+  ctx.restore()}
+function cm16DibCantos(){// cantos rodados en los lechos secos
+  ctx.save();for(const sg of CM16_SEG){if(!cm16Vis(sg.x0*T,sg.B*T-T,(sg.x1-sg.x0)*T,T))continue;
+    for(let x=sg.x0;x<sg.x1;x+=.7){const k=Math.sin(x*12.9898)*43758.5453,r=k-Math.floor(k);if(r<.45)continue;const X=x*T+r*8,Y=sg.B*T;
+      ctx.fillStyle=r>.8?'#8a8070':'#6a6256';ctx.beginPath();ctx.ellipse(X,Y-2,3+r*4,2+r*2,0,Math.PI,0);ctx.fill()}}ctx.restore()}
+function cm16DibOlla(){const X=BRB.olla*T,Y=BRB.B*T;if(!cm16Vis(X-2*T,Y-T,4*T,2*T))return;ctx.save();
+  const g=ctx.createRadialGradient(X,Y,2,X,Y,1.6*T);g.addColorStop(0,'rgba(10,8,6,.85)');g.addColorStop(.7,'rgba(30,24,16,.55)');g.addColorStop(1,'rgba(30,24,16,0)');ctx.fillStyle=g;
+  ctx.beginPath();ctx.ellipse(X,Y+2,1.6*T,.32*T,0,0,TAU);ctx.fill();ctx.strokeStyle='rgba(120,104,80,.5)';ctx.lineWidth=1.5;ctx.beginPath();ctx.ellipse(X,Y+1,1.25*T,.22*T,0,Math.PI,TAU);ctx.stroke();ctx.restore()}
+function cm16DibTodo(){cm12Cielo(14,127,3920,3990);cm16Fondo(14,126,3920,3989);
+  cm16DibAgua(0);cm16DibCantos();cm16DibOlla();cm16DibAzud();cm16DibAtasco();cm16DibNoray();for(const B of CM16_BAR)cm16DibBarca(B);cm16DibEscalas();cm16DibAnades()}
+function cm16DibAire(){cm16DibAgua(1);cm16DibMarcas();
+  ctx.save();for(const o of S16.tro){ctx.save();ctx.translate(o.x,o.y);ctx.rotate(Math.sin(o.t*2+o.ph)*.08);ctx.fillStyle='#5a4428';ctx.fillRect(-.9*T,-.28*T,1.8*T,.56*T);
+    ctx.fillStyle='#7a6040';ctx.beginPath();ctx.ellipse(.9*T,0,.14*T,.28*T,0,0,TAU);ctx.fill();ctx.strokeStyle='#3a2c18';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(-.7*T,-.1*T);ctx.lineTo(.6*T,-.12*T);ctx.stroke();ctx.restore()}
+  for(const f of S16.pol){const a=Math.min(1,f.t*3,(f.max-f.t))*(f.lento?.3:.55);ctx.fillStyle=`rgba(200,180,150,${a})`;ctx.beginPath();ctx.arc(f.x,f.y,f.r,0,TAU);ctx.fill()}
+  ctx.restore()}
+enCapa('mapa','comander16 hoz',()=>{if(cm16Es()&&cm16Aqui(p))try{cm16DibTodo()}catch(e){if(!window._cm16d){window._cm16d=1;console.error(e)}}},-1);
+enCapa('efectos','comander16 aire',()=>{if(cm16Es()&&cm16Aqui(p))try{cm16DibAire();brbDibEfectos()}catch(e){if(!window._cm16n){window._cm16n=1;console.error(e)}}},0);
+
+capitulo({
+  id:'cm16',nivel:1,H0:4000,
+  tallar(){
+    // la hoz entera, y en ella el lecho por pozas, de abajo (este) arriba (oeste)
+    rect(14,3920,113,70,0);
+    rect(116,3983,11,7,1);rect(112,3987,3,3,1);                 // el Cascajar: el poyo de Cascajo y su escalón
+    rect(94,3980,4,10,1);rect(70,3986,24,4,1);                   // el labio de la Tabla y su lecho
+    rect(66,3976,4,14,1);rect(46,3982,20,8,1);                   // el labio del Vado y su lecho
+    rect(42,3972,4,18,1);rect(14,3978,28,12,1);rect(14,3972,3,6,1);rect(40,3975,2,1,1);rect(17,3975,2,1,1);   // los escalones de piedra (bajo el agua cuando la poza está llena)   // el labio de la Poza, su lecho y el poyo (la olla del centro va pintada)
+    // las repisas altas (los ánades)
+    rect(103,3978,3,1,1);rect(89,3975,3,1,1);rect(55,3971,4,1,1)},
+  zonas:[['El Cascajar',98,3916,31,80,'cm16cas'],['La Tabla de las Barcas',70,3916,28,80,'cm16tab'],['El Vado de los Troncos',46,3916,24,80,'cm16vad'],
+    ['La Poza del Azud',10,3916,36,80,'cm16poz']],
+  temas:{
+    cm16cas:{pal:{skyT:'#0a0c12',skyB:'#2a2420',far:'#3a322a',mid:'#2a241e',near:'#141010',fog:'#7a6a58',ray:'#ffe8c8',dark:'#060504',moss:'#c8b898',rim:'#7a6a50',acc:'#d8b070'},
+      musica:{root:48,sc:'dor',bpm:84,ch:[[0,2,4],[3,5,7],[5,7,9],[4,6,8]],mel:'pluck',den:.1,bass:'walk',pad:.14},base:'raiz',fam:'piedra'},
+    cm16tab:{pal:{skyT:'#0a0a10',skyB:'#24201c',far:'#38302a',mid:'#28221c',near:'#121010',fog:'#6a6050',ray:'#f8e0c0',dark:'#050404',moss:'#c0b090',rim:'#6a5a48',acc:'#c8a060'},
+      musica:{root:44,sc:'mix',bpm:100,ch:[[0,2,4],[4,6,8],[3,5,7],[0,2,4]],mel:'bell',den:.13,bass:'pulse',pad:.12},base:'raiz',fam:'madera'},
+    cm16vad:{pal:{skyT:'#080a10',skyB:'#1e1c1a',far:'#322a24',mid:'#241e1a',near:'#100e0c',fog:'#5a5246',ray:'#f0d8b8',dark:'#040303',moss:'#b8a888',rim:'#5a4a3a',acc:'#c89050'},
+      musica:{root:46,sc:'phr',bpm:116,ch:[[0,2,4],[1,3,5],[4,6,8],[0,2,4]],mel:'box',den:.15,bass:'ost',pad:.09,drums:1},base:'raiz',fam:'madera'},
+    cm16poz:{pal:{skyT:'#06080e',skyB:'#1a2220',far:'#26302a',mid:'#1c2420',near:'#0c100e',fog:'#4a5a50',ray:'#d8f0e0',dark:'#030404',moss:'#a8c0b0',rim:'#4a6050',acc:'#a8c890'},
+      musica:{root:40,sc:'hm',bpm:136,ch:[[0,2,4],[5,7,9],[3,5,7],[4,6,8]],mel:'saw',den:.2,bass:'ost',pad:.1,drums:1,choir:.18},base:'pozo',fam:'piedra'}},
+  // ni escondites por donde se pisa ni en los labios
+  puertas:[...[100,104,108,112,118,122,126].map(x=>[x,3989]),[118,3982],[122,3982],[126,3982],...[72,76,80,84,88,92].map(x=>[x,3985]),[95,3979],[97,3979],
+    ...[48,52,56,60,64].map(x=>[x,3981]),[67,3975],[69,3975],...[16,20,24,28,32,36,40].map(x=>[x,3977]),[43,3971],[45,3971],[15,3971],
+    [104,3977],[90,3974],[56,3970],...[94,95,96,97].flatMap(x=>[3982,3985,3988].map(y=>[x,y])),...[66,67,68,69].flatMap(x=>[3978,3981,3984,3987].map(y=>[x,y])),
+    ...[42,43,44,45].flatMap(x=>[3974,3977,3980,3983,3986].map(y=>[x,y]))].map(([x,y])=>({r:[x,y,0,0],abierta:()=>true})),
+  lant:CM16_LANT,
+  tabs:[[117,3982,'En una tabla clavada al poyo: «Guarda del azud. Riadas contadas: muchas. Barcas perdidas: algunas».'],
+    [96.8,3979,'Grabado en el labio: una raya, y al lado «aquí llegó la grande».'],
+    [44,3971,'En la piedra del labio, a cincel: «Poza del Azud. No bañarse. Hay barbo».']],
+  carteles:[['← Río arriba',113,3986],['La Tabla →',92,3985]],
+  enem:[['c',106,3989],['f',84,3972],['c',80,3985],['f',58,3966],['f',110,3975]],
+  vecino:{id:'cascajo',name:'Cascajo, el guarda del azud',tx:119.5,ty:3982,voz:{g:'m',e:'mayor'},
+    spec:{e:'cera',cera:'#ddd4c4',ropa:'#4a4030',ropa2:'#2a2418',acc:'',ojo:'#2a2620',esc:1},
+    bark:['Cuarenta años contando riadas. Con la vara, una raya cada vez. Ya no me cabe en la vara.','El agua no avisa dos veces. Avisa una, y fuerte.','El barbo es más viejo que yo. Y que el azud, dice mi padre. Mi padre decía muchas cosas.'],
+    lineas(){
+      if(dest.f.cm16_fin){return['Tus dos llamas cruzaron la hoz hace días, de noche y en seco, entre riada y riada. Sabían cuándo. O tuvieron suerte.',
+        'La del bulto lo llevaba al hombro, con cuidado, como quien lleva algo que no es suyo. La otra iba delante, tanteando.',
+        'Iban río abajo, hacia las luces de la venta del camino real. Allí para todo el que va de paso. Y allí sigue parando.']}
+      if(beaten.barbo){dest.f.cm16_fin=1;return['(Cascajo mira la poza, quieta, y luego a ti.) El barbo se ha ido al fondo de verdad. Y el azud respira más despacio.',
+        'Cuando bramó el río la primera vez, te vi llevarte la mano a la cintura. Como los del camino real, cuando oían caballos.',
+        '(Se rasca la boina.) Y andas por el lado de fuera del camino, pegado al agua. Así andaban los de escolta: con alguien a resguardo del otro lado.',
+        '(No sabes qué contestarle. Te miras la mano. Está vacía, pero no lo parece.)']}
+      if(dest.f.cm16_req)return['Cuando brama el azud, arriba. El agua llega poza a poza: primero la de arriba, luego las de abajo.',
+        'Las barcas flotan: subido a una, el agua te deja a la altura del labio de la poza de arriba.',
+        'La de la Tabla está suelta: empújala en seco hasta el noray, que si la pilla la riada se la lleva río abajo.',
+        'Arriba de cada labio hay una escala enrollada. Un tajo al nudo y baja: para volver sin esperar al agua.',
+        'Al barbo, en el agua, nada le hace nada. En seco, varado, sí. Y no lo dejes volver a la olla, que es por donde llama al agua.'];
+      dest.f.cm16_req=1;return['(Un viejo con boina, sentado en el poyo, con una vara larga llena de rayas. Hace otra raya con la navaja.) Cuarenta y una.',
+        '¿Una llama, por la hoz? (Te mira de arriba abajo.) Andas por el lado de fuera del camino, pegado al agua. Raro, en una llama.',
+        'Soy Cascajo. Guarda del azud. Era. Desde que el Barbo Viejo se metió en la poza de arriba, el azud brama solo, cada poco, y suelta la riada.',
+        'Río arriba no se sube a pie: del lecho de una poza al labio de la siguiente no llega ni un gato. Hay que esperar al agua, subido a algo que flote.',
+        'Y el agua, para ti, quema. Así que cuando brame, arriba. Siempre arriba.']}},
+  mision:MB('cm16_an','cascajo',{t:'Los ánades de Cascajo',cond:()=>cm16Es()&&!!dest.f.cm16_req,
+    res:'Cascajo, el guarda del azud, perdió sus tres ánades de madera: la riada se los llevó y los dejó en lo alto de las paredes.',
+    of:['Mis ánades de madera, los de cazar. Tres. La riada grande me los quitó del poyo y los dejó por ahí arriba, en la roca.','Desde los labios de roca, y alguno sólo con el agua alta, encima de una barca. Saltando bien.'],
+    pasos:[{txt:'Recoge los tres ánades de madera, en lo alto de las paredes',ok:()=>CM16_ANA.every(n=>dest.f['cm16_'+n.id])},
+      {txt:'Llévaselos a Cascajo, al Cascajar',ok:()=>zone==='El Cascajar'}],
+    cie:['(Los pone en fila en el poyo, mirando río arriba, como si esperaran.) Así. Así estaban.','Mi padre los tallaba en invierno. Uno cada invierno. Éste lo hizo con las manos ya torcidas.','Toma. Por subir a por ellos.'],
+    q:'Cascajo quiere darte algo. ¿Qué eliges?',
+    fin:[['Una raya en su vara, con tu nombre','raya',{faro:2},180],
+      ['Un puñado de higos secos','higos',{cera:2},180],
+      ['El ánade más pequeño, de recuerdo','anade',{ceniza:2},180,1]]}),
+  etapa:{n:'Comandersiño · Capítulo XVI',t:'La Hoz del Río Seco',ep:'«El agua no avisa dos veces.»',au:'Cascajo, el guarda del azud',
+    r:'Por la otra ladera de la Atalaya, la hoz de un río que ya no corre. Cada poco, el azud brama y baja la riada: llena las pozas una a una y levanta las barcas varadas. Arriba, en la poza del azud, el Barbo Viejo.'},
+  abierto:()=>cm16Es()&&!!dest.f.cm15_fin,
+  hecho:()=>!!dest.f.cm16_fin,
+  objetivo:()=>cm16Obj(),
+  entra:1});
+function cm16Obj(){
+  if(!dest.f.cm15_fin)return null;
+  if(!dest.f.cm16_baja)return['Desde el pie de la Atalaya, baja por la otra ladera a la Hoz del Río Seco',28,3889];
+  if(!dest.f.cm16_req)return['Habla con el guarda del azud, en el poyo del Cascajar',119,3982];
+  if(!beaten.barbo)return['Sube la hoz poza a poza con la riada, hasta la Poza del Azud',30,3977];
+  if(!dest.f.cm16_fin)return['Vuelve con Cascajo, al Cascajar',119,3982];
+  return null}
+{const H=HILOS.comander;if(H){const o0=H.objetivo;H.id='comander16';H.etapas=[...(H.etapas||[]),'cap_cm16'];H.vecinos=[...(H.vecinos||[]),'cascajo'];
+  H.hecho=()=>!!dest.f.cm16_fin;H.objetivo=function(){const r=o0?o0.apply(this,arguments):null;return r||cm16Obj()}}}
+if(typeof VECP!=='undefined')VECP.cascajo={cuerpo:'chaleco',camisa:'#5a5240',tocado:'boina',tc:'#3a3428',tc2:'#6a5a40',pelo:'#cfc8bc',marca:['arrugas'],cejas:'gruesa',boca:'recta',
+  acc:'pertiga',extra:'bigote',edad:'mayor',gesto:'otear',react:'asiente',habla:'firme'};
+bajada({id:'cm16',x:28,fila:3890,a:[124.5,3983],abierta:()=>cm16Es()&&!!dest.f.cm15_fin,texto:'bajar por la otra ladera, a la Hoz del Río Seco',dib:BAJ_DIB.escala,son:'door',
+  llegar(){if(!dest.f.cm16_baja){dest.f.cm16_baja=1;setTimeout(()=>{try{if(state==='play')cm16Say('La Hoz del Río Seco','Un tajo hondo en la roca y, abajo, el lecho de un río sin río. Piedras redondas. Silencio. Muy arriba, en las paredes, rayas de barro.',5.5)}catch(e){motorFallo(e)}},600)}}});
+bajada({id:'cm16s',x:126,fila:3983,a:[28,3890],abierta:()=>cm16Es()&&!!dest.f.cm16_baja,texto:'subir por la ladera, al pie de la Atalaya',dib:BAJ_DIB.escala});
+bajada({id:'cm16v',x:15,fila:3972,a:[121.5,3983],abierta:()=>cm16Es()&&!!beaten.barbo,texto:'bajar por la orilla, al Cascajar',dib:BAJ_DIB.escala,son:'door',
+  aviso:['El Cascajar','Cascajo estará contando']});
+
+/* ---- El Barbo Viejo ----
+   Un barbo enorme y viejo, color de bronce sucio, con cuatro barbillas como cuerdas y un ojo grande que no parpadea.
+   Vive en la poza del azud y la llena cuando quiere: se mete en la olla del centro y el azud brama.
+   · En el agua no hay arma que le dé. En seco, varado, sí: da coletazos si estás cerca, se enrosca y rueda hacia ti
+     si estás lejos, y va dando saltos hacia la olla. Cada tajo lo aparta un poco de ella. Cuando llega, se mete y
+     llama al agua. Al bajar el agua, el sumidero lo arrastra al otro lado y se queda varado otra vez.
+   · Con el agua arriba: salta fuera en arco (burbujas antes, donde va a salir) y cae donde estabas; en el aire sí se
+     le puede dar. Asoma la cabeza y escupe un chorro a tu altura (se salta, o la guardia lo para). Agarra la barca
+     en la que estás y la hunde un momento (tiembla antes).
+   · Segunda mitad: el azud suelta troncos por el agua, el agua le dura menos y en seco salta más deprisa.
+   Animaciones propias: los coletazos del pez fuera del agua, la aleta que corta la superficie, las barbillas. */
+const BRB={x0:14,x1:42,B:3978,S:3972,olla:28.5,sum:37.5};
+function brbCaja(b){if(b.st==='varado'||b.st==='zambulle')return{x:b.cx-1.6*T,y:b.cy-.6*T,w:3.2*T,h:1.2*T};return{x:b.cx-1.3*T,y:b.cy-.55*T,w:2.6*T,h:1.1*T}}
+function brbPonCaja(b){const c=brbCaja(b);b.x=c.x;b.y=c.y;b.w=c.w;b.h=c.h}
+const brbSeco=b=>b.st==='varado'||(b.st==='nada'&&b.at==='salto'&&b.sub==='vuela');
+{const f0=hurtBoss;hurtBoss=function(n){const b=boss;if(b&&b.kind==='barbo'&&b.alive&&!b.dormido){
+    if(!brbSeco(b)){if(!S16.roz){S16.roz=1;setTimeout(()=>{S16.roz=0},300);sfx(300,.1,'sine',.03,200);burst(b.cx,cm16Sup(CM16_SEG[0]),'#c8d8d0',6,140);
+      cm16Aviso('cm16_roz','El agua lo cubre','En el agua no hay arma que le dé. En seco, varado, sí; y en el aire, cuando salta.',4.5)}return}
+    const r=f0.apply(this,arguments);
+    // cada tajo, en seco, lo aparta un poco de la olla
+    if(b.st==='varado'){const s=Math.sign(b.cx-(p.x+p.w/2))||1;b.cx=Math.max((BRB.x0+1.8)*T,Math.min((BRB.x1-1.8)*T,b.cx+s*.18*T));b.hop+=.06}
+    return r}return f0.apply(this,arguments)}}
+// el salto cae siempre en el agua de la poza: ni en el poyo ni en el labio
+const brbCae=x=>Math.max(19*T,Math.min(40*T,x));
+function brbHundeBarca(b,id){const s=S16.bar[id];if(s){s.hund=2.4;snd('break');sfx(110,.5,'sawtooth',.05,50);burst(s.x*T,s.y,'#c8d8d0',20,260,-120)}}
+capJefe('barbo',{
+  nombre:'el Barbo Viejo',alcance:5*T,voz:{g:'c',e:'mayor'},
+  arena:{gx:45,gy:3962,gh:10,x0:14,x1:45,y0:3936,y1:3978,name:'El Barbo Viejo'},
+  intro:['(En la olla del centro de la poza, medio enterrado en el barro, algo grande y del color del bronce viejo. Respira despacio.)',
+    '(Abre un ojo, enorme, redondo. Te mira sin parpadear. Cuatro barbillas como cuerdas se mueven solas.)',
+    '(Sin pensarlo, te pones entre él y la orilla, con el arma delante, como si detrás de ti hubiera alguien a quien cubrir. No hay nadie.)',
+    '(El barbo se hunde en la olla. Allá arriba, el azud brama.)'],
+  corto:['(El barbo se hunde en la olla. El azud brama.)'],
+  crear(A){const b={cx:BRB.olla*T,cy:(BRB.B-.55)*T,max:20,ventanas:1,st:'zambulle',k:0,lv:0,hop:0,face:-1,at:null,sub:null,cd:1.2,ult:'',jets:[],arq:0,tvar:0,ult2:'',vy:0,
+      x0:0,x1:0,y0:0,tl:0,ataca:null,ry:0};brbPonCaja(b);return b},
+  ia(b,dt){const dif=cm16Df(),L=cm16Llamas().filter(cm16Aqui),f2=b.hp<=b.max/2,F=b.F3?1:0,tg=F?.85:1,sg=CM16_SEG[0],bed=BRB.B*T;
+    if(!b.guia){b.guia=1;if(typeof gtip==='function'&&typeof guideOn==='function'&&guideOn())gtip('boss_barbo','En el agua no le hace nada nada. En seco, varado, a tajos; y que no llegue a la olla del centro, que llama al agua.')}
+    if(f2&&!b.f2){b.f2=1;cm16Say('El Barbo Viejo','(Da un coletazo contra el azud. Arriba, algo cruje: los troncos del azud se sueltan.)',2.6)}
+    let q=p,dm=1e9;for(const l of L){const d=Math.abs(l.x+l.w/2-b.cx);if(d<dm){dm=d;q=l}}const qx=q.x+q.w/2,qy=q.y+q.h/2;
+    b.k+=dt;b.cd-=dt;const sup=cm16Sup(sg),lim=x=>Math.max((BRB.x0+1.8)*T,Math.min((BRB.x1-1.8)*T,x));
+    brbChorros(b,dt,L,dif);
+    if(b.st==='zambulle'){b.cy=Math.min(bed+.6*T,b.cy+T*1.6*dt);if(b.k>=.55){b.st='llama';b.k=0;snd('toll',10);sfx(50,1.4,'sawtooth',.05,35);shake=Math.max(shake,5)}}
+    else if(b.st==='llama'){if(Math.random()<dt*14)burst(BRB.olla*T+rnd(-T,T),bed,'#c8d8d0',2,90,-100);if(b.k>=[1.3,1.2,1.1][dif]*tg){b.st='sube';b.k=0;sfx(140,1.2,'sawtooth',.04,90)}}
+    else if(b.st==='sube'){b.lv=cm16Suave(Math.min(1,b.k/1.5));b.cy=sup+1.3*T;if(b.k>=1.5){b.st='nada';b.k=0;b.tn=0;b.lv=1;b.tl=(f2?[6,5.5,5]:[7,6.5,6])[dif]*tg;b.cd=.6;b.at=null}}
+    else if(b.st==='nada'){b.lv=1;b.tn=(b.tn||0)+dt;
+      if(!b.at){// nada bajo el agua, siguiéndote de lejos
+        const tx=lim(qx+Math.sin(b.k*.9)*5*T);b.cx+=Math.sign(tx-b.cx)*Math.min(Math.abs(tx-b.cx),[5,6,7][dif]*T*dt);b.cy=sup+1.6*T+Math.sin(b.k*2)*.3*T;b.face=Math.sign(qx-b.cx)||b.face;
+        if(f2){b.tcd=(b.tcd==null?1:b.tcd)-dt;if(b.tcd<=0){b.tcd=[2.4,2,1.7][dif]*tg;S16.tro.push({x:(BRB.x0+3.6)*T,t:0,ph:rnd(0,6),v:[3.4,3.8,4.2][dif]*T,zona:'poza'});sfx(120,.3,'triangle',.03,90)}}
+        if(b.tn>=b.tl&&b.cd<=0){b.st='baja';b.k=0;b.at=null;sfx(200,1.2,'sine',.03,60)}
+        else if(b.cd<=0)brbAtaca(b,dif,f2,q)}
+      else brbAtaque(b,dt,L,dif,f2,q,sup,tg)}
+    else if(b.st==='baja'){b.lv=1-cm16Suave(Math.min(1,b.k/1.8));// el sumidero lo arrastra al otro lado
+      b.cx+=((BRB.sum*T)-b.cx)*Math.min(1,dt*2.2);b.cy=Math.min(bed-.55*T,cm16Sup(sg)+.3*T);
+      if(b.k>=1.8){b.lv=0;b.st='varado';b.k=0;b.hop=0;b.tvar=0;b.at=null;b.cy=bed-.55*T;snd('land');burst(b.cx,bed,'#8a7a5a',16,220);
+        cm16Aviso('cm16_var','¡Varado!','Fuera del agua sí se le puede dar. Ponte entre él y la olla del centro: cada tajo lo aparta de ti. Si llega a la olla, se mete y llama al agua.',5.5)}}
+    else if(b.st==='varado'){b.lv=0;b.cy=bed-.55*T;b.tvar+=dt;
+      const ho=BRB.olla*T,dirO=Math.sign(ho-b.cx);
+      if(b.at==='cola'){// el coletazo: se arquea y golpea del lado donde estás
+        if(b.sub==='arquea'){b.arq=Math.min(1,b.k/.45);if(b.k>=[.55,.48,.42][dif]*tg){b.sub='golpe';b.k=0;snd('slash');sfx(160,.2,'square',.05,70);shake=Math.max(shake,4);b.hit=new Set()}}
+        else{const s=b.lado,caja={x:s>0?b.cx:b.cx-2.6*T,y:bed-1.6*T,w:2.6*T,h:1.6*T};for(const l of L)if(!b.hit.has(l)&&ov(l,caja)){b.hit.add(l);cm16Danar(l,b.cx,'el coletazo')}
+          b.arq=Math.max(0,1-b.k/.25);if(b.k>=.3){b.at=null;b.cd=[1.0,.85,.7][dif]}}}
+      else if(b.at==='rueda'){// se enrosca y rueda hacia ti
+        if(b.sub==='enrosca'){b.arq=-Math.min(1,b.k/.5);if(b.k>=[.65,.56,.5][dif]*tg){b.sub='rueda';b.k=0;b.x0=b.cx;b.x1=lim(b.cx+b.lado*4.6*T);b.hit=new Set();snd('whoosh');sfx(120,.4,'sawtooth',.04,60)}}
+        else{const u=Math.min(1,b.k/.55);b.cx=b.x0+(b.x1-b.x0)*u;b.ry+=b.lado*dt*14;const c=brbCaja(b);for(const l of L)if(!b.hit.has(l)&&ov(l,c)){b.hit.add(l);cm16Danar(l,b.cx-b.lado*20,'el revolcón')}
+          if(u>=1){b.at=null;b.arq=0;b.cd=[1.1,.9,.75][dif];snd('land');burst(b.cx,bed,'#8a7a5a',10,180)}}}
+      else{b.arq*=.9;b.hop+=dt;const hopT=(f2?[1.0,.85,.72]:[1.15,1.0,.85])[dif]*tg;
+        const dx=qx-b.cx,ad=Math.abs(dx),enS=q.y+q.h>bed-2.5*T;
+        if(b.cd<=0&&enS&&ad<3.4*T){b.at='cola';b.sub='arquea';b.k=0;b.lado=Math.sign(dx)||1}
+        else if(b.cd<=0&&enS&&ad>4*T&&ad<9*T&&Math.random()<dt*1.4){b.at='rueda';b.sub='enrosca';b.k=0;b.lado=Math.sign(dx)||1}
+        else if(b.hop>=hopT||b.tvar>[9,8,7][dif]){b.hop=0;const paso=b.tvar>[9,8,7][dif]?3*T:1.4*T;b.cx=lim(b.cx+dirO*Math.min(paso,Math.abs(ho-b.cx)));b.vy=-260;sfx(220,.1,'triangle',.03,160);burst(b.cx,bed,'#8a7a5a',6,120)}}
+      if(b.vy<0||b.ry2<0){b.ry2=(b.ry2||0)+b.vy*dt;b.vy+=1400*dt;if(b.ry2>=0){b.ry2=0;b.vy=0}}
+      if(!b.at&&Math.abs(b.cx-ho)<.6*T){b.st='zambulle';b.k=0;b.arq=0;snd('land');sfx(90,.4,'sine',.05,40);burst(ho,bed,'#c8d8d0',14,200,-120)}}
+    brbPonCaja(b)},
+  muere(b,dt){b.st='muerto';b.k+=dt;b.lv=Math.max(0,b.lv-dt);b.at=null;b.jets=[];b.cy=Math.min(BRB.B*T-.55*T,b.cy+T*2*dt);brbPonCaja(b)},
+  limpiar(b){b.jets=[];b.lv=0;S16.lv.poza=0;S16.tro=S16.tro.filter(o=>o.zona!=='poza');for(const id of['p1','p2'])if(S16.bar[id])S16.bar[id].hund=0},
+  fin(b){if(typeof ambarSoltar==='function')ambarSoltar(b.cx,(BRB.B-2)*T,60);
+    startTalk('El Barbo Viejo',['(El barbo da un último coletazo y se queda quieto en el barro. Luego, muy despacio, se arrastra hasta la olla y se hunde. Del todo.)',
+      '(El azud deja de bramar. Se oye otra cosa, más fina: un hilo de agua que baja, como debió de bajar siempre.)',
+      '(En el barro que ha dejado el agua, al borde de la poza, dos huellas pequeñas. De hace días. Salen de la poza río abajo.)',
+      '(Las sigues con la vista. Muy lejos, al final de la hoz, unas luces: las de una venta, en el camino real. Las huellas van hacia allí.)'],
+      ()=>{flash=.5;dest.f.cm16_gm=1;p.hp=p.maxHp;
+        say('Comandersiño · Capítulo XVI','La guardia en marcha: con la guardia puesta (↓), se avanza o se retrocede despacio con ← →. Cascajo estará contando',6.5);saveGame()})},
+  dibujar(b){brbDibujar(b)},
+  encima(b){}
+});
+function brbAtaca(b,dif,f2,q){const op=['salto','chorro','hunde','salto'];if(f2)op.push('chorro','hunde');let o=op[Math.floor(Math.random()*op.length)];
+  if(o===b.ult2&&Math.random()<.7)o=op[Math.floor(Math.random()*op.length)];
+  if(o==='hunde'&&!['p1','p2'].some(id=>q._c16t===S16.bar[id]))o=Math.random()<.5?'salto':'chorro';
+  b.ult2=o;b.at=o;b.k=0;const qx=q.x+q.w/2;
+  if(o==='salto'){b.sub='burbujas';b.x0=Math.max((BRB.x0+2)*T,Math.min((BRB.x1-2)*T,qx-(Math.sign(qx-b.cx)||1)*3.5*T));b.x1=brbCae(qx)}
+  else if(o==='chorro'){b.sub='asoma';b.x0=qx<(BRB.x0+BRB.x1)/2*T?(BRB.x1-3)*T:(BRB.x0+3)*T;b.face=Math.sign(qx-b.x0)||1}
+  else{b.sub='agarra';b.barca=['p1','p2'].find(id=>q._c16t===S16.bar[id]);S16.ag2=b.barca==='p1'?'p1':'p2'}}
+function brbAtaque(b,dt,L,dif,f2,q,sup,tg){const at=b.at;
+  if(at==='salto'){
+    if(b.sub==='burbujas'){b.cx+=(b.x0-b.cx)*Math.min(1,dt*6);b.cy=sup+1.2*T;if(Math.random()<dt*30)burst(b.x0+rnd(-.8,.8)*T,sup,'#e0ecf0',2,80,-120);
+      cm16Aviso('cm16_sal','Burbujas','Donde suben burbujas, va a salir. Salta fuera y cae donde estabas. En el aire sí se le puede dar.',4.5);
+      if(b.k>=[.8,.68,.58][dif]*tg){b.sub='vuela';b.k=0;b.x1=brbCae(q.x+q.w/2);b.hit=new Set();snd('whoosh');sfx(400,.3,'triangle',.04,900);burst(b.x0,sup,'#e0ecf0',18,260,-200)}}
+    else if(b.sub==='vuela'){const D=1.0,u=Math.min(1,b.k/D);b.cx=b.x0+(b.x1-b.x0)*u;b.cy=sup-.3*T-Math.sin(u*Math.PI)*5.5*T;b.face=Math.sign(b.x1-b.x0)||b.face;
+      const c=brbCaja(b);for(const l of L)if(!b.hit.has(l)&&ov(l,c)){b.hit.add(l);cm16Danar(l,b.cx,'el salto del barbo')}
+      if(u>=1){b.sub='cae';b.k=0;snd('land');sfx(80,.5,'sine',.06,40);shake=Math.max(shake,5);burst(b.cx,sup,'#e0ecf0',30,320,-260);
+        for(const l of L)if(Math.abs(l.x+l.w/2-b.cx)<1.9*T&&l.y+l.h>sup-2.2*T&&l.y<sup+.6*T)cm16Danar(l,b.cx,'la zambullida')}}
+    else{b.cy=Math.min(sup+1.6*T,b.cy+T*6*dt);if(b.k>=.5){b.at=null;b.cd=[1.4,1.15,.95][dif]*tg}}}
+  else if(at==='chorro'){
+    if(b.sub==='asoma'){b.cx+=(b.x0-b.cx)*Math.min(1,dt*8);b.cy+=((sup-.2*T)-b.cy)*Math.min(1,dt*8);b.face=Math.sign(q.x+q.w/2-b.cx)||b.face;
+      if(b.k>=[.62,.52,.45][dif]*tg){b.sub='escupe';b.k=0;const y=Math.min(sup-.45*T,q.y+q.h*.55);b.jets.push({x:b.cx+b.face*1.2*T,y,vx:b.face*16*T,t:0});
+        snd('whoosh');sfx(700,.25,'sawtooth',.03,300);cm16Aviso('cm16_cho','El chorro','Asoma la cabeza y escupe a tu altura. Se salta; la guardia también lo para.',4)}}
+    else if(b.sub==='escupe'){if(b.k>=.35){b.sub='hunde';b.k=0}}
+    else{b.cy+=((sup+1.6*T)-b.cy)*Math.min(1,dt*6);if(b.k>=.4){b.at=null;b.cd=[1.3,1.05,.9][dif]*tg}}}
+  else if(at==='hunde'){const s=S16.bar[b.barca];
+    if(b.sub==='agarra'){if(s){b.cx+=((s.x*T)-b.cx)*Math.min(1,dt*6);b.cy=sup+1.1*T;if(Math.random()<dt*24)burst(s.x*T+rnd(-1.3,1.3)*T,sup,'#e0ecf0',2,80,-80)}
+      cm16Aviso('cm16_hun','¡La barca tiembla!','El barbo la ha agarrado por debajo: va a hundirla. Salta a otra, o a la roca.',4);
+      if(b.k>=[.95,.82,.7][dif]*tg){b.sub='tira';b.k=0;brbHundeBarca(b,b.barca);S16.ag2=null}}
+    else if(b.k>=1.2){b.at=null;b.cd=[1.3,1.05,.9][dif]*tg}}}
+function brbChorros(b,dt,L,dif){for(const j of b.jets){j.t+=dt;j.x+=j.vx*dt;const c={x:j.x-.55*T,y:j.y-.25*T,w:1.1*T,h:.5*T};
+    for(const l of L)if(ov(l,c)){j.fin=1;cm16Danar(l,j.x-Math.sign(j.vx)*20,'el chorro');burst(j.x,j.y,'#e0ecf0',10,180);break}
+    if(j.x<(BRB.x0-.2)*T||j.x>(BRB.x1+3.5)*T||j.t>2.5||solid(get(Math.floor(j.x/T),Math.floor(j.y/T)))){j.fin=1;burst(j.x,j.y,'#e0ecf0',8,140)}}
+  b.jets=b.jets.filter(j=>!j.fin)}
+function brbPez(b,al){// el barbo de lado: cuerpo, escamas, aletas, barbillas y el ojo
+  const f=b.face||1,arq=b.arq||0;ctx.save();ctx.scale(f,1);ctx.globalAlpha=al;
+  ctx.fillStyle='#4a4428';ctx.beginPath();ctx.moveTo(1.55*T,0);ctx.quadraticCurveTo(1.1*T,-.62*T-arq*.2*T,-.2*T,-.6*T);ctx.quadraticCurveTo(-1.2*T,-.5*T,-1.5*T,-.05*T+arq*.3*T);
+  ctx.lineTo(-2.05*T,-.55*T+arq*.6*T);ctx.lineTo(-1.95*T,.05*T+arq*.4*T);ctx.lineTo(-2.05*T,.55*T+arq*.6*T);ctx.lineTo(-1.5*T,.08*T+arq*.3*T);ctx.quadraticCurveTo(-1.2*T,.5*T,-.2*T,.55*T);ctx.quadraticCurveTo(1.1*T,.55*T,1.55*T,0);ctx.fill();
+  ctx.fillStyle='#7a6a3a';ctx.beginPath();ctx.ellipse(.1*T,.22*T,1.2*T,.22*T,0,0,TAU);ctx.fill();
+  ctx.strokeStyle='rgba(30,26,12,.45)';ctx.lineWidth=1;for(let i=0;i<6;i++)for(let j=0;j<2;j++){ctx.beginPath();ctx.arc((-.9+i*.36+j*.18)*T,(-.25+j*.28)*T,.13*T,-.6,.6);ctx.stroke()}
+  ctx.fillStyle='#3a3420';ctx.beginPath();ctx.moveTo(-.1*T,-.58*T);ctx.lineTo(.35*T,-1.0*T);ctx.lineTo(.7*T,-.55*T);ctx.fill();
+  ctx.beginPath();ctx.moveTo(.3*T,.4*T);ctx.lineTo(.0*T,.75*T);ctx.lineTo(-.2*T,.45*T);ctx.fill();
+  // las cuatro barbillas
+  ctx.strokeStyle='#8a7a4a';ctx.lineWidth=2;for(let i=0;i<4;i++){const a=.2+i*.25+Math.sin(time*4+i)*.15;ctx.beginPath();ctx.moveTo(1.45*T,.12*T);ctx.quadraticCurveTo(1.75*T,.25*T+i*.08*T,1.6*T+Math.cos(a)*.5*T,.45*T+Math.sin(a)*.4*T);ctx.stroke()}
+  ctx.fillStyle='#e8e0c0';ctx.beginPath();ctx.arc(1.05*T,-.18*T,.16*T,0,TAU);ctx.fill();ctx.fillStyle='#14120a';ctx.beginPath();ctx.arc(1.08*T,-.18*T,.09*T,0,TAU);ctx.fill();
+  if(b.fl>0){ctx.globalCompositeOperation='lighter';ctx.fillStyle='rgba(255,255,255,.35)';ctx.beginPath();ctx.ellipse(0,0,1.5*T,.6*T,0,0,TAU);ctx.fill()}
+  ctx.restore()}
+function brbDibujar(b){if(!b)return;const sup=cm16Sup(CM16_SEG[0]),dorm=b.dormido,bajo=!dorm&&b.lv>.3&&!(b.at==='salto'&&b.sub==='vuela')&&!(b.at==='chorro'&&b.sub!=='hunde');
+  ctx.save();
+  if(b.at==='salto'&&b.sub==='burbujas'){ctx.fillStyle='rgba(230,240,240,.35)';ctx.beginPath();ctx.ellipse(b.x0,sup,1.2*T,.2*T,0,0,TAU);ctx.fill()}
+  if(bajo){// bajo el agua: una sombra y la aleta que corta la superficie
+    ctx.globalAlpha=.55;ctx.fillStyle='#1a1a10';ctx.beginPath();ctx.ellipse(b.cx,b.cy,1.6*T,.5*T,0,0,TAU);ctx.fill();ctx.globalAlpha=1;
+    if(b.cy<sup+2.2*T){ctx.fillStyle='#3a3420';ctx.beginPath();ctx.moveTo(b.cx-.4*T,sup+2);ctx.lineTo(b.cx+.1*T*(b.face||1),sup-.6*T);ctx.lineTo(b.cx+.5*T,sup+2);ctx.fill();
+      ctx.strokeStyle='rgba(240,235,220,.6)';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(b.cx-.9*T,sup);ctx.lineTo(b.cx+.9*T,sup);ctx.stroke()}
+    ctx.restore();return}
+  ctx.translate(b.cx,b.cy+(b.ry2||0));
+  if(b.st==='varado'||b.st==='zambulle'||b.st==='muerto'||dorm){const flop=b.st==='varado'?Math.sin(time*7)*.08+(b.at==='rueda'&&b.sub==='rueda'?0:0):0;ctx.rotate(flop+(b.at==='rueda'&&b.sub==='rueda'?b.ry:0));
+    if(b.st==='zambulle'){ctx.globalAlpha=Math.max(0,1-b.k/.55)}if(b.st==='muerto')ctx.globalAlpha=Math.max(0,1-b.k/2.5)}
+  else if(b.at==='salto'&&b.sub==='vuela'){const u=Math.min(1,b.k/1.0);ctx.rotate((u-.5)*1.6*(b.face||1))}
+  else if(b.at==='chorro'){ctx.rotate(-.5*(b.face||1))}
+  brbPez(b,dorm?.85:1);
+  if(b.st==='varado'&&!dorm){// las agallas que bombean, y el barro
+    ctx.globalAlpha=.25+.15*Math.sin(time*6);ctx.strokeStyle='#ffe8b0';ctx.lineWidth=2;ctx.strokeRect(-1.7*T,-.7*T,3.4*T,1.4*T)}
+  ctx.restore()}
+function brbDibEfectos(){const b=cm16Brb();if(!b)return;ctx.save();
+  for(const j of b.jets){ctx.fillStyle='rgba(220,235,240,.85)';ctx.beginPath();ctx.ellipse(j.x,j.y,.6*T,.2*T,0,0,TAU);ctx.fill();ctx.fillStyle='rgba(220,235,240,.4)';ctx.fillRect(j.x-Math.sign(j.vx)*2*T,j.y-3,Math.sign(j.vx)*1.5*T,6)}
+  if(b.at==='cola'&&b.sub==='arquea'){ctx.fillStyle=`rgba(220,120,60,${.12+.1*Math.sin(time*20)})`;const s=b.lado;ctx.fillRect(s>0?b.cx:b.cx-2.6*T,BRB.B*T-1.6*T,2.6*T,1.6*T)}
+  if(b.at==='rueda'&&b.sub==='enrosca'){ctx.fillStyle=`rgba(220,120,60,${.1+.08*Math.sin(time*20)})`;const x1=Math.max((BRB.x0+1.8)*T,Math.min((BRB.x1-1.8)*T,b.cx+b.lado*4.6*T));ctx.fillRect(Math.min(b.cx,x1)-1.6*T,BRB.B*T-1.2*T,Math.abs(x1-b.cx)+3.2*T,1.2*T)}
+  if(b.st==='varado'){// la olla: hacia donde va
+    ctx.globalAlpha=.3+.15*Math.sin(time*4);ctx.fillStyle='#a8c8d0';ctx.beginPath();ctx.ellipse(BRB.olla*T,BRB.B*T-2,1.2*T,.2*T,0,0,TAU);ctx.fill()}
+  ctx.restore()}
+// la poza en combate: la cámara abarca la poza entera, con el lecho por encima del nombre y la barra
+alaCamara('m_comander_16#3',function(){const b=cm16Brb();if(!cm16Es()||!b){S16.cx=null;return}
+  let tx=p.x+p.w/2-VW/2;tx=Math.max((BRB.x0-2)*T,Math.min((BRB.x1+4)*T-VW,tx));S16.cx=S16.cx==null?cam.x:S16.cx+(tx-S16.cx)*.12;cam.x=S16.cx;cam.y=(BRB.B+2.6)*T-VH});
+if(typeof F3C!=='undefined'){
+  F3_DICE.barbo=['«Barbo de la riada grande»','Salta más deprisa y el agua le dura menos'];
+  F3C.barbo={
+    entra(b){b.F3=1;snd('toll',22);shake=Math.max(shake,6);cm16Say('El Barbo Viejo','(El azud ruge como no ha rugido nunca.)',2.2)},
     paso(b,dt){},
     sale(b){}};
 }

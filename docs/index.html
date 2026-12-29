@@ -158,7 +158,7 @@ footer{color:#5d6a7c;font-size:14px;margin-top:18px}
 <script>
 {
 const cv=document.getElementById('c'),ctx=cv.getContext('2d',{alpha:false});
-const VW=960,VH=540,T=32,W=300,H=4242,OCU_H0=185,MAZ_Y0=4200;
+const VW=960,VH=540,T=32,W=300,H=4342,OCU_H0=185,MAZ_Y0=4300;
 const MOVIL=matchMedia('(pointer:coarse)').matches;
 if(MOVIL)document.body.classList.add('movil');
 let RS=1,hiRes=true;try{if(localStorage.getItem('ascua-nitidez')==='0')hiRes=false}catch(e){motorFallo(e)}
@@ -52755,6 +52755,416 @@ alPaso('m_comander_18#1',function(dt){if(!cm18Es()||state!=='play'){if(p)p._c18a
   try{cm18Rastrillos(dt,L);cm18Rondas(dt,L);cm18Cosas(dt,L)}catch(e){if(!window._cm18e){window._cm18e=1;console.error(e)}}});
 // la cota vieja (premio): después de cada golpe que te dan, tardas un poco más en poder recibir el siguiente
 {const h0=hurt;hurt=function(sx){const q=golpeJ||p;const r=h0.apply(this,arguments);try{if(r!==false&&dest.f.cm18_cot&&hiloCh==='comander'&&q&&q.inv>0){q.inv+=.35}}catch(e){motorFallo(e)}return r}}
+// (el archivo se llama m_comander_x9.js: «x9» es el XIX, para que se cargue después del XVIII, m_comander_x8.js)
+/* ---------- Historia de Comandersiño · Capítulo XIX: Las Chorreras del Puerto ----------
+   Por la poterna del castillo se sale a lo alto del puerto: losas de piedra lisa por las que baja el agua de la nieve,
+   gargantas que la recogen y, al fondo, las dos luces quietas. Arriba el aire es tan frío que el agua vive al ritmo
+   de las nubes.
+   La mecánica propia: las sombras de las nubes.
+   · Las nubes pasan deprisa, con el viento, y cada una arrastra su sombra por el suelo.
+   · Donde cae la sombra, el agua de las chorreras se hiela al momento: puentes sobre las gargantas, peldaños en la
+     chorrera grande, repisas. Cuando la sombra pasa, el hielo cruje un instante y vuelve a ser agua.
+   · Así que se cruza a la sombra: esperando a la nube y andando con ella, ni más deprisa ni más despacio.
+   · Pero a la sombra una llama se enfría. Si te quedas en ella demasiado rato, tiritas y te hace daño. Al sol, se pasa.
+   · Abajo, en las gargantas, corre el agua de la nieve: quien cae, se quema y vuelve a la última piedra firme.
+   El vecino: Albarda, el arriero, que espera en la poterna a que su recua vuelva del otro lado.
+   El guardián: el Nublero, el viejo que pastorea las nubes del puerto con un cayado. A la sombra de su nube es
+   niebla y el tajo lo atraviesa: sólo al sol se le puede dar. Manda su nube a granizar encima de ti (y mientras
+   tanto se queda al sol), barre con el cayado, embiste (y se queda aturdido al sol) y, en la segunda mitad, suelta
+   un anillo de escarcha y parte su nubarrón en dos, que barren el paso granizando a golpes. Con la zamarra, una
+   nube posada mantiene el hielo aunque se vaya su sombra.
+   Pista hacia el final (sin decir nada): la sombra de una nube que viene como una fila de jinetes, y ponerse en
+   guardia sin querer; un nombre que se viene a la boca para llamar a alguien que se quedó atrás, y se va; una hebilla
+   de tahalí, de hierro de verdad, metida en el hielo. Las huellas bajan por el otro lado, hacia las dos luces.
+   Región: x 12–127, filas 4234–4286 (H 4200 → 4300). */
+const cm19Es=()=>hiloCh==='comander';
+const cm19Llamas=()=>typeof jugadores==='function'?jugadores().filter(q=>q&&!q.down):[p];
+const cm19Aqui=q=>q&&q.y/T>4200&&q.y/T<4299&&q.x/T>10&&q.x/T<129;
+const cm19Df=()=>Math.max(0,Math.min(2,typeof diff==='number'?diff:1));
+const cm19Vis=(x,y,w,h)=>x+w>cam.x-80&&x<cam.x+VW+80&&y+h>cam.y-80&&y<cam.y+VH+80;
+const CM19_TIT=new Set();
+function cm19Say(t,s,d){CM19_TIT.add(t);
+  for(let i=msgQ.length-1;i>=0;i--)if(CM19_TIT.has(msgQ[i].title))msgQ.splice(i,1);
+  if(msg&&CM19_TIT.has(msg.title)&&msg.title!==t)msg.t=Math.min(msg.t,.6);
+  else if(msg&&msg.title===t)msg=null;
+  say(t,s,Math.min(d||4.5,5.5))}
+function cm19Aviso(k,t,s,d){if(dest.f[k])return;dest.f[k]=1;cm19Say(t,s,d)}
+function cm19Danar(l,sx,src){if(!l||l.inv>0)return false;golpeJ=l;if(boss&&boss.kind==='nublero')boss.ult=src||'';return hurt(sx)}
+
+/* ---- el terreno (en casillas) ----
+   Suelo firme a la fila 4278 (la poterna, las losas, la chorrera) y a la 4260 (el balcón y el paso). Las gargantas
+   bajan hasta la 4286, donde corre el agua de la nieve. */
+const CM19_GAR=[[26,36],[40,58],[64,80],[84,100],[114,118]];     // las gargantas (x0, x1)
+// el hielo: celdas que sólo son piedra mientras les da la sombra de una nube (x0..x1-1, fila)
+// (las gargantas grandes son más anchas que un salto doble con embestida: sin nube no se cruzan)
+const CM19_HIE=[
+  {x0:26,x1:36,y:4278},                                         // el primer puente
+  {x0:40,x1:58,y:4278},{x0:48,x1:51,y:4275},                    // el puente largo y la repisa del primer cencerro
+  {x0:64,x1:67,y:4275},{x0:67,x1:70,y:4272},{x0:70,x1:73,y:4269},{x0:73,x1:76,y:4266},{x0:76,x1:79,y:4263},  // la chorrera grande, en escalera
+  {x0:76,x1:79,y:4256},                                         // la repisa del segundo cencerro, por encima del último peldaño (se salta desde arriba)
+  {x0:84,x1:100,y:4260},{x0:87,x1:90,y:4257},{x0:92,x1:95,y:4257},  // el balcón: puente, repisa de la hebilla y del tercer cencerro
+  {x0:114,x1:118,y:4260}];                                      // el paso del Nublero
+// las nubes de cada tramo: por dónde pasa su sombra (x0..x1), ancho, velocidad, pausa entre una y otra y desfase
+const CM19_NUB=[
+  {id:'n1',x0:24,x1:38,w:5,v:[2.6,3,3.4],gap:[2.6,2.8,3],ph:0},
+  {id:'n2',x0:38,x1:60,w:7,v:[3.4,3.8,4.2],gap:[3,3.2,3.4],ph:2},
+  {id:'n3',x0:62,x1:82,w:8,v:[2.2,2.6,3],gap:[2.6,2.8,3],ph:1},
+  {id:'n4',x0:82,x1:102,w:6.5,v:[3.6,4.1,4.6],gap:[2.4,2.6,2.8],ph:.5}];
+// sin el Nublero, las nubes se paran: una grande se posa sobre todo el puerto y el hielo ya no se va
+const cm19Posada=()=>!!beaten.nublero;
+const CM19_CEN=[{id:'c1',x:49.5,y:4275},{id:'c2',x:77.5,y:4256},{id:'c3',x:93.5,y:4257}];
+const CM19_HEB={x:88.5,y:4257};
+const CM19_ALB={x:22.5};
+const CM19_LANT=[[17,4277],[61,4277],[80.6,4259]];
+let S19={t:0,hc:{},fr:0,safe:null,bn:null,gr:[],bar:[],tir:null,frT:0};
+const cm19FrMax=()=>[10,8.5,7][cm19Df()];
+
+/* ---- las nubes y sus sombras ---- */
+function cm19Nube(n){if(n.solo&&!n.solo())return null;const dif=cm19Df(),v=n.v[dif],w=n.w,run=(n.x1-n.x0+w)/v,P=run+n.gap[dif],t=((S19.t+n.ph*P/4)%P+P)%P;
+  if(t>=run)return null;const L=n.x0-w+v*t;return{L,R:L+w,a:Math.max(n.x0,L),b:Math.min(n.x1,L+w),v}}
+// todas las sombras que hay ahora mismo, en casillas [a, b]
+function cm19Sombras(){if(cm19Posada())return[[0,200]];const out=[];for(const n of CM19_NUB){const s=cm19Nube(n);if(s&&s.b>s.a)out.push([s.a,s.b])}
+  if(S19.bn&&S19.bn.w>0)out.push([S19.bn.x/T-S19.bn.w/2,S19.bn.x/T+S19.bn.w/2]);
+  for(const g of S19.gr)if(g.st!=='va')out.push([g.x/T-g.w/2,g.x/T+g.w/2]);
+  for(const s of S19.bar)out.push([s.x/T-s.w/2,s.x/T+s.w/2]);
+  return out}
+// el nubarrón: cada mitad granizan a golpes, con un respiro entre uno y otro
+const cm19Graniza=s=>(s.t%1.25)<.7;
+const cm19ALaSombra=(x,S)=>(S||cm19Sombras()).some(([a,b])=>x>=a&&x<=b);
+
+/* ---- el hielo: se hiela a la sombra, se deshiela al sol ---- */
+const CM19_COL=(()=>{const m={};for(const h of CM19_HIE)for(let x=h.x0;x<h.x1;x++)(m[x]=m[x]||[]).push(h.y);return m})();
+const cm19EsHielo=(x,y)=>!!(CM19_COL[x]&&CM19_COL[x].includes(y));
+function cm19Hielo(dt,L){const dif=cm19Df(),S=cm19Sombras(),der=[.65,.55,.45][dif];
+  for(const k in CM19_COL){const x=+k,c=S19.hc[x]||(S19.hc[x]={sol:0,f:0,m:0});
+    if(cm19ALaSombra(x+.5,S)){c.f+=dt;c.m=0;if(!c.sol&&c.f>=.16){
+        // no se hiela encima de nadie: espera a que el hueco esté libre
+        const libre=CM19_COL[x].every(y=>!L.some(l=>ov(l,{x:x*T,y:y*T,w:T,h:T})));
+        if(libre){c.sol=1;for(const y of CM19_COL[x])capCelda(x,y,1);if(cm19Vis(x*T,CM19_COL[x][0]*T,T,T)&&Math.random()<.35)sfx(1500+rnd(0,600),.08,'sine',.012,2400)}}}
+    else{c.f=0;if(c.sol){c.m+=dt;if(c.m>=der){c.sol=0;c.m=0;for(const y of CM19_COL[x]){capCelda(x,y,0);if(cm19Vis(x*T,y*T,T,T))burst(x*T+T/2,y*T+4,'#a8d8f0',3,90,40)}
+          if(cm19Vis(x*T,CM19_COL[x][0]*T,T,T)&&Math.random()<.4)sfx(380+rnd(0,120),.12,'triangle',.02,160)}}}}}
+
+/* ---- el frío de la sombra, las gargantas y lo que se ve al pasar ---- */
+function cm19Frio(dt){const q=p;if(!q||q.hp<=0)return;if(dest.f.cm19_zam){S19.fr=0;S19.frT=0;return}const x=(q.x+q.w/2)/T;
+  const fuerte=S19.bar.some(s=>Math.abs(s.x/T-x)<s.w/2&&cm19Graniza(s));
+  if(cm19ALaSombra(x)){S19.fr+=dt*(fuerte?2:1);S19.frT=Math.min(1,S19.frT+dt*2)}else{S19.fr=Math.max(0,S19.fr-dt*1.6);S19.frT=Math.max(0,S19.frT-dt*1.5)}
+  const M=cm19FrMax();
+  if(S19.fr>M*.5)cm19Aviso('cm19_fri','Tiritas','A la sombra de las nubes una llama se enfría. Si te quedas en ella demasiado rato, el frío te hace daño. Al sol se pasa enseguida.',5);
+  if(S19.fr>=M){S19.fr=M*.45;if(cm19Danar(q,q.x+q.w/2,'el frío')!==false){snd('hurt');burst(q.x+q.w/2,q.y+q.h/2,'#c8e8ff',16,160,-40)}}}
+function cm19Gargantas(){const q=p;if(!q||q.hp<=0)return;const x=(q.x+q.w/2)/T,fy=(q.y+q.h)/T;
+  // la última piedra firme (no el hielo)
+  if(q.onG&&!S19.tir){const cx=Math.floor(x),cy=Math.round(fy);if(!cm19EsHielo(cx,cy)&&!CM19_GAR.some(([a,b])=>x>a-.3&&x<b+.3))S19.safe={x:q.x,y:q.y}}
+  if(fy>4283.2&&CM19_GAR.some(([a,b])=>x>a-.5&&x<b+.5)){
+    for(let i=0;i<3;i++)burst(q.x+q.w/2,4284*T,'#c8e8f8',12,240,-200);snd('land');sfx(900,.3,'sawtooth',.03,200);
+    const r=cm19Danar(q,q.x+q.w/2,'el agua de la nieve');
+    if(q.hp>0&&S19.safe){q.x=S19.safe.x;q.y=S19.safe.y-2;q.vx=0;q.vy=0;q.inv=Math.max(q.inv,.8);fade=Math.max(fade||0,.35)}
+    cm19Aviso('cm19_agua','El agua de la nieve','Abajo corre el agua del deshielo: quema a una llama y te devuelve a la última piedra firme.',4.5)}}
+function cm19Cen(){return CM19_CEN.filter(c=>dest.f['cm19_'+c.id]).length}
+function cm19MisSt(){try{return typeof misSt==='function'?misSt('cm19_ce'):dest.m&&dest.m.cm19_ce}catch(e){return null}}
+function cm19Cosas(dt){const q=p;if(!q||!cm19Aqui(q))return;const x=(q.x+q.w/2)/T,fy=(q.y+q.h)/T;
+  // los cencerros de la recua
+  for(const c of CM19_CEN)if(!dest.f['cm19_'+c.id]&&Math.abs(x-c.x)<.9&&Math.abs(fy-c.y)<1.2){dest.f['cm19_'+c.id]=1;snd('item');sfx(1200,.25,'triangle',.04,1500);sfx(1600,.35,'triangle',.03,1900);
+    burst(c.x*T,(c.y-.6)*T,'#e8d090',14,160,-60);const n=cm19Cen();
+    cm19Say('Un cencerro',n<3?`Un cencerro de la recua de Albarda, medio metido en el hielo. Van ${n} de 3.`:'El tercer cencerro. Ya están los tres: Albarda espera en la poterna.',4);saveGame()}
+  // la hebilla, metida en el hielo de la repisa del balcón
+  if(!dest.f.cm19_heb&&Math.abs(x-CM19_HEB.x)<1&&Math.abs(fy-CM19_HEB.y)<1.2){dest.f.cm19_heb=1;snd('item');sfx(300,.4,'square',.03,200);burst(CM19_HEB.x*T,(CM19_HEB.y-.5)*T,'#b0b0b8',12,140,-40);
+    cm19Say('Una hebilla','(Dentro del hielo, una hebilla. De hierro de verdad, no de cera, con la lengüeta torcida: la hebilla de un tahalí, de los que cruzan el pecho para colgar una espada. La sacas del hielo y te la guardas. No sabes por qué. Te la guardas.)',6);saveGame()}
+  if(x>23&&x<27&&fy>4276)cm19Aviso('cm19_nub','Las sombras de las nubes','Donde cae la sombra de una nube, el agua de las losas se hiela y hace puente. Cuando la sombra pasa, cruje y vuelve a ser agua. Cruza con la nube, ni más deprisa ni más despacio.',6);
+  if(x>36&&x<40&&fy>4276)cm19Aviso('cm19_dv1','Jinetes','(La sombra de la nube viene por las losas como una fila de jinetes. Sin querer te pones en guardia: un pie atrás, el peso abajo, las dos manos arriba, cerradas sobre un puño que no está. La sombra pasa. No traía a nadie.)',6);
+  if(x>61&&x<64.5&&fy>4276)cm19Aviso('cm19_cho','La chorrera grande','La chorrera grande baja en escalones de una orilla a otra de la garganta. A la sombra, cada escalón es un peldaño de hielo; al sol, agua.',4.5);
+  if(x>79.5&&x<84&&fy<4261)cm19Aviso('cm19_dv2','Un nombre','(Arriba de la chorrera el puerto se abre y la voz rebota de peña en peña. Te viene a la boca un nombre, para gritarlo como se llama a alguien que se ha quedado atrás. Se te va antes de saber cuál era. No era el tuyo.)',6)}
+
+/* ---- dibujo ---- */
+function cm19DibFondo(){ctx.save();
+  // muy al fondo, las dos luces, quietas (se mueven poco con la cámara: están lejísimos)
+  const lx=cam.x+VW*.8-(cam.x-90*T)*.06,ly=cam.y+VH*.3-(cam.y-4250*T)*.04;
+  for(const[dx,ph]of[[0,0],[.9*T,1.7]]){const a=.55+.12*Math.sin(time*1.3+ph);const g=ctx.createRadialGradient(lx+dx,ly,0,lx+dx,ly,T*.9);
+    g.addColorStop(0,`rgba(255,230,170,${a})`);g.addColorStop(.25,`rgba(255,200,120,${a*.45})`);g.addColorStop(1,'rgba(255,190,110,0)');ctx.fillStyle=g;ctx.fillRect(lx+dx-T,ly-T,2*T,2*T)}
+  // los picos del otro lado
+  ctx.fillStyle='rgba(40,48,70,.55)';ctx.beginPath();const base=cam.y+VH*.62;ctx.moveTo(cam.x-40,base+60);
+  for(let i=0;i<=12;i++){const X=cam.x-40+i*(VW+80)/12,h=[60,110,80,150,95,130,70,160,100,120,85,140,90][i];ctx.lineTo(X,base-h+((cam.x*.05)%30))}ctx.lineTo(cam.x+VW+40,base+60);ctx.closePath();ctx.fill();
+  // la poterna, al poniente
+  ctx.fillStyle='#262230';ctx.fillRect(12*T,4262*T,1.6*T,16*T);ctx.fillStyle='#0a080c';ctx.beginPath();ctx.moveTo(12.2*T,4278*T);ctx.lineTo(12.2*T,4275.6*T);ctx.quadraticCurveTo(12.8*T,4274.6*T,13.4*T,4275.6*T);ctx.lineTo(13.4*T,4278*T);ctx.fill();
+  // mojones
+  for(const[X,Y]of[[24.6,4278],[62.6,4278],[82.6,4260],[102.6,4260]]){ctx.fillStyle='#3a3a44';ctx.fillRect(X*T-5,Y*T-T*1.1,10,T*1.1);ctx.fillStyle='#4a4a56';ctx.fillRect(X*T-6,Y*T-T*1.2,12,5)}
+  // el agua de la nieve, abajo, en las gargantas
+  for(const[a,b]of CM19_GAR){if(!cm19Vis(a*T,4282*T,(b-a)*T,4*T))continue;const g=ctx.createLinearGradient(0,4283*T,0,4286*T);g.addColorStop(0,'rgba(150,200,230,.55)');g.addColorStop(1,'rgba(40,70,110,.8)');
+    ctx.fillStyle=g;ctx.fillRect(a*T,4283.4*T,(b-a)*T,2.6*T);ctx.strokeStyle='rgba(230,245,255,.5)';ctx.lineWidth=1.5;
+    for(let i=0;i<(b-a)*2;i++){const X=a*T+((i*37+time*120)%((b-a)*T)),Y=4283.6*T+(i%3)*6;ctx.beginPath();ctx.moveTo(X,Y);ctx.lineTo(X+10,Y);ctx.stroke()}}
+  ctx.restore()}
+// el hielo, la chorrera que cae y las sombras de las nubes en el suelo
+function cm19DibHielo(){ctx.save();
+  for(const k in CM19_COL){const x=+k,c=S19.hc[x]||{sol:0,m:0};for(const y of CM19_COL[x]){const X=x*T,Y=y*T;if(!cm19Vis(X,Y-T,T,8*T))continue;
+      if(c.sol){ctx.fillStyle='rgba(170,215,240,.88)';ctx.fillRect(X,Y,T,T*.62);ctx.fillStyle='rgba(235,250,255,.9)';ctx.fillRect(X,Y,T,3);ctx.fillStyle='rgba(120,170,210,.7)';ctx.fillRect(X,Y+T*.62,T,3);
+        for(let i=0;i<3;i++){const ix=X+4+i*10+((x*7)%5);ctx.fillStyle='rgba(200,235,255,.8)';ctx.beginPath();ctx.moveTo(ix,Y+T*.62);ctx.lineTo(ix+3,Y+T*.62);ctx.lineTo(ix+1.5,Y+T*(.9+((x+i)%3)*.12));ctx.fill()}
+        if(c.m>0){ctx.strokeStyle='rgba(40,70,100,.8)';ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(X+3,Y+2);ctx.lineTo(X+T*.45,Y+T*.4);ctx.lineTo(X+T*.3,Y+T*.6);ctx.moveTo(X+T*.45,Y+T*.4);ctx.lineTo(X+T-3,Y+T*.2);ctx.stroke()}}
+      else{// agua que corre por donde estaba el hielo y cae hacia la garganta
+        ctx.fillStyle='rgba(150,200,235,.28)';ctx.fillRect(X,Y+T*.3,T,3);ctx.strokeStyle='rgba(190,225,250,.35)';ctx.lineWidth=1;
+        for(let i=0;i<3;i++){const ix=X+5+i*10,o=(time*160+i*23+x*11)%(3*T);ctx.beginPath();ctx.moveTo(ix,Y+T*.3+o);ctx.lineTo(ix,Y+T*.3+o+10);ctx.stroke()}}}}
+  ctx.restore()}
+function cm19DibNubes(){if(cm19Posada()){const cy=Math.max(cam.y+34,4237*T);ctx.save();ctx.fillStyle='rgba(20,30,60,.16)';ctx.fillRect(cam.x,cy,VW,cam.y+VH-cy);ctx.globalAlpha=.85;
+    for(let i=0;i<9;i++){const fx=cam.x-60+i*(VW+120)/8+Math.sin(i*1.7)*20,r=VW*.09;ctx.fillStyle='#c8ccd8';ctx.beginPath();ctx.ellipse(fx,cy+Math.sin(i*2.3)*6,r,r*.45,0,0,Math.PI*2);ctx.fill()}ctx.restore();return}
+  const S=[];for(const n of CM19_NUB){const s=cm19Nube(n);if(s)S.push({L:s.L,R:s.R,a:s.a,b:s.b,ex:n})}
+  if(S19.bn&&S19.bn.w>0)S.push({L:S19.bn.x/T-S19.bn.w/2,R:S19.bn.x/T+S19.bn.w/2,jef:1});
+  for(const g of S19.gr)S.push({L:g.x/T-g.w/2,R:g.x/T+g.w/2,gr:g});
+  for(const s of S19.bar)S.push({L:s.x/T-s.w/2,R:s.x/T+s.w/2,bar:s});
+  const cy=Math.max(cam.y+34,4237*T);ctx.save();
+  for(const s of S){const a0=s.a!=null?s.a:s.L,b0=s.b!=null?s.b:s.R;
+    // la sombra en el suelo (sólo donde cuenta)
+    if(b0>a0){const g=ctx.createLinearGradient(0,cy,0,cam.y+VH);g.addColorStop(0,'rgba(20,30,60,0)');g.addColorStop(.35,'rgba(20,30,60,.12)');g.addColorStop(1,'rgba(20,30,60,.24)');ctx.fillStyle=g;ctx.fillRect(a0*T,cy,(b0-a0)*T,cam.y+VH-cy)}
+    // la nube, arriba (se desvanece donde ya no cuenta su sombra)
+    const X0=s.L*T,W=(s.R-s.L)*T;let al=.9;if(s.ex){const n=s.ex;const fin=Math.min(1,Math.max(0,(s.R-n.x0)/1.5),Math.max(0,(n.x1-s.L)/1.5));al*=fin}
+    if(s.gr)al*=s.gr.st==='va'?.6:s.gr.st==='se'?Math.max(0,1-s.gr.t/.6):1;
+    const osc=s.gr&&(s.gr.st==='carga'||s.gr.st==='cae')?Math.min(1,.4+s.gr.t):0;
+    ctx.globalAlpha=al;for(let i=0;i<5;i++){const fx=X0+W*(.12+i*.19),fy=cy+Math.sin(i*2.1+time*.6)*3,r=W*(.16+((i*37)%5)*.02);
+      ctx.fillStyle=osc?`rgb(${150-osc*80},${160-osc*80},${180-osc*70})`:s.jef?'#b8bcc8':s.bar?'#8890a0':'#dfe4ee';ctx.beginPath();ctx.ellipse(fx,fy,r,r*.55,0,0,Math.PI*2);ctx.fill()}
+    ctx.fillStyle=s.jef||s.bar?'rgba(90,96,116,.5)':'rgba(160,170,190,.5)';ctx.fillRect(X0+W*.08,cy+4,W*.84,6);ctx.globalAlpha=1;
+    // el granizo, cayendo
+    if(s.gr&&s.gr.st==='cae'||s.bar&&cm19Graniza(s.bar)){const core=s.bar?.6:s.gr.w/2;const cx=(s.L+s.R)/2*T;ctx.fillStyle='rgba(235,245,255,.85)';
+      for(let i=0;i<26;i++){const hx=cx+((i*53)%100/100-.5)*2*core*T,hy=cy+12+((time*900+i*71)%(cam.y+VH-cy));ctx.fillRect(hx,hy,2.5,5)}}}
+  ctx.restore()}
+function cm19DibFrio(){if(S19.frT<=.01&&S19.fr<.5)return;const q=p;const k=Math.min(1,S19.fr/cm19FrMax());ctx.save();
+  ctx.globalAlpha=Math.min(.7,k*.8);ctx.strokeStyle='#d8f0ff';ctx.lineWidth=1.4;const cx=q.x+q.w/2,cy=q.y+q.h/2;
+  for(let i=0;i<6;i++){const a=time*1.2+i*Math.PI/3,r=q.h*.62;const X=cx+Math.cos(a)*r,Y=cy+Math.sin(a)*r*.8;ctx.beginPath();ctx.moveTo(X-3,Y);ctx.lineTo(X+3,Y);ctx.moveTo(X,Y-3);ctx.lineTo(X,Y+3);ctx.stroke()}
+  if(k>.75&&Math.random()<.3)burst(cx+rnd(-8,8),cy+rnd(-10,10),'#e0f4ff',1,40,-20);ctx.restore()}
+enCapa('mapa','comander19 puerto',()=>{if(cm19Es()&&cm19Aqui(p))try{cm19DibFondo()}catch(e){if(!window._cm19d){window._cm19d=1;console.error(e)}}},-1);
+enCapa('escenario','comander19 hielo',()=>{if(cm19Es()&&cm19Aqui(p))try{cm19DibHielo();nblDibAtras()}catch(e){if(!window._cm19r){window._cm19r=1;console.error(e)}}},5);
+enCapa('efectos','comander19 nubes',()=>{if(cm19Es()&&cm19Aqui(p))try{cm19DibNubes();cm19DibCen();cm19DibFrio();nblDibEfectos()}catch(e){if(!window._cm19n){window._cm19n=1;console.error(e)}}},0);
+function cm19DibCen(){for(const c of CM19_CEN){if(dest.f['cm19_'+c.id])continue;const X=c.x*T,Y=c.y*T;if(!cm19Vis(X-T,Y-T,2*T,2*T))continue;const sw=Math.sin(time*3+c.x)*.15;
+    ctx.save();ctx.translate(X,Y-T*.55);ctx.rotate(sw);ctx.fillStyle='#b89040';ctx.beginPath();ctx.moveTo(-7,-8);ctx.lineTo(7,-8);ctx.lineTo(10,8);ctx.lineTo(-10,8);ctx.closePath();ctx.fill();
+    ctx.fillStyle='#806020';ctx.fillRect(-10,6,20,3);ctx.fillStyle='#6a4a20';ctx.fillRect(-2,-12,4,4);ctx.restore()}
+  if(!dest.f.cm19_heb){const X=CM19_HEB.x*T,Y=CM19_HEB.y*T;if(cm19Vis(X-T,Y-T,2*T,2*T)){ctx.save();ctx.strokeStyle='#9a9aa4';ctx.lineWidth=2.5;ctx.strokeRect(X-6,Y-T*.5-5,12,10);ctx.beginPath();ctx.moveTo(X,Y-T*.5-5);ctx.lineTo(X+3,Y-T*.5+4);ctx.stroke();
+      ctx.globalAlpha=.4+.3*Math.sin(time*4);ctx.fillStyle='#e8f4ff';ctx.fillRect(X-1,Y-T*.5-9,2,2);ctx.restore()}}}
+
+capitulo({
+  id:'cm19',nivel:1,H0:4300,
+  tallar(){
+    rect(12,4234,115,52,0);                                       // el aire, de punta a punta
+    rect(12,4278,14,8,1);                                         // la poterna
+    rect(36,4278,4,8,1);                                          // una losa entre gargantas
+    rect(58,4278,6,8,1);                                          // el abrigo, al pie de la chorrera
+    rect(80,4260,4,26,1);                                         // lo alto de la chorrera
+    rect(100,4260,14,26,1);                                       // el mojón y la entrada del paso
+    rect(118,4260,9,26,1);                                        // el otro lado del paso
+    rect(12,4286,115,1,1)},                                       // el lecho de las gargantas
+  zonas:[['La Poterna',12,4230,14,60,'cm19pot'],['Las Losas',26,4230,38,60,'cm19los'],['La Chorrera Grande',64,4230,16,60,'cm19cho'],
+    ['El Balcón de las Nubes',80,4230,26,60,'cm19bal'],['El Paso de las Dos Luces',106,4230,22,60,'cm19pas']],
+  temas:{
+    cm19pot:{pal:{skyT:'#3a5070',skyB:'#a8b8c8',far:'#6a7890',mid:'#4a5468',near:'#262a36',fog:'#b8c4d4',ray:'#fff0d0',dark:'#10121a',moss:'#c8d0d8',rim:'#8a94a8',acc:'#ffe0a0'},
+      musica:{root:45,sc:'aeo',bpm:80,ch:[[0,2,4],[3,5,7],[5,7,9],[4,6,8]],mel:'flute',den:.08,bass:'drone',pad:.16},base:'raiz',fam:'piedra'},
+    cm19los:{pal:{skyT:'#30486a',skyB:'#9cb0c6',far:'#62728c',mid:'#465066',near:'#22262f',fog:'#acbccf',ray:'#fff4dc',dark:'#0e1018',moss:'#c0ccd8',rim:'#808ca2',acc:'#d8ecff'},
+      musica:{root:50,sc:'aeo',bpm:92,ch:[[0,2,4],[5,7,9],[3,5,7],[4,6,8]],mel:'pluck',den:.1,bass:'pulse',pad:.12},base:'raiz',fam:'piedra'},
+    cm19cho:{pal:{skyT:'#2a4060',skyB:'#90a6c0',far:'#5a6a84',mid:'#40485e',near:'#1e222c',fog:'#a0b2c8',ray:'#f0f8ff',dark:'#0c0e16',moss:'#b8c8d8',rim:'#7888a0',acc:'#c8e8ff'},
+      musica:{root:47,sc:'loc',bpm:76,ch:[[0,2,4],[1,3,5],[4,6,8],[0,2,4]],mel:'box',den:.07,bass:'drone',pad:.14},base:'raiz',fam:'piedra'},
+    cm19bal:{pal:{skyT:'#283a58',skyB:'#8a9cb8',far:'#56647e',mid:'#3c4458',near:'#1c2029',fog:'#9aaac0',ray:'#ffe8c0',dark:'#0b0d14',moss:'#b0bccc',rim:'#74809a',acc:'#ffd8a0'},
+      musica:{root:52,sc:'phr',bpm:88,ch:[[0,2,4],[1,3,5],[0,2,4],[5,7,9]],mel:'flute',den:.09,bass:'pulse',pad:.12},base:'raiz',fam:'piedra'},
+    cm19pas:{pal:{skyT:'#1c2438',skyB:'#5a6680',far:'#3e4860',mid:'#2c3244',near:'#141720',fog:'#7a86a0',ray:'#ffd8a0',dark:'#08090e',moss:'#a0a8bc',rim:'#5a6480',acc:'#ffcc88'},
+      musica:{root:41,sc:'phr',bpm:136,ch:[[0,2,4],[1,3,5],[5,7,9],[4,6,8]],mel:'saw',den:.18,bass:'ost',pad:.1,drums:1,choir:.2},base:'raiz',fam:'piedra'}},
+  puertas:[// ni escondites por donde se pisa
+    ...[14,18,22,24,37,39,59,63].map(x=>({r:[x,4277,0,0],abierta:()=>true})),
+    ...[81,83,101,104,108,112,120,124].map(x=>({r:[x,4259,0,0],abierta:()=>true}))],
+  lant:CM19_LANT,
+  tabs:[[20,4277,'Labrado en la poterna, por fuera: «Al paso de la nube, el agua es puente. Al paso del sol, el agua es agua».'],
+    [38,4277,'En una losa, a punta de navaja: «Aquí se cayó una mula. Salió sola, más lista que el arriero».'],
+    [102,4259,'Un mojón con una flecha hacia el naciente: «A las Dos Luces». Debajo, con otra letra, más nueva: «Bajan dos».']],
+  carteles:[['Las Losas →',25,4277],['← El Castillo',14,4277]],
+  enem:[['c',37,4277],['c',59.5,4277],['f',49,4269],['f',72,4256],['c',83,4259],['c',104,4259]],
+  vecino:{id:'albarda',name:'Albarda, el arriero',tx:CM19_ALB.x,ty:4277,voz:{g:'m',e:'adulto'},
+    spec:{e:'cera',cera:'#d0b890',ropa:'#5a4632',ropa2:'#8a6a48',acc:'',ojo:'#2a2018',esc:1},
+    bark:['La recua está al otro lado. Yo, a éste. Así llevamos cuatro días.','Con nube se pasa. Con sol se espera. Con mulas, se reza.','El Nublero no es malo. Es de aquí arriba, nada más. Como el frío.'],
+    lineas(){
+      if(dest.f.cm19_fin){return['Tus dos llamas bajaron por el otro lado del paso, hacia las luces. Iban despacio, como quien no quiere llegar antes que nadie.',
+        'Las luces no se mueven. Desde aquí parecen dos faroles que alguien hubiera dejado encendidos para que se viera el camino de vuelta.',
+        'Si las alcanzas, diles que el arriero de la poterna les guarda un trago. De agua, que el vino se lo bebió el frío.']}
+      if(beaten.nublero){dest.f.cm19_fin=1;return['(Albarda se quita el pañuelo de la cabeza.) Has espantado al Nublero. Ahora las nubes pasan solas, como nubes.',
+        'Cuando saliste por la poterna, te volviste a mirar atrás. Como quien espera a que salga alguien más. No salió nadie, y tú te quedaste un rato esperando igual.',
+        'Yo hago lo mismo con las mulas. Las cuento al salir y al llegar. Si falta una, no me muevo de la puerta.',
+        '(Te mira el puño cerrado.) Tú también contabas. No sé qué. Pero contabas.']}
+      if(dest.f.cm19_req)return['A la sombra de una nube, el agua de las losas se hiela y hace puente. Cuando sale el sol, vuelve a ser agua, y abajo hay gargantas.',
+        'Se pasa con la nube: esperas a que llegue, echas a andar con ella y no la adelantas. Y no te quedes debajo más de la cuenta, que a la sombra se tirita.',
+        'Arriba de todo, en el paso, vive el Nublero, el que lleva las nubes con el cayado. A la sombra de su nube es niebla: no hay tajo que le dé. Al sol, sí.'];
+      dest.f.cm19_req=1;return['(Un hombre de cera morena, con pañuelo en la cabeza y una manta de cuadros al hombro, sentado en una albarda vieja junto a la poterna.) ¡Arre! ¡Arre! ...Ah, no eres una mula.',
+        'Soy Albarda, el arriero. Bueno, el que era arriero. Mi recua cruzó el paso hace cuatro días y yo me quedé atrás, porque salió el sol a mitad de camino.',
+        'Aquí arriba el agua va con las nubes. Nube, puente; sol, agua. Las mulas lo saben. Yo, a mis años, todavía no.',
+        'Tus dos llamas pasaron por aquí. Esperaron a una nube grande y cruzaron con ella, sin prisa. Iban hacia las luces del fondo.']}},
+  mision:MB('cm19_ce','albarda',{t:'Los cencerros de la recua',cond:()=>cm19Es()&&!!dest.f.cm19_req,
+    res:'Cuando salió el sol a mitad del paso, la recua de Albarda echó a correr y a las mulas se les soltaron los cencerros. Tres se quedaron en el hielo de las chorreras.',
+    of:['Cuando salió el sol, las mulas corrieron y se les soltaron los cencerros. Tres se quedaron en el hielo: uno en las losas, otro en la chorrera grande y otro en el último puente.','Sin cencerro, una mula no sabe que es de la recua. Me los traes y te doy algo.'],
+    pasos:[{txt:'Recoge los tres cencerros que se quedaron en el hielo de las chorreras',ok:()=>cm19Cen()>=3},
+      {txt:'Vuelve con Albarda, a la poterna',ok:()=>zone==='La Poterna'}],
+    cie:['¡Los tres! (Los hace sonar uno a uno, con la oreja pegada.) Éste es de la Parda. Éste de la Mohína. Y éste... éste de la Cebadera, que no lo oía desde el verano.','Toma. Por los cencerros y por no caerte a la garganta.'],
+    q:'Albarda quiere darte algo. ¿Qué eliges?',
+    fin:[['Una manta de arriero','manta',{cera:2},180],
+      ['Un cencerro de sobra','cencerro',{faro:2},180],
+      ['La bota de Albarda (vacía)','bota',{ceniza:2},180,1]]}),
+  etapa:{n:'Comandersiño · Capítulo XIX',t:'Las Chorreras del Puerto',ep:'«Nube, puente; sol, agua»',au:'Albarda, el arriero',
+    r:'Por la poterna se sale a lo alto del puerto. Allí el agua de la nieve se hiela a la sombra de cada nube y se deshiela en cuanto sale el sol.'},
+  abierto:()=>cm19Es()&&!!dest.f.cm18_fin,
+  hecho:()=>!!dest.f.cm19_fin,
+  objetivo:()=>cm19Obj(),
+  entra:1});
+function cm19Obj(){
+  if(!dest.f.cm18_fin)return null;
+  if(!dest.f.cm19_baja)return['Sal por la poterna del castillo, detrás de las huellas',126,4179];
+  if(!dest.f.cm19_req)return['Habla con el arriero, junto a la poterna',CM19_ALB.x,4277];
+  if(!beaten.nublero)return['Cruza el puerto por las losas heladas, a la sombra de las nubes',110,4259];
+  if(!dest.f.cm19_fin)return['Vuelve con Albarda, a la poterna',CM19_ALB.x,4277];
+  return null}
+{const H=HILOS.comander;if(H){const o0=H.objetivo;H.id='comander19';H.etapas=[...(H.etapas||[]),'cap_cm19'];H.vecinos=[...(H.vecinos||[]),'albarda'];
+  H.hecho=()=>!!dest.f.cm19_fin;H.objetivo=function(){const r=o0?o0.apply(this,arguments):null;return r||cm19Obj()}}}
+if(typeof VECP!=='undefined')VECP.albarda={cuerpo:'abrigo',camisa:'#5a4632',tocado:'pañuelo',tc:'#3a4a6a',tc2:'#6a7a9a',pelo:'#5a4a3a',marca:['barba'],cejas:'gruesa',boca:'sonrisa',
+  acc:'baston',extra:'bufanda',edad:'mayor',gesto:'otear',react:'asiente',habla:'manos'};
+bajada({id:'cm19',x:126,fila:4180,a:[15.5,4278],abierta:()=>cm19Es()&&!!dest.f.cm18_fin,texto:'salir por la poterna, detrás de las huellas',dib:BAJ_DIB.escala,son:'door',
+  llegar(){if(!dest.f.cm19_baja){dest.f.cm19_baja=1;setTimeout(()=>{try{if(state==='play')cm19Say('La Poterna','Al otro lado del castillo, lo alto del puerto: losas lisas por las que baja el agua de la nieve, nubes que pasan deprisa y, muy al fondo, dos luces quietas.',5.5)}catch(e){motorFallo(e)}},600)}}});
+bajada({id:'cm19s',x:13,fila:4278,a:[124.5,4180],abierta:()=>cm19Es()&&!!dest.f.cm19_baja,texto:'volver por la poterna, al castillo',dib:BAJ_DIB.escala});
+
+/* ---- El Nublero ----
+   Un viejo muy alto y muy flaco, de cera gris, con una zamarra de lana, un sombrero de ala ancha escarchado y un cayado
+   de pastor más largo que él. Lleva siempre encima su nube, como quien lleva el sombrero.
+   · A la sombra de su nube es niebla: el tajo lo atraviesa. Sólo al sol se le puede dar.
+   · El granizo: alza el cayado y manda su nube encima de ti; se oscurece y suelta el granizo en su sombra. Mientras
+     graniza, él se queda al sol: hay que salir de debajo e ir a por él. (Debajo también se hiela el agua.)
+   · El cayado: lo echa atrás y lo barre a ras de suelo; si te engancha, te arrastra hacia él. Se salta.
+   · La embestida: agacha el sombrero y corre hacia ti mucho más deprisa que su nube. Al pararse se queda al sol,
+     aturdido, sin su nube, hasta que ella lo alcanza: es el momento.
+   · Segunda mitad: al acabar el aturdimiento se sacude la escarcha (un anillo de frío a su alrededor), y el nubarrón:
+     parte su nube en dos y las barre por el paso, de lado a lado, granizando; él se queda al sol en medio.
+   Animaciones propias: el andar de zancos con el cayado, el cayado alzado que silba, el barrido a ras de suelo, el
+   sombrero que se agacha para embestir, el tambaleo al sol, la sacudida de escarcha y el molinete del nubarrón. */
+const NBL={x0:106,x1:127,F:4260,gap:[114,118]};
+const nblBox=b=>({x:b.cx-.6*T,y:NBL.F*T-4*T,w:1.2*T,h:4*T});
+function nblPonCaja(b){const c=nblBox(b);b.x=c.x;b.y=c.y;b.w=c.w;b.h=c.h}
+const nblB=()=>{const b=boss;return b&&b.kind==='nublero'&&b.alive?b:null};
+const nblNiebla=b=>cm19ALaSombra(b.cx/T);
+// ¿puede pisar en x? (el paso sólo si el hielo está hecho)
+const nblPisa=x=>{const c=Math.floor(x/T);if(c>=NBL.gap[0]&&c<NBL.gap[1])return!!(S19.hc[c]&&S19.hc[c].sol);return true};
+{const f0=hurtBoss;hurtBoss=function(n){const b=boss;if(b&&b.kind==='nublero'&&b.alive&&!b.dormido&&nblNiebla(b)){
+    if(!S19.whf){S19.whf=1;setTimeout(()=>{S19.whf=0},220);sfx(500,.15,'sine',.03,300);burst(b.cx,NBL.F*T-2*T,'#d8e0ea',10,120,-20)}
+    cm19Aviso('cm19_nie','Niebla','A la sombra de su nube, el Nublero es niebla: el tajo lo atraviesa. Sácalo al sol: cuando embiste, su nube se queda atrás; y cuando la manda a granizar encima de ti, él se queda sin ella.',4.5);return}
+  return f0.apply(this,arguments)}}
+capJefe('nublero',{
+  nombre:'el Nublero',alcance:5*T,voz:{g:'c',e:'mayor'},
+  arena:{gx:106,gy:4254,gh:6,x0:106,x1:127,y0:4236,y1:4260,name:'El Nublero'},
+  intro:['(Lo alto del paso. A un lado y a otro, las peñas; en medio, una garganta estrecha por la que baja el agua; al fondo, más cerca que nunca, las dos luces.)',
+    '(En medio, de pie sobre el hielo de la garganta, apoyado en un cayado más largo que él, un viejo flaquísimo con sombrero de ala ancha. Encima, como un sombrero más, una nube.)',
+    '(El viejo silba entre dientes y la nube baja un palmo. Donde cae su sombra, el agua se hiela y aguanta.)',
+    '(Sin querer te plantas de lado, el pie atrás, las manos juntas a la altura del pecho. Como si fueras a recibir una carga.)'],
+  corto:['(El Nublero silba entre dientes y su nube baja un palmo.)'],
+  crear(A){const b={cx:116*T,max:30,esp:0,ventanas:1,dir:-1,at:null,sub:null,k:0,cd:1.8,ult:'',luz:true,an:0,tq:0,hit:new Set(),face:-1,f2:0,nb:0,vel:0,tx:0};
+    S19.bn={x:b.cx,w:4.6};S19.gr=[];S19.bar=[];nblPonCaja(b);return b},
+  ia(b,dt){const dif=cm19Df(),L=cm19Llamas().filter(cm19Aqui),f2=b.hp<=b.max/2,tg=b.F3?.85:1;b.an+=dt;
+    if(!b.guia){b.guia=1;if(typeof gtip==='function'&&typeof guideOn==='function'&&guideOn())gtip('boss_nublero','A la sombra de su nube es niebla. Cuando embiste, o cuando manda su nube a granizar encima de ti, se queda al sol: ése es el momento.')}
+    let q=p,dm=1e9;for(const l of L){const d=Math.abs(l.x+l.w/2-b.cx);if(d<dm){dm=d;q=l}}const qx=q.x+q.w/2;
+    b.k+=dt;b.cd-=dt;
+    // su nube le sigue (más despacio que su embestida); en el nubarrón no la tiene
+    const nv=[2.4,2.8,3.2][dif]*T;if(S19.bn&&b.at!=='nubarron'&&b.at!=='sol'){const d=b.cx-S19.bn.x;S19.bn.x+=Math.sign(d)*Math.min(Math.abs(d),nv*dt);if(S19.bn.w<4.6&&!S19.gr.length)S19.bn.w=Math.min(4.6,S19.bn.w+dt*3)}
+    if(b.at==='sol'&&S19.bn&&b.k>(b.solT||1.5)){const d=b.cx-S19.bn.x;S19.bn.x+=Math.sign(d)*Math.min(Math.abs(d),nv*dt)}
+    nblGranizo(b,dt,L,dif);
+    if(b.at)nblAtaque(b,dt,L,dif,f2,q,tg);
+    else{const want=Math.sign(qx-b.cx)||b.dir;if(want!==b.dir){b.tq+=dt;if(b.tq>.35){b.tq=0;b.dir=want}}else b.tq=0;
+      // guarda la distancia: se acerca si estás lejos y se aparta si te le pegas
+      const dq=Math.abs(qx-b.cx),mv=dq>6*T?1:dq<2.6*T?-.6:0;if(mv){const nx=b.cx+b.dir*mv*[1.2,1.4,1.6][dif]*T*dt;if(nblPisa(nx+b.dir*mv*.5*T))b.cx=Math.max((NBL.x0+1.2)*T,Math.min((NBL.x1-1.2)*T,nx))}
+      if(b.cd<=0)nblElige(b,dif,f2,q,dm)}
+    b.face=b.dir;nblPonCaja(b)},
+  limpiar(b){S19.gr=[];S19.bar=[];S19.bn=null;S19.tir=null},
+  fin(b){if(typeof ambarSoltar==='function')ambarSoltar(b.cx,(NBL.F-2)*T,60);S19.gr=[];S19.bar=[];S19.bn=null;S19.tir=null;
+    startTalk('El Nublero',['(El Nublero se apoya en el cayado y se queda mirando el cielo. Su nube se deshace en hilachas, que el viento se lleva paso abajo.)',
+      '(Se quita la zamarra, la deja doblada sobre una piedra y se va andando por las peñas, sin prisa, como quien termina el turno.)',
+      '(La zamarra huele a lana y a nieve. Te la echas por encima. Te queda enorme, y aun así te quedas un rato quieto, de pie, como si esperaras a que alguien te la abrochara a la espalda.)',
+      '(Sin nadie que las lleve, las nubes se paran. Una grande se posa sobre el puerto y el agua de todas las chorreras se queda helada, de orilla a orilla.)',
+      '(Al otro lado del paso, el camino baja. En la escarcha, dos huellas pequeñas, juntas. Y al fondo, las dos luces, quietas. Ya no parecen tan lejos.)'],
+      ()=>{flash=.5;dest.f.cm19_zam=1;p.hp=p.maxHp;S19.fr=0;
+        say('Comandersiño · Capítulo XIX','La zamarra del Nublero: en el puerto ya no tiritas a la sombra. Albarda estará en la poterna',6.5);saveGame()})},
+  dibujar(b){nblDibujar(b)},
+  encima(b){}
+});
+function nblElige(b,dif,f2,q,dm){const op=[];if(dm<4.6*T)op.push('garfio');if(dm>3.2*T)op.push('embestida','embestida','embestida');op.push('granizo','granizo');
+  if(f2&&!b.nbu){op.push('nubarron','nubarron')}
+  let o=op[Math.floor(Math.random()*op.length)];if(o===b.ult2&&op.length>1)o=op[Math.floor(Math.random()*op.length)];b.ult2=o;
+  b.at=o;b.k=0;b.hit=new Set();
+  if(o==='granizo')b.sub='alza';else if(o==='garfio')b.sub='atras';else if(o==='embestida'){b.sub='agacha';b.dir=Math.sign(q.x+q.w/2-b.cx)||b.dir;b.tx=q.x+q.w/2}else if(o==='nubarron')b.sub='molinete'}
+// las nubes de granizo que manda: van, se cargan y sueltan
+function nblGranizo(b,dt,L,dif){for(const g of S19.gr){g.t+=dt;const q=p,qx=q.x+q.w/2;
+    if(g.st==='va'){g.x+=(g.tx-g.x)*Math.min(1,dt*7);if(g.t>=.5){g.st='carga';g.t=0}}
+    else if(g.st==='carga'){if(dif>0)g.x+=Math.sign(qx-g.x)*Math.min(Math.abs(qx-g.x),[0,1.2,1.6][dif]*T*dt);if(g.t>=[.95,.82,.7][dif]){g.st='cae';g.t=0;sfx(2200,.6,'square',.012,1800)}}
+    else if(g.st==='cae'){if(g.t<.85)for(const l of L){if(g.hit.has(l))continue;if(Math.abs(l.x+l.w/2-g.x)<g.w/2*T){if(cm19Danar(l,g.x,'el granizo')!==false)g.hit.add(l)}}if(g.t>=.85){g.st='se';g.t=0}}
+    else if(g.st==='se'){}}
+  S19.gr=S19.gr.filter(g=>!(g.st==='se'&&g.t>=.6))}
+function nblAtaque(b,dt,L,dif,f2,q,tg){const at=b.at,F=NBL.F*T;
+  if(at==='granizo'){if(b.sub==='alza'&&b.k>=[.75,.65,.55][dif]*tg){b.sub='manda';b.k=0;snd('jump');sfx(900,.4,'sine',.03,1500);
+      const qx=q.x+q.w/2,v=q.vx||0;S19.gr.push({x:b.cx,tx:qx,w:2.6,t:0,st:'va',hit:new Set()});if(S19.bn)S19.bn.w=0;   // manda su propia nube: él se queda al sol
+      if(f2)S19.gr.push({x:b.cx,tx:Math.max((NBL.x0+1.5)*T,Math.min((NBL.x1-1.5)*T,qx+Math.sign(v||1)*3*T)),w:2.2,t:-.15,st:'va',hit:new Set()})}
+    else if(b.sub==='manda'&&b.k>=.45){b.at=null;b.cd=[1.4,1.15,.95][dif]*tg}}
+  else if(at==='garfio'){if(b.sub==='atras'){if(b.k>=[.6,.52,.45][dif]*tg){b.sub='barre';b.k=0;sfx(260,.25,'sawtooth',.04,120)}}
+    else if(b.sub==='barre'){const r=Math.min(1,b.k/.28)*4.6*T;const box={x:b.dir>0?b.cx:b.cx-r,y:F-1.15*T,w:r,h:.9*T};
+      for(const l of L){if(b.hit.has(l)||!ov(l,box))continue;b.hit.add(l);if(cm19Danar(l,b.cx,'el garfio')!==false&&l===p){S19.tir={t:.5,b};snd('wall');sfx(180,.3,'square',.04,90)}}
+      if(b.k>=.4){b.sub='recoge';b.k=0}}
+    else if(b.sub==='recoge'&&b.k>=.5){b.at=null;b.cd=[1.2,1,.85][dif]*tg}}
+  else if(at==='embestida'){if(b.sub==='agacha'){if(b.k>=[.6,.5,.42][dif]*tg){b.sub='corre';b.k=0;b.vel=[8,9,10][dif]*T;snd('dash');sfx(120,.5,'sawtooth',.04,60)}}
+    else if(b.sub==='corre'){const nx=b.cx+b.dir*b.vel*dt,lim=Math.max((NBL.x0+1)*T,Math.min((NBL.x1-1)*T,nx));const meta=b.tx+b.dir*2.5*T;
+      let para=lim!==nx||(nx-meta)*b.dir>=0;if(!nblPisa(lim+b.dir*.6*T)){para=true}else b.cx=lim;
+      const box={x:b.cx-.7*T,y:F-3.2*T,w:1.4*T,h:3.2*T};for(const l of L){if(b.hit.has(l)||!ov(l,box))continue;b.hit.add(l);cm19Danar(l,b.cx-b.dir*T,'la embestida')}
+      if(Math.random()<.6)burst(b.cx-b.dir*.5*T,F-4,'#d8e4f0',2,120,-40);
+      if(para||b.k>1.6){b.vel=0;b.at='sol';b.sub=null;b.k=0;b.solT=[1.7,1.45,1.2][dif]*tg;shake=Math.max(shake,4);snd('land');sfx(90,.3,'square',.04,60)}}}
+  else if(at==='sol'){// al sol, sin su nube: aturdido
+    const fin=b.solT+(f2?.45:0);
+    if(f2&&b.k>=b.solT&&!b.sac){b.sac=1;sfx(1400,.4,'triangle',.02,700)}
+    if(b.k>=fin){if(f2){const r=2.3*T;for(const l of L)if(Math.hypot(l.x+l.w/2-b.cx,l.y+l.h/2-(F-1.5*T))<r)cm19Danar(l,b.cx,'la escarcha');for(let i=0;i<4;i++)burst(b.cx,F-1.5*T,'#e0f4ff',14,260)}
+      b.at=null;b.sac=0;b.cd=[1.1,.95,.8][dif]*tg}}
+  else if(at==='nubarron'){if(b.sub==='molinete'){if(b.k>=[1.1,.95,.85][dif]*tg){b.sub='barre';b.k=0;b.nbu=1;const w=3.2;
+        S19.bar=[{x:(NBL.x0+1.6)*T,w,v:[4.2,4.6,5][dif]*T,dir:1,t:0},{x:(NBL.x1-1.6)*T,w,v:[4.2,4.6,5][dif]*T,dir:-1,t:.62}];if(S19.bn)S19.bn.w=0;
+        cm19Say('El Nublero','(Hace molinete con el cayado y su nube se parte en dos. Cada mitad sale barriendo el paso, de lado a lado, granizando a golpes.)',2.6);
+        cm19Aviso('cm19_nbr','El nubarrón','Cada mitad de la nube graniza a golpes, con un respiro entre uno y otro: pasa por debajo en el respiro. Él se queda al sol, en medio.',5)}}
+    else if(b.sub==='barre'){for(const s of S19.bar){s.t+=dt;s.x+=s.dir*s.v*dt;if(s.x<(NBL.x0+1.4)*T){s.x=(NBL.x0+1.4)*T;s.dir=1}if(s.x>(NBL.x1-1.4)*T){s.x=(NBL.x1-1.4)*T;s.dir=-1}
+        if(cm19Graniza(s))for(const l of L)if(Math.abs(l.x+l.w/2-s.x)<.6*T)cm19Danar(l,s.x,'el pedrisco')}
+      if(b.k>=[4.5,5,5.5][dif]){b.sub='junta';b.k=0}}
+    else if(b.sub==='junta'){for(const s of S19.bar){s.x+=(b.cx-s.x)*Math.min(1,dt*3)}if(b.k>=.8){S19.bar=[];if(S19.bn){S19.bn.x=b.cx;S19.bn.w=.5}b.at=null;b.cd=[1.3,1.1,.9][dif]*tg;setTimeout(()=>{const B=nblB();if(B)B.nbu=0},9000)}}}}
+function nblDibAtras(){}
+function nblDibEfectos(){const b=nblB();if(!b||!cm19Aqui(p))return;const F=NBL.F*T;ctx.save();
+  if(b.at==='garfio'&&b.sub==='atras'){ctx.globalAlpha=.14+.08*Math.sin(time*20);ctx.fillStyle='#c8e0ff';ctx.fillRect(b.dir>0?b.cx:b.cx-4.6*T,F-1.15*T,4.6*T,.9*T);ctx.globalAlpha=1}
+  if(b.at==='embestida'&&b.sub==='agacha'){ctx.globalAlpha=.12+.08*Math.sin(time*20);ctx.fillStyle='#e0e8f8';const a=Math.min(b.cx,b.tx+b.dir*2.5*T),z=Math.max(b.cx,b.tx+b.dir*2.5*T);ctx.fillRect(a,F-3.2*T,z-a,3.2*T);ctx.globalAlpha=1}
+  if(b.at==='sol'&&b.sac){ctx.strokeStyle='rgba(220,240,255,.6)';ctx.lineWidth=2;ctx.beginPath();ctx.arc(b.cx,F-1.5*T,2.3*T*(.6+.4*Math.sin(time*30)),0,Math.PI*2);ctx.stroke()}
+  ctx.restore()}
+function nblDibujar(b){if(!b)return;const F=NBL.F*T,niebla=nblNiebla(b);ctx.save();ctx.translate(b.cx,F);ctx.scale(b.dir,1);
+  ctx.globalAlpha=niebla?.5+.1*Math.sin(time*3):1;const an=b.an,anda=!b.at&&Math.abs(b.vel||0)<1,paso=Math.sin(an*4)*.18;
+  const agacha=b.at==='embestida'?(b.sub==='agacha'?Math.min(1,b.k*2):1):0,tamb=b.at==='sol'?Math.sin(an*9)*.12:0;
+  ctx.rotate(tamb+agacha*.35);
+  // las piernas, de zancos
+  ctx.strokeStyle='#5a5a64';ctx.lineWidth=5;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(-.18*T,-1.9*T);ctx.lineTo(-.18*T+Math.sin(an*4)*.25*T,0);ctx.moveTo(.18*T,-1.9*T);ctx.lineTo(.18*T-Math.sin(an*4)*.25*T,0);ctx.stroke();
+  // la zamarra, de lana, larga
+  ctx.fillStyle='#c8c4b8';ctx.beginPath();ctx.moveTo(-.55*T,-1.6*T);ctx.quadraticCurveTo(-.7*T,-2.8*T,-.3*T,-3.3*T);ctx.lineTo(.35*T,-3.3*T);ctx.quadraticCurveTo(.75*T,-2.8*T,.6*T,-1.6*T);ctx.closePath();ctx.fill();
+  ctx.fillStyle='#a8a498';for(let i=0;i<6;i++){ctx.beginPath();ctx.arc(-.45*T+i*.18*T,-1.65*T,.1*T,0,Math.PI*2);ctx.fill()}
+  // la cabeza, la barba de escarcha y el sombrero
+  ctx.fillStyle='#9a9aa4';ctx.beginPath();ctx.arc(.05*T,-3.55*T,.28*T,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='#e8f0f8';ctx.beginPath();ctx.moveTo(-.12*T,-3.45*T);ctx.lineTo(.34*T,-3.45*T);ctx.lineTo(.12*T,-2.85*T);ctx.closePath();ctx.fill();
+  ctx.fillStyle='#3a3a46';ctx.beginPath();ctx.ellipse(.05*T,-3.8*T,.75*T,.14*T,0,0,Math.PI*2);ctx.fill();ctx.fillRect(-.25*T,-4.15*T,.6*T,.36*T);
+  ctx.fillStyle='rgba(230,245,255,.7)';ctx.fillRect(-.6*T,-3.88*T,1.3*T,2);
+  ctx.fillStyle=b.at==='sol'?'#ffe8a0':'#cfe8ff';ctx.fillRect(.14*T,-3.6*T,3,3);
+  // el cayado
+  let ca=-.15;if(b.at==='granizo')ca=b.sub==='alza'?-.15-Math.min(1,b.k*2)*1.2:-1.35;else if(b.at==='garfio')ca=b.sub==='atras'?.9:b.sub==='barre'?.9-Math.min(1,b.k/.28)*2.4:-1.5;
+  else if(b.at==='nubarron'&&b.sub==='molinete')ca=b.k*14;else if(anda)ca=-.15+paso;
+  ctx.save();ctx.translate(.45*T,-2.5*T);ctx.rotate(ca);ctx.strokeStyle='#6a4a2a';ctx.lineWidth=3.5;ctx.beginPath();ctx.moveTo(0,1.9*T);ctx.lineTo(0,-1.9*T);ctx.stroke();
+  ctx.beginPath();ctx.arc(.32*T,-1.9*T,.32*T,Math.PI,Math.PI*2.1);ctx.stroke();ctx.restore();
+  ctx.globalAlpha=1;
+  if(niebla&&Math.random()<.3)burst(b.cx+rnd(-T,T),F-rnd(0,4*T),'#dfe6ee',1,30,-10);
+  ctx.restore()}
+alaCamara('m_comander_19#3',function(){const b=nblB();if(!cm19Es()||!b||b.dormido){S19.cx=null;return}
+  let tx=p.x+p.w/2-VW/2;tx=Math.max((NBL.x0-1)*T,Math.min((NBL.x1+1)*T-VW,tx));S19.cx=S19.cx==null?cam.x:S19.cx+(tx-S19.cx)*.12;cam.x=S19.cx;cam.y=(NBL.F+2.6)*T-VH});
+if(typeof F3C!=='undefined'){
+  F3_DICE.nublero=['«Nublero de la nube negra»','Embiste antes, su nube le alcanza antes y el granizo cae antes'];
+  F3C.nublero={
+    entra(b){b.F3=1;snd('toll',22);shake=Math.max(shake,6);cm19Say('El Nublero','(Silba tan fuerte que se oye en todo el puerto. Su nube se pone negra.)',2.2)},
+    paso(b,dt){},
+    sale(b){}};
+}
+// el cayado engancha: te arrastra hacia él
+{const f0=updatePlayer;updatePlayer=function(dt){const r=f0.apply(this,arguments);
+  try{const t=S19.tir;if(t&&cm19Es()&&state==='play'){const b=nblB();if(!b){S19.tir=null}else{t.t-=dt;const dest_=b.cx+b.dir*1.3*T-p.w/2;p.x+=Math.sign(dest_-p.x)*Math.min(Math.abs(dest_-p.x),9*T*dt);p.vx=0;if(t.t<=0)S19.tir=null}}}catch(e){S19.tir=null}
+  return r}}
+alConstruir('m_comander_19#c',()=>{S19.hc={}});
+alPaso('m_comander_19#1',function(dt){if(!cm19Es()||state!=='play')return;if(!cm19Aqui(p))return;S19.t+=dt;
+  try{const L=cm19Llamas().filter(cm19Aqui);cm19Hielo(dt,L);cm19Frio(dt);cm19Gargantas();cm19Cosas(dt)}catch(e){if(!window._cm19e){window._cm19e=1;console.error(e)}}});
+// la zamarra (premio): en el puerto ya no se tirita a la sombra (ver cm19Frio)
 /* ---------- El Rellano de las Tres: el primer cruce de las tres historias ----------
    Un ensanche del pozo que baja de La Rejilla a la Hullera (cap. XI, x 166–167), justo en la roca que separa la sala del
    Sin Destino (Pavesa) del Semillero (Tea). La misma escena se ve desde las tres historias, cada una a su manera:

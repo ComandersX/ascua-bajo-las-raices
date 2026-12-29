@@ -158,7 +158,7 @@ footer{color:#5d6a7c;font-size:14px;margin-top:18px}
 <script>
 {
 const cv=document.getElementById('c'),ctx=cv.getContext('2d',{alpha:false});
-const VW=960,VH=540,T=32,W=300,H=4142,OCU_H0=185,MAZ_Y0=4100;
+const VW=960,VH=540,T=32,W=300,H=4242,OCU_H0=185,MAZ_Y0=4200;
 const MOVIL=matchMedia('(pointer:coarse)').matches;
 if(MOVIL)document.body.classList.add('movil');
 let RS=1,hiRes=true;try{if(localStorage.getItem('ascua-nitidez')==='0')hiRes=false}catch(e){motorFallo(e)}
@@ -52324,6 +52324,437 @@ if(typeof F3C!=='undefined'){
     paso(b,dt){},
     sale(b){}};
 }
+// (el archivo se llama m_comander_x8.js: «x8» es el XVIII, para que se cargue después del XVII, m_comander_x7.js)
+/* ---------- Historia de Comandersiño · Capítulo XVIII: El Castillo del Puerto ----------
+   Las dos huellas siguen el camino real cuesta arriba hasta el puerto, donde un castillo viejo cierra el paso: una
+   puerta, un patio de armas y, por debajo de la muralla, el cuerpo de guardia, que sale al patio del homenaje.
+   La mecánica propia: las rondas. Por el castillo andan armaduras vacías, de ronda, cada una con su farol.
+   · Van y vienen siempre por el mismo trecho, y al final de cada trecho se paran un poco antes de volverse.
+   · Lo que alumbra su farol, lo ven: si te tiene en la luz un momento, toca el cuerno, el rastrillo de delante cae y
+     la armadura acomete con su lanza. Al rato deja de buscar, vuelve a su ronda y el rastrillo sube.
+   · En las hornacinas del patio y detrás de los tapices del cuerpo de guardia, agachado (↓), no te ve nadie.
+   · Un tajo por la espalda le apaga el farol: a oscuras se queda quieta, tanteando, hasta que lo vuelve a prender.
+     Un tajo de frente, en cambio, es como tocar tú el cuerno.
+   El vecino: Hornazo, el castellero, que guarda la puerta desde fuera.
+   El guardián: el Rondador, la armadura grande del patio del homenaje, con un farol de ronda colgado de un asta al
+   hombro. Lo que alumbra, lo fija y lo acomete; de frente no hay quien le dé; por la espalda, cada tajo le da y le
+   sacude el farol, hasta que se le apaga. Cuando alza el farol, la luz llena el patio: sólo hay sombra detrás de
+   las columnas.
+   Pista hacia el final (sin decir nada): contar los pasos de una ronda y saber cuándo se va a volver, como quien la
+   ha hecho; al «¿quién vive?», la mano que se va sola a la cadera izquierda, donde no hay espada; un tapiz negro con
+   cuatro estrellas de oro, como el escudo de la nieve; una cota de malla que los brazos saben ponerse. Las dos
+   huellas pasan el castillo por la poterna y siguen hacia las luces del otro lado del puerto.
+   Región: x 12–127, filas 4134–4186 (H 4100 → 4200). */
+const cm18Es=()=>hiloCh==='comander';
+const cm18Llamas=()=>typeof jugadores==='function'?jugadores().filter(q=>q&&!q.down):[p];
+const cm18Aqui=q=>q&&q.y/T>4100&&q.y/T<4199&&q.x/T>10&&q.x/T<129;
+const cm18Df=()=>Math.max(0,Math.min(2,typeof diff==='number'?diff:1));
+const cm18Vis=(x,y,w,h)=>x+w>cam.x-80&&x<cam.x+VW+80&&y+h>cam.y-80&&y<cam.y+VH+80;
+const CM18_TIT=new Set();
+function cm18Say(t,s,d){CM18_TIT.add(t);
+  for(let i=msgQ.length-1;i>=0;i--)if(CM18_TIT.has(msgQ[i].title))msgQ.splice(i,1);
+  if(msg&&CM18_TIT.has(msg.title)&&msg.title!==t)msg.t=Math.min(msg.t,.6);
+  else if(msg&&msg.title===t)msg=null;
+  say(t,s,Math.min(d||4.5,5.5))}
+function cm18Aviso(k,t,s,d){if(dest.f[k])return;dest.f[k]=1;cm18Say(t,s,d)}
+function cm18Danar(l,sx,src){if(!l||l.inv>0)return false;golpeJ=l;if(boss&&boss.kind==='rondador')boss.ult=src||'';return hurt(sx)}
+
+/* ---- el terreno (en casillas) ----
+   Todo el suelo va por la fila 4180. La cuesta (x 12–39), la puerta del castillo (x 40–41), el patio de armas
+   (x 42–77), la muralla con su rastrillo (x 78–79), el cuerpo de guardia, bajo y largo (x 80–105, techo en la 4172,
+   con otro rastrillo en la x 104) y el patio del homenaje (x 107–126). */
+const CM18_F=4180;
+// los rastrillos: caen cuando suena el cuerno de su ronda y suben al rato
+const CM18_RAS=[{id:'r2',x:78,w:2,y0:4174,y1:4180},{id:'r3',x:104,w:1,y0:4172,y1:4180}];
+// las rondas: su trecho, el rastrillo que hacen caer y por dónde empiezan
+// (lo, hi: su patio; lo que queda al otro lado de la muralla o del rastrillo no es cosa suya, ni el hueco del farol bajo el arco)
+const CM18_RON=[{id:'s1',x0:52,x1:74,ras:'r2',x:60,dir:1,lo:40,hi:78},{id:'s2',x0:88,x1:96,ras:'r3',x:88,dir:1,lo:82,hi:104},{id:'s3',x0:94,x1:101,ras:'r3',x:101,dir:-1,lo:82,hi:104}];
+// donde esconderse (agachado): hornacinas del patio y tapices del cuerpo de guardia
+const CM18_HOR=[{x:47,t:'h'},{x:58,t:'h'},{x:67,t:'h'},{x:85,t:'t'},{x:92,t:'t'},{x:99,t:'t'}];
+const CM18_VIG={x:102.6};          // el vigía, dormido en su taburete al fondo del cuerpo de guardia
+const CM18_HORN={x:30.5};          // Hornazo, fuera, junto a la puerta
+// (no hay farol junto al patio del homenaje: a menos de 24 casillas de la puerta de un guardián la mecha está fría)
+const CM18_LANT=[[20,4179],[80.4,4179]];
+let S18={t:0,ron:{},ras:{},caz:0,cx:null,flash:0,ola:null};
+
+/* ---- los rastrillos ---- */
+function cm18R(R){return S18.ras[R.id]||(S18.ras[R.id]={lv:0,t:0,sol:0})}
+function cm18Rastrillos(dt,L){
+  for(const R of CM18_RAS){const s=cm18R(R);s.t=Math.max(0,s.t-dt);const want=s.t>0?1:0;
+    if(want>s.lv)s.lv=Math.min(1,s.lv+dt/.35);else if(want<s.lv)s.lv=Math.max(0,s.lv-dt/1.2);
+    const caja={x:R.x*T,y:R.y0*T,w:R.w*T,h:(R.y1-R.y0)*T};
+    // no cae encima de nadie: espera a que el hueco esté libre
+    if(s.lv>.8&&L.some(l=>ov(l,caja)))s.lv=.79;
+    const sol=s.lv>.8?1:0;if(sol!==s.sol){s.sol=sol;for(let x=R.x;x<R.x+R.w;x++)for(let y=R.y0;y<R.y1;y++)capCelda(x,y,sol);
+      if(sol){snd('door');sfx(80,.4,'square',.06,40);shake=Math.max(shake,4);burst((R.x+R.w/2)*T,R.y1*T-4,'#8a8a92',10,180,-80)}}}}
+function cm18Cierra(id){const R=CM18_RAS.find(r=>r.id===id);if(!R)return;const s=cm18R(R);s.t=[6,7,8][cm18Df()]}
+
+/* ---- las rondas ---- */
+function cm18S(R){return S18.ron[R.id]||(S18.ron[R.id]={x:R.x*T,dir:R.dir,st:'ronda',k:0,vis:0,apag:0,cd:0,an:0,cuerno:0})}
+const cm18Cuerpo=s=>({x:s.x-.42*T,y:(CM18_F-2.55)*T,w:.84*T,h:2.55*T});
+const cm18Oculto=l=>l===p&&l.onG&&down.d&&!down.l&&!down.r&&Math.abs(l.y+l.h-CM18_F*T)<6&&CM18_HOR.some(h=>Math.abs(l.x+l.w/2-h.x*T)<.6*T);
+// ¿hay roca entre dos puntos?
+function cm18Libre(x0,y0,x1,y1){const d=Math.hypot(x1-x0,y1-y0),n=Math.ceil(d/6);
+  for(let i=1;i<n;i++){const u=i/n,x=x0+(x1-x0)*u,y=y0+(y1-y0)*u;if(solid(get(Math.floor(x/T),Math.floor(y/T))))return false}return true}
+const cm18Largo=()=>[6,6.5,7][cm18Df()]*T;
+// el farol alumbra hacia delante y un poco hacia abajo, abriéndose
+function cm18VeRonda(s,l,R){if(s.apag>0||cm18Oculto(l))return false;if(R){const lx=(l.x+l.w/2)/T;if(lx<R.lo||lx>R.hi)return false}
+  if(ov(l,cm18Cuerpo(s)))return true;
+  const ox=s.x+s.dir*.5*T,oy=(CM18_F-1.9)*T,len=cm18Largo();
+  for(const ty of[l.y+l.h*.5,l.y+5]){const tx=l.x+l.w/2,dx=(tx-ox)*s.dir;if(dx<.3*T||dx>len)continue;
+    const ay=oy+dx*.22,half=.45*T+dx*.28;if(Math.abs(ty-ay)>half)continue;if(cm18Libre(ox,oy,tx,ty))return true}
+  return false}
+function cm18Derrama(t){if(!S18.caz)return;S18.caz=0;snd('land');sfx(300,.3,'sawtooth',.03,120);burst(p.x+p.w/2,p.y-6,'#c89850',14,200,-60);
+  cm18Say('¡El caldo!',t||'Se te ha derramado el caldo. Hornazo tiene más en la olla, junto a la puerta.',4)}
+function cm18Alarma(R,s,l){if(s.st==='alarma'||s.st==='acomete')return;s.st='alarma';s.k=0;s.vis=0;s.dir=Math.sign(l.x+l.w/2-s.x)||s.dir;s.obj=l;
+  snd('toll',8);sfx(220,.7,'sawtooth',.05,180);sfx(330,.7,'triangle',.04,300);cm18Cierra(R.ras);if(S18.caz&&l===p)cm18Derrama('Al oír el cuerno das un respingo y el caldo se te derrama por el suelo. Hornazo tiene más en la olla.');
+  cm18Aviso('cm18_cue','¡El cuerno!','Te ha visto. Toca el cuerno, el rastrillo de delante cae y la armadura acomete con la lanza. Al rato se cansa de buscar.',5)}
+function cm18Rondas(dt,L){const dif=cm18Df(),thr=[.5,.4,.32][dif],spd=[1.35,1.5,1.7][dif]*T,pau=[1.6,1.4,1.2][dif],vA=[4.6,5.1,5.6][dif]*T;
+  const nuevo=p&&p.atk>0&&!(p._c18at>0);if(p)p._c18at=p.atk;
+  let A=null;if(nuevo&&cm18Aqui(p)&&typeof atkBox==='function'){try{A=atkBox()}catch(e){A=null}}
+  if(nuevo&&S18.caz)cm18Derrama('Con el cazo en las manos no se puede dar un tajo: el caldo se te ha ido por el suelo. Hornazo tiene más en la olla.');
+  for(const R of CM18_RON){const s=cm18S(R);s.an+=dt;s.cd=Math.max(0,s.cd-dt);
+    // un tajo: por la espalda le apaga el farol; de frente, toca el cuerno
+    if(A&&ov(A,cm18Cuerpo(s))&&s.apag<=0){const px=p.x+p.w/2,detras=Math.sign(px-s.x)===-s.dir;
+      if(detras&&s.st!=='acomete'&&s.st!=='alarma'){s.apag=[10,9,8][dif];s.st='ciega';s.k=0;s.vis=0;snd('wall');sfx(500,.15,'square',.04,300);sfx(140,.5,'triangle',.03,60);
+        burst(s.x+s.dir*.5*T,(CM18_F-1.9)*T,'#ffe0a0',12,160);cm18Aviso('cm18_apa','A oscuras','El tajo por la espalda le apaga el farol. A oscuras no ve nada: tantea en el sitio hasta que lo vuelve a prender.',5)}
+      else{snd('wall');sfx(900,.1,'square',.05,700);burst(px+p.face*12,p.y+p.h*.4,'#d0d0d8',10,200);cm18Alarma(R,s,p);
+        cm18Aviso('cm18_fre','De frente, no','De frente, el tajo da en el peto y suena como un cuerno. A estas armaduras, por la espalda.',4.5)}}
+    if(s.apag>0){s.apag-=dt;s.st='ciega';s.k+=dt;if(s.k>1.4){s.k=0;s.dir=-s.dir}
+      if(s.apag<=0){s.st='ronda';s.k=0;sfx(600,.2,'triangle',.03,900);burst(s.x+s.dir*.5*T,(CM18_F-1.9)*T,'#ffd080',10,120,-40)}continue}
+    // ¿quién está en la luz?
+    let visto=null;if(s.st!=='alarma'&&s.st!=='acomete')for(const l of L)if(cm18VeRonda(s,l,R)){visto=l;break}
+    s.vis=visto?s.vis+dt:Math.max(0,s.vis-dt*.6);
+    if(visto&&s.vis>=(s.st==='busca'?thr*.6:thr)){cm18Alarma(R,s,visto);continue}
+    if(s.st==='ronda'){s.x+=s.dir*spd*dt;if(s.x>R.x1*T){s.x=R.x1*T;s.st='pausa';s.k=0}else if(s.x<R.x0*T){s.x=R.x0*T;s.st='pausa';s.k=0}
+      if(R.id==='s1'&&!dest.f.cm18_dv1&&p&&Math.abs(p.x-s.x)<10*T&&p.x<s.x&&cm18Aqui(p)&&(p.x+p.w/2)/T>42){dest.f.cm18_dv1=1;
+        setTimeout(()=>{try{if(state==='play')cm18Say('La ronda','(Veintidós pasos, un alto, media vuelta. Sin querer, los cuentas con ella. Antes de que se pare ya sabes que se va a parar, como si alguna vez hubieras hecho esa misma ronda, con otro farol, por otro patio.)',6)}catch(e){motorFallo(e)}},400)}}
+    else if(s.st==='pausa'){s.k+=dt;if(s.k>pau){s.dir=-s.dir;s.st='ronda';s.k=0}}
+    else if(s.st==='alarma'){s.k+=dt;if(s.k>.55){s.st='acomete';s.k=0;const o=s.obj||p;s.dir=Math.sign(o.x+o.w/2-s.x)||s.dir}}
+    else if(s.st==='acomete'){s.k+=dt;s.x+=s.dir*vA*dt;const lo=(R.x0-1.5)*T,hi=(R.x1+1.5)*T;let fin=s.k>2;if(s.x<lo){s.x=lo;fin=true}if(s.x>hi){s.x=hi;fin=true}
+      if(Math.random()<dt*14)burst(s.x-s.dir*.3*T,CM18_F*T,'#8a7a68',2,90,-40);
+      const lz={x:s.x+(s.dir>0?0:-1.5*T),y:(CM18_F-1.7)*T,w:1.5*T,h:1.2*T};
+      for(const l of L)if((ov(l,lz)||ov(l,cm18Cuerpo(s)))&&s.cd<=0){if(cm18Danar(l,s.x,'la ronda')!==false)s.cd=.8}
+      if(fin){s.st='busca';s.k=0;s.vis=0}}
+    else if(s.st==='busca'){s.k+=dt;if(Math.floor(s.k/.65)!==Math.floor((s.k-dt)/.65))s.dir=-s.dir;if(s.k>2.2){s.st='vuelve';s.k=0}}
+    else if(s.st==='vuelve'){const t=s.x<R.x0*T?R.x0*T:s.x>R.x1*T?R.x1*T:null;if(t==null){s.st='ronda';continue}s.dir=Math.sign(t-s.x);s.x+=s.dir*spd*dt;if(Math.abs(t-s.x)<4){s.x=t;s.st='ronda'}}}}
+
+/* ---- el caldo del vigía, Hornazo y lo que se ve al pasar ---- */
+function cm18MisSt(){try{return typeof misSt==='function'?misSt('cm18_cv'):dest.m&&dest.m.cm18_cv}catch(e){return null}}
+function cm18Cosas(dt,L){const q=p;if(!q||!cm18Aqui(q))return;const x=(q.x+q.w/2)/T,fy=(q.y+q.h)/T;
+  const m=cm18MisSt(),act=m&&m.e==='activa';
+  if(act&&!dest.f.cm18_vig&&!S18.caz&&Math.abs(x-CM18_HORN.x)<1.6&&fy>4178){S18.caz=1;snd('item');
+    cm18Say('El cazo de caldo','Un cazo de caldo caliente, para el vigía del cuerpo de guardia. Con las dos manos en el cazo, nada de tajos; y si te ven, adiós caldo.',5.5)}
+  if(S18.caz&&Math.abs(x-CM18_VIG.x)<1.2&&fy>4178){S18.caz=0;dest.f.cm18_vig=1;snd('chime');sfx(900,.3,'sine',.03,1200);burst(CM18_VIG.x*T,(CM18_F-1.2)*T,'#ffe0a0',14,160);
+    cm18Say('El vigía','(El vigía se despierta, coge el cazo con las dos manos y sorbe sin decir nada. Luego te guiña un ojo y vuelve a dormirse.)',5);saveGame()}
+  if(x>39&&x<43&&fy>4178)cm18Aviso('cm18_qv','¿Quién vive?','(Por la puerta, de algún sitio del castillo, llega un «¡¿quién vive?!» que nadie ha gritado. La mano se te va sola a la cadera izquierda, a buscar el puño de una espada que no llevas. No hay nada. Pesa igual.)',6);
+  if(x>83&&x<87&&fy>4178)cm18Aviso('cm18_tap','Los tapices','(Tapices negros, comidos por la polilla, con cuatro estrellas de oro. Como el escudo que encontraste en la nieve. Alguien los colgó aquí para que se vieran al entrar. Tú los miras como quien vuelve a casa y no sabe de qué casa.)',6);
+  if(x>44&&x<49)cm18Aviso('cm18_hor','Las hornacinas','En las hornacinas del patio, agachado (↓), la luz de los faroles no te encuentra.',4.5)}
+// un golpe mientras llevas el caldo: se derrama
+{const h0=hurt;hurt=function(sx){const r=h0.apply(this,arguments);try{if(r!==false&&S18.caz&&(golpeJ||p)===p)cm18Derrama()}catch(e){motorFallo(e)}return r}}
+
+/* ---- dibujo ---- */
+function cm18Hornacina(X,F,tipo){if(tipo==='h'){ctx.fillStyle='#0c0a10';ctx.beginPath();ctx.moveTo(X-.62*T,F);ctx.lineTo(X-.62*T,F-1.6*T);ctx.quadraticCurveTo(X,F-2.5*T,X+.62*T,F-1.6*T);ctx.lineTo(X+.62*T,F);ctx.closePath();ctx.fill();
+    ctx.strokeStyle='#4a4450';ctx.lineWidth=2;ctx.stroke()}
+  else{ctx.fillStyle='#14121c';ctx.fillRect(X-.75*T,F-3.6*T,1.5*T,3.5*T);ctx.fillStyle='#3a3020';ctx.fillRect(X-.85*T,F-3.75*T,1.7*T,.18*T);
+    // cuatro estrellas de oro, desvaídas
+    ctx.fillStyle='rgba(200,160,70,.55)';for(const[dx,dy]of[[-.3,-2.9],[.3,-2.9],[-.3,-2.2],[.3,-2.2]]){const sx=X+dx*T,sy=F+dy*T;ctx.beginPath();for(let i=0;i<10;i++){const a=i*Math.PI/5-Math.PI/2,r=i%2?2.2:5;ctx.lineTo(sx+Math.cos(a)*r,sy+Math.sin(a)*r)}ctx.fill()}
+    ctx.strokeStyle='rgba(0,0,0,.4)';ctx.lineWidth=1;for(let i=0;i<5;i++){ctx.beginPath();ctx.moveTo(X-.7*T+i*.35*T,F-3.5*T);ctx.lineTo(X-.7*T+i*.35*T+Math.sin(time+i)*2,F-.2*T);ctx.stroke()}
+    ctx.fillStyle='#14121c';for(let i=0;i<6;i++)ctx.fillRect(X-.75*T+i*.25*T,F-.12*T,.12*T,.1*T)}}
+function cm18DibFondo(){const F=CM18_F*T;ctx.save();
+  // la muralla del patio, con almenas arriba
+  ctx.fillStyle='#2a2630';ctx.fillRect(40*T,4146*T,40*T,F-4146*T);ctx.fillStyle='#322c38';for(let x=40;x<80;x+=2)ctx.fillRect(x*T,4144*T,T*1.1,2*T);
+  ctx.strokeStyle='rgba(0,0,0,.25)';ctx.lineWidth=1;for(let y=4147;y<4180;y+=1.2){const off=(Math.floor(y)%2)*.8;ctx.beginPath();ctx.moveTo(42*T,y*T);ctx.lineTo(78*T,y*T);ctx.stroke();for(let x=42+off;x<78;x+=1.6){ctx.beginPath();ctx.moveTo(x*T,y*T);ctx.lineTo(x*T,(y+1.2)*T);ctx.stroke()}}
+  // la torre del homenaje al fondo
+  ctx.fillStyle='#24202a';ctx.fillRect(108*T,4138*T,18*T,F-4138*T);ctx.fillStyle='#2c2632';for(let x=108;x<126;x+=2)ctx.fillRect(x*T,4136*T,T*1.1,2*T);
+  ctx.fillStyle='#0c0a10';ctx.fillRect(116*T,4146*T,.6*T,1.4*T);ctx.fillRect(112*T,4152*T,.5*T,1.2*T);ctx.fillRect(121*T,4152*T,.5*T,1.2*T);
+  // la puerta del castillo y la de la muralla, en arco
+  for(const gx of[40,78]){ctx.fillStyle='#1a1620';ctx.beginPath();ctx.moveTo(gx*T-6,F);ctx.lineTo(gx*T-6,(CM18_F-5)*T);ctx.quadraticCurveTo((gx+1)*T,(CM18_F-7)*T,(gx+2)*T+6,(CM18_F-5)*T);ctx.lineTo((gx+2)*T+6,F);ctx.fill()}
+  // el patio: losas y el pozo
+  ctx.fillStyle='#3a3440';ctx.fillRect(64*T,F-1.2*T,2.4*T,1.2*T);ctx.fillStyle='#1a1620';ctx.fillRect(64.2*T,F-1.3*T,2*T,.2*T);ctx.strokeStyle='#5a4a3a';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(64.4*T,F-1.2*T);ctx.lineTo(64.4*T,F-2.8*T);ctx.lineTo(66*T,F-2.8*T);ctx.lineTo(66*T,F-1.2*T);ctx.stroke();
+  // el cuerpo de guardia por dentro: bóveda y una mesa
+  ctx.fillStyle='#1e1a22';ctx.fillRect(80*T,4172*T,26*T,8*T);ctx.strokeStyle='rgba(90,80,100,.35)';ctx.lineWidth=2;for(let x=80;x<106;x+=4){ctx.beginPath();ctx.moveTo(x*T,F);ctx.lineTo(x*T,4173.4*T);ctx.quadraticCurveTo((x+2)*T,4171.8*T,(x+4)*T,4173.4*T);ctx.stroke()}
+  // las hornacinas y los tapices
+  for(const h of CM18_HOR)cm18Hornacina(h.x*T,F,h.t);
+  // el vigía, dormido en su taburete
+  {const X=CM18_VIG.x*T;ctx.fillStyle='#4a3a28';ctx.fillRect(X-.35*T,F-.7*T,.7*T,.12*T);ctx.fillRect(X-.3*T,F-.6*T,.08*T,.6*T);ctx.fillRect(X+.22*T,F-.6*T,.08*T,.6*T);
+    ctx.fillStyle='#6a5a48';ctx.beginPath();ctx.ellipse(X,F-1.2*T,.38*T,.5*T,0,0,TAU);ctx.fill();ctx.fillStyle='#d8c8b0';ctx.beginPath();ctx.arc(X+.06*T,F-1.85*T,.24*T,0,TAU);ctx.fill();
+    ctx.fillStyle='#5a3a2a';ctx.beginPath();ctx.arc(X+.06*T,F-1.95*T,.26*T,Math.PI,TAU);ctx.fill();
+    if(!dest.f.cm18_vig||Math.sin(time)>0){ctx.fillStyle='rgba(220,220,240,.6)';ctx.font='10px serif';ctx.fillText('z',X+.3*T,F-2.2*T-((time*8)%10))}}
+  // el patio del homenaje: columnas y braseros
+  for(const cx of CRD.col){const X=cx*T;ctx.fillStyle='#3a3442';ctx.fillRect(X-.45*T,4160*T,.9*T,F-4160*T);ctx.fillStyle='#4a4452';ctx.fillRect(X-.6*T,4159.4*T,1.2*T,.6*T);ctx.fillRect(X-.6*T,F-.5*T,1.2*T,.5*T);
+    ctx.strokeStyle='rgba(0,0,0,.3)';ctx.lineWidth=1;for(let i=1;i<3;i++){ctx.beginPath();ctx.moveTo(X-.45*T+i*.3*T,4160*T);ctx.lineTo(X-.45*T+i*.3*T,F-.5*T);ctx.stroke()}}
+  const b=crdB(),ard=b&&(b.f2||b.luzB);
+  for(const bx of CRD.bra){const X=bx*T;ctx.fillStyle='#2a2a30';ctx.fillRect(X-.4*T,F-1.1*T,.8*T,.3*T);ctx.fillRect(X-.06*T,F-.8*T,.12*T,.8*T);
+    if(ard||beaten.rondador){for(let i=0;i<3;i++){ctx.fillStyle=`rgba(255,${140+i*30},50,${.6-i*.15})`;ctx.beginPath();ctx.ellipse(X,F-(1.3+i*.15)*T-Math.sin(time*9+i)*2,(.32-i*.08)*T,(.4-i*.08)*T,0,0,TAU);ctx.fill()}
+      ctx.globalCompositeOperation='lighter';glow(X,F-1.4*T,40,'#ff9040',.18);ctx.globalCompositeOperation='source-over'}}
+  ctx.restore()}
+function cm18DibRastrillos(){for(const R of CM18_RAS){const s=cm18R(R);if(s.lv<=.01)continue;const X=R.x*T,Y0=R.y0*T,H=(R.y1-R.y0)*T*s.lv,W=R.w*T;ctx.save();
+    ctx.strokeStyle='#5a5a64';ctx.lineWidth=3;for(let x=X+5;x<X+W;x+=9){ctx.beginPath();ctx.moveTo(x,Y0);ctx.lineTo(x,Y0+H);ctx.stroke()}
+    ctx.lineWidth=2;for(let y=Y0+8;y<Y0+H;y+=10){ctx.beginPath();ctx.moveTo(X+2,y);ctx.lineTo(X+W-2,y);ctx.stroke()}
+    ctx.fillStyle='#6a6a74';for(let x=X+5;x<X+W;x+=9){ctx.beginPath();ctx.moveTo(x-3,Y0+H);ctx.lineTo(x,Y0+H+6);ctx.lineTo(x+3,Y0+H);ctx.fill()}ctx.restore()}}
+// una armadura de ronda (también sirve, en grande, para el Rondador)
+function cm18Armadura(x,F,dir,k,an,est){ctx.save();ctx.translate(x,F);ctx.scale(dir*k,k);const paso=est==='ronda'||est==='vuelve'||est==='acomete'?Math.sin(an*(est==='acomete'?16:7)):0;
+  ctx.fillStyle='#3e3e48';ctx.fillRect(-.3*T+paso*3,-1.05*T,.22*T,1.05*T);ctx.fillRect(.08*T-paso*3,-1.05*T,.22*T,1.05*T);
+  ctx.fillStyle='#55555f';ctx.beginPath();ctx.moveTo(-.42*T,-1*T);ctx.lineTo(.42*T,-1*T);ctx.lineTo(.36*T,-2.05*T);ctx.lineTo(-.36*T,-2.05*T);ctx.closePath();ctx.fill();
+  ctx.strokeStyle='#7a7a86';ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(0,-1.95*T);ctx.lineTo(0,-1.1*T);ctx.stroke();ctx.fillStyle='#4a4a54';ctx.fillRect(-.48*T,-2.1*T,.24*T,.3*T);ctx.fillRect(.24*T,-2.1*T,.24*T,.3*T);
+  // el yelmo, vacío por la rendija
+  ctx.fillStyle='#62626e';ctx.beginPath();ctx.moveTo(-.24*T,-2.08*T);ctx.lineTo(-.26*T,-2.5*T);ctx.quadraticCurveTo(0,-2.78*T,.26*T,-2.5*T);ctx.lineTo(.24*T,-2.08*T);ctx.closePath();ctx.fill();
+  ctx.fillStyle='#08060a';ctx.fillRect(-.02*T,-2.42*T,.26*T,.06*T);
+  // la lanza al hombro (o por delante, al acometer)
+  const baja=k>1;ctx.strokeStyle='#6a4a2a';ctx.lineWidth=2.5;ctx.beginPath();if(est==='acomete'||est==='alarma'){if(baja){ctx.moveTo(-.3*T,-1.2*T);ctx.lineTo(1.25*T,-.5*T)}else{ctx.moveTo(-.4*T,-1.4*T);ctx.lineTo(1.6*T,-1.3*T)}}else{ctx.moveTo(-.35*T,-.2*T);ctx.lineTo(-.15*T,-3.2*T)}ctx.stroke();
+  ctx.fillStyle='#a0a0aa';ctx.beginPath();if(est==='acomete'||est==='alarma'){if(baja){ctx.moveTo(1.22*T,-.6*T);ctx.lineTo(1.55*T,-.36*T);ctx.lineTo(1.28*T,-.4*T)}else{ctx.moveTo(1.6*T,-1.38*T);ctx.lineTo(1.95*T,-1.3*T);ctx.lineTo(1.6*T,-1.22*T)}}else{ctx.moveTo(-.2*T,-3.2*T);ctx.lineTo(-.13*T,-3.55*T);ctx.lineTo(-.08*T,-3.2*T)}ctx.fill();
+  // el brazo del farol (a oscuras, tanteando)
+  const tan=est==='ciega'?Math.sin(an*5)*.25:0;ctx.strokeStyle='#4a4a54';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(.3*T,-1.9*T);ctx.lineTo(.55*T,(-1.55+tan)*T);ctx.stroke();
+  ctx.restore()}
+function cm18Farol(x,y,on,k){ctx.save();ctx.fillStyle='#2a2420';ctx.fillRect(x-.14*T*k,y-.22*T*k,.28*T*k,.36*T*k);ctx.fillStyle=on?'#ffd880':'#3a3430';ctx.fillRect(x-.1*T*k,y-.16*T*k,.2*T*k,.24*T*k);
+  if(on){ctx.globalCompositeOperation='lighter';glow(x,y,22*k,'#ffc060',.35);ctx.globalCompositeOperation='source-over'}ctx.restore()}
+function cm18DibRondas(){const F=CM18_F*T;for(const R of CM18_RON){const s=cm18S(R);if(!cm18Vis(s.x-3*T,F-4*T,6*T,4*T))continue;
+    cm18Armadura(s.x,F,s.dir,1,s.an,s.st);cm18Farol(s.x+s.dir*.55*T,F-1.62*T,s.apag<=0,1);
+    // lo que le falta para verte: un ojo que se llena
+    if(s.vis>0&&s.apag<=0){const u=Math.min(1,s.vis/[.5,.4,.32][cm18Df()]);ctx.save();ctx.fillStyle=`rgba(255,${Math.floor(220-180*u)},80,${.4+.5*u})`;ctx.beginPath();ctx.ellipse(s.x,F-3*T,.22*T*(.5+u*.5),.12*T,0,0,TAU);ctx.fill();ctx.restore()}
+    if(s.st==='alarma'){ctx.save();ctx.strokeStyle='rgba(255,220,140,.8)';ctx.lineWidth=2;const r=(s.k*60)%30+6;ctx.beginPath();ctx.arc(s.x,F-2.4*T,r,0,TAU);ctx.stroke();ctx.restore()}}}
+function cm18DibConos(){const F=CM18_F*T;ctx.save();ctx.globalCompositeOperation='lighter';
+  for(const R of CM18_RON){const s=cm18S(R);if(s.apag>0)continue;const ox=s.x+s.dir*.5*T,oy=(CM18_F-1.9)*T,len=cm18Largo();if(!cm18Vis(Math.min(ox,ox+s.dir*len),oy-3*T,len,4*T))continue;
+    const g=ctx.createLinearGradient(ox,0,ox+s.dir*len,0);const a=s.st==='alarma'||s.st==='acomete'?.22:.12;g.addColorStop(0,`rgba(255,210,120,${a})`);g.addColorStop(1,'rgba(255,210,120,0)');ctx.fillStyle=g;
+    const ex=ox+s.dir*len,ay=oy+len*.22,h=.45*T+len*.28;ctx.beginPath();ctx.moveTo(ox,oy-.2*T);ctx.lineTo(ex,Math.max(4134*T,ay-h));ctx.lineTo(ex,Math.min(F,ay+h));ctx.lineTo(ox,oy+.2*T);ctx.closePath();ctx.fill()}
+  ctx.restore();
+  // escondido: la sombra de la hornacina te tapa
+  if(p&&cm18Aqui(p)&&cm18Oculto(p)){ctx.save();ctx.fillStyle='rgba(8,6,12,.62)';ctx.fillRect(p.x-4,p.y-4,p.w+8,p.h+8);ctx.restore()}
+  // el cazo de caldo, en alto
+  if(S18.caz&&p){const X=p.x+p.w/2,Y=p.y-8;ctx.save();ctx.fillStyle='#6a5a4a';ctx.beginPath();ctx.ellipse(X,Y,9,5,0,0,Math.PI);ctx.fill();ctx.fillStyle='#c89850';ctx.beginPath();ctx.ellipse(X,Y,8,2.5,0,0,TAU);ctx.fill();
+    ctx.strokeStyle='rgba(230,230,240,.4)';ctx.lineWidth=1.2;for(let i=0;i<2;i++){ctx.beginPath();ctx.moveTo(X-3+i*6,Y-3);ctx.quadraticCurveTo(X-6+i*6+Math.sin(time*3+i)*3,Y-9,X-2+i*6,Y-15);ctx.stroke()}ctx.restore()}}
+enCapa('mapa','comander18 castillo',()=>{if(cm18Es()&&cm18Aqui(p))try{cm18DibFondo()}catch(e){if(!window._cm18d){window._cm18d=1;console.error(e)}}},-1);
+enCapa('escenario','comander18 rondas',()=>{if(cm18Es()&&cm18Aqui(p))try{cm18DibRastrillos();cm18DibRondas()}catch(e){if(!window._cm18r){window._cm18r=1;console.error(e)}}},5);
+enCapa('efectos','comander18 luz',()=>{if(cm18Es()&&cm18Aqui(p))try{cm18DibConos();crdDibEfectos()}catch(e){if(!window._cm18n){window._cm18n=1;console.error(e)}}},0);
+
+capitulo({
+  id:'cm18',nivel:1,H0:4200,
+  tallar(){
+    rect(12,4134,115,46,0);                                       // el aire, de punta a punta
+    rect(26,4178,2,2,1);                                          // una peña en la cuesta
+    rect(40,4134,2,40,1);                                         // la puerta del castillo (abajo, el paso)
+    rect(78,4134,2,40,1);                                         // la muralla del patio (abajo, el rastrillo)
+    rect(80,4134,26,38,1);                                        // el cuerpo de guardia: techo bajo
+    rect(106,4134,1,40,1)},                                       // la puerta del patio del homenaje
+  zonas:[['La Cuesta del Puerto',12,4130,28,60,'cm18cue'],['El Patio de Armas',40,4130,40,60,'cm18pat'],['El Cuerpo de Guardia',80,4130,26,60,'cm18cue2'],
+    ['El Patio del Homenaje',106,4130,22,60,'cm18hom']],
+  temas:{
+    cm18cue:{pal:{skyT:'#06080e',skyB:'#1c2230',far:'#2a3040',mid:'#222630',near:'#101218',fog:'#5a6478',ray:'#d8e0ff',dark:'#040508',moss:'#a0a8b8',rim:'#5a6070',acc:'#c8d0e8'},
+      musica:{root:43,sc:'aeo',bpm:84,ch:[[0,2,4],[5,7,9],[3,5,7],[4,6,8]],mel:'flute',den:.09,bass:'drone',pad:.15},base:'raiz',fam:'piedra'},
+    cm18pat:{pal:{skyT:'#05060c',skyB:'#1a1a28',far:'#262636',mid:'#1e1e2a',near:'#0e0e14',fog:'#4a4a60',ray:'#ffe0a0',dark:'#030306',moss:'#9a98a8',rim:'#4a4858',acc:'#e8c070'},
+      musica:{root:48,sc:'phr',bpm:76,ch:[[0,2,4],[1,3,5],[0,2,4],[6,8,10]],mel:'pluck',den:.07,bass:'pulse',pad:.12},base:'raiz',fam:'piedra'},
+    cm18cue2:{pal:{skyT:'#040406',skyB:'#141218',far:'#201c24',mid:'#18141c',near:'#0a080c',fog:'#3a3444',ray:'#ffd890',dark:'#020203',moss:'#8a8090',rim:'#3a3240',acc:'#e0b060'},
+      musica:{root:46,sc:'loc',bpm:72,ch:[[0,2,4],[4,6,8],[1,3,5],[0,2,4]],mel:'box',den:.06,bass:'drone',pad:.1},base:'raiz',fam:'piedra'},
+    cm18hom:{pal:{skyT:'#06040a',skyB:'#201420',far:'#2e1e2a',mid:'#24161e',near:'#100a0e',fog:'#5a3e50',ray:'#ffd0a0',dark:'#030203',moss:'#b0909c',rim:'#5a3848',acc:'#f0b070'},
+      musica:{root:40,sc:'phr',bpm:132,ch:[[0,2,4],[1,3,5],[5,7,9],[4,6,8]],mel:'saw',den:.18,bass:'ost',pad:.1,drums:1,choir:.18},base:'raiz',fam:'piedra'}},
+  puertas:[// ni escondites por donde se pisa
+    ...[14,18,22,30,34,38,44,48,52,56,60,64,68,72,76,82,86,90,94,98,102,108,112,116,120,124].map(x=>({r:[x,4179,0,0],abierta:()=>true}))],
+  lant:CM18_LANT,
+  tabs:[[23,4179,'Grabado en el mojón: «Puerto de las Dos Luces. Castillo del rey. Paso franco a quien venga en paz».'],
+    [44,4179,'En el quicio de la puerta, a punta de cuchillo: «Ronda de prima. Ronda de modorra. Ronda de alba. Y vuelta a empezar».'],
+    [82.5,4179,'En la pared del cuerpo de guardia, con carbón: «Nadie ha visto nunca a la tercera ronda sentarse».']],
+  carteles:[['El Castillo →',36,4179],['← El Camino Real',14,4179]],
+  enem:[['c',22,4179],['f',33,4175],['c',36,4179]],
+  vecino:{id:'hornazo',name:'Hornazo, el castellero',tx:CM18_HORN.x,ty:4179,voz:{g:'m',e:'mayor'},
+    spec:{e:'cera',cera:'#d8c8a8',ropa:'#4a4a3a',ropa2:'#8a7a5a',acc:'',ojo:'#2a2420',esc:1},
+    bark:['Yo guardo la puerta. Desde fuera, que dentro no se puede estar.','Las rondas no duermen, no comen y no se cansan. Igual que yo, pero sin las rodillas.','El castillo es del rey. El rey hace cuarenta años que no viene. Las rondas no se han enterado.'],
+    lineas(){
+      if(dest.f.cm18_fin){return['Tus dos llamas pasaron por aquí antes de la nevada. No se pararon a hablar. Una iba mirando atrás todo el rato.',
+        'Salieron por la poterna, al otro lado del castillo. Desde allí se ven dos luces al fondo del puerto. Siempre se han visto. Nadie sabe qué son.',
+        'Si las sigues, abrígate. Bueno, tú eres una llama. Abrígate igual.']}
+      if(beaten.rondador){dest.f.cm18_fin=1;return['(Hornazo se quita la gorra.) El Rondador. Cuarenta años andando por ese patio con su farol, y lo has dejado quieto.',
+        'Cuando pasaste por la puerta te vi la mano. Se te fue a la cadera, aquí. Donde se lleva la espada.',
+        'Así entraban los caballeros del rey: la mano en el puño, por si acaso. Yo era un chiquillo y me quedaba mirándolos.',
+        '(Te mira un rato largo.) Eres muy pequeña para ser una de ellos. Y además eres una llama. Pero la mano, la mano es la misma.']}
+      if(dest.f.cm18_req)return['Las rondas ven lo que alumbra su farol. Si te pillan en la luz, cuerno, rastrillo abajo y lanzazo.',
+        'En las hornacinas del patio y detrás de los tapices, agachada, no te ven. Y por la espalda, un tajo les apaga el farol.',
+        'De frente ni lo intentes. Suena como si tocaras tú el cuerno.',
+        'Al fondo, en el patio del homenaje, está el Rondador. Ése no se cansa nunca.'];
+      dest.f.cm18_req=1;return['(Un viejo de cera amarillenta, con gorra de lana, sentado en un poyo junto a la puerta del castillo, con una olla a los pies.) ¡¿Quién vive?!',
+        '(Te mira de arriba abajo.) Una llama. Bueno. Las llamas no son del rey ni de nadie. Pasa si quieres.',
+        'Soy Hornazo, el castellero. Guardo esta puerta, desde fuera. Dentro no se puede estar: dentro andan las rondas.',
+        'Armaduras vacías, cada una con su farol, haciendo la ronda como hace cuarenta años, cuando había soldados dentro.',
+        'Tus dos llamas pasaron. Si quieres ir detrás, tendrás que pasar por dentro sin que te vean. Por la poterna del fondo se sale al otro lado del puerto.']}},
+  mision:MB('cm18_cv','hornazo',{t:'El caldo del vigía',cond:()=>cm18Es()&&!!dest.f.cm18_req,
+    res:'Hornazo le manda cada noche un cazo de caldo al vigía, que se ha quedado a vivir en el cuerpo de guardia. Hace días que nadie se atreve a llevárselo.',
+    of:['Ahí dentro, al fondo del cuerpo de guardia, vive el vigía. Más viejo que yo. Se quedó cuando se fueron todos.','Cada noche le mando un cazo de caldo. Hace tres que no hay quien se lo lleve. Las dos manos en el cazo, ¿eh? Y que no te vean, que se derrama del susto.'],
+    pasos:[{txt:'Lleva el cazo de caldo al vigía, al fondo del cuerpo de guardia, sin que te vean',ok:()=>!!dest.f.cm18_vig},
+      {txt:'Vuelve con Hornazo, a la puerta del castillo',ok:()=>zone==='La Cuesta del Puerto'}],
+    cie:['¿Se lo ha bebido? ¿Todo? (Se ríe.) Ése no se muere nunca.','Toma. Por el caldo y por las piernas.'],
+    q:'Hornazo quiere darte algo. ¿Qué eliges?',
+    fin:[['Un tazón de caldo de la olla','caldo',{cera:2},180],
+      ['Una llave de la poterna','llave',{faro:2},180],
+      ['El cuerno de una ronda','cuerno',{ceniza:2},180,1]]}),
+  etapa:{n:'Comandersiño · Capítulo XVIII',t:'El Castillo del Puerto',ep:'«¡¿Quién vive?!»',au:'Hornazo, el castellero',
+    r:'Camino arriba, un castillo viejo cierra el puerto. Dentro ya no hay soldados: sólo sus armaduras, que siguen haciendo la ronda con sus faroles.'},
+  abierto:()=>cm18Es()&&!!dest.f.cm17_fin,
+  hecho:()=>!!dest.f.cm18_fin,
+  objetivo:()=>cm18Obj(),
+  entra:1});
+function cm18Obj(){
+  if(!dest.f.cm17_fin)return null;
+  if(!dest.f.cm18_baja)return['Desde la liza de la venta, sigue las huellas camino arriba, hacia el puerto',126,4079];
+  if(!dest.f.cm18_req)return['Habla con el castellero, junto a la puerta del castillo',30,4179];
+  if(!beaten.rondador)return['Cruza el patio de armas y el cuerpo de guardia sin que te vean las rondas',110,4179];
+  if(!dest.f.cm18_fin)return['Vuelve con Hornazo, a la puerta del castillo',30,4179];
+  return null}
+{const H=HILOS.comander;if(H){const o0=H.objetivo;H.id='comander18';H.etapas=[...(H.etapas||[]),'cap_cm18'];H.vecinos=[...(H.vecinos||[]),'hornazo'];
+  H.hecho=()=>!!dest.f.cm18_fin;H.objetivo=function(){const r=o0?o0.apply(this,arguments):null;return r||cm18Obj()}}}
+if(typeof VECP!=='undefined')VECP.hornazo={cuerpo:'sayo',camisa:'#4a4a3a',tocado:'gorra',tc:'#6a5a48',tc2:'#4a3a2a',pelo:'#c8c0b0',marca:['arrugas','barba'],cejas:'gruesa',boca:'recta',
+  acc:'olla',extra:'',edad:'mayor',gesto:'otear',react:'asiente',habla:'grave'};
+bajada({id:'cm18',x:126,fila:4080,a:[16.5,4180],abierta:()=>cm18Es()&&!!dest.f.cm17_fin,texto:'seguir las huellas camino arriba, hacia el puerto',dib:BAJ_DIB.escala,son:'door',
+  llegar(){if(!dest.f.cm18_baja){dest.f.cm18_baja=1;setTimeout(()=>{try{if(state==='play')cm18Say('La Cuesta del Puerto','El camino real sube hasta el puerto, y allí, cerrándolo, un castillo viejo. Por las almenas se mueven faroles, despacio, de un lado a otro.',5.5)}catch(e){motorFallo(e)}},600)}}});
+bajada({id:'cm18s',x:13,fila:4180,a:[124.5,4080],abierta:()=>cm18Es()&&!!dest.f.cm18_baja,texto:'volver camino abajo, a la venta',dib:BAJ_DIB.escala});
+
+/* ---- El Rondador ----
+   La armadura grande del patio del homenaje: el doble de alta que las otras, con un farol de ronda colgado de un asta
+   que lleva al hombro, por detrás de la cabeza, y que alumbra hacia delante.
+   · Anda despacio hacia ti y tarda en darse la vuelta. Lo que alumbra su farol se le va quedando: si te tiene en la
+     luz un momento, se para, apunta (el farol se aviva) y acomete con la lanza, muy lejos y muy deprisa. Después se
+     queda un rato clavado.
+   · Detrás de una columna, el farol no te encuentra.
+   · De frente, con el farol encendido, no hay tajo que le entre. Por la espalda sí: y cada tajo le sacude el farol,
+     hasta que se apaga. A oscuras da manotazos alrededor y luego va a prenderlo a un brasero; mientras, le entra
+     todo, por delante y por detrás.
+   · El destello: alza el farol y la luz llena el patio entero. Sólo hay sombra detrás de las columnas.
+   · Segunda mitad: enciende los braseros, cuelga el farol de una cadena y lo voltea alrededor, avanzando.
+   Animaciones propias: el paso pesado, el asta con el farol que se mece, la lanza que se baja para acometer, el farol
+   alzado con la luz que crece, el volteo de la cadena y el manoteo a oscuras. */
+const CRD={x0:107,x1:126,F:4180,col:[113.5,120.5],bra:[108.4,125.2]};
+const crdBox=b=>({x:b.cx-.7*T,y:CRD.F*T-4.4*T,w:1.4*T,h:4.4*T});
+function crdPonCaja(b){const c=crdBox(b);b.x=c.x;b.y=c.y;b.w=c.w;b.h=c.h}
+const crdB=()=>{const b=boss;return b&&b.kind==='rondador'&&b.alive?b:null};
+const crdFarol=b=>({x:b.cx-b.dir*.6*T,y:CRD.F*T-4.15*T});
+const crdAbierto=b=>!b.luz||b.at==='recupera'||b.at==='enciende'||b.at==='mareo';
+// ¿hay una columna entre el farol y la llama?
+const crdTapa=(x0,x1)=>CRD.col.some(c=>{const X=c*T;return(X-.45*T>Math.min(x0,x1))&&(X+.45*T<Math.max(x0,x1))});
+function crdVe(b,l){if(!b.luz)return false;const F=crdFarol(b),lx=l.x+l.w/2,dx=(lx-F.x)*b.dir;if(dx<0||dx>[8,9,10][cm18Df()]*T)return false;return!crdTapa(F.x,lx)}
+{const f0=hurtBoss;hurtBoss=function(n){const b=boss;if(b&&b.kind==='rondador'&&b.alive&&!b.dormido){const dif=cm18Df(),px=p.x+p.w/2,lado=Math.sign(px-b.cx)||1;
+    if(!crdAbierto(b)&&lado===b.dir){// al peto: clang, y se le aviva el farol
+      if(!S18.clg){S18.clg=1;setTimeout(()=>{S18.clg=0},200);snd('wall');sfx(900,.12,'square',.05,650);burst(b.cx+b.dir*.6*T,CRD.F*T-2.4*T,'#d8d8e0',12,220)}
+      b.mar=Math.min(b.mar+.25,9);cm18Aviso('cm18_rpe','El peto','De frente, con el farol encendido, no le entra nada. Por la espalda, cada tajo le da y le sacude el farol.',4.5);return}
+    const r=f0.apply(this,arguments);
+    if(b.luz&&lado!==b.dir&&b.at!=='enciende'){b.sac=(b.sac||0)+1;b.mece=.5;if(b.sac>=[3,4,4][dif]){b.sac=0;b.luz=false;b.apag=[3.8,3.2,2.7][dif];b.at=null;b.sub=null;b.mar=0;b.cd=0;
+        snd('wall');sfx(140,.6,'triangle',.04,50);burst(crdFarol(b).x,crdFarol(b).y,'#ffd080',18,200);
+        cm18Say('¡A oscuras!','Se le ha apagado el farol. Da manotazos alrededor y luego irá a un brasero a prenderlo: mientras, le entra todo.',3.5)}}
+    return r}return f0.apply(this,arguments)}}
+capJefe('rondador',{
+  nombre:'el Rondador',alcance:5*T,voz:{g:'c',e:'mayor'},
+  arena:{gx:106,gy:4174,gh:6,x0:106,x1:127,y0:4150,y1:4180,name:'El Rondador'},
+  intro:['(El patio del homenaje: dos columnas, dos braseros fríos y, al fondo, la torre.)',
+    '(En medio, de pie, una armadura el doble de alta que las otras, con un asta al hombro y, colgado del asta, un farol de ronda apagado.)',
+    '(Al oírte, el farol se enciende solo. La armadura se vuelve despacio, como quien ha estado esperando a que llegara el relevo.)',
+    '(Te quedas firme sin querer, los talones juntos. Como si fueras a dar el santo y seña.)'],
+  corto:['(El farol del Rondador se enciende solo, y la armadura se vuelve despacio.)'],
+  crear(A){const b={cx:120*T,max:40,enc:0,esp:0,ventanas:1,dir:-1,at:null,sub:null,k:0,cd:1.6,ult:'',ult2:'',luz:true,apag:0,mar:0,sac:0,mece:0,tq:0,an:0,ang:0,hit:new Set(),face:-1,f2:0,luzB:0};crdPonCaja(b);return b},
+  ia(b,dt){const dif=cm18Df(),L=cm18Llamas().filter(cm18Aqui),f2=b.hp<=b.max/2,tg=b.F3?.85:1;b.an+=dt;b.mece=Math.max(0,b.mece-dt);
+    if(!b.guia){b.guia=1;if(typeof gtip==='function'&&typeof guideOn==='function'&&guideOn())gtip('boss_rondador','Lo que alumbra su farol, lo acomete. Escóndete tras las columnas y dale por la espalda: cada tajo le sacude el farol.')}
+    if(f2&&!b.f2&&!b.at&&b.luz){b.f2=1;b.at='braseros';b.sub='va';b.k=0;cm18Say('El Rondador','(Se acerca a los braseros, los enciende con el farol y descuelga el farol del asta: ahora lo lleva de una cadena.)',3)}
+    let q=p,dm=1e9;for(const l of L){const d=Math.abs(l.x+l.w/2-b.cx);if(d<dm){dm=d;q=l}}const qx=q.x+q.w/2;
+    b.k+=dt;b.cd-=dt;
+    // a oscuras: manotazos y, luego, al brasero
+    if(!b.luz){if(b.at==='enciende'){crdEnciende(b,dt,dif);crdPonCaja(b);return}
+      b.apag-=dt;b.tq+=dt;if(b.tq>.7){b.tq=0;b.dir=-b.dir}
+      if(dm<1.5*T&&b.cd<=0){for(const l of L)if(Math.abs(l.x+l.w/2-b.cx)<1.5*T&&l.y+l.h>CRD.F*T-3*T){if(cm18Danar(l,b.cx,'el manotazo')!==false)b.cd=.9}}
+      if(b.apag<=0){b.at='enciende';b.sub='va';b.k=0;b.bx=CRD.bra.reduce((a,c)=>Math.abs(c*T-b.cx)<Math.abs(a*T-b.cx)?c:a)*T}
+      b.face=b.dir;crdPonCaja(b);return}
+    // la luz del farol: lo que alumbra, se le queda
+    if(!b.at||b.at==='anda'){let v=false;for(const l of L)if(crdVe(b,l)){v=true;break}b.mar=v?b.mar+dt:Math.max(0,b.mar-dt*.7);
+      if(b.mar>=[.55,.46,.38][dif]*tg){b.mar=0;b.at='fija';b.sub=null;b.k=0;b.obj=q;cm18Aviso('cm18_fij','Te ha fijado','El farol se aviva: va a acometer en línea recta. Salta por encima o quítate de delante.',4)}}
+    if(b.at)crdAtaque(b,dt,L,dif,f2,q,tg);
+    else{// andar despacio hacia ti, y darse la vuelta tarde
+      const want=Math.sign(qx-b.cx)||b.dir;if(want!==b.dir){b.tq+=dt;b.esp+=dt;if(b.tq>[.85,.72,.6][dif]*tg){b.tq=0;b.dir=want;sfx(110,.2,'square',.02,80)}}else{b.tq=0;b.esp=Math.max(0,b.esp-dt*.5)}
+      // si se le queda alguien mucho rato a la espalda, se vuelve de golpe con el farol por delante
+      if(b.esp>[3,2.5,2][dif]*tg){b.esp=0;b.tq=0;b.dir=want;b.at='fija';b.sub='golpe';b.k=0;b.obj=q;snd('wall');sfx(160,.3,'square',.05,90);burst(b.cx,CRD.F*T-2*T,'#d0d0d8',10,200);
+        cm18Aviso('cm18_vue','¡Media vuelta!','Si te quedas mucho rato a su espalda, se vuelve de golpe con el farol por delante y acomete. Pega y cambia de lado.',4.5);b.face=b.dir;crdPonCaja(b);return}
+      if(Math.abs(qx-b.cx)>3*T&&want===b.dir){b.cx+=b.dir*[1.1,1.3,1.5][dif]*T*dt;b.cx=Math.max((CRD.x0+1.2)*T,Math.min((CRD.x1-1.2)*T,b.cx))}
+      if(b.cd<=0)crdElige(b,dif,f2)}
+    b.face=b.dir;crdPonCaja(b)},
+  limpiar(b){S18.flash=0;S18.ola=null},
+  fin(b){if(typeof ambarSoltar==='function')ambarSoltar(b.cx,(CRD.F-2)*T,60);
+    startTalk('El Rondador',['(El Rondador se para en seco. El farol parpadea, se apaga y la armadura se arrodilla, despacio, pieza a pieza, hasta quedarse quieta en el suelo del patio.)',
+      '(Debajo del peto hay una cota de malla vieja, de anillas pequeñas. Demasiado pequeña para esa armadura. A tu medida.)',
+      '(Te la pones. Los brazos saben solos cómo: primero una manga, luego la otra, la cabeza agachada y un saltito para que caiga. Pesa justo lo que tenía que pesar.)',
+      '(Junto a la poterna, en el barro helado, dos huellas pequeñas. Salen del castillo hacia el otro lado del puerto, donde, muy al fondo, se ven dos luces quietas.)'],
+      ()=>{flash=.5;dest.f.cm18_cot=1;p.hp=p.maxHp;
+        say('Comandersiño · Capítulo XVIII','La cota vieja: después de cada golpe que te dan, tardas un poco más en poder recibir el siguiente. Hornazo estará en la puerta',6.5);saveGame()})},
+  dibujar(b){crdDibujar(b)},
+  encima(b){}
+});
+function crdElige(b,dif,f2){const op=f2?['destello','volteo','volteo','destello']:['destello','anda'];let o=op[Math.floor(Math.random()*op.length)];
+  if(o===b.ult2&&Math.random()<.6)o=op[Math.floor(Math.random()*op.length)];b.ult2=o;b.at=o;b.sub=null;b.k=0;b.hit=new Set();
+  if(o==='anda'){b.at=null;b.cd=[2.2,1.9,1.6][dif]}else if(o==='volteo'){b.sub='carga';b.ang=0}else if(o==='destello')b.sub='alza'}
+function crdEnciende(b,dt,dif){// al brasero, a prender el farol (le entra todo)
+  if(b.sub==='va'){const d=b.bx+(b.bx<b.cx?1:-1)*.9*T-b.cx;b.dir=Math.sign(d)||b.dir;b.cx+=b.dir*[1.4,1.6,1.8][dif]*T*dt;if(Math.abs(d)<6){b.sub='prende';b.k=0;b.dir=Math.sign(b.bx-b.cx)||b.dir}}
+  else if(b.sub==='prende'){if(b.k>=[1.1,.95,.8][dif]){b.luz=true;b.at=null;b.sub=null;b.cd=[1.2,1,.85][dif];b.mar=0;b.luzB=1;sfx(600,.3,'triangle',.03,1000);burst(crdFarol(b).x,crdFarol(b).y,'#ffd080',14,160,-40)}}
+  b.face=b.dir}
+function crdAtaque(b,dt,L,dif,f2,q,tg){const at=b.at;
+  if(at==='braseros'){if(b.k>=1.4){b.at=null;b.luzB=1;b.cd=.8;snd('whoosh')}}
+  else if(at==='fija'){const o=b.obj||q;b.dir=Math.sign(o.x+o.w/2-b.cx)||b.dir;
+    if(b.k>=[.62,.54,.46][dif]*tg*(b.sub==='golpe'?1.15:b.sub==='vuelta'?.8:1)){b.at='acomete';b.k=0;b.x0a=b.cx;b.hit=new Set();snd('whoosh');sfx(160,.5,'sawtooth',.05,90)}}
+  else if(at==='acomete'){const v=[11,12,13][dif]*T;b.cx+=b.dir*v*dt;let fin=Math.abs(b.cx-b.x0a)>7*T;
+    if(b.cx<(CRD.x0+1)*T){b.cx=(CRD.x0+1)*T;fin=true}if(b.cx>(CRD.x1-1)*T){b.cx=(CRD.x1-1)*T;fin=true}
+    if(Math.random()<dt*20)burst(b.cx-b.dir*.4*T,CRD.F*T,'#8a7a68',2,120,-50);
+    // la lanza va baja, a la altura de las rodillas de la armadura: se salta
+    const R={x:b.cx+(b.dir>0?-.4*T:-2.2*T),y:CRD.F*T-1.35*T,w:2.6*T,h:1.2*T};for(const l of L)if(!b.hit.has(l)&&ov(l,R)){b.hit.add(l);cm18Danar(l,b.cx,'la acometida')}
+    // en la segunda mitad, ida y vuelta: al llegar se da la vuelta y acomete otra vez, con menos aviso
+    if(fin){shake=Math.max(shake,3);snd('land');if(f2&&!b.enc){b.enc=1;b.at='fija';b.sub='vuelta';b.k=0;b.obj=q;b.dir=Math.sign(q.x+q.w/2-b.cx)||-b.dir;
+        cm18Aviso('cm18_iyv','Ida y vuelta','Ahora, al llegar, se da la vuelta y acomete otra vez, con menos aviso.',4)}else{b.enc=0;b.at='recupera';b.k=0}}}
+  else if(at==='recupera'){if(b.k>=[1.05,.9,.75][dif]){b.at=null;b.cd=[1.3,1.1,.9][dif]*tg}}
+  else if(at==='destello'){
+    if(b.sub==='alza'){S18.flash=Math.min(1,b.k/([1.15,1,.9][dif]*tg));
+      cm18Aviso('cm18_des','El destello','Alza el farol: la luz va a llenar el patio entero. Sólo queda sombra detrás de las columnas.',4.5);
+      if(b.k>=[1.15,1,.9][dif]*tg){b.sub='luz';b.k=0;S18.flash=1.4;snd('toll',14);sfx(1600,.4,'sine',.04,2400);flash=Math.max(flash||0,.35);const F=crdFarol(b);
+        for(const l of L){const lx=l.x+l.w/2;if(!crdTapa(F.x,lx))cm18Danar(l,F.x,'el destello')}}}
+    else{S18.flash=Math.max(0,1.4-b.k*2.4);if(b.k>=.6){b.at=null;b.cd=[1.5,1.3,1.1][dif]*tg;S18.flash=0}}}
+  else if(at==='volteo'){
+    if(b.sub==='carga'){b.ang=-Math.min(1,b.k/.5)*.8;if(b.k>=[.6,.52,.45][dif]*tg){b.sub='gira';b.k=0;b.ang=0;snd('whoosh')}}
+    else if(b.sub==='gira'){b.ang+=dt*[6.5,7.2,8][dif];const qx=q.x+q.w/2;b.dir=Math.sign(qx-b.cx)||b.dir;b.cx+=b.dir*2*T*dt;b.cx=Math.max((CRD.x0+2.6)*T,Math.min((CRD.x1-2.6)*T,b.cx));
+      if(Math.random()<dt*6)sfx(300,.08,'sawtooth',.015,200);
+      const fx=b.cx+Math.cos(b.ang)*2.5*T,fy=CRD.F*T-2.2*T+Math.sin(b.ang)*1.9*T;for(const l of L)if(ov(l,{x:fx-.4*T,y:fy-.4*T,w:.8*T,h:.8*T})&&!(l.inv>0))cm18Danar(l,fx,'el volteo');
+      if(b.k>=[1.6,1.8,2][dif]){b.at='mareo';b.k=0}}}
+  else if(at==='mareo'){if(b.k>=[1,.85,.7][dif]){b.at=null;b.cd=[1.2,1,.85][dif]*tg}}}
+function crdDibEfectos(){const b=crdB();if(!b||!cm18Aqui(p))return;const F=CRD.F*T;
+  // el haz del farol
+  if(b.luz&&b.at!=='volteo'&&!b.dormido){const L=crdFarol(b),len=[8,9,10][cm18Df()]*T,ex=L.x+b.dir*len;ctx.save();ctx.globalCompositeOperation='lighter';
+    const a=b.at==='fija'?.26+.12*Math.sin(time*30):.1+Math.min(.12,b.mar*.2);const g=ctx.createLinearGradient(L.x,0,ex,0);g.addColorStop(0,`rgba(255,210,130,${a})`);g.addColorStop(1,'rgba(255,210,130,0)');ctx.fillStyle=g;
+    ctx.beginPath();ctx.moveTo(L.x,L.y-.2*T);ctx.lineTo(ex,F-5*T);ctx.lineTo(ex,F);ctx.lineTo(L.x,L.y+.2*T);ctx.closePath();ctx.fill();ctx.restore();
+    // las columnas cortan la luz
+    ctx.save();ctx.fillStyle='rgba(6,4,10,.35)';for(const c of CRD.col){const X=c*T;if((X-L.x)*b.dir>0&&Math.abs(X-L.x)<len)ctx.fillRect(b.dir>0?X+.45*T:Math.max(ex,(CRD.x0)*T),F-5*T,b.dir>0?Math.max(0,Math.min(ex,(CRD.x1+1)*T)-X-.45*T):X-.45*T-Math.max(ex,CRD.x0*T),5*T)}ctx.restore()}
+  // el destello: el patio se llena de luz menos detrás de las columnas
+  if(S18.flash>0){const L=crdFarol(b);ctx.save();ctx.globalCompositeOperation='lighter';ctx.fillStyle=`rgba(255,230,170,${Math.min(.5,S18.flash*.32)})`;
+    let a=CRD.x0*T,z=(CRD.x1+1)*T;const segs=[];const cols=CRD.col.map(c=>c*T);const izq=cols.filter(X=>X<L.x),der=cols.filter(X=>X>L.x);
+    if(izq.length)a=Math.max(...izq)+.45*T;if(der.length)z=Math.min(...der)-.45*T;ctx.fillRect(a,F-6*T,z-a,6*T);ctx.restore()}}
+function crdDibujar(b){if(!b)return;const F=CRD.F*T;ctx.save();
+  const est=b.at==='acomete'||b.at==='fija'?'acomete':!b.luz?'ciega':(b.at===null||b.at==='anda'||b.at==='enciende')?'ronda':'quieto';
+  cm18Armadura(b.cx,F,b.dir,1.7,b.an,est);
+  // el asta al hombro, con el farol detrás de la cabeza (o la cadena del volteo)
+  const L=crdFarol(b);
+  if(b.at==='volteo'&&b.sub!=='carga'||b.at==='mareo'){const fx=b.at==='mareo'?b.cx+b.dir*1.2*T:b.cx+Math.cos(b.ang)*2.5*T,fy=b.at==='mareo'?F-.4*T:F-2.2*T+Math.sin(b.ang)*1.9*T;
+    ctx.strokeStyle='#7a7a84';ctx.lineWidth=2;ctx.setLineDash([3,3]);ctx.beginPath();ctx.moveTo(b.cx,F-2.4*T);ctx.lineTo(fx,fy);ctx.stroke();ctx.setLineDash([]);cm18Farol(fx,fy,true,1.5)}
+  else{const alza=b.at==='destello'?Math.min(1,b.k*1.4)*(b.sub==='alza'?1:0)+(b.sub==='luz'?1:0):0,mec=Math.sin(b.an*2)*.06+(b.mece>0?Math.sin(b.an*30)*.15*b.mece:0);
+    const fx=L.x+Math.sin(mec)*.3*T,fy=L.y-alza*1.4*T;ctx.strokeStyle='#5a4028';ctx.lineWidth=3.5;ctx.beginPath();ctx.moveTo(b.cx+b.dir*.2*T,F-2.6*T);ctx.lineTo(fx,fy-.3*T);ctx.stroke();
+    cm18Farol(fx,fy,b.luz,1.6+alza*.5)}
+  if(b.at==='fija'){ctx.globalAlpha=.14+.08*Math.sin(time*18);ctx.fillStyle='#ffb060';ctx.fillRect(b.dir>0?b.cx:b.cx-9*T,F-1.35*T,9*T,1.2*T);ctx.globalAlpha=1}
+  if(b.at==='prende'||b.sub==='prende'){burst(L.x,L.y,'#ffa040',1,60,-60)}
+  ctx.restore()}
+alaCamara('m_comander_18#3',function(){const b=crdB();if(!cm18Es()||!b||b.dormido){S18.cx=null;return}
+  let tx=p.x+p.w/2-VW/2;tx=Math.max((CRD.x0-1)*T,Math.min((CRD.x1+1)*T-VW,tx));S18.cx=S18.cx==null?cam.x:S18.cx+(tx-S18.cx)*.12;cam.x=S18.cx;cam.y=(CRD.F+2.6)*T-VH});
+if(typeof F3C!=='undefined'){
+  F3_DICE.rondador=['«Rondador de la ronda de alba»','Fija antes, acomete más lejos y el destello llega antes'];
+  F3C.rondador={
+    entra(b){b.F3=1;snd('toll',22);shake=Math.max(shake,6);cm18Say('El Rondador','(Golpea el suelo tres veces con el asta. Las tres resuenan por todo el castillo.)',2.2)},
+    paso(b,dt){},
+    sale(b){}};
+}
+
+alPaso('m_comander_18#1',function(dt){if(!cm18Es()||state!=='play'){if(p)p._c18at=p?p.atk:0;return}const L=cm18Llamas().filter(cm18Aqui);if(!L.length&&!cm18Aqui(p)){if(S18.caz)S18.caz=0;return}S18.t+=dt;
+  // escondido en la hornacina, la cámara no se va hacia abajo (↓ también es «mirar abajo»)
+  if(cm18Oculto(p)){lookT=-99;look=0}
+  try{cm18Rastrillos(dt,L);cm18Rondas(dt,L);cm18Cosas(dt,L)}catch(e){if(!window._cm18e){window._cm18e=1;console.error(e)}}});
+// la cota vieja (premio): después de cada golpe que te dan, tardas un poco más en poder recibir el siguiente
+{const h0=hurt;hurt=function(sx){const q=golpeJ||p;const r=h0.apply(this,arguments);try{if(r!==false&&dest.f.cm18_cot&&hiloCh==='comander'&&q&&q.inv>0){q.inv+=.35}}catch(e){motorFallo(e)}return r}}
 /* ---------- El Rellano de las Tres: el primer cruce de las tres historias ----------
    Un ensanche del pozo que baja de La Rejilla a la Hullera (cap. XI, x 166–167), justo en la roca que separa la sala del
    Sin Destino (Pavesa) del Semillero (Tea). La misma escena se ve desde las tres historias, cada una a su manera:

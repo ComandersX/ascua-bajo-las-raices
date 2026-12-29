@@ -18904,6 +18904,151 @@ setTimeout(()=>{
       const k=JSON.stringify([no,apag]);if(k===est)return;est=k;
       for(const b of document.querySelectorAll('#touch button[data-k]')){const d=b.dataset.k;b.classList.toggle('sb-no',!!no[d]);b.classList.toggle('sb-apag',!!apag[d])}}}
 },0);
+
+/* ---------- segunda pasada (28-12-2026). El autor: «Aún más limpia» ----------
+   Jugando tranquilo casi no hay nada encima del juego; lo demás aparece cuando importa. Opciones → «Pantalla»:
+   · Limpia (de serie). El orbe y las llamas de vida se quedan casi transparentes con la llama tranquila; vuelven enteros al
+     recibir daño (en el mismo fotograma), con poca vida, en pelea (jefe o enemigo despierto cerca), al curarte y junto al farol.
+     Los círculos E y T, apagados mientras cargan; al quedar listos se encienden con un destello. El minimapa sale al cambiar de
+     zona y junto al farol (Q abre el mapa siempre). El cuadro del objetivo sale al cambiar el objetivo, junto al farol y si
+     llevas un rato sin avanzar; la flecha que señala el camino se queda. La cinta de hallazgos, más pequeña y, en pelea con
+     un jefe, espera a que acabe; la llama habla menos y nunca en pelea (salvo al vencer); como mucho tres textos flotantes;
+     menos motas. Los carteles que enseñan teclas se van cuando ya las usas, y los demás carteles del mundo, cuando ya los
+     has leído.
+   · Mínima: lo mismo, aún más tenue, sin la flecha mientras el cuadro no está y sin frases de ambiente.
+   · Completa: como la primera pasada, todo a la vista.
+   Nunca se atenúa nada en una pelea contra un jefe, ni en compañía, ni durante los efectos de pantalla de la definitiva o de
+   las mazmorras. Para atenuar sin tocar cada módulo, se copia el fondo de esas zonas antes del marcador y se mezcla después. */
+const SOB_MODOS=['limpia','minima','completa'],SOB_MODO_N={limpia:'Limpia',minima:'Mínima',completa:'Completa'};
+let sobModo='limpia';try{const v=localStorage.getItem('ascua-pantalla');if(SOB_MODOS.includes(v))sobModo=v}catch(e){motorFallo(e)}
+const SOB2={kV:1,kE:1,kT:1,kM:1,kG:1,danoT:-99,vidaT:-99,hpPrev:null,combT:-99,eOk:null,tOk:null,eNoT:0,tNoT:0,eFl:0,tFl:0,
+  obj:null,objT:-99,anclaX:0,anclaY:0,anclaT:0,off:null,leido:{}};
+const sobLimpia=()=>sobModo!=='completa',sobMin=()=>sobModo==='minima';
+function sobYo(){return typeof P1!=='undefined'&&P1?P1:p}
+// ¿hay pelea? un jefe despierto, o un enemigo vivo cerca
+function sobPelea(){if(boss&&boss.alive&&!boss.dormido)return true;
+  try{const q=sobYo();for(const e of enemies){if(e.dead)continue;if(Math.abs(e.x-q.x)<9*T&&Math.abs(e.y-q.y)<5*T)return true}}catch(e){motorFallo(e)}return false}
+// ¿se puede atenuar ahora? (nunca contra un jefe, en compañía ni con efectos de pantalla dentro del marcador)
+function sobAtenuable(){if(!sobLimpia())return false;
+  try{if(boss&&boss.alive&&!boss.dormido)return false;if(typeof coop!=='undefined'&&coop||typeof redInv==='function'&&redInv())return false;
+    if(typeof mz!=='undefined'&&mz)return false;
+    if(typeof hzVelo!=='undefined'&&(hzVelo.ecl>.01||hzVelo.oro>.01||hzVelo.cera>.01||hzFlash.length||hzMotas.length))return false}catch(e){motorFallo(e)}return true}
+const sobVa=(k,obj,dt,sube,baja)=>k+(obj-k)*Math.min(1,dt*(obj>k?sube:baja));
+function sob2Tick(dt){const q=sobYo(),L=sobLimpia(),M=sobMin();
+  if(SOB2.hpPrev!=null){if(q.hp<SOB2.hpPrev){SOB2.danoT=time;SOB2.kV=1}else if(q.hp>SOB2.hpPrev)SOB2.vidaT=time}SOB2.hpPrev=q.hp;
+  const pelea=sobPelea();if(pelea)SOB2.combT=time;
+  const todo=sobTodo();
+  // vida: entera cuando importa
+  const alerta=time-SOB2.danoT<5||time-SOB.curaT<5||time-SOB2.vidaT<2.5||q.hp<=Math.max(1,Math.ceil(q.maxHp*.4))||time-SOB2.combT<3||todo||(q.sang>0);
+  SOB2.kV=sobVa(SOB2.kV,!L||alerta?1:M?.1:.25,dt,12,1.4);
+  // E y T: listos, enteros (con un destello al encenderse); cargando, apagados
+  let eOk=true,tOk=true;try{const B=hbDe(chId);eOk=!(q.hbCd>0)&&(q.ess||0)>=hbCoste(B)}catch(e){motorFallo(e)}try{tOk=(q.ult||0)>=ULT.max&&!(q.hzCd>0)}catch(e){motorFallo(e)}
+  if(!eOk)SOB2.eNoT+=dt;else{if(SOB2.eNoT>1.5)SOB2.eFl=1;SOB2.eNoT=0}
+  if(!tOk)SOB2.tNoT+=dt;else{if(SOB2.tNoT>1.5)SOB2.tFl=1;SOB2.tNoT=0}
+  SOB2.eFl=Math.max(0,SOB2.eFl-dt*1.4);SOB2.tFl=Math.max(0,SOB2.tFl-dt*1.4);
+  const apag=M?.25:.42;
+  SOB2.kE=sobVa(SOB2.kE,!L||eOk||todo?1:apag,dt,8,2);SOB2.kT=sobVa(SOB2.kT,!L||tOk||todo?1:apag,dt,8,2);
+  // minimapa: al cambiar de zona y junto al farol; en pelea, fuera
+  SOB2.kM=sobVa(SOB2.kM,!L||todo||(!pelea&&time-SOB.zonaT<6)?1:0,dt,5,1.2);
+  // el objetivo: al cambiar, junto al farol, y si llevas un rato sin avanzar (12 s a menos de 3 casillas del mismo sitio)
+  let ob='';try{const o=guideOn()&&objective();ob=o?o[0]:''}catch(e){motorFallo(e)}if(ob!==SOB2.obj){SOB2.obj=ob;SOB2.objT=time}
+  if(Math.abs(q.x-SOB2.anclaX)>3*T||Math.abs(q.y-SOB2.anclaY)>3*T||talk){SOB2.anclaX=q.x;SOB2.anclaY=q.y;SOB2.anclaT=0}else SOB2.anclaT+=dt;
+  SOB2.kG=sobVa(SOB2.kG,!L||todo||time-SOB2.objT<9||SOB2.anclaT>12?1:0,dt,5,1)}
+
+/* --- el marcador por zonas: se copia el fondo antes y se mezcla después --- */
+function sobZonas(){const q=sobYo(),R=[],vw=Math.min(VW*.5,98+30*Math.max(1,q.maxHp||1));
+  R.push([0,0,vw,80,SOB2.kV]);// orbe y llamas
+  R.push([104,86,33,32,SOB2.kE]);// E
+  R.push([137,80,43,56,SOB2.kT]);// T (el resplandor de encima va con la vida)
+  if(!MOVIL&&typeof mapInfo!=='undefined'&&mapInfo){let y=50;try{if(guideOn()&&typeof objective==='function'){const ob=objective();if(ob){ctx.save();ctx.font='16px "Alegreya Sans",sans-serif';y=50+34+wrapText(ob[0],300).slice(0,3).length*20+10;ctx.restore()}}}catch(e){motorFallo(e)}
+    R.push([VW-230,y-12,226,122+34,SOB2.kM])}// minimapa y su rótulo
+  return R}
+function sobDev(m,r){const x0=Math.floor(m.a*r[0]+m.e),y0=Math.floor(m.d*r[1]+m.f),x1=Math.ceil(m.a*(r[0]+r[2])+m.e),y1=Math.ceil(m.d*(r[1]+r[3])+m.f);
+  const X=Math.max(0,x0),Y=Math.max(0,y0);return[X,Y,Math.min(cv.width,x1)-X,Math.min(cv.height,y1)-Y]}
+
+function sobMezcla(D){const c=SOB2.off;if(!c)return;ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.globalCompositeOperation='source-over';ctx.shadowBlur=0;ctx.filter='none';
+  for(const[x,y,w,h,k]of D){ctx.globalAlpha=1-k;ctx.drawImage(c,x,y,w,h,x,y,w,h)}ctx.restore()}
+setTimeout(()=>{
+  {const f0=step;step=function(dt){const r=f0.apply(this,arguments);try{if(state==='play')sob2Tick(dt||1/60);
+      // teclas aprendidas: saltos, golpes y golpes verticales
+      if(state==='play'&&!talk){const V=SOB.vista;let g=false;if(hit.j&&(V.saltos||0)<20){V.saltos=(V.saltos||0)+1;g=true}
+        if(hit.a&&(V.golpes||0)<20){V.golpes=(V.golpes||0)+1;g=true;if((down.u||down.d)&&(V.vert||0)<9)V.vert=(V.vert||0)+1}
+        if(g&&((V.saltos||0)%5===0||(V.golpes||0)%5===0))sobGuarda()}}catch(e){motorFallo(e)}return r}}
+  // el marcador: zonas atenuadas cuando no hace falta
+  {const f0=hud;hud=function(){if(!(state==='play'||state==='talk'||state==='dead')||!sobAtenuable())return f0.apply(this,arguments);
+      const R=sobZonas().filter(r=>r[4]<.995);if(!R.length)return f0.apply(this,arguments);
+      const m=ctx.getTransform(),D=R.map(r=>[...sobDev(m,r),r[4]]).filter(d=>d[2]>0&&d[3]>0);
+      const c=SOB2.off||(SOB2.off=document.createElement('canvas'));if(c.width!==cv.width||c.height!==cv.height){c.width=cv.width;c.height=cv.height}
+      const g=c.getContext('2d');for(const[x,y,w,h]of D){g.clearRect(x,y,w,h);g.drawImage(cv,x,y,w,h,x,y,w,h)}
+      const r=f0.apply(this,arguments);
+      // en el juego, justo detrás del marcador se dibujan el estado y el minimapa (hudEstado): se mezcla al acabar ése
+      if(state==='play')SOB2.pend=D;else sobMezcla(D);
+      // el destello de E y T al quedar listos
+      try{for(const[f,x,y,R0]of[[SOB2.eFl,120,100,13],[SOB2.tFl,156,100,16]]){if(f<=.01)continue;ctx.save();ctx.globalCompositeOperation='lighter';
+        glow(x,y,R0+26*(1-f),'#ffd9a0',.7*f);ctx.strokeStyle=`rgba(255,240,210,${f})`;ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,y,R0+14*(1-f),0,TAU);ctx.stroke();ctx.restore()}}catch(e){motorFallo(e)}
+      return r}}
+  {const f0=hudEstado;hudEstado=function(){try{return f0.apply(this,arguments)}finally{const D=SOB2.pend;SOB2.pend=null;if(D)try{sobMezcla(D)}catch(e){motorFallo(e)}}}}
+  {const f0=draw;draw=function(){SOB2.pend=null;try{return f0.apply(this,arguments)}finally{SOB2.pend=null}}}// si no llegó a hudEstado, ese fotograma va sin atenuar (nunca se mezcla encima de los avisos)
+  // el cuadro del objetivo (en el PC): se va cuando ya lo has leído; la flecha se queda (en Mínima, sólo con el cuadro)
+  {const f0=drawGuide;drawGuide=function(){if(!sobLimpia()||typeof zpTactil==='function'&&zpTactil()||SOB2.kG>=.99||!sobAtenuable()&&!(boss&&boss.alive))return f0.apply(this,arguments);
+      const k=SOB2.kG;if(k>.01)sobAlfa(k,()=>f0.apply(this,arguments));
+      const ka=(sobMin()?0:.75)*(1-k);if(ka<=.01)return;
+      const c=ctx;c.roundRect=function(){};try{sobAlfa(ka,()=>sobTextos(()=>0,()=>f0.apply(this,arguments)))}finally{delete c.roundRect}}}
+  // la cinta de los hallazgos: más pequeña; en pelea con un jefe espera a que acabe
+  {let f0;try{f0=hlCinta}catch(e){motorFallo(e)}if(typeof f0==='function')hlCinta=function(){if(!sobLimpia())return f0.apply(this,arguments);
+      const cy=typeof zpTactil==='function'&&zpTactil()?176:VH-118,k=sobMin()?.76:.88;// sobre el 82 % de la primera pasada
+      ctx.save();ctx.translate(VW/2,cy);ctx.scale(k,k);ctx.translate(-VW/2,-cy);try{return f0.apply(this,arguments)}finally{ctx.restore()}}}
+  {let f0;try{f0=hlPaso}catch(e){motorFallo(e)}if(typeof f0==='function')hlPaso=function(){if(!sobLimpia()||hlAct||!(boss&&boss.alive&&!boss.dormido))return f0.apply(this,arguments);
+      const c=hlCola;hlCola=[];try{return f0.apply(this,arguments)}finally{hlCola=c.concat(hlCola)}}}
+  // la llama habla menos: nunca en pelea (salvo al vencer); las de ambiente, la mitad (en Mínima, ninguna)
+  {let f0;try{f0=pjDecir}catch(e){motorFallo(e)}if(typeof f0==='function')pjDecir=function(q,ambiente){if(sobLimpia()){
+        if(q!=='jefe'&&sobPelea())return;if(ambiente&&(sobMin()||Math.random()<.5)){try{pjAmb=Math.max(pjAmb,25)}catch(e){motorFallo(e)}return}}
+      return f0.apply(this,arguments)}}
+  // textos flotantes: como mucho tres (dos en Mínima)
+  {const f0=flotar;flotar=function(){try{if(sobLimpia()){const T=anims.filter(a=>a.k==='txt'),n=sobMin()?2:3;
+        while(T.length>=n){const v=T.shift();anims.splice(anims.indexOf(v),1)}}}catch(e){motorFallo(e)}return f0.apply(this,arguments)}}
+  // las motas: aún menos
+  {const f0=updateAmb;updateAmb=function(){const r=f0.apply(this,arguments);try{if(sobLimpia()){const n=Math.round((zoneKey==='cera'?40:zoneKey==='archivo'?34:30)*(sobMin()?.4:.65));if(amb.length>n)amb.length=n}}catch(e){motorFallo(e)}return r}}
+  // los carteles del mundo: los de teclas se van cuando ya las usas; los demás, cuando ya los has leído (8 s cerca)
+  {const f0=drawSigns;
+    // los de teclas se reconocen por lo que dicen (en cualquier parte del juego)
+    const aprendido=(s,t)=>{if(typeof s[0]!=='function')return null;const V=SOB.vista;if(/moverse/.test(t))return(V.saltos||0)>=8;
+      if(/golpear/.test(t))return(V.golpes||0)>=10&&(V.vert||0)>=3;if(/sanar/.test(t))return(V.curas||0)>=1;return null};
+    drawSigns=function(){if(!sobLimpia()||state!=='play'&&state!=='talk')return f0.apply(this,arguments);
+      const q=sobYo(),V=SOB.vista,L=SIGNS.slice(),K=[];let g=false;
+      for(const s of L){let t='';try{t=typeof s[0]==='function'?s[0]():String(s[0])}catch(e){motorFallo(e)}
+        const a=aprendido(s,t);if(a===true)continue;if(a===false){K.push(s);continue}
+        const key='c:'+t.slice(0,40);
+        if(V[key])continue;K.push(s);
+        if(Math.abs(s[1]*T-q.x)<9*T&&Math.abs(s[2]*T-q.y)<5*T&&state==='play'){SOB2.leido[key]=(SOB2.leido[key]||0)+1/60;if(SOB2.leido[key]>8){V[key]=1;g=true}}}
+      if(g)sobGuarda();SIGNS.length=0;SIGNS.push(...K);try{return f0.apply(this,arguments)}finally{SIGNS.length=0;SIGNS.push(...L)}}}
+  // contra un jefe, sólo lo del combate: los avisos de logro y de la Crónica esperan a que acabe
+  {let f0;try{f0=tickLogros}catch(e){motorFallo(e)}if(typeof f0==='function')tickLogros=function(){
+      if(!sobLimpia()||!(boss&&boss.alive&&!boss.dormido)||!logrosAvisos.length||logrosAvisos[0].t!=null)return f0.apply(this,arguments);
+      const A=logrosAvisos.splice(0);try{return f0.apply(this,arguments)}finally{logrosAvisos.unshift(...A)}}}
+  {const f0=say;SOB2.cola=[];say=function(title){if(sobLimpia()&&title==='Nueva entrada en la Crónica'&&boss&&boss.alive&&!boss.dormido){SOB2.cola.push([...arguments]);return}
+      return f0.apply(this,arguments)};
+    const g0=step;step=function(){const r=g0.apply(this,arguments);try{if(SOB2.cola.length&&state==='play'&&!(boss&&boss.alive)&&!msg)f0.apply(null,SOB2.cola.shift())}catch(e){motorFallo(e)}return r}}
+  // el termómetro: sólo cuando hace frío o calor de verdad (o junto al farol); «templada» no hace falta decirlo
+  {let f0;try{f0=drawTermo}catch(e){motorFallo(e)}if(typeof f0==='function')drawTermo=function(){try{if(sobLimpia()&&Math.abs(CLI.temp)<=20&&!sobTodo())return}catch(e){motorFallo(e)}return f0.apply(this,arguments)}}
+  // en Opciones: «Pantalla»
+  OPT_ID.splice(Math.max(0,OPT_ID.indexOf('full')),0,'pant');
+  {const f0=optRows;optRows=function(){const r=f0.apply(this,arguments);r.splice(OPT_ID.indexOf('pant'),0,`Pantalla: ‹ ${SOB_MODO_N[sobModo]} ›`);return r}}
+  {const f0=updateOpts;updateOpts=function(){const o=optOpen;
+      if(o&&o.view==='menu'&&!o.cap&&OPT_ID[o.sel]==='pant'&&(hit.l||hit.r||hit.e||hit.j)){const i=SOB_MODOS.indexOf(sobModo),n=SOB_MODOS.length;
+        sobModo=SOB_MODOS[(i+(hit.l?n-1:1))%n];try{localStorage.setItem('ascua-pantalla',sobModo)}catch(e){motorFallo(e)}SOB2.kV=SOB2.kE=SOB2.kT=SOB2.kM=SOB2.kG=1;snd('blip',600);return}
+      return f0.apply(this,arguments)}}
+  // con una fila más, «Volver» pisaba la línea de ayuda: las filas se juntan lo justo para caber (el ratón sigue al texto)
+  {const f0=drawOpts;drawOpts=function(){const o=optOpen;if(!o||o.view!=='menu')return f0.apply(this,arguments);
+      const n=optRows().length,Y0=146,S0=31,S=Math.min(S0,(VH-72-Y0)/Math.max(1,n-1));if(S>=S0-.01)return f0.apply(this,arguments);
+      const mapa=y=>{const i=Math.round((y-Y0)/S0),d=y-(Y0+i*S0);return i>=0&&i<n&&Math.abs(d)<=4?Y0+i*S+d:y};
+      const c0=centerText,l0=flame;centerText=function(t,y){const a=[...arguments];a[1]=mapa(y);return c0.apply(this,a)};
+      flame=function(c,x,y){const a=[...arguments];a[2]=mapa(y);return l0.apply(this,a)};
+      try{return f0.apply(this,arguments)}finally{centerText=c0;flame=l0}}}
+  {const f0=drawOpts;drawOpts=function(){const r=f0.apply(this,arguments);const o=optOpen;
+      if(o&&o.view==='menu'&&OPT_ID[o.sel]==='pant')centerText({limpia:'Limpia: el marcador, el minimapa y las guías aparecen cuando importan',minima:'Mínima: aún menos encima del juego',completa:'Completa: todo a la vista'}[sobModo],VH-48,14,'rgba(224,168,104,.75)','"Alegreya Sans",sans-serif');
+      return r}}
+},0);
 /* ---------- jefes y decisiones de la precuela ---------- */
 const LOOTK={escoria:'bell',raiz:'raiz',carabo:'nevisca',ventisca:'tizon'},LOOTR={bell:'escoria',nevisca:'carabo',tizon:'ventisca',cirio:'raiz',reina:'carabo'};
 Object.assign(THEMES,{

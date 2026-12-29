@@ -15,6 +15,13 @@ Las versiones para descargar están en [Releases](https://github.com/ComandersX/
 
 Cambios que ya se pueden probar en la web y que entrarán en la próxima versión para Windows y móvil.
 
+- Comandersiño, capítulos I, IV, VI, VIII y IX: atajo de vuelta desde el vecino hasta la arena, que es donde empieza el capítulo siguiente. Se abre al vencer al jefe, así que después de «Vuelve con…» ya no hay que cruzar el capítulo entero otra vez. Cada capítulo tiene el suyo:
+  - en el I, la sirga de Bita, que te lleva por la orilla hasta la Dársena sin volver a la barca;
+  - en el IV, la veta que suena hueca y que Tiento marcó con tiza, hasta la Cámara del Martillo;
+  - en el VI, el tobogán por el que los panaderos bajan el pan al Horno Mayor;
+  - en el VIII, el saco del montacargas del molino, que sube hasta la Caperuza;
+  - en el IX, el cable de cobre del pararrayos, que sube hasta la Veleta Mayor, junto a la escala de hielo.
+
 - Comandersiño, capítulos XI, XII y XIII: el paisaje del fondo (el cielo de la ladera, las casas del caserío, los pinos y el aserradero) ya no se pinta por encima de los vecinos, los faroles, las tiendas y las tablillas. Ahora Esquila, Fanal y Astilla se ven enteros, como en los capítulos XIV a XX.
 
 - Comandersiño, capítulo XX: «El Puente de las Dos Luces». Del paso del Nublero el camino baja a una hoz honda, con un río negro al fondo, y las dos luces que se veían desde el castillo resultan ser dos faroles, uno en cada estribo de un puente de maromas que cruza la hoz de peña en peña. La mecánica del capítulo son las maromas: los puentes de maroma y tablas se hunden con el peso de quien pisa y vuelven a subir, como un muelle. Si saltas mientras la maroma sube, te lanza, y cuanto más alto caes, más hondo se hunde y más alto te lanza: así, a botes, se llega a los nidos de las peñas y al estribo alto, que tiene un saliente ancho que a pulso no se rodea. Un tajo a la estaca de una maroma la sacude: la sacudida corre por las tablas, rebota en la otra estaca y tira al río a los trasgos del vado que estén de pie encima (a ti te levanta, si no la saltas). Quien cae al río vuelve a la última piedra firme, con una llama menos.

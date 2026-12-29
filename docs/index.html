@@ -158,7 +158,7 @@ footer{color:#5d6a7c;font-size:14px;margin-top:18px}
 <script>
 {
 const cv=document.getElementById('c'),ctx=cv.getContext('2d',{alpha:false});
-const VW=960,VH=540,T=32,W=300,H=4042,OCU_H0=185,MAZ_Y0=4000;
+const VW=960,VH=540,T=32,W=300,H=4142,OCU_H0=185,MAZ_Y0=4100;
 const MOVIL=matchMedia('(pointer:coarse)').matches;
 if(MOVIL)document.body.classList.add('movil');
 let RS=1,hiRes=true;try{if(localStorage.getItem('ascua-nitidez')==='0')hiRes=false}catch(e){motorFallo(e)}
@@ -51818,6 +51818,509 @@ if(typeof F3C!=='undefined'){
   F3_DICE.barbo=['«Barbo de la riada grande»','Salta más deprisa y el agua le dura menos'];
   F3C.barbo={
     entra(b){b.F3=1;snd('toll',22);shake=Math.max(shake,6);cm16Say('El Barbo Viejo','(El azud ruge como no ha rugido nunca.)',2.2)},
+    paso(b,dt){},
+    sale(b){}};
+}
+// (el archivo se llama m_comander_x7.js: «x7» es el XVII, para que se cargue después del XVI, m_comander_x6.js)
+/* ---------- Historia de Comandersiño · Capítulo XVII: La Venta del Camino Real ----------
+   Siguiendo las dos huellas río abajo desde el Cascajar, se sale de la hoz al camino real: un camino ancho, de
+   carros, que pasa por un desmonte, cruza la zanja de las zarzas por debajo del acueducto viejo y llega a la venta.
+   La venta tiene patio, corredor, cuadra con pajar encima y, detrás, una liza vieja de cuando por aquí pasaban
+   caballeros.
+   La mecánica propia: los estafermos. En la venta hay muñecos de justa clavados en un poste que gira: un brazo
+   corto con un escudo y uno largo con un saco de arena colgado de una cadena.
+   · Un tajo al escudo hace girar el estafermo media vuelta. El escudo se va al otro lado y el saco llega, dando la
+     vuelta por delante, al lado de quien ha golpeado, con fuerza: rompe toneles y portones y tumba criaturas.
+   · El saco también te da a ti. Con la guardia puesta (↓, de cara al poste), lo paras... y sales despedido lejos,
+     a ras de suelo: así se cruza lo que a saltos no se cruza, por donde no hay altura para saltar.
+   · Cada golpe le da la vuelta: para usarlo desde el otro lado, primero hay que girarlo. Si nadie lo toca, al rato
+     vuelve solo a como estaba (por detrás, sin barrer).
+   El vecino: Arrope, la ventera.
+   El guardián: el Caballero de Paja, el estafermo grande de la liza, que se ha arrancado del suelo y salta sobre su
+   poste. Por delante, el escudo lo para todo; un tajo al escudo lo hace girar y el saco barre, y entonces la espalda,
+   de paja, queda a tiro. La paja prende: muchos tajos seguidos y arde.
+   Pista hacia el final (sin decir nada): golpear el escudo del estafermo y alzar la guardia antes de que vuelva el
+   saco, sin haberlo aprendido; un letrero con un blasón (un escorpión dorado) que le suena como una canción que no
+   recuerda haber oído; entrar en la venta mirando puerta, ventana y salida, como los que van armados; pedir por la
+   cuadra antes que por la mesa; en la liza, los pies que se colocan solos esperando la señal de un heraldo; una
+   prenda de tela atada al brazo. Las dos huellas siguen camino real arriba, hacia el puerto.
+   Región: x 12–127, filas 4034–4086 (H 4000 → 4100). */
+const cm17Es=()=>hiloCh==='comander';
+const cm17Llamas=()=>typeof jugadores==='function'?jugadores().filter(q=>q&&!q.down):[p];
+const cm17Aqui=q=>q&&q.y/T>4000&&q.y/T<4099&&q.x/T>10&&q.x/T<129;
+const cm17Df=()=>Math.max(0,Math.min(2,typeof diff==='number'?diff:1));
+const cm17Vis=(x,y,w,h)=>x+w>cam.x-80&&x<cam.x+VW+80&&y+h>cam.y-80&&y<cam.y+VH+80;
+const cm17Suave=u=>u*u*(3-2*u);
+const CM17_TIT=new Set();
+function cm17Say(t,s,d){CM17_TIT.add(t);
+  for(let i=msgQ.length-1;i>=0;i--)if(CM17_TIT.has(msgQ[i].title))msgQ.splice(i,1);
+  if(msg&&CM17_TIT.has(msg.title)&&msg.title!==t)msg.t=Math.min(msg.t,.6);
+  else if(msg&&msg.title===t)msg=null;
+  say(t,s,Math.min(d||4.5,5.5))}
+function cm17Aviso(k,t,s,d){if(dest.f[k])return;dest.f[k]=1;cm17Say(t,s,d)}
+function cm17Danar(l,sx,src){if(!l||l.inv>0)return false;golpeJ=l;if(boss&&boss.kind==='cabpaja')boss.ult=src||'';return hurt(sx)}
+
+/* ---- el terreno (en casillas) ----
+   El camino va de oeste a este por la fila 4080: el desmonte (x 25–30, techo bajo, tapado por toneles), la zanja de
+   las zarzas bajo el acueducto (x 34–44, techo a cuatro de altura), el arco de la venta (x 47–49), el patio con el
+   corredor en alto (x 56–82), la cuadra con el pajar encima (x 84–105) y la liza (x 107–126). */
+const CM17_F=4080;
+// los estafermos: el poste, el suelo donde está y hacia qué lado mira el escudo al empezar
+const CM17_EST=[{id:'e1',x:24.6,F:4080,face:1},{id:'e2',x:31.6,F:4080,face:1},{id:'e3',x:81.5,F:4080,face:1},{id:'e4',x:89,F:4072,face:-1}];
+const CM17_LS=1.1,CM17_LK=2.6,CM17_AH=2.1;   // brazo del escudo, brazo del saco y altura del travesaño (casillas)
+// lo que el saco rompe (son puertas del capítulo: macizas hasta que se rompen)
+const CM17_ROM=[{id:'t0',r:[27,4075,2,5],tipo:'toneles'},{id:'p1',r:[84,4075,1,5],tipo:'porton'}];
+// los fosos: la zanja de las zarzas (duele) y el foso de paja del pajar (sólo te devuelve al borde)
+// hasta dónde llega cada foso por abajo (bot): el de paja tiene debajo la cuadra, por donde se pasa a pie
+const CM17_FOS=[{id:'zanja',x0:34,x1:45,top:4080,bot:4087,lab:[33.2,4080],dmg:1},{id:'paja',x0:92,x1:103,top:4072,bot:4074.05,lab:[91.3,4072],dmg:0}];
+// las campanillas de las mulas (la misión)
+const CM17_CAM=[{id:'cam1',x:39.6,y:4077.4},{id:'cam2',x:104.3,y:4071.4},{id:'cam3',x:98.6,y:4079.3}];
+const CM17_LANT=[[18,4079],[54,4079],[79,4079]];   // el tercero, fuera de las 24 casillas frías de la puerta de la liza
+let S17={est:{},t:0,gotas:[],olas:[],disco:null,fuegoTick:0,sw:0};
+
+function cm17E(E){let s=S17.est[E.id];if(!s)s=S17.est[E.id]={face:E.face,gir:0,f0:E.face,vuelve:0,ocio:0,bal:0,hit:new Set(),lanza:[],rompio:0,cd:0};return s}
+// dónde están el escudo y el saco (x en px), y si pasan por delante (z>0) o por detrás
+function cm17EPos(E,s){const cx=E.x*T;let f=s.face,ang=0;if(s.gir>0){f=s.f0;ang=Math.PI*cm17Suave(Math.min(1,s.gir))}
+  const c=Math.cos(ang),sn=Math.sin(ang);
+  // al barrer, el saco pasa por delante; al volver solo, por detrás
+  const zs=s.vuelve?-sn:sn;
+  return{cx,f,esX:cx+f*c*CM17_LS*T,saX:cx-f*c*CM17_LK*T,esZ:-zs,saZ:zs,c}}
+const cm17Escudo=(E,P)=>({x:P.esX-.42*T,y:(E.F-1.8)*T,w:.84*T,h:1.1*T});
+const cm17SacoR=(E,P)=>({x:P.saX-.55*T,y:(E.F-1.3)*T,w:1.1*T,h:1.1*T});
+// parar el saco con la guardia: salir despedido, lejos del poste y a ras de suelo
+function cm17Despide(l,cx,k){const dir=Math.sign(l.x+l.w/2-cx)||1;k=k||1;
+  l.kb=.45*k;l.kbv=dir*870*k;l.vy=-520*Math.min(1,k+.1);l.onG=false;l.air=(typeof has!=='undefined'&&has.double)?1:0;l.canDash=true;l._c17lz=.7;
+  snd('wall');sfx(240,.25,'sawtooth',.05,120);sfx(900,.12,'square',.04,600);shake=Math.max(shake,4);burst(l.x+l.w/2-dir*10,l.y+l.h*.5,'#f0d8a0',18,300)}
+function cm17Saco(E,s,l,P){const g0=l._c12gs||0,r0=l._c12gr||0;const r=cm17Danar(l,P.cx,'el saco');
+  // parado: sale despedido, salvo que el saco tenga por delante, a su alcance, algo que romper (ahí se frena)
+  if(r===false&&((l._c12gs||0)!==g0||(l._c12gr||0)>r0+.5)){const d=Math.sign(l.x+l.w/2-P.cx)||1,xa=P.cx,xb=P.cx+d*(CM17_LK+.6)*T;
+    const fr=s.rompio||CM17_ROM.some(O=>{if(dest.f['cm17_'+O.id])return false;const x0=O.r[0]*T,x1=(O.r[0]+O.r[2])*T;return x1>Math.min(xa,xb)&&x0<Math.max(xa,xb)});
+    if(fr)cm17Aviso('cm17_fre','El saco se frena','Lo has parado, pero el saco se frena en lo que tiene delante. Sin nada en medio, el golpe te habría lanzado lejos.',5);
+    else{cm17Despide(l,P.cx);cm17Aviso('cm17_lz','¡Despedido!','El escudo para el saco y el golpe te lanza lejos, a ras de suelo. Por donde no hay altura para saltar, así se cruza.',5)}}
+  else cm17Aviso('cm17_sac','El saco da la vuelta','Después de golpear el escudo, el saco llega por delante a tu lado. La guardia (↓, de cara al poste) lo para.',5)}
+function cm17Rompe(O){if(dest.f['cm17_'+O.id])return;dest.f['cm17_'+O.id]=1;const[x,y,w,h]=O.r;
+  snd('break');sfx(120,.4,'sawtooth',.06,50);sfx(300,.2,'square',.04,120);shake=Math.max(shake,7);
+  for(let i=0;i<4;i++)burst((x+w/2)*T,(y+h*(i+.5)/4)*T,O.tipo==='toneles'?'#8a6a40':'#6a4a2a',14,320,-60);
+  if(O.tipo==='toneles')cm17Say('¡Toneles!','El saco los ha tumbado. Ruedan por el desmonte y el camino queda libre.',3.5);
+  else cm17Say('¡El portón!','La tranca salta de un golpe y el portón de la cuadra se abre de par en par.',3.5);
+  saveGame()}
+function cm17Estafermos(dt,L){const dif=cm17Df();
+  // un tajo nuevo: ¿al escudo de algún estafermo?
+  const nuevo=p&&p.atk>0&&!(p._c17at>0);if(p)p._c17at=p.atk;
+  let A=null;if(nuevo&&cm17Aqui(p)&&typeof atkBox==='function'){try{A=atkBox()}catch(e){A=null}}
+  for(const E of CM17_EST){const s=cm17E(E);s.cd-=dt;s.bal*=Math.pow(.3,dt);
+    if(s.gir<=0&&A&&s.cd<=0){const P=cm17EPos(E,s),px=p.x+p.w/2;
+      if(Math.sign(px-P.cx)===s.face&&ov(A,cm17Escudo(E,P))){s.gir=.001;s.f0=s.face;s.vuelve=0;s.hit=new Set();s.lanza=[];s.rompio=0;s.cd=.35;s.ocio=0;p._c17sk=.25;
+        snd('wall');sfx(700,.12,'square',.05,500);sfx(1200,.08,'triangle',.03,900);burst(P.esX,(E.F-1.25)*T,'#e8d0a0',12,220);
+        if(!dest.f.cm17_dv1){dest.f.cm17_dv1=1;setTimeout(()=>{try{if(state==='play')cm17Say('El estafermo','(Golpeas el escudo y, sin pensarlo, ya estás bajando el tuyo antes de que el saco dé la vuelta. Como si alguien, hace mucho, te hubiera gritado «¡el saco!» cada mañana.)',5.5)}catch(e){motorFallo(e)}},700)}}}
+    if(s.gir>0){const d=s.vuelve?1.3:[.7,.64,.58][dif];s.gir+=dt/d;const P=cm17EPos(E,s);
+      // el saco sólo barre pasada la mitad de la vuelta: da tiempo a acabar el tajo y bajar la guardia
+      if(!s.vuelve&&s.gir>.5){const lado=(P.saX-P.cx)*s.f0;
+        if(lado>.4*T){const R=cm17SacoR(E,P);
+          for(const O of CM17_ROM){const[x,y,w,h]=O.r;if(!dest.f['cm17_'+O.id]&&ov(R,{x:x*T-4,y:y*T,w:w*T+8,h:h*T})){cm17Rompe(O);s.rompio=1}}
+          for(const l of L)if(!s.hit.has(l)&&ov(l,R)){s.hit.add(l);cm17Saco(E,s,l,P)}
+          for(const e of enemies)if(!e.dead&&!s.hit.has(e)&&ov(e,R)){s.hit.add(e);e.hp=(e.hp||1)-3;e.kb=.3;e.kbv=Math.sign(e.x+e.w/2-P.cx)*420;burst(e.x+e.w/2,e.y+e.h/2,'#e8d0a0',10,220);if(e.hp<=0)e.dead=true}}}
+      if(s.gir>=1){s.face=-s.f0;s.gir=0;s.bal=s.vuelve?.4:1;s.vuelve=0;s.ocio=0;sfx(160,.2,'triangle',.03,110);}}
+    else if(s.face!==E.face){// si nadie lo toca, vuelve solo a como estaba (por detrás, sin barrer)
+      const cerca=L.some(l=>Math.abs(l.x+l.w/2-E.x*T)<5*T&&Math.abs(l.y+l.h-E.F*T)<4*T);
+      if(cerca)s.ocio=0;else{s.ocio+=dt;if(s.ocio>6){s.gir=.001;s.f0=s.face;s.vuelve=1;s.hit=new Set();s.lanza=[];s.rompio=0;sfx(90,.8,'triangle',.02,70)}}}}}
+// los fosos
+function cm17Fosos(dt,L){for(const l of L){if(l._c17fo>0){l._c17fo-=dt;continue}const cx=(l.x+l.w/2)/T,fy=(l.y+l.h)/T;
+  for(const F of CM17_FOS)if(cx>F.x0&&cx<F.x1&&fy>F.top+1.2&&fy<=F.bot){l._c17fo=.4;
+    if(F.dmg){cm17Danar(l,l.x+l.w/2-20,'las zarzas');sfx(500,.2,'sawtooth',.03,200)}else{snd('land');sfx(200,.3,'triangle',.02,120)}
+    const[lx,ly]=F.lab;if(libreEn(lx*T-l.w/2,ly*T-l.h,l.w,l.h)){l.x=lx*T-l.w/2;l.y=ly*T-l.h;l.vx=0;l.vy=0;l.kb=0}
+    if(l===p)fade=Math.max(fade||0,.35);
+    if(F.dmg)cm17Aviso('cm17_zar','Las zarzas','La zanja está llena de zarzas secas: pinchan y te sacan al borde. Saltando no se cruza: el acueducto no deja altura.',5);
+    else cm17Aviso('cm17_paj','Paja suelta','Te hundes en el foso de paja hasta las orejas y sales trepando por el borde. Por debajo de las vigas no hay altura para saltarlo.',5)}}}
+// las campanillas y el letrero
+function cm17Cosas(dt,L){
+  for(const c of CM17_CAM){if(dest.f['cm17_'+c.id])continue;for(const l of L)if(Math.hypot(l.x+l.w/2-c.x*T,l.y+l.h/2-c.y*T)<.95*T){dest.f['cm17_'+c.id]=1;
+    sfx(1500,.25,'triangle',.04,1800);sfx(2000,.3,'sine',.03,2400);burst(c.x*T,c.y*T,'#ffe8a0',14,200);
+    const n=CM17_CAM.filter(k=>dest.f['cm17_'+k.id]).length;cm17Say('Una campanilla',n<3?`Una campanilla de collera, de las de las mulas. Suena limpia. Van ${n} de 3.`:'Las tres campanillas. Arrope estará en el patio.',3.5);saveGame();break}}
+  const q=p;if(q&&cm17Aqui(q)){const x=(q.x+q.w/2)/T,y=(q.y+q.h)/T;
+    if(x>46.5&&x<50.5&&y>4077&&y<4081)cm17Aviso('cm17_bla','El letrero de la venta','(Colgado del arco, un letrero viejo: «Venta del Camino Real». Encima, pintado, un escudo desconchado con un escorpión dorado. Lo miras más de lo que hace falta. Te suena como suena una canción que no recuerdas haber oído.)',6)}}
+function cm17Avisos(){const q=p;if(!q||!cm17Aqui(q))return;const x=(q.x+q.w/2)/T;
+  if(x>19&&x<24)cm17Aviso('cm17_a1','Un estafermo','Un muñeco de justa clavado en un poste que gira: escudo en el brazo corto, saco de arena en el largo. Al otro lado, el desmonte tapado de toneles.',5);
+  if(x>21&&x<27&&dest.f.cm17_a1)cm17Aviso('cm17_a2','Al escudo','Un tajo al escudo y el estafermo da media vuelta: el saco llega por delante a tu lado, y rompe lo que pilla.',5);
+  if(x>85&&x<91&&(q.y+q.h)/T<4073)cm17Aviso('cm17_a4','Mira para el otro lado','Este estafermo tiene el escudo hacia ti. Para que el saco barra el foso, primero hay que darle la vuelta.',5)}
+
+alPaso('m_comander_17#1',function(dt){if(!cm17Es()||state!=='play'){if(p)p._c17at=p?p.atk:0;return}const L=cm17Llamas().filter(cm17Aqui);if(!L.length&&!cm17Aqui(p))return;S17.t+=dt;
+  try{cm17Estafermos(dt,L);cm17Fosos(dt,L);cm17Cosas(dt,L);cm17Avisos()}catch(e){if(!window._cm17e){window._cm17e=1;console.error(e)}}});
+// la respuesta (premio): tras parar un golpe con la guardia, el siguiente tajo a un jefe pega doble
+{const h0=hurt;hurt=function(sx){const q=golpeJ||p;const g0=q?q._c12gs||0:0,r0=q?q._c12gr||0:0;const r=h0.apply(this,arguments);
+  try{if(q&&(((q._c12gs||0)>g0)||((q._c12gr||0)>r0+.5)))q._c17rp=.9}catch(e){motorFallo(e)}return r}}
+alPaso('m_comander_17#2',function(dt){if(p&&p._c17rp>0)p._c17rp-=dt;
+  // el escudo del estafermo no rebota al que lo golpea (está quieto en su poste): sin retroceso del tajo
+  if(p&&p._c17sk>0){p._c17sk-=dt;if(p.kb>0&&Math.abs(p.kbv||0)<=330&&!(p._c17lz>0)){p.kb=0;p.vx=0}}
+  // el despegue del saco no se corta al soltar el salto (el juego pesa casi el triple si no se mantiene)
+  for(const l of cm17Llamas()){if(!(l._c17lz>0))continue;l._c17lz-=dt;if(l.onG&&l._c17lz<.55)l._c17lz=0;else if(l.vy<0&&!(l===p&&down.j))l.vy-=G*1.6*dt}});
+{const f0=hurtBoss;hurtBoss=function(n){try{if(dest.f.cm17_rp&&hiloCh==='comander'&&p&&p._c17rp>0&&!S17.fuegoTick&&boss&&boss.alive&&!boss.dormido){p._c17rp=0;n=(n||1)*2;
+    sfx(1400,.15,'square',.05,900);sfx(500,.25,'sawtooth',.04,200);burst(boss.x+boss.w/2,boss.y+boss.h/2,'#fff0c0',22,320);
+    cm17Aviso('cm17_rp1','La respuesta','Parar y responder: el tajo que va justo después de la guardia pega doble.',4)}}catch(e){motorFallo(e)}return f0.call(this,n)}}
+
+/* ---- dibujo ---- */
+function cm17DibFondo(){const F=CM17_F*T;ctx.save();
+  // el camino: rodadas y piedras
+  if(cm17Vis(12*T,F-T,115*T,2*T)){ctx.fillStyle='rgba(120,100,70,.18)';ctx.fillRect(12*T,F-3,22*T,3);ctx.fillRect(45*T,F-3,82*T,3);
+    ctx.strokeStyle='rgba(60,46,30,.35)';ctx.lineWidth=1;for(let x=13;x<126;x+=1.7){if(x>33.5&&x<45)continue;ctx.beginPath();ctx.moveTo(x*T,F-1);ctx.lineTo((x+.9)*T,F-1);ctx.stroke()}}
+  // el mojón
+  if(cm17Vis(19*T,F-2*T,2*T,2*T)){ctx.fillStyle='#8a8070';ctx.fillRect(20.2*T,F-1.3*T,.6*T,1.3*T);ctx.beginPath();ctx.arc(20.5*T,F-1.3*T,.3*T,Math.PI,0);ctx.fill();
+    ctx.fillStyle='#4a4438';ctx.font='bold 9px serif';ctx.textAlign='center';ctx.fillText('C·R',20.5*T,F-.7*T)}
+  // el acueducto: los arcos por encima de la zanja
+  if(cm17Vis(33*T,4060*T,14*T,27*T)){ctx.fillStyle='rgba(40,32,26,.55)';for(let i=0;i<3;i++){const x0=(34+i*4)*T;ctx.beginPath();ctx.moveTo(x0+.3*T,4076*T);ctx.lineTo(x0+.3*T,4078*T);ctx.arc(x0+2*T,4078*T,1.7*T,Math.PI,0,false);ctx.lineTo(x0+3.7*T,4076*T);ctx.closePath()}
+    // las zarzas del fondo
+    ctx.strokeStyle='#5a4a2a';ctx.lineWidth=1.5;for(let x=34.2;x<44.8;x+=.45){const y=4086*T,h=(.5+.5*Math.sin(x*7.3))*1.3*T+.4*T;ctx.beginPath();ctx.moveTo(x*T,y);ctx.quadraticCurveTo((x+.3)*T,y-h*.6,(x+.1+.2*Math.sin(x*3))*T,y-h);ctx.stroke();
+      ctx.fillStyle='#7a2a1a';if(Math.sin(x*11)>.6){ctx.beginPath();ctx.arc((x+.1)*T,y-h*.7,1.6,0,TAU);ctx.fill()}}}
+  // la venta: la fachada de detrás del patio, el corredor, las ventanas con luz
+  if(cm17Vis(50*T,4050*T,34*T,31*T)){const X=50*T,Y=4058*T;ctx.fillStyle='rgba(58,44,34,.55)';ctx.fillRect(X,Y,34*T,22*T);
+    ctx.fillStyle='rgba(30,22,18,.6)';ctx.beginPath();ctx.moveTo(X-T,Y);ctx.lineTo(X+17*T,Y-5*T);ctx.lineTo(X+35*T,Y);ctx.closePath();ctx.fill();
+    for(let i=0;i<6;i++){const wx=X+(3+i*5)*T,wy=Y+3*T;const lit=(i%2===0)||Math.sin(S17.t*.7+i)>.3;ctx.fillStyle=lit?'rgba(255,200,120,.55)':'rgba(20,16,14,.7)';ctx.fillRect(wx,wy,1.6*T,2*T);
+      ctx.strokeStyle='rgba(30,22,16,.8)';ctx.lineWidth=2;ctx.strokeRect(wx,wy,1.6*T,2*T);ctx.beginPath();ctx.moveTo(wx+.8*T,wy);ctx.lineTo(wx+.8*T,wy+2*T);ctx.stroke()}
+    // la puerta de la venta y el mostrador
+    ctx.fillStyle='rgba(255,190,110,.35)';ctx.fillRect(X+8.5*T,4076*T,2.2*T,4*T);ctx.fillStyle='#4a3424';ctx.fillRect(X+9*T,4078.6*T,4*T,1.4*T);ctx.fillStyle='#6a4a30';ctx.fillRect(X+8.8*T,4078.4*T,4.4*T,.3*T);
+    // jarras en el mostrador
+    for(let i=0;i<3;i++){ctx.fillStyle='#8a6a48';ctx.fillRect(X+(9.4+i*1.2)*T,4078*T,.4*T,.4*T)}
+    // el pozo y el pilón del patio
+    ctx.fillStyle='#6a6458';ctx.fillRect(62*T,4078.6*T,2*T,1.4*T);ctx.strokeStyle='#4a3424';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(62.2*T,4078.6*T);ctx.lineTo(62.2*T,4076.4*T);ctx.lineTo(63.8*T,4076.4*T);ctx.lineTo(63.8*T,4078.6*T);ctx.stroke();
+    ctx.strokeStyle='#9a8a70';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(63*T,4076.4*T);ctx.lineTo(63*T,4077.6*T);ctx.stroke();ctx.fillStyle='#5a4a38';ctx.fillRect(62.8*T,4077.6*T,.4*T,.35*T);
+    ctx.fillStyle='#6a6458';ctx.fillRect(67*T,4079*T,3*T,T);ctx.fillStyle='rgba(120,150,160,.5)';ctx.fillRect(67.15*T,4079.1*T,2.7*T,.25*T)}
+  // el corredor de madera (la tabla es el suelo; esto, la baranda)
+  if(cm17Vis(56*T,4072*T,27*T,3*T)){ctx.strokeStyle='#5a4028';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(56*T,4073.1*T);ctx.lineTo(83*T,4073.1*T);ctx.stroke();
+    for(let x=56.5;x<83;x+=1.5){ctx.beginPath();ctx.moveTo(x*T,4073.1*T);ctx.lineTo(x*T,4074*T);ctx.stroke()}
+    for(let x=58;x<83;x+=6){ctx.fillStyle='#4a3420';ctx.fillRect(x*T,4075*T,.3*T,5*T)}}
+  // la cuadra: pesebres y mulas dormidas
+  if(cm17Vis(85*T,4072*T,21*T,8*T)){for(let i=0;i<4;i++){const x=(87+i*4.5)*T;ctx.fillStyle='rgba(70,52,34,.75)';ctx.fillRect(x,4077.6*T,3*T,.4*T);ctx.fillRect(x,4077.6*T,.25*T,2.4*T);ctx.fillRect(x+2.75*T,4077.6*T,.25*T,2.4*T);
+      if(i!==2){const mx=x+1.5*T,my=4079.2*T,r=Math.sin(S17.t*1.3+i)*.04;ctx.save();ctx.translate(mx,my);ctx.fillStyle='#5a4a40';ctx.beginPath();ctx.ellipse(0,0,1.1*T,.55*T,r,0,TAU);ctx.fill();
+        ctx.beginPath();ctx.ellipse(1*T,-.2*T,.42*T,.3*T,.4,0,TAU);ctx.fill();ctx.fillStyle='#3a3028';ctx.fillRect(.9*T,-.62*T,.1*T,.32*T);ctx.fillRect(1.12*T,-.62*T,.1*T,.32*T);
+        // la collera sin campanillas
+        ctx.strokeStyle='#8a5a30';ctx.lineWidth=2;ctx.beginPath();ctx.arc(.6*T,-.1*T,.3*T,-1.2,1.2);ctx.stroke();ctx.restore()}}}
+  // el pajar: montones de paja
+  if(cm17Vis(85*T,4058*T,21*T,15*T)){ctx.fillStyle='rgba(200,170,90,.55)';for(const[x,w,h]of[[85.5,4,1.6],[103,2.8,1.2],[99,3,.0]]){if(!h)continue;ctx.beginPath();ctx.moveTo(x*T,4072*T);ctx.quadraticCurveTo((x+w/2)*T,(4072-h*2)*T,(x+w)*T,4072*T);ctx.fill()}
+    // el foso de paja
+    ctx.fillStyle='rgba(210,180,100,.7)';ctx.fillRect(92*T,4073.3*T,11*T,.7*T);ctx.strokeStyle='rgba(160,130,60,.6)';ctx.lineWidth=1;
+    for(let x=92.2;x<103;x+=.35){ctx.beginPath();ctx.moveTo(x*T,4073.4*T);ctx.lineTo((x+.2*Math.sin(x*9))*T,(4073.1-.15*Math.abs(Math.sin(x*5)))*T);ctx.stroke()}
+    // las vigas
+    ctx.fillStyle='#4a3420';ctx.fillRect(92*T,4067.7*T,11*T,.3*T)}
+  // la liza: la tela partida, las gradas, el pilón
+  if(cm17Vis(107*T,4060*T,20*T,21*T)){ctx.fillStyle='rgba(60,44,30,.45)';ctx.fillRect(107*T,4070*T,20*T,.3*T);for(let x=107.5;x<127;x+=2){ctx.fillRect(x*T,4070*T,.2*T,10*T)}
+    ctx.fillStyle='#6a4a30';ctx.fillRect(108*T,4079.3*T,3.5*T,.25*T);ctx.fillRect(108.2*T,4079.3*T,.2*T,.7*T);ctx.fillRect(111.1*T,4079.3*T,.2*T,.7*T);
+    ctx.save();ctx.translate(117*T,4079.6*T);ctx.rotate(-.5);ctx.fillRect(0,-.12*T,3*T,.25*T);ctx.restore();
+    ctx.fillStyle='#6a6458';ctx.fillRect(123*T,4078.8*T,3.6*T,1.2*T);ctx.fillStyle='rgba(120,150,160,.55)';ctx.fillRect(123.15*T,4078.9*T,3.3*T,.28*T)}
+  ctx.restore()}
+function cm17DibEst(E){const s=cm17E(E),P=cm17EPos(E,s),F=E.F*T,aY=(E.F-CM17_AH)*T;if(!cm17Vis(P.cx-4*T,aY-2*T,8*T,4*T))return;ctx.save();
+  const sw=Math.sin(S17.t*5)*s.bal*.25;
+  const saco=()=>{const x=P.saX+Math.sin(S17.t*5+1)*s.bal*.3*T,y=(E.F-.75)*T;ctx.strokeStyle='#5a5048';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(P.saX,aY);ctx.lineTo(x,y-.45*T);ctx.stroke();
+    ctx.fillStyle='#9a8058';ctx.beginPath();ctx.ellipse(x,y,.42*T,.5*T,sw,0,TAU);ctx.fill();ctx.strokeStyle='#5a4428';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(x-.3*T,y-.32*T);ctx.lineTo(x+.3*T,y-.32*T);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(x-.1*T,y-.1*T);ctx.lineTo(x+.15*T,y+.2*T);ctx.stroke()};
+  const escudo=()=>{const w=Math.max(.15,Math.abs(P.c)+.15)*.42*T,y=(E.F-1.25)*T;ctx.fillStyle='#7a2a20';ctx.beginPath();ctx.moveTo(P.esX-w,y-.55*T);ctx.lineTo(P.esX+w,y-.55*T);ctx.lineTo(P.esX+w,y+.1*T);ctx.quadraticCurveTo(P.esX,y+.6*T,P.esX-w,y+.1*T);ctx.closePath();ctx.fill();
+    ctx.strokeStyle='#d8b060';ctx.lineWidth=1.5;ctx.stroke();ctx.beginPath();ctx.moveTo(P.esX,y-.5*T);ctx.lineTo(P.esX,y+.4*T);ctx.stroke();
+    ctx.strokeStyle='#4a3420';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(P.esX,aY);ctx.lineTo(P.esX,y-.55*T);ctx.stroke()};
+  if(P.saZ<0)saco();if(P.esZ<0)escudo();
+  // el poste y el muñeco (cabeza de paja con una olla por yelmo)
+  ctx.fillStyle='#5a4028';ctx.fillRect(P.cx-.14*T,aY-.6*T,.28*T,F-aY+.6*T);ctx.fillStyle='#3a2a18';ctx.fillRect(P.cx-.4*T,F-.18*T,.8*T,.18*T);
+  ctx.fillStyle='#c8a860';ctx.beginPath();ctx.ellipse(P.cx,aY-.85*T,.34*T,.4*T,0,0,TAU);ctx.fill();ctx.fillStyle='#4a4a50';ctx.beginPath();ctx.ellipse(P.cx,aY-1.12*T,.4*T,.22*T,0,Math.PI,TAU);ctx.fill();ctx.fillRect(P.cx-.42*T,aY-1.14*T,.84*T,.08*T);
+  // el travesaño
+  ctx.strokeStyle='#6a4a2a';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(P.esX,aY);ctx.lineTo(P.saX,aY);ctx.stroke();ctx.fillStyle='#3a2a18';ctx.beginPath();ctx.arc(P.cx,aY,.16*T,0,TAU);ctx.fill();
+  if(P.saZ>=0)saco();if(P.esZ>=0)escudo();
+  // aviso: el lado que barrerá el saco si golpeas
+  if(s.gir<=0&&p&&Math.abs(p.x+p.w/2-P.cx)<4*T&&Math.abs(p.y+p.h-F)<2*T&&Math.sign(p.x+p.w/2-P.cx)===s.face){ctx.globalAlpha=.12+.06*Math.sin(time*6);ctx.fillStyle='#e8b060';ctx.fillRect(Math.min(P.cx,P.cx+s.face*(CM17_LK+.6)*T),F-1.3*T,(CM17_LK+.6)*T,1.3*T)}
+  ctx.restore()}
+function cm17DibRomper(){for(const O of CM17_ROM){if(dest.f['cm17_'+O.id])continue;const[x,y,w,h]=O.r,X=x*T,Y=y*T;if(!cm17Vis(X,Y,w*T,h*T))continue;ctx.save();
+  if(O.tipo==='toneles'){ctx.fillStyle='#2a1e14';ctx.fillRect(X,Y,w*T,h*T);
+    for(let j=0;j<h;j++)for(let i=0;i<w;i++){const cx=X+(i+.5)*T,cy=Y+(j+.5)*T;ctx.fillStyle='#7a5a34';ctx.beginPath();ctx.ellipse(cx,cy,.48*T,.46*T,0,0,TAU);ctx.fill();
+      ctx.strokeStyle='#3a2a1a';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(cx,cy,.48*T,.46*T,0,0,TAU);ctx.stroke();ctx.lineWidth=1;ctx.beginPath();ctx.ellipse(cx,cy,.3*T,.28*T,0,0,TAU);ctx.stroke()}}
+  else{ctx.fillStyle='#4a3420';ctx.fillRect(X,Y,w*T,h*T);ctx.strokeStyle='#2a1c10';ctx.lineWidth=1;for(let j=Y+6;j<Y+h*T;j+=8){ctx.beginPath();ctx.moveTo(X,j);ctx.lineTo(X+w*T,j);ctx.stroke()}
+    ctx.fillStyle='#6a5030';ctx.fillRect(X-4,Y+h*T*.45,w*T+8,6);ctx.fillStyle='#8a8a90';ctx.beginPath();ctx.arc(X+w*T/2,Y+h*T*.3,2.5,0,TAU);ctx.fill()}
+  ctx.restore()}}
+function cm17DibCampanillas(){for(const c of CM17_CAM){if(dest.f['cm17_'+c.id])continue;const X=c.x*T,Y=c.y*T+Math.sin(S17.t*3+c.x)*2;if(!cm17Vis(X-T,Y-T,2*T,2*T))continue;ctx.save();
+  ctx.globalAlpha=.25+.15*Math.sin(S17.t*4);ctx.fillStyle='#ffe8a0';ctx.beginPath();ctx.arc(X,Y,9,0,TAU);ctx.fill();ctx.globalAlpha=1;
+  ctx.fillStyle='#d8b050';ctx.beginPath();ctx.moveTo(X-5,Y+4);ctx.quadraticCurveTo(X-5,Y-6,X,Y-6);ctx.quadraticCurveTo(X+5,Y-6,X+5,Y+4);ctx.closePath();ctx.fill();ctx.fillStyle='#8a6a30';ctx.beginPath();ctx.arc(X,Y+5,1.6,0,TAU);ctx.fill();
+  ctx.strokeStyle='#8a5a30';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(X,Y-7,2.5,Math.PI,0);ctx.stroke();ctx.restore()}}
+function cm17DibLetrero(){const X=48.5*T,Y=4074*T;if(!cm17Vis(X-2*T,Y-T,4*T,3*T))return;ctx.save();const r=Math.sin(S17.t*1.1)*.04;ctx.translate(X,Y);ctx.rotate(r);
+  ctx.strokeStyle='#3a2a18';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(-.9*T,0);ctx.lineTo(-.9*T,.25*T);ctx.moveTo(.9*T,0);ctx.lineTo(.9*T,.25*T);ctx.stroke();
+  ctx.fillStyle='#5a4028';ctx.fillRect(-1.2*T,.25*T,2.4*T,1.1*T);ctx.strokeStyle='#2a1c10';ctx.strokeRect(-1.2*T,.25*T,2.4*T,1.1*T);
+  // el escudo desconchado, con su escorpión
+  ctx.fillStyle='#2a3a5a';ctx.beginPath();ctx.moveTo(-.38*T,.36*T);ctx.lineTo(.38*T,.36*T);ctx.lineTo(.38*T,.8*T);ctx.quadraticCurveTo(0,1.22*T,-.38*T,.8*T);ctx.closePath();ctx.fill();
+  ctx.strokeStyle='#d8b050';ctx.lineWidth=1.2;ctx.stroke();ctx.fillStyle='#d8b050';ctx.beginPath();ctx.ellipse(0,.78*T,.08*T,.14*T,0,0,TAU);ctx.fill();
+  ctx.beginPath();ctx.moveTo(0,.64*T);ctx.quadraticCurveTo(.2*T,.46*T,.06*T,.42*T);ctx.stroke();ctx.beginPath();ctx.moveTo(-.08*T,.86*T);ctx.lineTo(-.22*T,.96*T);ctx.moveTo(.08*T,.86*T);ctx.lineTo(.22*T,.96*T);ctx.stroke();
+  ctx.fillStyle='rgba(90,64,40,.9)';ctx.fillRect(.1*T,.9*T,.25*T,.18*T);   // la pintura que falta
+  ctx.restore()}
+enCapa('mapa','comander17 venta',()=>{if(cm17Es()&&cm17Aqui(p))try{cm17DibFondo();for(const E of CM17_EST)cm17DibEst(E);cm17DibLetrero();cm17DibCampanillas()}catch(e){if(!window._cm17d){window._cm17d=1;console.error(e)}}},-1);
+enCapa('escenario','comander17 toneles',()=>{if(cm17Es()&&cm17Aqui(p))try{cm17DibRomper()}catch(e){if(!window._cm17r){window._cm17r=1;console.error(e)}}},5);
+enCapa('efectos','comander17 aire',()=>{if(cm17Es()&&cm17Aqui(p))try{cpjDibEfectos()}catch(e){if(!window._cm17n){window._cm17n=1;console.error(e)}}},0);
+
+capitulo({
+  id:'cm17',nivel:1,H0:4100,
+  tallar(){
+    rect(12,4034,115,46,0);                                       // el aire, de punta a punta
+    rect(25,4034,6,41,1);                                         // el desmonte (el camino pasa por debajo)
+    rect(34,4066,12,10,1);rect(34,4080,11,6,0);                   // el acueducto y la zanja de las zarzas
+    rect(47,4066,3,8,1);                                          // el arco de la venta
+    rect(56,4074,27,1,1);                                         // el corredor
+    rect(84,4034,23,24,1);rect(84,4072,1,3,1);                    // el tejado de la cuadra y el muro del portón
+    rect(85,4072,7,1,1);rect(103,4072,3,1,1);rect(92,4074,11,1,1);rect(92,4058,11,10,1);   // el pajar: suelo, foso de paja y vigas bajas
+    rect(106,4034,1,40,1)},                                       // el muro de atrás de la cuadra (abajo, la puerta a la liza)
+  zonas:[['El Camino Real',12,4030,34,60,'cm17cam'],['El Patio de la Venta',46,4030,38,60,'cm17pat'],['La Cuadra y el Pajar',84,4030,22,60,'cm17cua'],
+    ['La Liza Vieja',106,4030,22,60,'cm17liz']],
+  temas:{
+    cm17cam:{pal:{skyT:'#080a14',skyB:'#2a2230',far:'#3a3040',mid:'#2a2228',near:'#141014',fog:'#6a5a68',ray:'#ffe0c0',dark:'#060406',moss:'#b8a890',rim:'#6a5a50',acc:'#e0b070'},
+      musica:{root:45,sc:'mix',bpm:92,ch:[[0,2,4],[4,6,8],[5,7,9],[3,5,7]],mel:'pluck',den:.11,bass:'walk',pad:.13},base:'raiz',fam:'piedra'},
+    cm17pat:{pal:{skyT:'#0a0a12',skyB:'#30241c',far:'#40302a',mid:'#2e2420',near:'#16100c',fog:'#7a6050',ray:'#ffd8a0',dark:'#060403',moss:'#c8a880',rim:'#7a5a40',acc:'#f0b060'},
+      musica:{root:50,sc:'ion',bpm:108,ch:[[0,2,4],[3,5,7],[4,6,8],[0,2,4]],mel:'bell',den:.14,bass:'pulse',pad:.12},base:'raiz',fam:'madera'},
+    cm17cua:{pal:{skyT:'#0a0806',skyB:'#2a2014',far:'#3a2c1a',mid:'#2a2014',near:'#140e08',fog:'#7a6a40',ray:'#fff0b0',dark:'#050302',moss:'#d8c080',rim:'#7a6030',acc:'#e8c060'},
+      musica:{root:47,sc:'dor',bpm:98,ch:[[0,2,4],[1,3,5],[3,5,7],[4,6,8]],mel:'box',den:.12,bass:'walk',pad:.1},base:'raiz',fam:'madera'},
+    cm17liz:{pal:{skyT:'#06060e',skyB:'#2a1c18',far:'#3a2620',mid:'#281a16',near:'#120a08',fog:'#6a4a40',ray:'#ffc8a0',dark:'#040202',moss:'#c09070',rim:'#6a4030',acc:'#e09050'},
+      musica:{root:41,sc:'phr',bpm:140,ch:[[0,2,4],[1,3,5],[4,6,8],[0,2,4]],mel:'saw',den:.2,bass:'ost',pad:.1,drums:1,choir:.16},base:'raiz',fam:'madera'}},
+  puertas:[...CM17_ROM.map(O=>({r:O.r,abierta:()=>!!dest.f['cm17_'+O.id],col:'#5a4028'})),
+    // ni escondites por donde se pisa
+    ...[14,18,22,32,46,52,56,60,64,68,72,76,80,86,90,96,100,104,108,112,116,120,124].map(x=>[x,4079]),...[58,64,70,76,82].map(x=>[x,4073]),[86,4071],[90,4071],[104,4071]].map(e=>Array.isArray(e)?{r:[e[0],e[1],0,0],abierta:()=>true}:e),
+  lant:CM17_LANT,
+  tabs:[[21.6,4079,'Grabado en el mojón: «Camino Real. A la venta, media legua. Al puerto, tres jornadas».'],
+    [52,4079,'Pintado en la pared, junto al arco: «Hay cama. Hay cuadra. No hay fiado».'],
+    [108.6,4079,'En una tabla de la grada, a navaja: «Aquí rompí mi primera lanza. Y la segunda. Y la tercera».']],
+  carteles:[['La Venta →',16,4079],['← La Hoz',13,4079],['La Liza →',104,4079]],
+  enem:[['c',52,4079],['f',66,4069],['c',74,4079],['c',94,4079],['f',97,4076],['f',58,4068]],
+  vecino:{id:'arrope',name:'Arrope, la ventera',tx:60.5,ty:4079,voz:{g:'f',e:'mayor'},
+    spec:{e:'cera',cera:'#e8d8c4',ropa:'#7a3a2a',ropa2:'#e8dcc8',acc:'',ojo:'#2a2420',esc:1},
+    bark:['Hay cama, hay cuadra y hay sopa. Fiado no hay.','Por esta venta ha pasado de todo. Arrieros, frailes, cómicos. Caballeros, en tiempos de mi abuela.','Los estafermos de la liza eran de mi abuelo. Ahora sirven para colgar la ropa.'],
+    lineas(){
+      if(dest.f.cm17_fin){return['Tus dos llamas pararon aquí hace tres noches. Durmieron en el pajar, juntas, con las mulas.',
+        'La del bulto no lo soltó ni para dormir. Lo tenía abrazado como se abraza algo que pesa y que no es tuyo.',
+        'Por la mañana preguntaron por el camino del puerto. Les dije que con la nieve no. Se fueron igual, camino real arriba.']}
+      if(beaten.cabpaja){dest.f.cm17_fin=1;return['(Arrope mira hacia la liza, donde ya no se mueve nada.) Ha vuelto a ser paja. Mi abuelo estaría contento. O asustado.',
+        'Cuando entraste por el arco miraste la puerta, luego la ventana, luego por dónde se sale. Por ese orden. Así entraban los que venían armados.',
+        'Y preguntaste por la cuadra antes que por la mesa. (Se ríe.) Una llama que pregunta por la cuadra. No tienes caballo.',
+        '(No. No lo tienes. Pero has mirado los pesebres como quien busca uno conocido.)']}
+      if(dest.f.cm17_req)return['Los estafermos giran: un tajo al escudo y media vuelta. El saco llega por delante, al lado de quien golpea.',
+        'El saco rompe toneles y portones. A ti también te da, a no ser que lo pares con el escudo; entonces sales volando, eso sí.',
+        'Si no lo tocas, al rato vuelve solo como estaba. Mi abuelo los ataba para que no anduvieran solos. Nadie los ata ya.',
+        'La liza está detrás de la cuadra. Por el portón, que se atranca solo. O por donde puedas.'];
+      dest.f.cm17_req=1;return['(Una mujer de cera morena, con cofia y delantal, seca un vaso que ya está seco.) Buenas noches. ¿Cama o sopa?',
+        '¿Ni una cosa ni otra? (Te mira.) Una llama sola por el camino real. Últimamente no paran de pasar llamas por aquí.',
+        'Soy Arrope. Ésta es la venta del camino real. La de mi madre, la de mi abuela y la del abuelo de mi abuela.',
+        'Desde hace unas noches, los estafermos de la liza giran solos. Y el grande, el Caballero de Paja, se ha arrancado del suelo. Salta por la liza sobre su poste.',
+        'El portón de la cuadra se atrancó solo, y los toneles del desmonte se cayeron solos. Aquí ya todo pasa solo.']}},
+  mision:MB('cm17_cp','arrope',{t:'Las campanillas de las mulas',cond:()=>cm17Es()&&!!dest.f.cm17_req,
+    res:'A las mulas de la venta les faltan las campanillas de las colleras: se soltaron la noche que los estafermos empezaron a girar.',
+    of:['A mis mulas se les cayeron las campanillas de las colleras. Tres. La noche que todo empezó a girar.','Una debió de caer en la zanja, otra arriba en el pajar y otra en la cuadra. Sin campanillas, las mulas no duermen. Ni yo.'],
+    pasos:[{txt:'Recoge las tres campanillas de las colleras',ok:()=>CM17_CAM.every(c=>dest.f['cm17_'+c.id])},
+      {txt:'Llévaselas a Arrope, al patio de la venta',ok:()=>zone==='El Patio de la Venta'}],
+    cie:['(Las cuelga de un clavo y las hace sonar con un dedo, una a una.) Ésa es la de la Parda. Ésa, la de la Torda. Y ésa, la de la que muerde.','Esta noche dormimos todos. Toma, por las tres.'],
+    q:'Arrope quiere darte algo. ¿Qué eliges?',
+    fin:[['Un vaso de arrope caliente','arrope',{cera:2},180],
+      ['Una herradura de la suerte','herradura',{faro:2},180],
+      ['La campanilla de la que muerde','campanilla',{ceniza:2},180,1]]}),
+  etapa:{n:'Comandersiño · Capítulo XVII',t:'La Venta del Camino Real',ep:'«Hay cama. Hay cuadra. No hay fiado.»',au:'Arrope, la ventera',
+    r:'Río abajo, el camino real y su venta, con cuadra, pajar y una liza vieja de cuando pasaban caballeros. Los estafermos giran solos, y el grande se ha arrancado del suelo.'},
+  abierto:()=>cm17Es()&&!!dest.f.cm16_fin,
+  hecho:()=>!!dest.f.cm17_fin,
+  objetivo:()=>cm17Obj(),
+  entra:1});
+function cm17Obj(){
+  if(!dest.f.cm16_fin)return null;
+  if(!dest.f.cm17_baja)return['Desde el Cascajar, sigue las huellas río abajo, hasta el camino real',108,3989];
+  if(!dest.f.cm17_t0)return['Despeja el desmonte del camino: los estafermos giran',24,4079];
+  if(!dest.f.cm17_req)return['Habla con la ventera, en el patio de la venta',60,4079];
+  if(!beaten.cabpaja)return['Entra en la cuadra y sigue hasta la liza vieja, detrás',110,4079];
+  if(!dest.f.cm17_fin)return['Vuelve con Arrope, al patio de la venta',60,4079];
+  return null}
+{const H=HILOS.comander;if(H){const o0=H.objetivo;H.id='comander17';H.etapas=[...(H.etapas||[]),'cap_cm17'];H.vecinos=[...(H.vecinos||[]),'arrope'];
+  H.hecho=()=>!!dest.f.cm17_fin;H.objetivo=function(){const r=o0?o0.apply(this,arguments):null;return r||cm17Obj()}}}
+if(typeof VECP!=='undefined')VECP.arrope={cuerpo:'vestido',camisa:'#7a3a2a',tocado:'cofia',tc:'#e8dcc8',tc2:'#b8a888',pelo:'#3a2a20',marca:['arrugas'],cejas:'gruesa',boca:'recta',
+  acc:'cazo',extra:'delantal',edad:'mayor',gesto:'otear',react:'asiente',habla:'firme'};
+bajada({id:'cm17',x:108,fila:3990,a:[16.5,4080],abierta:()=>cm17Es()&&!!dest.f.cm16_fin,texto:'seguir las huellas río abajo, al camino real',dib:BAJ_DIB.escala,son:'door',
+  llegar(){if(!dest.f.cm17_baja){dest.f.cm17_baja=1;setTimeout(()=>{try{if(state==='play')cm17Say('El Camino Real','Un camino ancho, con rodadas de carro y mojones. Al fondo, luces en las ventanas de una venta. Huele a sopa y a cuadra.',5.5)}catch(e){motorFallo(e)}},600)}}});
+bajada({id:'cm17s',x:13,fila:4080,a:[109.5,3990],abierta:()=>cm17Es()&&!!dest.f.cm17_baja,texto:'volver río arriba, a la Hoz del Río Seco',dib:BAJ_DIB.escala});
+
+/* ---- El Caballero de Paja ----
+   El estafermo grande de la liza: un muñeco de paja del tamaño de un hombre, con una olla por yelmo, clavado en un
+   poste que se ha arrancado del suelo; ahora salta sobre él, como sobre una pata de palo. En un brazo, el escudo; en
+   el otro, el saco de arena con su cadena, y una horca vieja por lanza.
+   · Por delante, el escudo lo para todo. Un tajo al escudo lo hace girar media vuelta: el saco barre el lado de quien
+     ha golpeado (la guardia lo para y despide lejos) y la espalda, de paja, queda a tiro un momento. Luego se vuelve.
+   · El molinete: se carga hacia atrás y gira varias vueltas seguidas; el saco pasa por delante, un lado y otro. Al
+     acabar se marea y baja el escudo.
+   · El salto: se agacha, salta hacia ti y se clava de golpe: el suelo suelta dos ondas a ras (se saltan) y se queda
+     clavado, sin poder girar.
+   · La horca: apunta (baja o a media altura: se ve dónde) y pincha lejos por el lado del escudo.
+   · La paja prende: muchos tajos seguidos y arde. Ardiendo, pierde vida sola y corre al pilón a apagarse: el chapuzón
+     salpica agua por toda la liza. Mojado, no prende y va más lento.
+   · Segunda mitad: se arranca el escudo y lo tira rodando por el suelo; desde entonces no para nada, pero gira y
+     pincha más a menudo.
+   Animaciones propias: el salto sobre el poste, el travesaño que gira con el saco, la paja que suelta briznas y arde. */
+const CPJ={x0:107,x1:126,F:4080,pila:124.8};
+const cpjBox=b=>({x:b.cx-.8*T,y:CPJ.F*T-b.sy-3.7*T,w:1.6*T,h:3.4*T});
+function cpjPonCaja(b){const c=cpjBox(b);b.x=c.x;b.y=c.y;b.w=c.w;b.h=c.h}
+const cpjAbierto=b=>!b.esc||b.at==='salto'&&b.sub==='clavado'||b.at==='molinete'&&b.sub==='mareo'||b.at==='corre'||b.at==='remoja';
+const cpjB=()=>{const b=boss;return b&&b.kind==='cabpaja'&&b.alive&&!b.dormido?b:null};
+// la posición del saco y del escudo (como los estafermos del camino, pero con el muñeco encima)
+function cpjBrazos(b){let ang=b.ang||0,f=b.dir;if(b.gir>0){f=b.f0;ang=Math.PI*cm17Suave(Math.min(1,b.gir))}
+  const c=Math.cos(ang),sn=Math.sin(ang),zs=b.vuelve?-sn:sn;
+  return{f,esX:b.cx+f*c*1.3*T,saX:b.cx-f*c*2.9*T,esZ:-zs,saZ:zs,c}}
+const cpjSaco=(b,P)=>({x:P.saX-.6*T,y:CPJ.F*T-b.sy-1.45*T,w:1.2*T,h:1.25*T});
+{const f0=hurtBoss;hurtBoss=function(n){const b=boss;if(b&&b.kind==='cabpaja'&&b.alive&&!b.dormido&&!S17.fuegoTick){
+    const dif=cm17Df(),px=p.x+p.w/2,lado=Math.sign(px-b.cx)||1;
+    // girando, la paja se emborrona: no hay dónde dar
+    if(b.gir>0||(b.at==='molinete'&&b.sub==='gira')){sfx(300,.06,'sine',.02,200);return}
+    if(!cpjAbierto(b)&&lado===b.dir){// al escudo: clang, y si está quieto, media vuelta con el saco
+      if(!S17.clg){S17.clg=1;setTimeout(()=>{S17.clg=0},200);snd('wall');sfx(800,.12,'square',.05,600);burst(b.cx+b.dir*1.3*T,CPJ.F*T-b.sy-1.5*T,'#e8d0a0',12,220)}
+      if(!b.at){b.gir=.001;b.f0=b.dir;b.vuelve=0;b.hitS=new Set();b.esp=0;
+        cm17Aviso('cm17_cpe','El escudo','Un tajo al escudo y gira: el saco barre tu lado (guardia, o fuera de su alcance) y la espalda de paja queda a tiro.',4.5)}
+      return}
+    const r=f0.apply(this,arguments);
+    if(!(b.moj>0)&&!(b.arde>0)){b.fuego=(b.fuego||0)+1;if(b.fuego>=[5,5,4][dif]){b.fuego=0;b.arde=3.2;b.ft=0;snd('whoosh');sfx(200,.5,'sawtooth',.04,400);
+      cm17Say('¡Arde!','La paja ha prendido. El Caballero de Paja se quema... y busca el pilón.',3)}}
+    return r}return f0.apply(this,arguments)}}
+capJefe('cabpaja',{
+  nombre:'el Caballero de Paja',alcance:5*T,voz:{g:'c',e:'mayor'},
+  arena:{gx:106,gy:4074,gh:6,x0:106,x1:127,y0:4050,y1:4080,name:'El Caballero de Paja'},
+  intro:['(Detrás de la cuadra, una liza vieja: la tela partida por la mitad, las gradas de tablas, un pilón con agua sucia.)',
+    '(Al pisarla, los pies se te colocan solos: el izquierdo delante, el peso atrás. Como quien espera la señal de un heraldo que no está.)',
+    '(En medio, un hueco en la tierra. Y junto al pilón, de pie sobre su poste, un muñeco de paja del tamaño de un hombre, con una olla por yelmo.)',
+    '(Gira la cabeza hacia ti. Se arranca el poste del barro y da un salto. Luego otro.)'],
+  corto:['(El Caballero de Paja da un salto sobre su poste y alza el escudo.)'],
+  crear(A){const b={cx:118*T,sy:0,max:32,ventanas:1,dir:-1,gir:0,f0:-1,vuelve:0,esp:0,at:null,sub:null,k:0,cd:1.4,ult:'',ult2:'',fuego:0,arde:0,moj:0,esc:true,
+      tq:0,ang:0,vy:0,hx:0,lanza:null,hitS:new Set(),pasos:0,face:-1};cpjPonCaja(b);return b},
+  ia(b,dt){const dif=cm17Df(),L=cm17Llamas().filter(cm17Aqui),f2=b.hp<=b.max/2,F=b.F3?1:0,tg=(F?.85:1)*(b.moj>0?1.25:1);
+    if(!b.guia){b.guia=1;if(typeof gtip==='function'&&typeof guideOn==='function'&&guideOn())gtip('boss_cabpaja','Por delante, el escudo lo para todo. Un tajo al escudo lo hace girar: guardia contra el saco y, luego, a la espalda de paja.')}
+    if(f2&&!b.f2&&!b.at&&b.gir<=0){b.f2=1;b.at='disco';b.sub='arranca';b.k=0;cm17Say('El Caballero de Paja','(Se arranca el escudo del brazo de un tirón.)',2.4)}
+    let q=p,dm=1e9;for(const l of L){const d=Math.abs(l.x+l.w/2-b.cx);if(d<dm){dm=d;q=l}}const qx=q.x+q.w/2;
+    b.k+=dt;b.cd-=dt;b.fuego=Math.max(0,(b.fuego||0)-dt*.4);if(b.moj>0)b.moj-=dt;
+    // ardiendo: pierde vida sola y, si puede, corre al pilón
+    if(b.arde>0){b.arde-=dt;b.ft+=dt;if(Math.random()<dt*20)burst(b.cx+rnd(-.6,.6)*T,CPJ.F*T-b.sy-rnd(1,3.4)*T,Math.random()<.5?'#ffb040':'#ff6020',2,120,-140);
+      if(b.ft>=.8){b.ft=0;S17.fuegoTick=1;try{hurtBoss(1)}finally{S17.fuegoTick=0}if(!b.alive)return}
+      if(!b.at&&b.gir<=0){b.at='corre';b.sub='salta';b.k=0;b.hx=b.cx}}
+    cpjOlas(b,dt,L,dif);cpjGotas(dt,L);cpjDisco(b,dt,L,dif);
+    if(b.gir>0)cpjGira(b,dt,L,dif);
+    else if(b.at)cpjAtaque(b,dt,L,dif,f2,q,tg);
+    else{// quieto: de cara al que tiene más cerca; si está lejos, se le acerca a saltitos
+      if(b.esp>0){b.esp-=dt;if(b.esp<=0){b.gir=.001;b.f0=b.dir;b.vuelve=1}}
+      else{const want=Math.sign(qx-b.cx)||b.dir;
+        if(want!==b.dir){b.tq+=dt;if(b.tq>[.7,.55,.45][dif]*tg){b.tq=0;b.gir=.001;b.f0=b.dir;b.vuelve=1}}else b.tq=0;
+        if(b.gir<=0&&Math.abs(qx-b.cx)>7.5*T&&b.cd<=.6){b.at='paso';b.sub='salta';b.k=0;b.hx=Math.max((CPJ.x0+2)*T,Math.min((CPJ.x1-2)*T,b.cx+Math.sign(qx-b.cx)*2.4*T))}
+        else if(b.gir<=0&&b.cd<=0)cpjElige(b,dif,f2,q)}}
+    b.face=b.dir;cpjPonCaja(b)},
+  limpiar(b){S17.olas=[];S17.gotas=[];S17.disco=null},
+  fin(b){if(typeof ambarSoltar==='function')ambarSoltar(b.cx,(CPJ.F-2)*T,60);
+    startTalk('El Caballero de Paja',['(El Caballero de Paja da un último salto, se queda tieso sobre el poste y se va deshaciendo: la paja se le cae por los costados, brizna a brizna, hasta que sólo queda el palo y la olla.)',
+      '(Entre la paja, una cinta de tela descolorida, de las que se atan al brazo para salir a la liza. La coges. Sin saber por qué, te la atas encima del codo, con un nudo que tus dedos ya sabían hacer.)',
+      '(En el polvo de la liza, junto a la puerta de atrás, dos huellas pequeñas. Salen de la venta y siguen por el camino real, cuesta arriba, hacia el puerto.)'],
+      ()=>{flash=.5;dest.f.cm17_rp=1;p.hp=p.maxHp;
+        say('Comandersiño · Capítulo XVII','La respuesta: tras parar un golpe con la guardia, el siguiente tajo a un jefe pega doble. Arrope estará en el patio',6.5);saveGame()})},
+  dibujar(b){cpjDibujar(b)},
+  encima(b){}
+});
+function cpjElige(b,dif,f2,q){const op=['molinete','salto','horca','salto'];if(f2)op.push('molinete','horca');let o=op[Math.floor(Math.random()*op.length)];
+  if(o===b.ult2&&Math.random()<.7)o=op[Math.floor(Math.random()*op.length)];b.ult2=o;b.at=o;b.k=0;b.hitS=new Set();const qx=q.x+q.w/2;
+  if(o==='molinete'){b.sub='carga';b.ang=0;b.n=([2,3,3][dif]+(f2?1:0))*2}
+  else if(o==='salto'){b.sub='agacha';b.hx=Math.max((CPJ.x0+2)*T,Math.min((CPJ.x1-2)*T,qx));b.hx0=b.cx}
+  else{b.sub='apunta';b.dir=Math.sign(qx-b.cx)||b.dir;b.baja=q.onG?Math.random()<.55:false;b.lanza=null}}
+// la media vuelta (con saco que barre, o de vuelta por detrás)
+function cpjGira(b,dt,L,dif){const d=b.vuelve?[.55,.48,.42][dif]:[.7,.64,.58][dif];b.gir+=dt/d;const P=cpjBrazos(b);
+  // como en los estafermos: el saco barre pasada la mitad de la vuelta, con tiempo de acabar el tajo y bajar la guardia
+  if(!b.vuelve&&b.gir>.5&&(P.saX-b.cx)*b.f0>.4*T){const R=cpjSaco(b,P);for(const l of L)if(!b.hitS.has(l)&&ov(l,R)){b.hitS.add(l);cpjGolpeSaco(b,l,false)}}
+  if(b.gir>=1){b.dir=-b.f0;b.gir=0;if(!b.vuelve){b.esp=[.95,.8,.65][dif]}b.vuelve=0;sfx(150,.2,'triangle',.03,100)}}
+// parado tras su media vuelta, te quedas a su espalda para castigarle; parado en el molinete, te despide lejos de las vueltas
+function cpjGolpeSaco(b,l,lanza=true){const g0=l._c12gs||0,r0=l._c12gr||0;const r=cm17Danar(l,b.cx,'el saco');if(lanza&&r===false&&((l._c12gs||0)!==g0||(l._c12gr||0)>r0+.5))cm17Despide(l,b.cx,.75)}
+function cpjAtaque(b,dt,L,dif,f2,q,tg){const at=b.at;
+  if(at==='paso'||at==='corre'){// saltitos sobre el poste
+    if(b.sub==='salta'){if(b.k===dt||!b.pk){b.pk=1;b.hx0=b.cx;if(at==='corre')b.hx=Math.max((CPJ.x0+2)*T,Math.min((CPJ.pila-1.4)*T,b.cx+Math.sign(CPJ.pila*T-b.cx)*2.4*T))}
+      const D=.42*tg,u=Math.min(1,b.k/D);b.cx=b.hx0+(b.hx-b.hx0)*u;b.sy=Math.sin(u*Math.PI)*1.2*T;
+      if(u>=1){b.pk=0;b.k=0;b.sy=0;snd('land');sfx(90,.15,'sine',.04,60);burst(b.cx,CPJ.F*T,'#a08a60',6,120,-60);
+        if(at==='corre'){if(Math.abs(b.cx-(CPJ.pila-1.4)*T)<.3*T){b.at='remoja';b.sub='salta';b.k=0}}
+        else{b.at=null;b.cd=Math.max(b.cd,.35)}}}}
+  else if(at==='remoja'){// al pilón, de cabeza
+    if(b.sub==='salta'){const D=.5,u=Math.min(1,b.k/D);b.cx=(CPJ.pila-1.4+1.4*u)*T;b.sy=Math.sin(u*Math.PI)*2*T;
+      if(u>=1){b.sub='chof';b.k=0;b.sy=-.6*T;b.arde=0;b.moj=[5,4.5,4][dif];snd('land');sfx(300,.5,'sawtooth',.04,80);sfx(1200,.3,'sine',.02,300);shake=Math.max(shake,4);
+        const n=[7,9,11][dif];for(let i=0;i<n;i++){const vx=(i%2?1:-1)*rnd(2.5,8.5)*T;S17.gotas.push({x:b.cx,y:(CPJ.F-.8)*T,vx,vy:-rnd(6,10)*T,t:0})}
+        cm17Aviso('cm17_cho','¡Al pilón!','Se ha tirado al pilón a apagarse y salpica agua por toda la liza. Mojado no prende, pero va más lento.',4.5)}}
+    else if(b.sub==='chof'){if(b.k>=.6){b.sub='sale';b.k=0;b.hx0=b.cx;b.hx=(CPJ.pila-3.6)*T}}
+    else{const D=.55,u=Math.min(1,b.k/D);b.cx=b.hx0+(b.hx-b.hx0)*u;b.sy=-.6*T+Math.sin(u*Math.PI)*2.2*T+.6*T*u;if(u>=1){b.sy=0;b.at=null;b.cd=[1.2,1,.8][dif]}}}
+  else if(at==='molinete'){
+    if(b.sub==='carga'){b.ang=-.35*Math.min(1,b.k/.4);if(b.k>=[.75,.62,.52][dif]*tg){b.sub='gira';b.k=0;b.ang=0;b.pas=-1;snd('whoosh');sfx(180,.6,'sawtooth',.03,320)}
+      cm17Aviso('cm17_mol','El molinete','Se carga hacia atrás: va a girar varias vueltas seguidas con el saco por delante. Lejos, o salta el saco cuando pase.',4.5)}
+    else if(b.sub==='gira'){const hd=[.46,.4,.36][dif]*tg;b.ang+=Math.PI/hd*dt;
+      const pas=Math.floor(b.ang/Math.PI);if(pas!==b.pas){b.pas=pas;b.hitS=new Set();sfx(260,.12,'triangle',.03,180)}
+      const P=cpjBrazos(b);const R=cpjSaco(b,P);if(Math.abs(P.saX-b.cx)>.5*T&&P.saZ>0)for(const l of L)if(!b.hitS.has(l)&&ov(l,R)){b.hitS.add(l);cpjGolpeSaco(b,l)}
+      if(b.ang>=b.n*Math.PI){b.ang=0;b.sub='mareo';b.k=0;cm17Aviso('cm17_mar','Mareado','Tanta vuelta lo marea: baja el escudo un momento. ¡Ahora, por cualquier lado!',3.5)}}
+    else if(b.k>=[1.2,1,.85][dif]){b.at=null;b.cd=[1.3,1.1,.9][dif]*tg}}
+  else if(at==='salto'){
+    if(b.sub==='agacha'){b.sy=-.25*T*Math.min(1,b.k/.3);if(b.k>=[.62,.52,.44][dif]*tg){b.sub='vuela';b.k=0;b.hx0=b.cx;snd('whoosh');sfx(300,.3,'triangle',.03,700)}}
+    else if(b.sub==='vuela'){const D=.85,u=Math.min(1,b.k/D);b.cx=b.hx0+(b.hx-b.hx0)*u;b.sy=Math.sin(u*Math.PI)*4.2*T;
+      const c=cpjBox(b);for(const l of L)if(!b.hitS.has(l)&&ov(l,c)&&u>.55){b.hitS.add(l);cm17Danar(l,b.cx,'el salto')}
+      if(u>=1){b.sub='clavado';b.k=0;b.sy=-.35*T;snd('land');sfx(60,.6,'sine',.07,30);shake=Math.max(shake,7);burst(b.cx,CPJ.F*T,'#a08a60',26,300,-140);
+        const v=[9,10,11][dif]*T;S17.olas.push({x:b.cx,d:-1,v,t:0,hit:new Set()},{x:b.cx,d:1,v,t:0,hit:new Set()});
+        cm17Aviso('cm17_cla','Clavado','Se ha clavado en el suelo: no puede girar el escudo. ¡A tajos, por cualquier lado! Ojo a las ondas del suelo.',4)}}
+    else if(b.sub==='clavado'){if(b.k>=[1.15,.95,.8][dif]*(b.moj>0?1.2:1)){b.sub='arranca';b.k=0;sfx(120,.3,'triangle',.03,200)}}
+    else{b.sy=-.35*T*(1-Math.min(1,b.k/.35));if(b.k>=.4){b.sy=0;b.at=null;b.cd=[1.2,1,.8][dif]*tg}}}
+  else if(at==='horca'){
+    if(b.sub==='apunta'){if(b.dir!==Math.sign(q.x+q.w/2-b.cx)&&b.k<.2)b.dir=Math.sign(q.x+q.w/2-b.cx)||b.dir;
+      if(b.k>=[.68,.56,.48][dif]*tg){b.sub='pincha';b.k=0;b.lanza={y:CPJ.F*T-(b.baja?.35:1.15)*T,len:0};snd('whoosh');sfx(900,.15,'square',.03,1300)}
+      cm17Aviso('cm17_hor','La horca','Apunta con la horca: baja, se salta; a media altura, la guardia la para.',4)}
+    else if(b.sub==='pincha'){const L0=5.6*T;b.lanza.len=Math.min(L0,b.lanza.len+L0*dt/.16);
+      const x0=b.cx+b.dir*.8*T,x1=b.cx+b.dir*(.8*T+b.lanza.len),R={x:Math.min(x0,x1),y:b.lanza.y-.2*T,w:Math.abs(x1-x0),h:.4*T};
+      for(const l of L)if(!b.hitS.has(l)&&ov(l,R)){b.hitS.add(l);cm17Danar(l,b.cx,'la horca')}
+      if(b.k>=.42){b.sub='recoge';b.k=0}}
+    else{if(b.lanza)b.lanza.len=Math.max(0,b.lanza.len-5.6*T*dt/.3);if(b.k>=.35){b.lanza=null;b.at=null;b.cd=[1.25,1.05,.85][dif]*tg}}}
+  else if(at==='disco'){
+    if(b.sub==='arranca'){if(b.k>=.8){b.sub='tira';b.k=0;b.esc=false;const d=Math.sign(q.x+q.w/2-b.cx)||b.dir;S17.disco={x:b.cx+d*1.3*T,d,v:[8,9,10][dif]*T,reb:0,t:0,hit:new Set()};snd('whoosh');sfx(500,.4,'sawtooth',.03,250);
+      cm17Aviso('cm17_dis','El escudo, rodando','Lo ha tirado rodando por el suelo: se salta. Ya no tiene con qué parar: cualquier tajo le da.',4.5)}}
+    else if(b.k>=.5){b.at=null;b.cd=[1,.85,.7][dif]}}}
+function cpjOlas(b,dt,L,dif){for(const o of S17.olas){o.t+=dt;o.x+=o.d*o.v*dt;const R={x:o.x-.45*T,y:(CPJ.F-.7)*T,w:.9*T,h:.7*T};
+    for(const l of L)if(!o.hit.has(l)&&ov(l,R)){o.hit.add(l);cm17Danar(l,o.x-o.d*20,'la onda del suelo')}
+    if(o.x<CPJ.x0*T||o.x>CPJ.x1*T||o.t>3)o.fin=1}S17.olas=S17.olas.filter(o=>!o.fin)}
+function cpjGotas(dt,L){for(const g of S17.gotas){g.t+=dt;g.vy=Math.min(900,g.vy+2000*dt);g.x+=g.vx*dt;g.y+=g.vy*dt;
+    for(const l of L)if(ov(l,{x:g.x-5,y:g.y-5,w:10,h:10})){g.fin=1;cm17Danar(l,g.x,'el agua del pilón');burst(g.x,g.y,'#c8e0f0',6,120);break}
+    if(g.y>CPJ.F*T||g.x<CPJ.x0*T||g.x>CPJ.x1*T||g.t>3){g.fin=1;burst(g.x,Math.min(g.y,CPJ.F*T-2),'#c8e0f0',4,90,-40)}}S17.gotas=S17.gotas.filter(g=>!g.fin)}
+function cpjDisco(b,dt,L,dif){const D=S17.disco;if(!D)return;D.t+=dt;D.x+=D.d*D.v*dt;
+  if(D.x<(CPJ.x0+.6)*T||D.x>(CPJ.x1-.6)*T){if(D.reb){S17.disco=null;burst(D.x,(CPJ.F-.5)*T,'#7a2a20',14,200);snd('break');return}D.reb=1;D.d=-D.d;D.hit=new Set();snd('wall')}
+  const R={x:D.x-.45*T,y:(CPJ.F-.95)*T,w:.9*T,h:.95*T};for(const l of L)if(!D.hit.has(l)&&ov(l,R)){D.hit.add(l);cm17Danar(l,D.x-D.d*20,'el escudo rodando')}}
+function cpjDibEfectos(){const b=cpjB();
+  for(const o of S17.olas){ctx.save();ctx.fillStyle='rgba(160,138,96,.7)';ctx.beginPath();ctx.moveTo(o.x-.5*T,CPJ.F*T);ctx.quadraticCurveTo(o.x,(CPJ.F-.9)*T,o.x+.5*T,CPJ.F*T);ctx.fill();ctx.restore()}
+  for(const g of S17.gotas){ctx.fillStyle='rgba(190,220,240,.85)';ctx.beginPath();ctx.ellipse(g.x,g.y,3,4.5,0,0,TAU);ctx.fill()}
+  const D=S17.disco;if(D){ctx.save();ctx.translate(D.x,(CPJ.F-.48)*T);ctx.rotate(D.t*D.d*9);ctx.fillStyle='#7a2a20';ctx.beginPath();ctx.arc(0,0,.46*T,0,TAU);ctx.fill();ctx.strokeStyle='#d8b060';ctx.lineWidth=2;ctx.stroke();
+    ctx.beginPath();ctx.moveTo(-.4*T,0);ctx.lineTo(.4*T,0);ctx.stroke();ctx.restore()}
+  if(b&&b.at==='horca'&&b.sub==='apunta'){ctx.save();ctx.globalAlpha=.14+.08*Math.sin(time*18);ctx.fillStyle='#e8a060';const y=CPJ.F*T-(b.baja?.35:1.15)*T;ctx.fillRect(Math.min(b.cx,b.cx+b.dir*6.4*T),y-.22*T,6.4*T,.44*T);ctx.restore()}
+  if(b&&b.at==='salto'&&b.sub==='vuela'){ctx.save();ctx.globalAlpha=.2;ctx.fillStyle='#000';ctx.beginPath();ctx.ellipse(b.hx,CPJ.F*T-1,1*T,.2*T,0,0,TAU);ctx.fill();ctx.restore()}}
+function cpjDibujar(b){if(!b)return;const F=CPJ.F*T,y0=F-b.sy,dorm=b.dormido;ctx.save();
+  const P=cpjBrazos(b),aY=y0-2.6*T;let tilt=0;if(b.at==='salto'&&b.sub==='clavado')tilt=Math.sin(b.k*30)*.03+.06*b.dir;if(b.at==='molinete'&&b.sub==='mareo')tilt=Math.sin(time*6)*.1;
+  ctx.translate(b.cx,y0);ctx.rotate(tilt);ctx.translate(-b.cx,-y0);
+  const moj=b.moj>0,paja=moj?'#8a7a48':'#d8b860',paja2=moj?'#6a5a30':'#b89840';
+  const saco=()=>{const x=P.saX,y=y0-.85*T;ctx.strokeStyle='#5a5048';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(P.saX,aY);ctx.lineTo(x,y-.5*T);ctx.stroke();ctx.fillStyle='#9a8058';ctx.beginPath();ctx.ellipse(x,y,.5*T,.58*T,0,0,TAU);ctx.fill();
+    ctx.strokeStyle='#5a4428';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(x-.36*T,y-.38*T);ctx.lineTo(x+.36*T,y-.38*T);ctx.stroke()};
+  const escudo=()=>{if(!b.esc)return;const w=Math.max(.15,Math.abs(P.c)+.15)*.55*T,y=y0-1.55*T;ctx.fillStyle='#7a2a20';ctx.beginPath();ctx.moveTo(P.esX-w,y-.7*T);ctx.lineTo(P.esX+w,y-.7*T);ctx.lineTo(P.esX+w,y+.15*T);ctx.quadraticCurveTo(P.esX,y+.8*T,P.esX-w,y+.15*T);ctx.closePath();ctx.fill();
+    ctx.strokeStyle='#d8b060';ctx.lineWidth=2;ctx.stroke();ctx.beginPath();ctx.moveTo(P.esX-w*.7,y-.2*T);ctx.lineTo(P.esX+w*.7,y-.2*T);ctx.stroke()};
+  if(P.saZ<0)saco();if(P.esZ<0)escudo();
+  // el poste (la pata de palo)
+  ctx.fillStyle='#5a4028';ctx.fillRect(b.cx-.16*T,y0-1.1*T,.32*T,1.1*T+(b.at==='salto'&&b.sub==='clavado'?.35*T:0));
+  // el cuerpo de paja, atado con cuerdas
+  ctx.fillStyle=paja;ctx.beginPath();ctx.moveTo(b.cx-.75*T,y0-1.1*T);ctx.quadraticCurveTo(b.cx-.95*T,y0-2.4*T,b.cx-.55*T,y0-3.05*T);ctx.lineTo(b.cx+.55*T,y0-3.05*T);ctx.quadraticCurveTo(b.cx+.95*T,y0-2.4*T,b.cx+.75*T,y0-1.1*T);ctx.closePath();ctx.fill();
+  ctx.strokeStyle=paja2;ctx.lineWidth=1;for(let i=0;i<9;i++){const x=b.cx+(-.6+i*.15)*T;ctx.beginPath();ctx.moveTo(x,y0-1.15*T);ctx.lineTo(x+Math.sin(i*2.3+time*.5)*2,y0-2.95*T);ctx.stroke()}
+  ctx.strokeStyle='#6a4a2a';ctx.lineWidth=2.5;for(const yy of[1.5,2.4]){ctx.beginPath();ctx.moveTo(b.cx-.8*T,y0-yy*T);ctx.lineTo(b.cx+.8*T,y0-yy*T);ctx.stroke()}
+  // la espalda: si te la enseña, se ve la paja suelta
+  if(b.esp>0){ctx.fillStyle='rgba(255,230,150,.25)';ctx.fillRect(b.cx-.8*T,y0-3*T,1.6*T,1.9*T)}
+  // la cabeza y la olla
+  ctx.fillStyle=paja;ctx.beginPath();ctx.ellipse(b.cx,y0-3.45*T,.42*T,.45*T,0,0,TAU);ctx.fill();ctx.fillStyle='#4a4a52';ctx.beginPath();ctx.ellipse(b.cx,y0-3.65*T,.5*T,.36*T,0,Math.PI,TAU);ctx.fill();ctx.fillRect(b.cx-.55*T,y0-3.68*T,1.1*T,.1*T);
+  ctx.fillStyle='#1a1410';ctx.fillRect(b.cx-.25*T+b.dir*.08*T,y0-3.45*T,.5*T,.07*T);
+  if(!dorm){ctx.fillStyle=b.arde>0?'#ffd060':'#e8c070';ctx.beginPath();ctx.arc(b.cx+b.dir*.12*T,y0-3.42*T,1.6,0,TAU);ctx.fill()}
+  // el travesaño
+  ctx.strokeStyle='#6a4a2a';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(P.esX,aY);ctx.lineTo(P.saX,aY);ctx.stroke();ctx.fillStyle='#3a2a18';ctx.beginPath();ctx.arc(b.cx,aY,.18*T,0,TAU);ctx.fill();
+  if(P.saZ>=0)saco();if(P.esZ>=0)escudo();
+  // la horca
+  if(b.at==='horca'){const len=b.lanza?b.lanza.len:0,y=b.lanza?b.lanza.y:F-(b.baja?.35:1.15)*T,x0=b.cx+b.dir*.6*T,x1=x0+b.dir*(.9*T+len);ctx.strokeStyle='#6a4a2a';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(x0-b.dir*.6*T,y);ctx.lineTo(x1,y);ctx.stroke();
+    ctx.strokeStyle='#9a9aa0';ctx.lineWidth=1.5;for(const dy of[-5,0,5]){ctx.beginPath();ctx.moveTo(x1,y+dy*.6);ctx.lineTo(x1+b.dir*.45*T,y+dy);ctx.stroke()}}
+  // ardiendo
+  if(b.arde>0){for(let i=0;i<5;i++){const fx=b.cx+(-.5+i*.25)*T,fy=y0-(1.4+((i*.37+time*2)%1.6))*T;ctx.fillStyle=`rgba(255,${120+i*20},40,.55)`;ctx.beginPath();ctx.ellipse(fx,fy,.18*T,.32*T,0,0,TAU);ctx.fill()}}
+  if(moj&&Math.random()<.3)burst(b.cx+rnd(-.6,.6)*T,y0-rnd(1,3)*T,'#a8c8e0',1,40,60);
+  // avisos del molinete y del salto
+  if(b.at==='molinete'&&b.sub==='carga'){ctx.globalAlpha=.12+.08*Math.sin(time*16);ctx.fillStyle='#e8a060';ctx.fillRect(b.cx-3.5*T,F-1.5*T,7*T,1.5*T);ctx.globalAlpha=1}
+  ctx.restore()}
+alaCamara('m_comander_17#3',function(){const b=cpjB();if(!cm17Es()||!b){S17.cx=null;return}
+  let tx=p.x+p.w/2-VW/2;tx=Math.max((CPJ.x0-1)*T,Math.min((CPJ.x1+1)*T-VW,tx));S17.cx=S17.cx==null?cam.x:S17.cx+(tx-S17.cx)*.12;cam.x=S17.cx;cam.y=(CPJ.F+2.6)*T-VH});
+if(typeof F3C!=='undefined'){
+  F3_DICE.cabpaja=['«Caballero de Paja de la última justa»','Gira y salta más deprisa, y la paja le prende antes'];
+  F3C.cabpaja={
+    entra(b){b.F3=1;snd('toll',22);shake=Math.max(shake,6);cm17Say('El Caballero de Paja','(Se ajusta la olla en la cabeza y golpea el escudo con la horca, tres veces.)',2.2)},
     paso(b,dt){},
     sale(b){}};
 }

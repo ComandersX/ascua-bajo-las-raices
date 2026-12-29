@@ -158,7 +158,7 @@ footer{color:#5d6a7c;font-size:14px;margin-top:18px}
 <script>
 {
 const cv=document.getElementById('c'),ctx=cv.getContext('2d',{alpha:false});
-const VW=960,VH=540,T=32,W=300,H=3842,OCU_H0=185,MAZ_Y0=3800;
+const VW=960,VH=540,T=32,W=300,H=3942,OCU_H0=185,MAZ_Y0=3900;
 const MOVIL=matchMedia('(pointer:coarse)').matches;
 if(MOVIL)document.body.classList.add('movil');
 let RS=1,hiRes=true;try{if(localStorage.getItem('ascua-nitidez')==='0')hiRes=false}catch(e){motorFallo(e)}
@@ -50787,6 +50787,507 @@ if(typeof F3C!=='undefined'){
   F3_DICE.borriquero=['«Cardo de la dehesa vieja»','Avisa menos y suelta más semilla'];
   F3C.borriquero={
     entra(b){b.F3=1;snd('toll',22);shake=Math.max(shake,6);cm14Say('El Cardo Borriquero','(La flor se abre de golpe. Llueve polvo morado.)',2.2)},
+    paso(b,dt){},
+    sale(b){}};
+}
+// (el archivo se llama m_comander_x5.js: «x5» es el XV, para que se cargue después del XIV, m_comander_x4.js)
+/* ---------- Historia de Comandersiño · Capítulo XV: Los Riscos de la Atalaya ----------
+   Desde lo alto de los Riscos de la dehesa, la senda sube a la Atalaya: una torre vieja de vigía sobre un risco de
+   greda, con su muralla, su puente levadizo y su adarve. Al pie vive Mirasol, la vigía, que ya no ve de lejos.
+   La mecánica propia: las ballestas de la muralla.
+   · ↑ a su lado, dispara un virote. Un tajo a la rueda cambia el tiro: seis muescas, de llano a casi recto. El virote
+     vuela en arco (cae con el peso), y al lado de la ballesta se ve por dónde irá.
+   · En la greda (la tierra clara) el virote se queda clavado y aguanta a una llama: una clavija para subir. Cuatro por
+     ballesta; al quinto, el más viejo se suelta. En la piedra rebota.
+   · Corta cuerdas (el puente levadizo), baja nidos (los de las grajas) y hiere a las criaturas.
+   · La ballesta del carril va sobre un carro: se empuja andando contra él, y desde cada sitio el tiro cae en otro lado.
+   La vecina: Mirasol, la vigía, con su catalejo sin lente.
+   El guardián: el Pendón Viejo, un pendón de guerra desgarrado que caza en el adarve. Ningún arma le da: la tela se
+   aparta. Un virote lo clava a la piedra, y entonces sí.
+   Pista hacia el final (sin decir nada): el blasón de la puerta (una torre y tres estrellas, las de su escudo), el
+   saludo que le sale solo ante el pendón y el pendón que no deja tocar el suelo.
+   Región: x 12–127, filas 3802–3898 (H 3800 → 3900). */
+const cm15Es=()=>hiloCh==='comander';
+const cm15Llamas=()=>typeof jugadores==='function'?jugadores().filter(q=>q&&!q.down):[p];
+const cm15Aqui=q=>q&&q.y/T>3800&&q.y/T<3899&&q.x/T>10&&q.x/T<129;
+const cm15Df=()=>Math.max(0,Math.min(2,typeof diff==='number'?diff:1));
+const cm15Vis=(x,y,w,h)=>x+w>cam.x-80&&x<cam.x+VW+80&&y+h>cam.y-80&&y<cam.y+VH+80;
+const CM15_TIT=new Set();
+function cm15Say(t,s,d){CM15_TIT.add(t);
+  for(let i=msgQ.length-1;i>=0;i--)if(CM15_TIT.has(msgQ[i].title))msgQ.splice(i,1);
+  if(msg&&CM15_TIT.has(msg.title)&&msg.title!==t)msg.t=Math.min(msg.t,.6);
+  else if(msg&&msg.title===t)msg=null;
+  say(t,s,Math.min(d||4.5,5.5))}
+function cm15Aviso(k,t,s,d){if(dest.f[k])return;dest.f[k]=1;cm15Say(t,s,d)}
+function cm15Danar(l,sx,src){if(!l||l.inv>0)return false;golpeJ=l;if(boss&&boss.kind==='pendon')boss.ult=src||'';return hurt(sx)}
+
+/* ---- el terreno (en casillas) ----
+   Abajo del todo (suelo en la 3890), el Pie de la Atalaya, cerrado al este por un muro de greda de dieciséis.
+   Encima (suelo en la 3874), de oeste a este: el Puente Levadizo sobre su foso, el Carril de las Grajas y el muro con
+   la ventana; detrás, el Pozo de Greda, que sube hasta arriba. Arriba (suelo en la 3842), de este a oeste: la Garita
+   y el Adarve, donde caza el Pendón. */
+const CM15_FL=3890,CM15_FL2=3874,CM15_FL3=3842;
+const CM15_POZ={x0:58,x1:72};                          // el foso del puente: columnas 58–71
+const CM15_CUE={x0:71.6,y0:3860,x1:75.6,y1:3852.3};    // la cuerda que sujeta el puente levadizo
+const CM15_GRE=[{x:44,y0:3874,y1:3890,c:-1},{x:108,y0:3861,y1:3874,c:-1},{x:111,y0:3843,y1:3874,c:1}];  // caras de greda
+const CM15_CAR={x0:76,x1:100};                         // el carril del carro
+const CM15_NID=[{id:'n1',x:89,y:3861,o:'lente'},{id:'n2',x:97,y:3857,o:'cuerno'},{id:'n3',x:104,y:3865,o:'panuelo'}];
+const CM15_OBJ={lente:['La lente del catalejo','#d8e8ff'],cuerno:['El cuerno de la ronda','#e8c890'],panuelo:['El pañuelo de vigía','#e07060']};
+const CM15_LANT=[[16,3889],[46,3873],[116,3873]];
+const CM15_ANG=[0,15,30,45,55,65],CM15_V=28,CM15_G=14,CM15_MAXC=4;
+const CM15_BAL=[{id:'b1',x:33.5,y:3890,s:1},{id:'b2',x:50.5,y:3874,s:1},{id:'car',x:80,y:3874,s:1,carro:1},
+  {id:'b4',x:124.5,y:3874,s:-1},{id:'b5',x:123.5,y:3862,s:-1},{id:'a1',x:60.5,y:3837,s:1,ar:1},{id:'a2',x:91,y:3837,s:-1,ar:1}];
+let S15={t:0,vir:[],cla:[],cae:[],nc:{},bal:{},car:null,pt:null,atkPrev:false,cdR:0,ag:[],cx:null};
+function cm15Bal(B){let s=S15.bal[B.id];if(!s)s=S15.bal[B.id]={n:B.ar?1:2,rec:0,tens:1,dis:0};return s}
+const cm15BX=B=>B.carro?cm15Carro().x:B.x;
+function cm15Carro(){if(!S15.car)S15.car={x:CM15_BAL[2].x,mv:0,rue:0};return S15.car}
+const cm15Boca=B=>{const s=cm15Bal(B),a=CM15_ANG[s.n]*Math.PI/180;return{x:(cm15BX(B)+B.s*.8)*T,y:(B.y-.9)*T,vx:B.s*Math.cos(a)*CM15_V*T,vy:-Math.sin(a)*CM15_V*T,a}};
+// junto a una ballesta (la del carro, también subido encima del carro)
+const cm15Junto=(q,B)=>Math.abs(q.x+q.w/2-cm15BX(B)*T)<1.4*T&&(Math.abs(q.y+q.h-(B.carro?CM15_FL2:B.y)*T)<.7*T||!!B.carro&&Math.abs(q.y+q.h-(CM15_FL2-1.1)*T)<.4*T);
+
+/* ---- las ballestas: ↑ dispara, un tajo a la rueda cambia el tiro ---- */
+function cm15Ballestas(dt,L){
+  for(const B of CM15_BAL){const s=cm15Bal(B);s.rec=Math.max(0,s.rec-dt);s.tens=Math.min(1,s.tens+dt/(B.ar?1.1:1.3));s.dis=Math.max(0,s.dis-dt)}
+  S15.cdR=Math.max(0,S15.cdR-dt);
+  const pc=p.x+p.w/2;let B0=null;for(const B of CM15_BAL)if(cm15Junto(p,B)){B0=B;break}
+  // disparar
+  if(B0&&hit.u&&p.onG&&!talk&&state==='play'){delete hit.u;const s=cm15Bal(B0);
+    if(s.tens<1){sfx(300,.08,'square',.03,240);cm15Aviso('cm15_ten','Todavía no','La ballesta se está tensando. Un momento.',2.5)}
+    else{const M=cm15Boca(B0);s.tens=0;s.dis=.25;S15.vir.push({x:M.x,y:M.y,vx:M.vx,vy:M.vy,t:0,bal:B0.id});
+      snd('whoosh');sfx(160,.18,'square',.05,70);sfx(900,.08,'triangle',.03,400);shake=Math.max(shake,2);
+      cm15Aviso('cm15_dis1','¡Fsss… tac!','El virote vuela en arco. En la greda, la tierra clara, se queda clavado. Un tajo a la rueda cambia el tiro.',5)}}
+  // un tajo a la rueda: una muesca más (y vuelta a empezar)
+  const a=p.atk>0;
+  if(a&&!S15.atkPrev&&S15.cdR<=0&&typeof atkBox==='function'){let A=null;try{A=atkBox()}catch(e){motorFallo(e)}
+    if(A)for(const B of CM15_BAL){const X=cm15BX(B)*T,Y=(B.carro?CM15_FL2:B.y)*T;if(Math.abs(pc-X)>2.2*T||Math.abs(p.y+p.h-Y)>1.2*T)continue;
+      if(ov(A,{x:X-.8*T,y:Y-1.4*T,w:1.6*T,h:1.4*T})){const s=cm15Bal(B);s.n=(s.n+1)%CM15_ANG.length;S15.cdR=.2;
+        sfx(700+s.n*90,.05,'square',.04,600+s.n*90);snd('blip',500+s.n*80);burst(X-B.s*.5*T,Y-.7*T,'#d8c090',5,120);
+        cm15Aviso('cm15_rue','La rueda','Cada tajo, una muesca más: de llano a casi recto, y vuelta a empezar.',3.5);break}}}
+  S15.atkPrev=a}
+/* ---- los virotes en vuelo ---- */
+function cm15DistSeg(x,y,S){const dx=S.x1-S.x0,dy=S.y1-S.y0,l=dx*dx+dy*dy,t=Math.max(0,Math.min(1,((x-S.x0)*dx+(y-S.y0)*dy)/l));return Math.hypot(x-S.x0-t*dx,y-S.y0-t*dy)}
+function cm15Virotes(dt){const b=boss&&boss.kind==='pendon'&&boss.alive&&!boss.dormido?boss:null;
+  for(const v of S15.vir){if(v.fin)continue;v.t+=dt;
+    for(let i=0;i<4&&!v.fin;i++){const h=dt/4;v.vy+=CM15_G*T*h;v.x+=v.vx*h;v.y+=v.vy*h;
+      if(v.t>3.5||!cm15Aqui({x:v.x,y:v.y})){v.fin=1;break}
+      const caja={x:v.x-5,y:v.y-5,w:10,h:10};
+      if(b&&pndClavable(b)&&ov(caja,pndCaja(b))){v.fin=1;pndClava(b,v);break}
+      if(!dest.f.cm15_pue&&cm15DistSeg(v.x/T,v.y/T,CM15_CUE)<.38){v.fin=1;cm15CortaCuerda();break}
+      for(const N of CM15_NID){if(dest.f['cm15_'+N.id]||S15.nc[N.id])continue;
+        if(Math.hypot(v.x-N.x*T,v.y-N.y*T)<.9*T){S15.nc[N.id]={x:N.x*T,y:N.y*T,vy:-80};v.fin=1;snd('break');sfx(500,.2,'sawtooth',.03,200);
+          burst(N.x*T,N.y*T,'#8a7050',14,220);for(let k=0;k<3;k++)burst(N.x*T,N.y*T,'#202024',3,260,-60);
+          cm15Aviso('cm15_nid1','¡El nido!','Cae con todo lo que tenía dentro. Las grajas se lo llevan todo, lo que brilla sobre todo.',4);break}}
+      if(v.fin)break;
+      for(const e of enemies)if(!e.dead&&ov(caja,e)){hurtEnemy(e,3,Math.sign(v.vx));v.fin=1;burst(v.x,v.y,'#ffe0a0',8,200);break}
+      if(v.fin)break;
+      const tx=Math.floor(v.x/T),ty=Math.floor(v.y/T);
+      if(solid(get(tx,ty))){v.fin=1;const G=CM15_GRE.find(g=>g.x===tx&&ty>=g.y0&&ty<g.y1&&Math.sign(v.vx)===-g.c);
+        if(G)cm15Clava(v,G);
+        else{burst(v.x,v.y,'#b8b0a0',6,160);sfx(1500,.05,'square',.03,1000);S15.cae.push({x:v.x-Math.sign(v.vx)*6,y:v.y,vx:-v.vx*.15,vy:-120,r:Math.atan2(v.vy,v.vx),vr:rnd(-12,12),t:0});
+          cm15Aviso('cm15_roca','En la piedra, no','El virote rebota. Sólo se clava en la greda: la tierra clara.',3.5)}}}}
+  S15.vir=S15.vir.filter(v=>!v.fin);
+  for(const c of S15.cae){c.t+=dt;c.vy+=900*dt;c.x+=c.vx*dt;c.y+=c.vy*dt;c.r+=c.vr*dt}S15.cae=S15.cae.filter(c=>c.t<1.4)}
+function cm15Clava(v,G){const face=(G.c<0?G.x:G.x+1)*T,y=Math.max((G.y0+.15)*T,Math.min((G.y1-.2)*T,v.y));
+  const mias=S15.cla.filter(c=>c.bal===v.bal);if(mias.length>=CM15_MAXC){const o=mias[0];S15.cla.splice(S15.cla.indexOf(o),1);
+    S15.cae.push({x:o.x+o.c*.6*T,y:o.y,vx:o.c*40,vy:-60,r:o.c<0?Math.PI:0,vr:rnd(-6,6),t:0});sfx(600,.08,'triangle',.03,300)}
+  S15.cla.push({x:face,y,c:G.c,bal:v.bal,t:0});burst(face,y,'#d8c098',10,180);snd('wall');sfx(220,.12,'square',.04,120);
+  cm15Aviso('cm15_cla1','¡Clavado!','En la greda, el virote aguanta: súbete. Cuatro por ballesta; al quinto se suelta el más viejo.',4.5)}
+/* ---- encima de las clavijas y del carro se puede estar ---- */
+function cm15Tablas(){const R=[];for(const c of S15.cla)R.push({k:c,x:c.c<0?c.x-1.3*T:c.x,y:c.y-2,w:1.3*T});
+  const C=cm15Carro();R.push({k:C,x:C.x*T-.8*T,y:(CM15_FL2-1.1)*T,w:1.6*T});return R}
+function cm15Pisa(L){const P=cm15Tablas();
+  for(const l of L){const fy=l.y+l.h,pf=l._c15pf==null||Math.abs(l._c15pf-fy)>2*T?fy:l._c15pf;l._c15pf=fy;let el=null;const x0=l.x+3,x1=l.x+l.w-3;
+    for(const r of P){if(x1<r.x||x0>r.x+r.w)continue;const ya=l._c15t===r.k;
+      if(ya){if(l.vy<-40||Math.abs(fy-r.y)>14)continue}else{if(l.vy<0||pf>r.y+8||fy<r.y-2)continue}el=r;break}
+    if(el){if(!libreEn(l.x,el.y-l.h,l.w,l.h)){l._c15t=null;continue}l.y=el.y-l.h;if(l.vy>0)l.vy=0;l.onG=true;l._c15t=el.k;l._c15pf=el.y;if(l.coy!=null)l.coy=Math.max(l.coy||0,.08);
+      if(l===p&&typeof cm12Viento==='function'&&hiloCh==='comander')try{cm12Viento(l,0)}catch(e){motorFallo(e)}}
+    else if(l._c15t)l._c15t=null}}
+/* ---- el carro: andando contra él, se empuja (despacio) ---- */
+function cm15CarroPaso(dt,L){const C=cm15Carro(),top=(CM15_FL2-1.1)*T,w=.8*T;C.mv=0;
+  for(const l of L){const fy=l.y+l.h;if(fy<=top+6||fy>CM15_FL2*T+2)continue;const X=C.x*T;if(l.x+l.w<=X-w||l.x>=X+w)continue;
+    const s=l.x+l.w/2<X?-1:1,emp=(s<0&&l.vx>0)||(s>0&&l.vx<0);
+    if(emp){const nx=Math.max(CM15_CAR.x0,Math.min(CM15_CAR.x1,C.x+l.vx*dt*.5/T));C.mv+=Math.abs(nx-C.x);C.x=nx;l.vx*=.5}
+    const X2=C.x*T;if(s<0)l.x=X2-w-l.w;else l.x=X2+w}
+  if(C.mv>0){C.rue+=C.mv*2.2;if(Math.random()<dt*14)sfx(90,.06,'square',.015,70);
+    cm15Aviso('cm15_carro','El carro de la ballesta','Andando contra él, se empuja por el carril. Desde cada sitio, el tiro cae en otro lado.',4.5)}}
+/* ---- el puente levadizo ---- */
+function cm15CortaCuerda(){dest.f.cm15_pue=1;S15.pt=0;snd('break');sfx(1200,.1,'square',.04,500);sfx(160,.4,'sawtooth',.04,60);
+  cm15Say('El puente levadizo','La cuerda salta. El puente cae con un golpe que se oye en todo el risco.',4);saveGame()}
+function cm15Puente(dt,L){if(!dest.f.cm15_pue)return;if(S15.pt==null)S15.pt=1;
+  if(S15.pt<1){S15.pt=Math.min(1,S15.pt+dt/.9);if(S15.pt>=1){shake=Math.max(shake,8);snd('land');sfx(80,.5,'square',.06,40);burst((CM15_POZ.x0+7)*T,CM15_FL2*T,'#a08868',24,260)}}
+  if(S15.pt>=1)for(let x=CM15_POZ.x0;x<CM15_POZ.x1;x++)if(get(x,CM15_FL2)!==1&&!L.some(l=>ov(l,{x:x*T,y:CM15_FL2*T,w:T,h:T})))capCelda(x,CM15_FL2,1)}
+/* ---- los nidos de las grajas (misión) ---- */
+function cm15Nidos(dt,L){
+  for(const id in S15.nc){const n=S15.nc[id];n.vy+=900*dt;n.y+=n.vy*dt;if(n.y>=CM15_FL2*T-6){n.y=CM15_FL2*T-6;dest.f['cm15_'+id]=1;delete S15.nc[id];snd('land');burst(n.x,n.y,'#8a7050',16,200);saveGame()}}
+  for(const N of CM15_NID){if(!dest.f['cm15_'+N.id]||dest.f['cm15_'+N.id+'c'])continue;const X=N.x*T,Y=CM15_FL2*T-10;
+    for(const l of L)if(Math.abs(l.x+l.w/2-X)<T*1.1&&Math.abs(l.y+l.h/2-Y)<T*1.4){dest.f['cm15_'+N.id+'c']=1;const k=CM15_NID.filter(q=>dest.f['cm15_'+q.id+'c']).length;
+      snd('blip',900);sfx(1100,.3,'triangle',.04,1500);burst(X,Y,CM15_OBJ[N.o][1],16,200,-40);
+      cm15Say(CM15_OBJ[N.o][0],k>=3?'Las tres cosas de Mirasol. Al pie de la Atalaya querrá tocarlas una por una.':`Lo que se llevaron las grajas: ${k} de 3.`,4);saveGame();break}}}
+/* ---- el premio: la réplica (tras parar un golpe con la guardia, el siguiente tajo pesa el doble) ---- */
+{const h0=hurt;hurt=function(sx){const q=golpeJ||p,gu=!!(q&&q._c12gu),gs=q?q._c12gs:0;const r=h0.apply(this,arguments);
+  try{if(r===false&&gu&&q===p&&dest.f.cm15_rep&&hiloCh==='comander'&&(p._c12gs!==gs||(p._c12gr||0)>0)){p._c15rep=1.6;burst(p.x+p.w/2,p.y+p.h*.4,'#fff0c0',10,200);sfx(1700,.12,'triangle',.03,2200)}}catch(e){motorFallo(e)}return r}}
+alPaso('m_comander_15#r',function(dt){try{if(p&&p._c15rep>0)p._c15rep-=dt}catch(e){motorFallo(e)}});
+const cm15Replica=()=>!!(dest.f.cm15_rep&&p._c15rep>0&&p.atk>0&&hiloCh==='comander');
+{const f0=hurtEnemy;hurtEnemy=function(e,n,dir){try{if(e&&!e.dead&&n<50&&cm15Replica()){n*=2;p._c15rep=0;burst(e.x+e.w/2,e.y+e.h/2,'#fff0c0',14,320);sfx(180,.2,'square',.05,90)}}catch(er){}return f0.call(this,e,n,dir)}}
+{const f0=hurtBoss;hurtBoss=function(n){try{const b=boss;if(b&&b.alive&&typeof n==='number'&&n<50&&cm15Replica()){n*=2;p._c15rep=0;burst(b.x+b.w/2,b.y+b.h/2,'#fff0c0',14,320);sfx(180,.2,'square',.05,90)}}catch(er){}return f0.call(this,n)}}
+
+/* ---- el paso ---- */
+function cm15Paso(dt){const L=cm15Llamas(),pc=(p.x+p.w/2)/T,py=(p.y+p.h)/T;S15.t+=dt;
+  cm15CarroPaso(dt,L);cm15Pisa(L);cm15Ballestas(dt,L);cm15Virotes(dt);cm15Puente(dt,L);cm15Nidos(dt,L);
+  for(const c of S15.cla)c.t+=dt;
+  // los avisos de cada sitio
+  if(pc>12&&pc<24&&py>3880)cm15Aviso('cm15_a1','El Pie de la Atalaya','Arriba, la torre. Delante, un muro de tierra clara, alto como cuatro llamas una encima de otra.',4.5);
+  if(pc>30&&pc<37&&py>3885)cm15Aviso('cm15_a2','Una ballesta de muralla','Vieja, pero tensa. ↑ a su lado, dispara. Al lado se ve por dónde irá el tiro.',4.5);
+  if(pc>48&&pc<57&&py<3875&&py>3866)cm15Aviso('cm15_a3','El Puente Levadizo','Levantado, al otro lado del foso. Lo sujeta una cuerda, de la punta al techo.',4.5);
+  if(pc>74&&pc<84&&py<3875&&py>3866)cm15Aviso('cm15_a4','El Carril de las Grajas','Una ballesta montada en un carro, sobre un carril. Arriba, nidos colgados de las raíces.',4.5);
+  if(pc>112&&py<3875&&py>3866)cm15Aviso('cm15_a5','El Pozo de Greda','Hacia arriba, sólo tierra clara. Y dos ballestas, una abajo y otra en la repisa.',4.5);
+  if(pc>97&&pc<106&&py<3843&&py>3834)cm15Aviso('cm15_bla','El blasón','(Sobre la puerta de la garita, tallado en la piedra: una torre y tres estrellas. Te suena. Las estrellas, sobre todo: son las de tu escudo. Sin darte cuenta, has pasado la mano por la piedra como quien limpia un escudo.)',6);
+  // polvo de greda y alguna pluma en el aire
+  for(const f of S15.ag){f.t+=dt;f.x+=(Math.sin(f.t*.6+f.ph)*12-6)*dt;f.y+=f.vy*dt}S15.ag=S15.ag.filter(f=>f.t<f.max);
+  if(S15.ag.length<30&&Math.random()<dt*9)S15.ag.push({x:cam.x+rnd(0,VW+40),y:cam.y+rnd(-10,VH*.7),vy:rnd(3,10),t:0,max:rnd(5,9),r:rnd(.8,1.8),ph:rnd(0,6),pl:Math.random()<.12})}
+alPaso('m_comander_15#2',function(dt){try{if(state==='play'&&!paused&&!(typeof redInv==='function'&&redInv())&&cm15Es()&&cm15Aqui(p))cm15Paso(dt)}catch(e){if(!window._cm15e){window._cm15e=1;console.error(e)}}});
+
+/* ---- el dibujo ---- */
+function cm15Fondo(x0,x1,yTop,yBot){const cx0=Math.max(x0,Math.floor(cam.x/T)),cx1=Math.min(x1,Math.ceil((cam.x+VW)/T)),cy0=Math.max(Math.floor(cam.y/T),yTop),cy1=Math.min(yBot,Math.ceil((cam.y+VH)/T));
+  if(cx0>cx1||cy0>cy1)return;ctx.save();ctx.beginPath();
+  for(let x=cx0;x<=cx1;x++){let y=cy0;while(y<=cy1){if(solid(get(x,y))){y++;continue}let e=y;while(e+1<=cy1&&!solid(get(x,e+1)))e++;ctx.rect(x*T,y*T,T+.5,(e-y+1)*T+.5);y=e+1}}
+  ctx.clip();const base=yBot*T+T;
+  // las sierras lejanas, azuladas
+  ctx.fillStyle='#1a2230';ctx.beginPath();ctx.moveTo(cam.x-20,base);for(let x=cam.x-20;x<=cam.x+VW+20;x+=20){const k=(x+cam.x*(-.7))*.004;ctx.lineTo(x,base-5*T-Math.abs(Math.sin(k))*T*3-Math.sin(k*3.1)*T*.6)}ctx.lineTo(cam.x+VW+20,base);ctx.fill();
+  // una torre lejana en cada risco, como la tuya
+  for(const[par,col,sep]of[[.55,'#141a24',420],[.75,'#0e131a',300]]){const ox=cam.x*(1-par);
+    for(let i=-1;i<VW/sep+2;i++){const k=Math.floor((cam.x*par)/sep)+i,x=k*sep+ox+((k*37)%61),h=T*(3.5+((k*13)%4)*.6);
+      ctx.fillStyle=col;ctx.beginPath();ctx.moveTo(x-T*3,base);ctx.lineTo(x-T*.9,base-h);ctx.lineTo(x+T*.9,base-h);ctx.lineTo(x+T*3,base);ctx.fill();
+      ctx.fillRect(x-T*.5,base-h-T*1.6,T,T*1.6);for(let j=0;j<3;j++)ctx.fillRect(x-T*.6+j*T*.45,base-h-T*1.9,T*.25,T*.3)}}
+  ctx.restore()}
+function cm15DibGreda(){ctx.save();for(const G of CM15_GRE){const X=G.x*T,y0=G.y0*T,y1=G.y1*T;if(!cm15Vis(X-T,y0,3*T,y1-y0))continue;
+    for(let y=G.y0;y<G.y1;y++){if(!solid(get(G.x,y)))continue;const Y=y*T,fx=G.c<0?X:X+T-T*.42;
+      ctx.fillStyle='#b8a078';ctx.fillRect(fx,Y,T*.42,T+.5);ctx.fillStyle='rgba(90,70,40,.35)';ctx.fillRect(fx+(y%3)*3,Y+T*.35,T*.42-((y%3)*3),2);
+      if(y%2===0){ctx.fillStyle='rgba(255,240,210,.18)';ctx.fillRect(fx,Y+T*.7,T*.42,1.5)}}}
+  ctx.restore()}
+function cm15DibBallesta(B){const X=cm15BX(B)*T,Y=(B.carro?CM15_FL2:B.y)*T,s=cm15Bal(B),a=CM15_ANG[s.n]*Math.PI/180;if(!cm15Vis(X-2*T,Y-3*T,4*T,4*T))return;
+  ctx.save();ctx.translate(X,Y);
+  if(B.carro){const C=cm15Carro();ctx.fillStyle='#3a2a1a';ctx.fillRect(-.8*T,-.55*T,1.6*T,.35*T);ctx.strokeStyle='#1a120a';ctx.lineWidth=2;
+    for(const wx of[-.5,.5]){ctx.save();ctx.translate(wx*T,-.2*T);ctx.rotate(C.rue);ctx.fillStyle='#4a3420';ctx.beginPath();ctx.arc(0,0,.2*T,0,TAU);ctx.fill();ctx.stroke();
+      ctx.beginPath();ctx.moveTo(-.2*T,0);ctx.lineTo(.2*T,0);ctx.moveTo(0,-.2*T);ctx.lineTo(0,.2*T);ctx.stroke();ctx.restore()}
+    ctx.translate(0,-.55*T)}
+  // el caballete
+  ctx.strokeStyle='#4a3420';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(-.45*T,0);ctx.lineTo(0,-.75*T);ctx.lineTo(.45*T,0);ctx.stroke();
+  // la rueda de las muescas (detrás)
+  ctx.save();ctx.translate(-B.s*.3*T,-.55*T);ctx.rotate(s.n*.5);ctx.strokeStyle='#6a5030';ctx.lineWidth=2.5;ctx.beginPath();ctx.arc(0,0,.24*T,0,TAU);ctx.stroke();
+  for(let i=0;i<6;i++){const r=i*TAU/6;ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(Math.cos(r)*.24*T,Math.sin(r)*.24*T);ctx.stroke()}ctx.restore();
+  // las seis muescas, con la que está puesta encendida
+  for(let i=0;i<6;i++){ctx.fillStyle=i===s.n?'#ffd890':'rgba(200,180,140,.35)';ctx.fillRect(-B.s*.3*T-.3*T+i*.12*T,-.12*T,.08*T,.08*T)}
+  // la caja, la canal y el arco
+  ctx.translate(0,-.85*T);ctx.scale(B.s,1);ctx.rotate(-a);
+  ctx.fillStyle='#5a4028';ctx.fillRect(-.5*T,-.08*T,1.35*T,.16*T);ctx.fillStyle='#2a2a30';ctx.fillRect(.75*T,-.1*T,.12*T,.2*T);
+  const ten=s.tens;ctx.strokeStyle='#2a1e14';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(.55*T,-.62*T);ctx.quadraticCurveTo(.85*T,0,.55*T,.62*T);ctx.stroke();
+  ctx.strokeStyle='#d8d0b8';ctx.lineWidth=1.2;const tx=.55*T-(.15+ten*.55)*T;ctx.beginPath();ctx.moveTo(.55*T,-.62*T);ctx.lineTo(tx,0);ctx.lineTo(.55*T,.62*T);ctx.stroke();
+  if(ten>=1){ctx.strokeStyle='#e0d8c0';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(tx,0);ctx.lineTo(.9*T,0);ctx.stroke();ctx.fillStyle='#c8c8d0';ctx.beginPath();ctx.moveTo(.9*T,-3);ctx.lineTo(1.05*T,0);ctx.lineTo(.9*T,3);ctx.fill()}
+  if(s.dis>0){ctx.globalAlpha=s.dis*3;ctx.fillStyle='#fff0c8';ctx.beginPath();ctx.arc(1.0*T,0,.25*T,0,TAU);ctx.fill()}
+  ctx.restore()}
+function cm15DibTiro(){const B=CM15_BAL.find(q=>cm15Junto(p,q));if(!B)return;const s=cm15Bal(B);if(s.tens<1)return;const M=cm15Boca(B),d=cm15Df();
+  const n=[90,80,32][d];let x=M.x,y=M.y,vx=M.vx,vy=M.vy;ctx.save();
+  for(let i=0;i<n;i++){const h=.022;vy+=CM15_G*T*h;x+=vx*h;y+=vy*h;if(solid(get(Math.floor(x/T),Math.floor(y/T))))break;
+    if(i%3===0){ctx.fillStyle=`rgba(255,232,170,${.55*(1-i/n)})`;ctx.beginPath();ctx.arc(x,y,2,0,TAU);ctx.fill()}}
+  ctx.restore()}
+function cm15DibVirote(x,y,r,al){ctx.save();ctx.translate(x,y);ctx.rotate(r);ctx.globalAlpha=al==null?1:al;ctx.strokeStyle='#6a5030';ctx.lineWidth=2.5;ctx.beginPath();ctx.moveTo(-.6*T,0);ctx.lineTo(.3*T,0);ctx.stroke();
+  ctx.fillStyle='#c8c8d0';ctx.beginPath();ctx.moveTo(.3*T,-3.5);ctx.lineTo(.48*T,0);ctx.lineTo(.3*T,3.5);ctx.fill();ctx.fillStyle='#a03a2a';ctx.beginPath();ctx.moveTo(-.6*T,0);ctx.lineTo(-.45*T,-4);ctx.lineTo(-.4*T,0);ctx.lineTo(-.45*T,4);ctx.fill();ctx.restore()}
+function cm15DibClavijas(){for(const c of S15.cla){const r=c.c<0?Math.PI:0,x=c.x+c.c*.55*T,ok=cm15Vis(x-T,c.y-T,2*T,2*T);if(!ok)continue;cm15DibVirote(x,c.y,r);
+    if(c.t<.25){ctx.save();ctx.globalAlpha=1-c.t*4;ctx.fillStyle='#ffe8b0';ctx.beginPath();ctx.arc(c.x,c.y,6,0,TAU);ctx.fill();ctx.restore()}}
+  for(const v of S15.vir)cm15DibVirote(v.x,v.y,Math.atan2(v.vy,v.vx));
+  for(const c of S15.cae)cm15DibVirote(c.x,c.y,c.r,1-c.t/1.4)}
+function cm15DibPuente(){const X=72*T,Y=CM15_FL2*T;if(!cm15Vis(CM15_POZ.x0*T-T,3850*T,18*T,26*T))return;
+  // el puente: de pie, levantado junto al foso; al cortar la cuerda cae hasta tapar el foso
+  const ang=dest.f.cm15_pue?(S15.pt==null?1:S15.pt)*Math.PI/2:0,L=(CM15_POZ.x1-CM15_POZ.x0)*T;
+  ctx.save();ctx.translate(X,Y);ctx.rotate(-ang);
+  ctx.fillStyle='#5a4028';ctx.fillRect(-T,-L,T,L);ctx.fillStyle='#3a2816';for(let i=1;i<14;i++)ctx.fillRect(-T,-i*T,T,2);
+  ctx.fillStyle='#2a2a30';for(const y of[.15,.5,.85])ctx.fillRect(-T,-L*y-3,T,6);ctx.fillStyle='#6a6a70';ctx.beginPath();ctx.arc(-.5*T,-L+4,4,0,TAU);ctx.fill();ctx.restore();
+  // la cuerda (o lo que queda de ella)
+  ctx.save();ctx.strokeStyle='#c8b080';ctx.lineWidth=2;ctx.beginPath();
+  if(!dest.f.cm15_pue){ctx.moveTo(CM15_CUE.x0*T,CM15_CUE.y0*T);ctx.quadraticCurveTo((CM15_CUE.x0+CM15_CUE.x1)/2*T+4,(CM15_CUE.y0+CM15_CUE.y1)/2*T+6,CM15_CUE.x1*T,CM15_CUE.y1*T)}
+  else{ctx.moveTo(CM15_CUE.x1*T,CM15_CUE.y1*T);ctx.lineTo(CM15_CUE.x1*T+Math.sin(time*2)*3,CM15_CUE.y1*T+1.5*T)}
+  ctx.stroke();ctx.fillStyle='#6a6a70';ctx.beginPath();ctx.arc(CM15_CUE.x1*T,CM15_CUE.y1*T,4,0,TAU);ctx.fill();ctx.restore()}
+function cm15DibRiel(){const y=CM15_FL2*T-3;if(!cm15Vis(CM15_CAR.x0*T,y-T,(CM15_CAR.x1-CM15_CAR.x0+2)*T,2*T))return;ctx.save();ctx.fillStyle='#5a5a62';
+  ctx.fillRect((CM15_CAR.x0-.8)*T,y,(CM15_CAR.x1-CM15_CAR.x0+1.6)*T,3);ctx.fillStyle='#3a2a1a';for(let x=CM15_CAR.x0-.8;x<CM15_CAR.x1+.8;x+=.7)ctx.fillRect(x*T,y+2,6,3);
+  ctx.fillStyle='#2a2a30';ctx.fillRect((CM15_CAR.x0-1)*T,y-8,5,11);ctx.fillRect((CM15_CAR.x1+.8)*T,y-8,5,11);ctx.restore()}
+function cm15DibNido(x,y,cae){ctx.save();ctx.translate(x,y);if(cae)ctx.rotate(Math.sin(time*9)*.3);ctx.fillStyle='#4a3820';ctx.beginPath();ctx.ellipse(0,0,.7*T,.38*T,0,0,TAU);ctx.fill();
+  ctx.strokeStyle='#6a5030';ctx.lineWidth=1.5;for(let i=0;i<7;i++){ctx.beginPath();ctx.moveTo(-.7*T+i*.22*T,-.25*T);ctx.lineTo(-.55*T+i*.2*T,.3*T);ctx.stroke()}
+  ctx.fillStyle='rgba(255,240,200,.8)';ctx.beginPath();ctx.arc(.15*T,-.3*T,2,0,TAU);ctx.fill();ctx.restore()}
+function cm15DibNidos(){for(const N of CM15_NID){const X=N.x*T,Y=N.y*T;
+    if(!dest.f['cm15_'+N.id]&&!S15.nc[N.id]){if(!cm15Vis(X-T,3852*T,2*T,Y-3852*T+T))continue;ctx.save();ctx.strokeStyle='#3a2a18';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(X-.3*T,3852*T);ctx.quadraticCurveTo(X+.4*T,(3852*T+Y)/2,X,Y-.3*T);ctx.stroke();ctx.restore();cm15DibNido(X,Y)}
+    else if(S15.nc[N.id])cm15DibNido(S15.nc[N.id].x,S15.nc[N.id].y,1);
+    else if(!dest.f['cm15_'+N.id+'c']){const y=CM15_FL2*T-10;if(!cm15Vis(X-T,y-T,2*T,2*T))continue;ctx.save();ctx.globalCompositeOperation='lighter';
+      ctx.fillStyle=CM15_OBJ[N.o][1];ctx.globalAlpha=.35+.2*Math.sin(time*4);ctx.beginPath();ctx.arc(X,y,14,0,TAU);ctx.fill();ctx.restore();
+      ctx.save();ctx.translate(X,y);ctx.fillStyle='#3a2a1a';ctx.fillRect(-.5*T,4,T,4);
+      if(N.o==='lente'){ctx.strokeStyle='#d8e8ff';ctx.lineWidth=2;ctx.beginPath();ctx.arc(0,0,6,0,TAU);ctx.stroke()}
+      else if(N.o==='cuerno'){ctx.strokeStyle='#e8c890';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(-9,4);ctx.quadraticCurveTo(0,-10,9,-2);ctx.stroke()}
+      else{ctx.fillStyle='#e07060';ctx.beginPath();ctx.moveTo(-8,4);ctx.lineTo(8,4);ctx.lineTo(2,-8);ctx.fill()}ctx.restore()}}}
+function cm15DibAdarve(){// las almenas, el mástil y las dos garitas del adarve
+  const fl=CM15_FL3*T;if(!cm15Vis(56*T,3816*T,40*T,27*T))return;ctx.save();
+  ctx.fillStyle='#2a2a32';for(let x=57;x<95;x+=2)ctx.fillRect(x*T,fl-3.2*T,T,.9*T);ctx.fillRect(56*T,fl-2.3*T,39*T,.25*T);
+  ctx.fillStyle='#3a3226';ctx.fillRect(75.3*T,3818*T,.4*T,fl-3818*T);ctx.fillStyle='#c8a050';ctx.beginPath();ctx.moveTo(75.5*T,3817.2*T);ctx.lineTo(75.8*T,3818*T);ctx.lineTo(75.2*T,3818*T);ctx.fill();
+  for(const[x0,x1]of[[58,63],[89,94]]){ctx.fillStyle='#3a3a42';ctx.fillRect(x0*T,3837*T,(x1-x0)*T,T);ctx.fillStyle='#24242a';ctx.fillRect(x0*T,3838*T,.3*T,4*T);ctx.fillRect(x1*T-.3*T,3838*T,.3*T,4*T)}
+  ctx.restore();
+  // el blasón sobre la puerta de la garita
+  const bx=101.5*T,by=3836.2*T;if(cm15Vis(bx-T,by-T,2*T,2*T)){ctx.save();ctx.translate(bx,by);ctx.fillStyle='#4a4a52';ctx.beginPath();ctx.moveTo(-.6*T,-.7*T);ctx.lineTo(.6*T,-.7*T);ctx.lineTo(.6*T,.1*T);ctx.quadraticCurveTo(0,.8*T,-.6*T,.1*T);ctx.fill();
+    pndBlason(0,0,.55,'#9a8a6a');ctx.restore()}}
+function cm15DibTodo(){cm12Cielo(12,44,3858,3889);cm12Cielo(44,108,3850,3873);cm12Cielo(56,127,3814,3841);
+  cm15Fondo(12,43,3858,3889);cm15Fondo(44,107,3850,3873);cm15Fondo(56,126,3814,3841);
+  cm15DibGreda();cm15DibRiel();cm15DibPuente();cm15DibNidos();cm15DibAdarve();for(const B of CM15_BAL)cm15DibBallesta(B)}
+function cm15DibAire(){cm15DibClavijas();cm15DibTiro();
+  ctx.save();for(const f of S15.ag){const a=Math.min(1,f.t,(f.max-f.t))*.4;ctx.fillStyle=f.pl?`rgba(30,30,36,${a*1.5})`:`rgba(230,214,180,${a})`;ctx.beginPath();
+    if(f.pl)ctx.ellipse(f.x,f.y,f.r*2.4,f.r*.8,Math.sin(f.t*3+f.ph),0,TAU);else ctx.arc(f.x,f.y,f.r,0,TAU);ctx.fill()}ctx.restore()}
+enCapa('mapa','comander15 atalaya',()=>{if(cm15Es()&&cm15Aqui(p))try{cm15DibTodo()}catch(e){if(!window._cm15d){window._cm15d=1;console.error(e)}}},-1);
+enCapa('efectos','comander15 aire',()=>{if(cm15Es()&&cm15Aqui(p))try{cm15DibAire();pndDibEfectos()}catch(e){if(!window._cm15n){window._cm15n=1;console.error(e)}}},0);
+
+capitulo({
+  id:'cm15',nivel:1,H0:3900,
+  tallar(){
+    // el Pie, al raso; encima, la banda del puente y del carril; detrás, el Pozo; arriba, la Garita y el Adarve
+    rect(12,3860,32,30,0);rect(44,3852,64,22,0);rect(112,3842,15,32,0);rect(56,3816,71,26,0);
+    // el foso del puente, con púas al fondo
+    rect(58,3874,14,7,0);rect(58,3881,14,1,2);
+    // la ventana del muro del carril, la repisa del Pozo y las dos garitas del adarve
+    rect(108,3858,4,3,0);rect(119,3862,8,1,1);rect(58,3837,5,1,1);rect(89,3837,5,1,1)},
+  zonas:[['El Pie de la Atalaya',10,3856,34,36,'cm15pie'],['El Puente Levadizo',44,3848,30,28,'cm15pue'],['El Carril de las Grajas',74,3848,38,28,'cm15car'],
+    ['El Pozo de Greda',112,3840,17,36,'cm15poz'],['La Garita',96,3812,16,32,'cm15gar'],['El Adarve',54,3812,42,32,'cm15ada']],
+  temas:{
+    cm15pie:{pal:{skyT:'#0c1220',skyB:'#26283a',far:'#343a4a',mid:'#262a36',near:'#12141a',fog:'#6a7088',ray:'#e8e8ff',dark:'#05060a',moss:'#c8c0a8',rim:'#6a6880',acc:'#d8b870'},
+      musica:{root:50,sc:'dor',bpm:88,ch:[[0,2,4],[3,5,7],[4,6,8],[0,2,4]],mel:'flute',den:.11,bass:'walk',pad:.14},base:'raiz',fam:'piedra'},
+    cm15pue:{pal:{skyT:'#0e1018',skyB:'#22202a',far:'#3a3230',mid:'#2a2420',near:'#141010',fog:'#6a5a50',ray:'#ffe0c0',dark:'#060404',moss:'#c8b098',rim:'#7a6050',acc:'#c89058'},
+      musica:{root:45,sc:'aeo',bpm:104,ch:[[0,2,4],[5,7,9],[3,5,7],[4,6,8]],mel:'pluck',den:.14,bass:'pulse',pad:.1},base:'raiz',fam:'madera'},
+    cm15car:{pal:{skyT:'#0a0c14',skyB:'#1c1a22',far:'#302a2a',mid:'#221e1e',near:'#100e0e',fog:'#5a5050',ray:'#f0d8c8',dark:'#040303',moss:'#b8a898',rim:'#6a5a50',acc:'#d0a060'},
+      musica:{root:47,sc:'phr',bpm:118,ch:[[0,2,4],[1,3,5],[0,2,4],[4,6,8]],mel:'box',den:.16,bass:'ost',pad:.08,drums:1},base:'raiz',fam:'piedra'},
+    cm15poz:{pal:{skyT:'#14100a',skyB:'#2a2014',far:'#4a3a24',mid:'#3a2c1a',near:'#1a140c',fog:'#8a7450',ray:'#ffe8b0',dark:'#080604',moss:'#e0c898',rim:'#8a6a40',acc:'#e0b060'},
+      musica:{root:43,sc:'mix',bpm:96,ch:[[0,2,4],[4,6,8],[5,7,9],[3,5,7]],mel:'bell',den:.12,bass:'walk',pad:.15},base:'pozo',fam:'piedra'},
+    cm15gar:{pal:{skyT:'#080a14',skyB:'#161a2a',far:'#2a2e3e',mid:'#1e2230',near:'#0e1018',fog:'#505870',ray:'#d8e0ff',dark:'#030408',moss:'#b0b8c8',rim:'#5a6278',acc:'#c8a858'},
+      musica:{root:41,sc:'aeo',bpm:72,ch:[[0,2,4],[3,5,7],[0,2,4],[6,8,10]],mel:'flute',den:.07,bass:'drone',pad:.2},base:'raiz',fam:'piedra'},
+    cm15ada:{pal:{skyT:'#0a0814',skyB:'#2a1420',far:'#3a2030',mid:'#2a1824',near:'#140a10',fog:'#7a4a5a',ray:'#ffc8c8',dark:'#060206',moss:'#d0a8b0',rim:'#7a3a4a',acc:'#d84040'},
+      musica:{root:46,sc:'hm',bpm:144,ch:[[0,2,4],[5,7,9],[4,6,8],[1,3,5]],mel:'saw',den:.22,bass:'ost',pad:.08,drums:1,choir:.2},base:'raiz',fam:'piedra'}},
+  // ni escondites por donde se pisa ni por donde se clavan los virotes
+  puertas:[...[14,20,26,32,38].map(x=>[x,3889]),...[46,52,56,74,80,86,92,98,104].map(x=>[x,3873]),...[114,120,126].map(x=>[x,3873]),[122,3861],
+    ...[42,43].flatMap(x=>[3876,3880,3884,3888].map(y=>[x,y])),...[106,107].flatMap(x=>[3863,3867,3871].map(y=>[x,y])),...[112,113].flatMap(x=>[3845,3849,3853,3857,3861,3865,3869].map(y=>[x,y])),
+    ...[58,64,70,76,82,88,94,100,106,110].map(x=>[x,3841]),...[89,97,104].map(x=>[x,3860])].map(([x,y])=>({r:[x,y,0,0],abierta:()=>true})),
+  lant:CM15_LANT,
+  tabs:[[13,3889,'En un mojón, borroso: «Atalaya de los Riscos. Quien suba, que suba vigilando».'],
+    [47,3873,'Clavado junto al foso: «Puente levadizo. Se baja cortando la cuerda, que la manivela la robaron».'],
+    [101.5,3841,'Sobre la puerta de la garita, tallado en la piedra: una torre y tres estrellas. Debajo, un nombre borrado a cincel.']],
+  carteles:[['Muralla →',40,3889],['↑ Pozo de Greda',111,3873]],
+  enem:[['c',24,3889],['f',54,3866],['c',80,3873],['f',86,3864],['f',101,3862],['f',118,3854],['c',103,3841]],
+  vecino:{id:'mirasol',name:'Mirasol, la vigía',tx:21.5,ty:3889,voz:{g:'f',e:'mayor'},
+    spec:{e:'cera',cera:'#e4dcd0',ropa:'#3a4252',ropa2:'#1e2430',acc:'',ojo:'#2a2a34',esc:1},
+    bark:['Ya no veo de lejos. De cerca, regular. De oídas, todo.','Cuando la Atalaya vigilaba, en el adarve siempre había alguien. Siempre.','El pendón tiene un escudo pintado: una torre y tres estrellas. Era de alguien. No me acuerdo de quién.'],
+    lineas(){
+      if(dest.f.cm15_fin){return['Tus dos llamas pasaron por aquí, sí. Hace días. Subieron al adarve de noche, cuando el pendón todavía dormía.',
+        'La del bulto lo desenvolvió arriba, a la luz de la luna. Algo largo que brillaba como el agua. Lo miró mucho rato. Luego lo volvió a envolver.',
+        'Bajaron por la otra ladera, hacia la Hoz del Río Seco. (Se queda escuchando el viento.) Ya no se oyen. Pero iban juntas.']}
+      if(beaten.pendon){dest.f.cm15_fin=1;return['¿El pendón, quieto? (Se levanta, con el catalejo sin lente en la mano.) Lo oí caer desde aquí.',
+        'Y oí que no tocó el suelo. Lo cogiste antes. Un pendón no toca el suelo: eso lo sabían los de la ronda, y nadie más.',
+        '(Te mira muy de cerca.) ¿Quién te lo enseñó a ti?','(No lo sabes. Pero las manos lo hicieron muy rápido, y muy bien.)']}
+      if(dest.f.cm15_req)return['↑ junto a una ballesta, dispara. Un tajo a la rueda cambia el tiro: seis muescas, de llano a casi recto.',
+        'En la greda, la tierra clara, el virote se queda clavado y aguanta a alguien de tu peso. En la piedra, rebota.',
+        'El puente levadizo lo sujeta una cuerda. Córtala de lejos. Y el carro del carril se empuja andando contra él.',
+        'Al pendón no hay arma que le dé: la tela se aparta. Clávalo a la piedra con un virote, y luego sí.'];
+      dest.f.cm15_req=1;return['(Una vieja sentada en una piedra, al pie de la torre, con un catalejo sin lente. Te oye antes de verte.) Esos pasos…',
+        'Pisas como los de la ronda. Los que hacían la guardia en la muralla, con hierro encima. (Te mira de cerca.) Ah, no. Una llamita.',
+        'Soy Mirasol. Vigía de la Atalaya, de cuando la Atalaya vigilaba algo. Ya no veo de lejos. Y las grajas me han robado hasta la lente.',
+        'Arriba, en el adarve, se ha despertado el pendón viejo. No deja subir a nadie: azota, envuelve… Antes ondeaba. Ahora caza.',
+        'Para subir están las ballestas de la muralla. Los virotes se clavan en la greda y hacen de escalón. ↑ a su lado; un tajo a la rueda y cambia el tiro.']}},
+  mision:MB('cm15_mg','mirasol',{t:'Lo que se llevaron las grajas',cond:()=>cm15Es()&&!!dest.f.cm15_req,
+    res:'Mirasol, la vigía de la Atalaya, perdió sus cosas: las grajas se las llevaron a los nidos del Carril.',
+    of:['La lente de mi catalejo, el cuerno de la ronda y mi pañuelo. Están en los nidos, colgados de las raíces del Carril.','Desde el carro de la ballesta se bajan. Cada nido, desde un sitio.'],
+    pasos:[{txt:'Baja los tres nidos y recoge lo que había dentro',ok:()=>CM15_NID.every(n=>dest.f['cm15_'+n.id+'c'])},
+      {txt:'Llévaselo a Mirasol, al pie de la Atalaya',ok:()=>zone==='El Pie de la Atalaya'}],
+    cie:['(Pone la lente en el catalejo y mira hacia el valle. Mucho rato.) Ahí está todo. Todo sigue ahí.','(Sopla el cuerno, flojito. Suena a muralla.) Éste lo tocaban al cambiar la ronda.','Toma. Por la vista.'],
+    q:'Mirasol quiere darte algo. ¿Qué eliges?',
+    fin:[['Que te enseñe a mirar lejos','lejos',{faro:2},180],
+      ['Un mendrugo de pan de vigía','mendrugo',{cera:2},180],
+      ['El pañuelo de vigía, de recuerdo','panuelo',{ceniza:2},180,1]]}),
+  etapa:{n:'Comandersiño · Capítulo XV',t:'Los Riscos de la Atalaya',ep:'«En el adarve siempre había alguien. Siempre.»',au:'Mirasol, la vigía',
+    r:'Por encima de la dehesa, la Atalaya: una torre vieja sobre un risco de greda, con su muralla y su adarve. Para subir, las ballestas de la muralla: los virotes se clavan en la tierra clara y hacen de escalón. Arriba caza el Pendón Viejo.'},
+  abierto:()=>cm15Es()&&!!dest.f.cm14_fin,
+  hecho:()=>!!dest.f.cm15_fin,
+  objetivo:()=>cm15Obj(),
+  entra:1});
+function cm15Obj(){
+  if(!dest.f.cm14_fin)return null;
+  if(!dest.f.cm15_baja)return['Desde lo alto de los Riscos de la dehesa, sube a la Atalaya',124,3754];
+  if(!dest.f.cm15_req)return['Habla con la vigía, al pie de la torre',21,3889];
+  if(!dest.f.cm15_pue)return['Sube el muro con la ballesta y corta la cuerda del puente levadizo',51,3873];
+  if(!beaten.pendon)return['Cruza el Carril, sube el Pozo de Greda y entra en el adarve',95,3841];
+  if(!dest.f.cm15_fin)return['Vuelve con Mirasol, al pie de la Atalaya',21,3889];
+  return null}
+{const H=HILOS.comander;if(H){const o0=H.objetivo;H.id='comander15';H.etapas=[...(H.etapas||[]),'cap_cm15'];H.vecinos=[...(H.vecinos||[]),'mirasol'];
+  H.hecho=()=>!!dest.f.cm15_fin;H.objetivo=function(){const r=o0?o0.apply(this,arguments):null;return r||cm15Obj()}}}
+if(typeof VECP!=='undefined')VECP.mirasol={cuerpo:'abrigo',camisa:'#3a4252',tocado:'pañuelo',tc:'#5a3a3a',tc2:'#8a6a50',pelo:'#d8d4cc',marca:['arrugas'],cejas:'alta',boca:'sonrisa',
+  acc:'baston',extra:'bufanda',edad:'mayor',ojosT:'medio',gesto:'otear',react:'asiente',habla:'manos'};
+bajada({id:'cm15',x:124,fila:3755,a:[16,3890],abierta:()=>cm15Es()&&!!dest.f.cm14_fin,texto:'subir por la senda de los Riscos, a la Atalaya',dib:BAJ_DIB.escala,son:'door',
+  llegar(){if(!dest.f.cm15_baja){dest.f.cm15_baja=1;setTimeout(()=>{try{if(state==='play')cm15Say('Los Riscos de la Atalaya','Una torre vieja sobre un risco de tierra clara. Arriba, algo rojo se mueve contra el cielo. Sin viento.',5)}catch(e){motorFallo(e)}},600)}}});
+bajada({id:'cm15s',x:13,fila:3890,a:[124,3755],abierta:()=>cm15Es()&&!!dest.f.cm15_baja,texto:'bajar por la senda, a los Riscos de la dehesa',dib:BAJ_DIB.escala});
+bajada({id:'cm15v',x:58,fila:3842,a:[20,3890],abierta:()=>cm15Es()&&!!beaten.pendon,texto:'bajar por la escalera de la torre, al pie',dib:BAJ_DIB.escala,son:'door',
+  aviso:['El Pie de la Atalaya','Mirasol lo habrá oído']});
+
+/* ---- El Pendón Viejo ----
+   Un pendón de guerra rojo, desgarrado en dos colas, con un escudo pintado (una torre y tres estrellas) y un asta
+   corta con punta de hierro en el borde de arriba. Caza solo, sin viento.
+   · Ningún arma le da: la tela se aparta. Un virote de las ballestas de las garitas lo clava a la piedra; el virote lo
+     va rasgando hacia abajo hasta la altura de una llama, y ahí, unos segundos, se le puede pegar. Un virote a tiempo
+     le corta cualquier ataque. Después de cada ataque se queda flojo un momento, colgando: el mejor momento para tirar.
+   · El latigazo: se enrolla en un lado y restalla de punta a punta del adarve, bajo (se salta) o alto, a la altura de las
+     garitas (quieto en el suelo pasa por encima). La guardia firme lo para.
+   · La envoltura: sube, sigue tu sombra y cae encima. Si te envuelve, a tajos hasta soltarte, y mientras, aprieta.
+   · El asta: se pone de punta y clava el asta donde estás; se queda plantado un momento, ondeando bajo.
+   · Segunda mitad: el latigazo doble (bajo y alto), tres astas seguidas, y de cada ataque se le sueltan jirones que te
+     buscan despacio (un tajo los corta).
+   Animaciones propias: la tela que ondula por tiras, el enrollarse antes del latigazo, el virote que la rasga. */
+const PND={x0:56,x1:96,fl:CM15_FL3,mx:75.5};
+const PND_FLO=[[69.3,3834.6],[71.3,3831.5],[82.2,3834.6],[80.2,3831.5],[75.7,3833]];
+function pndCaja(b){return{x:b.cx-1.1*T,y:b.cy-1.6*T,w:2.2*T,h:3.2*T}}
+function pndPonCaja(b){const c=pndCaja(b);b.x=c.x;b.y=c.y;b.w=c.w;b.h=c.h}
+// la franja del latigazo: bajo, a ras de suelo (se salta); alto, a la altura de las garitas (quieto en el suelo pasa por encima)
+const pndBanda=(alto,fl)=>alto?[fl-5.8*T,fl-3.0*T]:[fl-1.4*T,fl];
+const pndClavable=b=>b&&b.alive&&!b.dormido&&!['clavado','suelta','muerto','enrollado'].includes(b.st);
+{const f0=hurtBoss;hurtBoss=function(n){const b=boss;if(b&&b.kind==='pendon'&&b.alive&&b.st!=='clavado'){pndRoza(b);return}return f0.apply(this,arguments)}}
+function pndRoza(b){if(S15.roz)return;S15.roz=1;setTimeout(()=>{S15.roz=0},250);snd('whoosh');sfx(400,.1,'sine',.03,700);burst(b.cx,b.cy,'#c84040',4,120);
+  cm15Aviso('cm15_roz','La tela se aparta','Al pendón no le da el arma. Clávalo con un virote de las ballestas de las garitas, y luego sí.',5)}
+function pndSuelta(b){if(b.env){const l=b.env.l;l._c15env=null;b.env=null}}
+function pndClava(b,v){const dif=cm15Df();pndSuelta(b);b.st='clavado';b.k=0;b.cy0=b.cy;b.vir={x:b.cx-Math.sign(v.vx)*.2*T,y:v.y};b.lat=null;b.asta=null;
+  b.tcla=[3.8,3.4,3.0][dif];snd('wall');sfx(200,.25,'square',.06,90);sfx(1400,.1,'triangle',.03,700);shake=Math.max(shake,6);burst(v.x,v.y,'#ffe0b0',18,260);
+  if(typeof jefeCalma0==='function')jefeCalma0(b);
+  cm15Aviso('cm15_pcl','¡Clavado a la piedra!','El virote lo rasga hacia abajo. Ahora sí: a tajos, antes de que se suelte.',4)}
+capJefe('pendon',{
+  nombre:'el Pendón Viejo',alcance:4*T,voz:{g:'c',e:'mayor'},
+  arena:{gx:96,gy:3834,gh:8,x0:56,x1:96,y0:3816,y1:3842,name:'El Pendón Viejo'},
+  intro:['(En el centro del adarve, un mástil. Enrollado en él, un pendón de guerra, rojo, desgarrado en dos colas.)',
+    '(Se desenrolla solo. No hace viento. Pintado en la tela, medio borrado: una torre y tres estrellas.)',
+    '(Sin querer, te cuadras: los talones juntos, el arma derecha delante de la cara. Dura un instante. No sabes por qué lo has hecho.)',
+    '(El pendón se suelta del mástil y se queda en el aire, ondeando hacia ti.)'],
+  corto:['(El pendón se desenrolla del mástil y viene hacia ti.)'],
+  crear(A){const b={cx:76.6*T,cy:(PND.fl-1.9)*T,max:24,ventanas:1,st:'enrollado',k:0,cd:1.6,ult:'',fase:0,vx:0,vy:0,jir:[],lat:null,asta:null,env:null,ult2:'',vir:null,tx:0,ty:0,ond:0};
+    pndPonCaja(b);return b},
+  ia(b,dt){const dif=cm15Df(),L=cm15Llamas().filter(cm15Aqui),f2=b.hp<=b.max/2,F=b.F3?1:0,tg=F?.85:1,fl=PND.fl*T;
+    if(!b.guia){b.guia=1;if(typeof gtip==='function'&&typeof guideOn==='function'&&guideOn())gtip('boss_pendon','Al pendón no le da el arma. Sube a una garita y clávalo con la ballesta: mejor cuando se queda flojo, colgando.')}
+    if(f2&&!b.f2){b.f2=1;cm15Say('El Pendón Viejo','(La tela se raja de arriba abajo. Le cuelgan jirones.)',2.4)}
+    let q=p,dm=1e9;for(const l of L){const d=Math.abs(l.x+l.w/2-b.cx);if(d<dm){dm=d;q=l}}const qx=q.x+q.w/2,qy=q.y+q.h/2;
+    b.k+=dt;b.cd-=dt;b.ond+=dt*(b.st==='flojo'?1.2:4);
+    pndJirones(b,dt,L,dif);pndLatigo(b,dt,L,dif);
+    const st=b.st,lim=x=>Math.max((PND.x0+3)*T,Math.min((PND.x1-3)*T,x));
+    const va=(x,y,v)=>{const dx=x-b.cx,dy=y-b.cy,m=Math.hypot(dx,dy);if(m<2)return true;const s=Math.min(m,v*dt);b.cx+=dx/m*s;b.cy+=dy/m*s;return m<6};
+    if(st==='enrollado'){b.st='ondea';b.k=0;b.cd=1.2}
+    else if(st==='ondea'){const ox=PND.mx*T+Math.sin(S15.t*.7)*8*T,oy=(PND.fl-11)*T+Math.sin(S15.t*1.4)*1.6*T;va(ox,oy,[5,6,7][dif]*T);
+      if(b.cd<=0)pndAtaca(b,dif,f2,qx)}
+    else if(st==='flojo'){const P=b.flo;if(va(P[0]*T,P[1]*T,11*T))b.kf=(b.kf||0)+dt;if(b.kf>=b.tflo||b.k>4){b.st='ondea';b.k=0;b.kf=0;b.cd=[.9,.7,.5][dif]*tg}}
+    else if(st==='latigo'){// se va a un lado, se enrolla y restalla
+      const s=b.lado,X=(s<0?PND.x0+4:PND.x1-4)*T,Y=b.alto?fl-4.4*T:fl-1.8*T;if(!b.lat)va(X,Y,12*T);
+      const tA=[1.0,.85,.72][dif]*tg;if(!b.lat&&b.k>=tA){b.lat={x:b.cx,s:-s,y0:pndBanda(b.alto,fl)[0],y1:pndBanda(b.alto,fl)[1],v:[26,30,34][dif]*T,hit:new Set()};snd('slash');sfx(1800,.08,'square',.05,300);sfx(120,.25,'sawtooth',.05,60);shake=Math.max(shake,3)}
+      if(b.lat&&b.lat.fin){if(f2&&!b.doble){b.doble=1;b.alto=!b.alto;b.lat=null;b.k=tA*.55}else pndTrasAtaque(b,dif,f2)}}
+    else if(st==='envuelve'){if(b.sub==='sube'){b.tx=qx;va(lim(qx),(PND.fl-10)*T,14*T);if(b.k>=[1.15,1.0,.85][dif]*tg){b.sub='cae';b.k=0;b.cx0=b.cx;b.cy0=b.cy;b.tx=lim(b.tx);snd('whoosh');sfx(300,.3,'sine',.04,90)}}
+      else if(b.sub==='cae'){const u=Math.min(1,b.k/.38);b.cx=b.cx0+(b.tx-b.cx0)*u;b.cy=b.cy0+((fl-1.6*T)-b.cy0)*u*u;
+        if(!b.env)for(const l of L){if(l._c15env||!ov(l,pndCaja(b)))continue;b.env={l,n:0,t:0,x:l.x,y:l.y};l._c15env=b;snd('hit');sfx(160,.3,'sawtooth',.05,70);
+          cm15Aviso('cm15_env','¡Te envuelve!','A tajos, hasta soltarte. Mientras, aprieta.',3.5);break}
+        if(b.env){b.sub='aprieta';b.k=0}else if(u>=1){b.sub='tendido';b.k=0;snd('land');burst(b.cx,fl-4,'#a03030',10,160)}}
+      else if(b.sub==='aprieta'){const E=b.env;if(!E){b.sub='suelto';b.k=0}else{const l=E.l;l.x=E.x;l.vx=0;if(l.vy<0)l.vy=0;b.cx=l.x+l.w/2;b.cy=l.y+l.h/2;E.t+=dt;
+          if(l.atk>0&&!E.ap){E.n++;burst(b.cx,b.cy,'#d04040',6,200);sfx(500+E.n*60,.06,'square',.03,300)}E.ap=l.atk>0;
+          if(E.t>=1.1){E.t=0;const ng=typeof S12!=='undefined'?S12.nogu:0;try{if(typeof S12!=='undefined')S12.nogu=1;l.inv=0;cm15Danar(l,b.cx+1,'la envoltura')}finally{if(typeof S12!=='undefined')S12.nogu=ng}}
+          if(E.n>=[3,4,6][dif]||l.hp<=0||state!=='play'){pndSuelta(b);b.sub='suelto';b.k=0;b.cy-=T;snd('whoosh');burst(b.cx,b.cy,'#d04040',14,260)}}}
+      else if(b.sub==='tendido'){if(b.k>=1.1)pndTrasAtaque(b,dif,f2)}
+      else if(b.sub==='suelto'){va(b.cx,(PND.fl-8)*T,10*T);if(b.k>=.6)pndTrasAtaque(b,dif,f2)}}
+    else if(st==='asta'){const A=b.asta;
+      if(A.sub==='apunta'){A.x=lim(qx);va(A.x,(PND.fl-7)*T,16*T);if(b.k>=[.85,.72,.6][dif]*tg){A.sub='baja';b.k=0;A.y0=b.cy;sfx(900,.1,'triangle',.03,1600)}}
+      else if(A.sub==='baja'){const u=Math.min(1,b.k/.22);b.cx=A.x;b.cy=A.y0+((fl-2.2*T)-A.y0)*u;
+        const punta={x:A.x-.3*T,y:b.cy+1.4*T,w:.6*T,h:.8*T};for(const l of L)if(!A.hit.has(l)&&ov(l,punta)){A.hit.add(l);cm15Danar(l,A.x,'el asta')}
+        if(u>=1){A.sub='plantado';b.k=0;shake=Math.max(shake,6);snd('break');sfx(90,.3,'square',.05,50);burst(A.x,fl,'#b0a890',16,240)}}
+      else if(A.sub==='plantado'){if(b.k>=[1.4,1.25,1.1][dif]){A.n--;if(A.n>0){A.sub='apunta';b.k=0;A.hit=new Set()}else{b.asta=null;pndTrasAtaque(b,dif,f2)}}}}
+    else if(st==='clavado'){const yo=fl-1.75*T;if(b.cy<yo){b.cy=Math.min(yo,b.cy+5*T*dt);if(Math.random()<dt*30)burst(b.cx,b.cy-1.2*T,'#802020',2,80)}
+      if(b.vir)b.vir.y=b.cy-1.3*T;
+      if(b.k>=b.tcla){b.st='suelta';b.k=0;snd('whoosh');sfx(260,.35,'sawtooth',.04,520);burst(b.cx,b.cy,'#c04040',16,220);b.vir=null}}
+    else if(st==='suelta'){va(b.cx,(PND.fl-9)*T,10*T);if(b.k>=.7){b.st='ondea';b.k=0;b.cd=[1.1,.9,.7][dif]*tg}}
+    pndPonCaja(b)},
+  muere(b,dt){b.st='muerto';b.k+=dt;b.lat=null;b.asta=null;pndSuelta(b);b.cy=Math.min(PND.fl*T-1.2*T,b.cy+T*1.2*dt);pndPonCaja(b)},
+  limpiar(b){b.jir=[];b.lat=null;b.asta=null;pndSuelta(b);for(const l of cm15Llamas())l._c15env=null},
+  fin(b){if(typeof ambarSoltar==='function')ambarSoltar(b.cx,(PND.fl-2)*T,60);
+    startTalk('El Pendón Viejo',['(El pendón deja de moverse. Cae despacio, como cae la tela cuando nadie la sujeta.)',
+      '(Antes de que toque la piedra, ya lo tienes en las manos. No lo has pensado: un pendón no toca el suelo.)',
+      '(Lo doblas en cuatro, con el escudo hacia fuera, y lo dejas al pie del mástil. Las manos sabían cómo.)',
+      '(La torre y las tres estrellas. Las de tu escudo. Te quedas mirándolas hasta que el frío te avisa.)'],
+      ()=>{flash=.5;dest.f.cm15_rep=1;p.hp=p.maxHp;
+        say('Comandersiño · Capítulo XV','La réplica: tras parar un golpe con la guardia, el siguiente tajo pesa el doble. Mirasol lo habrá oído',6.5);saveGame()})},
+  dibujar(b){pndDibujar(b)},
+  encima(b){}
+});
+function pndAtaca(b,dif,f2,qx){b.k=0;const op=['latigo','envuelve','asta','latigo'];if(f2)op.push('asta','envuelve');
+  let o=op[Math.floor(Math.random()*op.length)];if(o===b.ult2&&Math.random()<.7)o=op[Math.floor(Math.random()*op.length)];b.ult2=o;b.st=o;
+  if(o==='latigo'){b.lado=Math.sign(b.cx-qx)||1;b.alto=Math.random()<.5;b.lat=null;b.doble=0;
+    cm15Aviso('cm15_lat','¡El latigazo!','Se enrolla y restalla de punta a punta. La franja roja dice por dónde: abajo, se salta; arriba, a la altura de las garitas, quieto en el suelo pasa por encima. La guardia lo para.',5.5)}
+  else if(o==='envuelve'){b.sub='sube';b.env=null}
+  else if(o==='asta'){b.asta={sub:'apunta',x:qx,n:f2?3:1,hit:new Set()}}}
+function pndTrasAtaque(b,dif,f2){b.st='flojo';b.k=0;b.lat=null;b.sub=null;b.flo=PND_FLO[Math.floor(Math.random()*PND_FLO.length)];b.tflo=[1.9,1.6,1.3][dif];b.kf=0;
+  if(f2){const n=[1,1,2][dif];for(let i=0;i<n;i++)b.jir.push({x:b.cx+rnd(-.6,.6)*T,y:b.cy+rnd(-.5,.8)*T,t:0,ph:rnd(0,6),vx:0,vy:0});
+    cm15Aviso('cm15_jir','Jirones','Se le sueltan tiras de tela que te buscan despacio. Un tajo las corta.',3.5)}
+  cm15Aviso('cm15_flo','Flojo','Después de cada ataque se queda colgando, flojo, un momento. Desde la garita, es el momento de tirar.',4.5)}
+function pndLatigo(b,dt,L,dif){const W=b.lat;if(!W||W.fin)return;const x0=W.x;W.x+=W.s*W.v*dt;
+  for(const l of L){if(W.hit.has(l))continue;const cx=l.x+l.w/2;if((cx-x0)*(cx-W.x)>0&&Math.abs(cx-W.x)>W.v*dt+4)continue;
+    if(l.y+l.h>W.y0&&l.y<W.y1){W.hit.add(l);cm15Danar(l,W.x-W.s*30,'el latigazo')}}
+  if(W.x<(PND.x0+.5)*T||W.x>(PND.x1-.5)*T){W.fin=1;snd('slash')}}
+function pndJirones(b,dt,L,dif){let A=null;if(p.atk>0&&typeof atkBox==='function')try{A=atkBox()}catch(e){motorFallo(e)}
+  for(const j of b.jir){j.t+=dt;let q=null,dm=1e9;for(const l of L){const d=Math.hypot(l.x+l.w/2-j.x,l.y+l.h/2-j.y);if(d<dm){dm=d;q=l}}
+    if(q){const v=[3,3.5,4.2][dif]*T,dx=q.x+q.w/2-j.x,dy=q.y+q.h/2-j.y,m=Math.hypot(dx,dy)||1;j.vx+=(dx/m*v-j.vx)*Math.min(1,dt*1.5);j.vy+=(dy/m*v-j.vy)*Math.min(1,dt*1.5)}
+    j.x+=j.vx*dt;j.y+=j.vy*dt+Math.sin(j.t*5+j.ph)*14*dt;
+    if(A&&ov(A,{x:j.x-10,y:j.y-10,w:20,h:20})){j.fin=1;burst(j.x,j.y,'#c03838',10,200);sfx(1300,.06,'triangle',.02,900);continue}
+    for(const l of L)if(ov(l,{x:j.x-8,y:j.y-8,w:16,h:16})){j.fin=1;cm15Danar(l,j.x,'un jirón');burst(j.x,j.y,'#c03838',8,160);break}
+    if(j.t>6.5)j.fin=1}
+  b.jir=b.jir.filter(j=>!j.fin)}
+function pndBlason(x,y,s,col){ctx.save();ctx.translate(x,y);ctx.scale(s,s);ctx.fillStyle=col;
+  ctx.fillRect(-.22*T,-.05*T,.44*T,.5*T);for(let i=0;i<3;i++)ctx.fillRect(-.26*T+i*.2*T,-.17*T,.12*T,.14*T);ctx.fillStyle='rgba(0,0,0,.45)';ctx.fillRect(-.06*T,.22*T,.12*T,.23*T);
+  ctx.fillStyle=col;for(let i=0;i<3;i++){const sx=(i-1)*.32*T,sy=-.42*T-(i===1?.1*T:0);ctx.beginPath();for(let k=0;k<10;k++){const r=k%2?.05*T:.12*T,a=-Math.PI/2+k*Math.PI/5;ctx.lineTo(sx+Math.cos(a)*r,sy+Math.sin(a)*r)}ctx.fill()}
+  ctx.restore()}
+function pndTela(b,w,h,al){// la tela, por tiras que ondulan; dos colas abajo
+  const n=10,o=b.ond,flojo=b.st==='flojo'||b.st==='clavado'||b.st==='muerto'||b.st==='enrollado',amp=flojo?.05*T:.22*T;
+  const px=i=>Math.sin(o*1.3+i*.7)*amp*(i/n),pts=[];
+  for(let i=0;i<=n;i++){const y=-h/2+h*i/n;pts.push([-w/2+px(i),y])}
+  const R=[];for(let i=n;i>=0;i--){const y=-h/2+h*i/n;R.push([w/2+px(i)+Math.sin(o*1.1+i*.9)*amp*.4*(i/n),y])}
+  ctx.globalAlpha=al;ctx.fillStyle='#8a1c1c';ctx.beginPath();ctx.moveTo(pts[0][0],pts[0][1]);for(const q of pts)ctx.lineTo(q[0],q[1]);
+  // las dos colas de golondrina
+  const yb=h/2,xm=px(n);ctx.lineTo(-w/2+xm+.15*w,yb+.35*T);ctx.lineTo(xm,yb-.35*T);ctx.lineTo(w/2+xm-.15*w,yb+.35*T);
+  for(const q of R)ctx.lineTo(q[0],q[1]);ctx.closePath();ctx.fill();
+  ctx.strokeStyle='#c8a050';ctx.lineWidth=2;ctx.stroke();
+  // pliegues
+  ctx.strokeStyle='rgba(30,0,0,.35)';ctx.lineWidth=1.5;for(let k=1;k<4;k++){ctx.beginPath();for(let i=0;i<=n;i++){const y=-h/2+h*i/n,x=-w/2+w*k/4+px(i)*.8+Math.sin(o*1.7+i+k)*amp*.3;i?ctx.lineTo(x,y):ctx.moveTo(x,y)}ctx.stroke()}
+  pndBlason(px(n/2)*.6,-.05*h,.95,b.fl>0?'#ffffff':'#d8b060');ctx.globalAlpha=1}
+function pndDibujar(b){if(!b)return;const dorm=b.dormido;ctx.save();
+  // el asta plantada (y su sombra cuando apunta)
+  if(b.asta&&b.asta.sub==='apunta'){ctx.fillStyle='rgba(255,230,180,.25)';ctx.beginPath();ctx.ellipse(b.asta.x,PND.fl*T-2,.7*T,.18*T,0,0,TAU);ctx.fill()}
+  if(b.st==='envuelve'&&b.sub==='sube'){ctx.fillStyle='rgba(20,0,0,.35)';const u=Math.min(1,b.k/1.1);ctx.beginPath();ctx.ellipse(Math.max((PND.x0+3)*T,Math.min((PND.x1-3)*T,b.tx)),PND.fl*T-2,(.6+u*.7)*T,.2*T,0,0,TAU);ctx.fill()}
+  ctx.translate(b.cx,b.cy);
+  const vert=b.st==='asta'&&b.asta&&b.asta.sub!=='apunta';
+  if(b.st==='latigo'&&!b.lat){const u=Math.min(1,b.k/.8);ctx.scale(1-u*.45,1);ctx.rotate(Math.sin(b.k*20)*.05*u)}
+  if(b.st==='envuelve'&&b.sub==='tendido'){ctx.translate(0,1.2*T);ctx.scale(1.3,.3)}
+  if(b.st==='muerto'){ctx.globalAlpha=Math.max(0,1-b.k/2.5)}
+  // el asta corta con su punta, arriba (o abajo, cuando clava)
+  ctx.save();if(vert){ctx.rotate(Math.PI);ctx.translate(0,-.2*T)}
+  ctx.fillStyle='#4a3420';ctx.fillRect(-1.3*T,-1.75*T,2.6*T,.18*T);ctx.fillStyle='#c8c8d0';ctx.beginPath();ctx.moveTo(1.3*T,-1.82*T);ctx.lineTo(1.65*T,-1.66*T);ctx.lineTo(1.3*T,-1.5*T);ctx.fill();ctx.restore();
+  if(vert){ctx.fillStyle='#4a3420';ctx.fillRect(-.09*T,-1.6*T,.18*T,3.2*T);ctx.fillStyle='#c8c8d0';ctx.beginPath();ctx.moveTo(-.16*T,1.55*T);ctx.lineTo(0,2.2*T);ctx.lineTo(.16*T,1.55*T);ctx.fill();ctx.translate(.8*T,-.3*T);ctx.scale(.7,.8)}
+  pndTela(b,2.2*T,3.2*T,dorm?.6:1);
+  // el virote que lo clava
+  ctx.restore();
+  if(b.st==='clavado'&&b.vir){cm15DibVirote(b.vir.x,b.vir.y,Math.PI/2);ctx.save();ctx.strokeStyle='rgba(30,0,0,.6)';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(b.vir.x,b.cy0-1.3*T);ctx.lineTo(b.vir.x,b.vir.y);ctx.stroke();ctx.restore()}
+  if(b.st==='flojo'&&!dorm){ctx.save();ctx.globalAlpha=.25+.15*Math.sin(time*6);ctx.strokeStyle='#ffe8b0';ctx.lineWidth=2;ctx.strokeRect(b.cx-1.2*T,b.cy-1.7*T,2.4*T,3.4*T);ctx.restore()}}
+function pndDibEfectos(){const b=boss&&boss.kind==='pendon'&&boss.alive?boss:null;if(!b)return;ctx.save();
+  // el aviso del latigazo: la franja por donde pasará
+  if(b.st==='latigo'&&!b.lat){const fl=PND.fl*T,[y0,y1]=pndBanda(b.alto,fl),u=Math.min(1,b.k/.8);ctx.fillStyle=`rgba(220,60,60,${.08+.14*u+.06*Math.sin(time*18)})`;ctx.fillRect((PND.x0+.5)*T,y0,(PND.x1-PND.x0-1)*T,y1-y0)}
+  const W=b.lat;if(W&&!W.fin){ctx.strokeStyle='#b02424';ctx.lineWidth=5;ctx.beginPath();const ym=(W.y0+W.y1)/2;ctx.moveTo(b.cx,b.cy);
+    for(let i=1;i<=12;i++){const x=b.cx+(W.x-b.cx)*i/12,y=b.cy+(ym-b.cy)*Math.min(1,i/3)+Math.sin(i*1.3+time*30)*5;ctx.lineTo(x,y)}ctx.stroke();
+    ctx.fillStyle='rgba(255,230,200,.8)';ctx.beginPath();ctx.arc(W.x,ym,5,0,TAU);ctx.fill();ctx.fillStyle='rgba(200,40,40,.25)';ctx.fillRect(Math.min(W.x,W.x-W.s*2*T),W.y0,2*T,W.y1-W.y0)}
+  for(const j of b.jir){ctx.save();ctx.translate(j.x,j.y);ctx.rotate(Math.sin(j.t*6+j.ph)*.8);ctx.fillStyle='#9a2020';ctx.beginPath();ctx.moveTo(-9,-3);ctx.lineTo(9,-2);ctx.lineTo(7,3);ctx.lineTo(-8,4);ctx.fill();ctx.strokeStyle='#c8a050';ctx.lineWidth=1;ctx.stroke();ctx.restore()}
+  ctx.restore()}
+// el adarve en combate: la cámara con el suelo por encima del nombre y la barra
+alaCamara('m_comander_15#3',function(){const b=boss;if(!cm15Es()||!(b&&b.alive&&!b.dormido&&b.kind==='pendon')){S15.cx=null;return}
+  let tx=p.x+p.w/2-VW/2;tx=Math.max((PND.x0-2)*T,Math.min((PND.x1+2)*T-VW,tx));S15.cx=S15.cx==null?cam.x:S15.cx+(tx-S15.cx)*.12;cam.x=S15.cx;cam.y=(PND.fl+2.6)*T-VH});
+if(typeof F3C!=='undefined'){
+  F3_DICE.pendon=['«Pendón de la última ronda»','Restalla más deprisa y se queda menos flojo'];
+  F3C.pendon={
+    entra(b){b.F3=1;snd('toll',22);shake=Math.max(shake,6);cm15Say('El Pendón Viejo','(La tela se tensa como si soplara un viento que no sientes.)',2.2)},
     paso(b,dt){},
     sale(b){}};
 }
